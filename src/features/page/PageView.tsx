@@ -14,7 +14,7 @@ import { Breadcrumb, PageHeader } from './PageHeader';
 import styles from './PageView.module.css';
 import { TopBar } from './TopBar';
 import { Cover } from './Cover';
-import { PageOptions } from './PageOptions';
+import { PageOptions } from './PageOptionsPanel';
 import { ErrorBoundary } from '@/features/system/ErrorBoundary';
 import { togglePageOption } from './pageOptions';
 import { HistoryButton } from '@/features/history/HistoryButton';

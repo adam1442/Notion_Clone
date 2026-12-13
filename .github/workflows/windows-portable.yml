@@ -17,10 +17,10 @@ jobs:
 
     steps:
       - name: Check out source
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up Node 20
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: 20
           cache: npm
@@ -34,17 +34,23 @@ jobs:
       - name: Install JavaScript dependencies
         run: npm ci
 
-      - name: Verify frontend
-        run: |
-          npm run typecheck
-          npm run lint
-          npm test
+      - name: Typecheck frontend
+        run: npm run typecheck
 
-      - name: Verify Rust
-        run: |
-          cargo fmt --manifest-path src-tauri/Cargo.toml --check
-          cargo clippy --manifest-path src-tauri/Cargo.toml --locked -- -D warnings
-          cargo test --manifest-path src-tauri/Cargo.toml --locked
+      - name: Lint frontend
+        run: npm run lint
+
+      - name: Test frontend
+        run: npm test
+
+      - name: Check Rust formatting
+        run: cargo fmt --manifest-path src-tauri/Cargo.toml --check
+
+      - name: Clippy
+        run: cargo clippy --manifest-path src-tauri/Cargo.toml --locked -- -D warnings
+
+      - name: Test Rust
+        run: cargo test --manifest-path src-tauri/Cargo.toml --locked
 
       - name: Build unbundled Windows executable
         run: npx tauri build --no-bundle

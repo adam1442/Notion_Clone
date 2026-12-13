@@ -13,6 +13,7 @@ The supplied `implementing-power-features.zip` contained Daftar's Phase 6B works
 - Added a localized Settings > About desktop section showing portable/installed status, app version, data folder, unknown WebView2 value, and persistent-storage result. Startup requests persistent IndexedDB storage on desktop.
 - Generated Tauri icons from `branding/icon.svg`; existing `branding/tray-icon.svg` is retained for the future tray work.
 - Added `.github/workflows/windows-portable.yml`: Windows 10+ x64 `windows-latest` build with Node 20/MSVC stable Rust, JS/Rust checks, `npx tauri build --no-bundle`, a verified Microsoft WebView2 Evergreen bootstrapper, `portable.flag`, and a 14-day downloadable Actions artifact. It triggers on manual dispatch, `main` pushes, and `v*` tags.
+- Fixed the Windows CI failures reported after the first workflow run: renamed the case-colliding `PageOptions.tsx` component module to `PageOptionsPanel.tsx`, made the CSV CRLF test use explicit escaped input instead of a checkout-converted fixture, and added `.gitattributes` to keep generated text/LF snapshots stable across platforms. Split CI commands into individual steps so PowerShell cannot continue past a failed native command. Updated Checkout and setup-node actions to v7 to address the runner's Node 20 action-runtime deprecation warning.
 - Added ADR-0010 and updated architecture, desktop build/security/data-location docs, manual QA checklist, performance measurements status, README, and this handoff.
 
 ## Verification (this environment)
@@ -25,7 +26,7 @@ The supplied `implementing-power-features.zip` contained Daftar's Phase 6B works
 - `TAURI_ENV_PLATFORM=windows npm run build`: pass; generated a desktop bundle without PWA outputs.
 - Rust formatting: `cargo fmt` and `cargo fmt --check` passed with installed current stable Rust.
 - Rust tests/checks: Linux `cargo test` is blocked by missing `gdk-3.0` system development libraries. A Windows-target cross-check was attempted, but the huge Windows bindings build exceeded the sandbox's practical compile window and was stopped before reaching Daftar source diagnostics. `cargo clippy`, actual Windows `npx tauri build --no-bundle`, binary-size validation, portable runtime checks, and native desktop QA have not passed/been run.
-- The Windows portable GitHub Actions workflow has been authored but **not triggered**; this workspace has no GitHub remote/connector. Push the project or the refreshed source ZIP to GitHub, then manually dispatch the workflow (or push to `main` / a version tag) to obtain the artifact.
+- The first Windows Actions run was provided by the user. It failed at frontend typecheck due the path-case collision and later showed two Windows line-ending-sensitive test failures. These are fixed locally and the revised workflow has separate fail-fast verification steps, but this updated revision still needs to be pushed and run on GitHub; this workspace has no GitHub remote/connector.
 
 ## Intentionally not implemented (must not be represented as done)
 

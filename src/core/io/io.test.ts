@@ -53,10 +53,11 @@ const page = (id: string, extra: Partial<Page> = {}): Page => ({
 
 describe('csv', () => {
   it('parses quotes, escaped quotes, embedded newlines and CRLF', () => {
-    expect(parseCsv(fixtureText('csv/quoted.csv'))).toEqual([
+    const csv = 'a,b\r\n"x, y","he said ""hi"""\r\n"multi\r\nline",z\r\n';
+    expect(parseCsv(csv)).toEqual([
       ['a', 'b'],
       ['x, y', 'he said "hi"'],
-      ['multi\nline', 'z'],
+      ['multi\r\nline', 'z'],
     ]);
   });
   it('detects the delimiter and strips a BOM', () => {
@@ -67,12 +68,23 @@ describe('csv', () => {
     expect(detectDelimiter('single')).toBe(',');
   });
   it('round-trips through toCsv', () => {
-    const rows = [['a', 'b,c'], ['"q"', ' pad'], ['line\nbreak', '']];
+    const rows = [
+      ['a', 'b,c'],
+      ['"q"', ' pad'],
+      ['line\nbreak', ''],
+    ];
     expect(parseCsv(toCsv(rows), ',')).toEqual(rows);
   });
   it('infers column types', () => {
     const preview = csvPreview(fixtureText('csv/people.csv'));
-    expect(preview?.columns.map((c) => c.type)).toEqual(['title', 'number', 'select', 'checkbox', 'date', 'url']);
+    expect(preview?.columns.map((c) => c.type)).toEqual([
+      'title',
+      'number',
+      'select',
+      'checkbox',
+      'date',
+      'url',
+    ]);
     expect(preview?.columns[2]?.options).toEqual(['تهران', 'شیراز']);
     expect(csvPreview('')).toBeNull();
   });
@@ -85,9 +97,25 @@ describe('csv', () => {
     ];
     const cols = inferColumns(['id', 'tags'], rows);
     expect(cols[1]?.type).toBe('multiSelect');
-    expect(inferColumns(['x', 'Name'], [['1', 'long unique one'], ['2', 'long unique two']])[1]?.type).toBe('title');
+    expect(
+      inferColumns(
+        ['x', 'Name'],
+        [
+          ['1', 'long unique one'],
+          ['2', 'long unique two'],
+        ],
+      )[1]?.type,
+    ).toBe('title');
     expect(inferColumns(['a'], [])[0]?.type).toBe('title');
-    expect(inferColumns(['t', 'free'], [['t', 'alpha beta gamma'], ['u', 'delta epsilon']])[1]?.type).toBe('text');
+    expect(
+      inferColumns(
+        ['t', 'free'],
+        [
+          ['t', 'alpha beta gamma'],
+          ['u', 'delta epsilon'],
+        ],
+      )[1]?.type,
+    ).toBe('text');
   });
   it('normalises dates and lists distinct values', () => {
     expect(toIsoDate('2024/3/5')).toBe('2024-03-05');
@@ -133,7 +161,13 @@ describe('buildCsvDatabase', () => {
     if (!preview) throw new Error('fixture');
     const forced = preview.columns.map((c, i) => (i === 1 ? { ...c, type: 'number' as const } : c));
     const { dropped, bundle } = buildCsvDatabase(preview, forced, {
-      title: 'T', parentId: null, order: 'a0', now: 1, makeId, viewName: 'V', untitled: 'U',
+      title: 'T',
+      parentId: null,
+      order: 'a0',
+      now: 1,
+      makeId,
+      viewName: 'V',
+      untitled: 'U',
     });
     expect(dropped).toBe(1);
     expect(bundle.pages).toHaveLength(3);
@@ -147,12 +181,21 @@ describe('Markdown import', () => {
 
   it('creates one page per file under an "Imported" wrapper', () => {
     expect(result.source).toBe('markdown');
-    expect(result.bundle.pages.map((p) => p.title).sort()).toEqual(['Imported', 'Other page', 'خوش آمدید Welcome'].sort());
+    expect(result.bundle.pages.map((p) => p.title).sort()).toEqual(
+      ['Imported', 'Other page', 'خوش آمدید Welcome'].sort(),
+    );
     const wrapper = result.bundle.pages.find((p) => p.title === 'Imported');
     expect(result.bundle.pages.filter((p) => p.parentId === wrapper?.id)).toHaveLength(2);
   });
   it('maps headings, lists, tasks, code, quotes, tables and marks', () => {
-    for (const type of ['bulletList', 'orderedList', 'taskList', 'codeBlock', 'blockquote', 'table']) {
+    for (const type of [
+      'bulletList',
+      'orderedList',
+      'taskList',
+      'codeBlock',
+      'blockquote',
+      'table',
+    ]) {
       expect(json).toContain(`"type":"${type}"`);
     }
     expect(json).toContain('"type":"bold"');
@@ -169,7 +212,9 @@ describe('Markdown import', () => {
     const other = result.bundle.pages.find((p) => p.title === 'Other page');
     expect(json).toContain('"type":"pageMention"');
     expect(json).toContain(other?.id ?? 'x');
-    expect(result.report.some((r) => r.code === 'linkUnresolved' && r.detail === 'Ghost.md')).toBe(true);
+    expect(result.report.some((r) => r.code === 'linkUnresolved' && r.detail === 'Ghost.md')).toBe(
+      true,
+    );
   });
   it('strips raw HTML and unsafe URLs', () => {
     expect(json).not.toContain('<div');
@@ -177,7 +222,10 @@ describe('Markdown import', () => {
     expect(result.report.some((r) => r.code === 'htmlStripped')).toBe(true);
   });
   it('does not wrap a single file', () => {
-    const one = planFileImport([{ path: 'Solo.md', data: new TextEncoder().encode('# Solo\n\nhi') }], ctx());
+    const one = planFileImport(
+      [{ path: 'Solo.md', data: new TextEncoder().encode('# Solo\n\nhi') }],
+      ctx(),
+    );
     expect(one.bundle.pages).toHaveLength(1);
     expect(one.bundle.pages[0]?.parentId).toBeNull();
     expect(planFileImport([], ctx()).bundle.pages).toHaveLength(0);
@@ -192,7 +240,8 @@ describe('Markdown import', () => {
 
 describe('Notion export import', () => {
   const result = planFileImport(loadFixtureDir('notion'), ctx());
-  const byTitle = (title: string): Page | undefined => result.bundle.pages.find((p) => p.title === title);
+  const byTitle = (title: string): Page | undefined =>
+    result.bundle.pages.find((p) => p.title === title);
 
   it('detects Notion, strips id suffixes and nests sub-pages', () => {
     expect(result.source).toBe('notion');
@@ -208,7 +257,9 @@ describe('Notion export import', () => {
     const rows = result.bundle.pages.filter((p) => p.parentId === db?.id);
     expect(rows.map((r) => r.title)).toContain('Write docs');
     expect(rows.map((r) => r.title)).toContain('Extra row');
-    expect(JSON.stringify(rows.find((r) => r.title === 'Write docs')?.content)).toContain('Body of the row');
+    expect(JSON.stringify(rows.find((r) => r.title === 'Write docs')?.content)).toContain(
+      'Body of the row',
+    );
     expect(rows.filter((r) => r.title === 'Write docs')).toHaveLength(1);
   });
   it('converts <aside> into a callout and reports lossy items', () => {
@@ -226,11 +277,15 @@ describe('Notion export import', () => {
 
 describe('CSV file import', () => {
   it('imports a CSV as a database', () => {
-    const files = [{ path: 'people.csv', data: new TextEncoder().encode(fixtureText('csv/people.csv')) }];
+    const files = [
+      { path: 'people.csv', data: new TextEncoder().encode(fixtureText('csv/people.csv')) },
+    ];
     const r = planFileImport(files, ctx());
     expect(r.source).toBe('csv');
     expect(r.databaseCount).toBe(1);
-    expect(planFileImport([{ path: 'e.csv', data: new Uint8Array() }], ctx()).report[0]?.code).toBe('emptyCsv');
+    expect(planFileImport([{ path: 'e.csv', data: new Uint8Array() }], ctx()).report[0]?.code).toBe(
+      'emptyCsv',
+    );
   });
 });
 
@@ -244,28 +299,84 @@ describe('.daftar.json', () => {
     expect(r.bundle.pages.find((p) => p.id === 'p2')?.parentId).toBe('p1');
   });
   it('rejects invalid files as a whole with a reason', () => {
-    expect(parseDaftarFile('{nope')).toMatchObject({ ok: false, issues: [{ code: 'invalidJson' }] });
-    expect(parseDaftarFile(fixtureText('daftar/not-daftar.json'))).toMatchObject({ ok: false, issues: [{ code: 'notDaftar' }] });
-    expect(parseDaftarFile(fixtureText('daftar/newer-version.daftar.json'))).toMatchObject({ ok: false, issues: [{ code: 'newerVersion' }] });
-    expect(parseDaftarFile(fixtureText('daftar/bad-page.daftar.json'))).toMatchObject({ ok: false, issues: [{ code: 'invalidPage' }] });
+    expect(parseDaftarFile('{nope')).toMatchObject({
+      ok: false,
+      issues: [{ code: 'invalidJson' }],
+    });
+    expect(parseDaftarFile(fixtureText('daftar/not-daftar.json'))).toMatchObject({
+      ok: false,
+      issues: [{ code: 'notDaftar' }],
+    });
+    expect(parseDaftarFile(fixtureText('daftar/newer-version.daftar.json'))).toMatchObject({
+      ok: false,
+      issues: [{ code: 'newerVersion' }],
+    });
+    expect(parseDaftarFile(fixtureText('daftar/bad-page.daftar.json'))).toMatchObject({
+      ok: false,
+      issues: [{ code: 'invalidPage' }],
+    });
     expect(parseDaftarFile('{"format":"daftar","version":1}')).toMatchObject({ ok: false });
   });
   it('rejects duplicate ids, bad databases and unsafe assets', () => {
     const p = page('a');
     const env = (extra: object): string =>
-      JSON.stringify({ format: 'daftar', version: 1, exportedAt: 1, pages: [p], databases: [], assets: [], ...extra });
-    expect(parseDaftarFile(env({ pages: [p, p] }))).toMatchObject({ ok: false, issues: [{ code: 'duplicateId' }] });
-    expect(parseDaftarFile(env({ databases: [{ pageId: 'a' }] }))).toMatchObject({ ok: false, issues: [{ code: 'invalidDatabase' }] });
-    const asset = { id: 'x', pageId: 'a', name: 'e.svg', type: 'image/svg+xml', size: 1, createdAt: 1, data: 'AA==' };
-    expect(parseDaftarFile(env({ assets: [asset] }))).toMatchObject({ ok: false, issues: [{ code: 'unsafeAsset' }] });
-    expect(parseDaftarFile(env({ assets: [{ ...asset, type: 'image/png', data: '***' }] }))).toMatchObject({ ok: false, issues: [{ code: 'invalidAsset' }] });
+      JSON.stringify({
+        format: 'daftar',
+        version: 1,
+        exportedAt: 1,
+        pages: [p],
+        databases: [],
+        assets: [],
+        ...extra,
+      });
+    expect(parseDaftarFile(env({ pages: [p, p] }))).toMatchObject({
+      ok: false,
+      issues: [{ code: 'duplicateId' }],
+    });
+    expect(parseDaftarFile(env({ databases: [{ pageId: 'a' }] }))).toMatchObject({
+      ok: false,
+      issues: [{ code: 'invalidDatabase' }],
+    });
+    const asset = {
+      id: 'x',
+      pageId: 'a',
+      name: 'e.svg',
+      type: 'image/svg+xml',
+      size: 1,
+      createdAt: 1,
+      data: 'AA==',
+    };
+    expect(parseDaftarFile(env({ assets: [asset] }))).toMatchObject({
+      ok: false,
+      issues: [{ code: 'unsafeAsset' }],
+    });
+    expect(
+      parseDaftarFile(env({ assets: [{ ...asset, type: 'image/png', data: '***' }] })),
+    ).toMatchObject({ ok: false, issues: [{ code: 'invalidAsset' }] });
   });
   it('round-trips pages, databases and assets (base64)', async () => {
     const bytes = new Uint8Array([1, 2, 3, 250, 255]);
     expect(base64ToBytes(bytesToBase64(bytes))).toEqual(bytes);
-    const asset: Asset = { id: 'as1', pageId: 'a', name: 'p.png', type: 'image/png', size: 5, createdAt: 1, blob: new Blob([bytes], { type: 'image/png' }) };
-    const bundle: Bundle = { pages: [page('a', { cover: 'asset:as1' })], databases: [], assets: [asset] };
-    const file = await buildDaftarFile({ ...bundle, now: 9, appVersion: '1.0.0', prefs: { language: 'fa' } });
+    const asset: Asset = {
+      id: 'as1',
+      pageId: 'a',
+      name: 'p.png',
+      type: 'image/png',
+      size: 5,
+      createdAt: 1,
+      blob: new Blob([bytes], { type: 'image/png' }),
+    };
+    const bundle: Bundle = {
+      pages: [page('a', { cover: 'asset:as1' })],
+      databases: [],
+      assets: [asset],
+    };
+    const file = await buildDaftarFile({
+      ...bundle,
+      now: 9,
+      appVersion: '1.0.0',
+      prefs: { language: 'fa' },
+    });
     const parsed = parseDaftarFile(JSON.stringify(file));
     if (!parsed.ok) throw new Error('parse');
     expect(parsed.bundle.pages).toEqual(bundle.pages);
@@ -284,9 +395,21 @@ describe('remap and merge', () => {
       { type: 'databaseBlock', attrs: { databaseId: 'd' } },
     ],
   };
-  const asset: Asset = { id: 'as1', pageId: 'a', name: 'n', type: 'image/png', size: 1, createdAt: 1, blob: new Blob(['x']) };
+  const asset: Asset = {
+    id: 'as1',
+    pageId: 'a',
+    name: 'n',
+    type: 'image/png',
+    size: 1,
+    createdAt: 1,
+    blob: new Blob(['x']),
+  };
   const bundle: Bundle = {
-    pages: [page('a', { content: doc, cover: 'asset:as1' }), page('b', { parentId: 'a' }), page('d', { kind: 'database' })],
+    pages: [
+      page('a', { content: doc, cover: 'asset:as1' }),
+      page('b', { parentId: 'a' }),
+      page('d', { kind: 'database' }),
+    ],
     databases: [{ pageId: 'd', properties: [], views: [] }],
     assets: [asset],
   };
@@ -314,7 +437,11 @@ describe('remap and merge', () => {
       ['b', page('b', { updatedAt: 50 })],
     ]);
     const incoming: Bundle = {
-      pages: [page('a', { updatedAt: 9 }), page('b', { updatedAt: 10 }), page('c', { parentId: 'zzz' })],
+      pages: [
+        page('a', { updatedAt: 9 }),
+        page('b', { updatedAt: 10 }),
+        page('c', { parentId: 'zzz' }),
+      ],
       databases: [],
       assets: [asset],
     };
@@ -336,7 +463,16 @@ describe('sanitize', () => {
     const { doc, removed } = sanitizeDoc({
       type: 'doc',
       content: [
-        { type: 'paragraph', content: [{ type: 'text', text: 'x', marks: [{ type: 'link', attrs: { href: 'data:text/html,1' } }] }] },
+        {
+          type: 'paragraph',
+          content: [
+            {
+              type: 'text',
+              text: 'x',
+              marks: [{ type: 'link', attrs: { href: 'data:text/html,1' } }],
+            },
+          ],
+        },
         { type: 'image', attrs: { src: 'javascript:1' } },
         { type: 'image', attrs: { src: 'https://ok.dev/a.png' } },
         { type: 'bookmark', attrs: { url: 'file:///etc/passwd' } },
@@ -360,27 +496,109 @@ describe('Markdown export', () => {
     type: 'doc',
     content: [
       { type: 'heading', attrs: { level: 2 }, content: [{ type: 'text', text: 'T' }] },
-      { type: 'paragraph', content: [
-        { type: 'text', text: 'bold', marks: [{ type: 'bold' }] }, { type: 'text', text: ' ' },
-        { type: 'text', text: 'a*b', marks: [{ type: 'italic' }, { type: 'link', attrs: { href: 'https://x.dev' } }] },
-      ] },
-      { type: 'bulletList', content: [
-        { type: 'listItem', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'one' }] }, { type: 'bulletList', content: [{ type: 'listItem', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'deep' }] }] }] }] },
-      ] },
-      { type: 'orderedList', attrs: { start: 3 }, content: [{ type: 'listItem', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'x' }] }] }] },
-      { type: 'taskList', content: [{ type: 'taskItem', attrs: { checked: true }, content: [{ type: 'paragraph', content: [{ type: 'text', text: 'done' }] }] }] },
-      { type: 'codeBlock', attrs: { language: 'js' }, content: [{ type: 'text', text: 'a ``` b' }] },
-      { type: 'blockquote', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'q' }] }] },
-      { type: 'callout', attrs: { icon: '💡' }, content: [{ type: 'paragraph', content: [{ type: 'text', text: 'note' }] }] },
-      { type: 'toggle', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'sum' }] }, { type: 'paragraph', content: [{ type: 'text', text: 'inner' }] }] },
+      {
+        type: 'paragraph',
+        content: [
+          { type: 'text', text: 'bold', marks: [{ type: 'bold' }] },
+          { type: 'text', text: ' ' },
+          {
+            type: 'text',
+            text: 'a*b',
+            marks: [{ type: 'italic' }, { type: 'link', attrs: { href: 'https://x.dev' } }],
+          },
+        ],
+      },
+      {
+        type: 'bulletList',
+        content: [
+          {
+            type: 'listItem',
+            content: [
+              { type: 'paragraph', content: [{ type: 'text', text: 'one' }] },
+              {
+                type: 'bulletList',
+                content: [
+                  {
+                    type: 'listItem',
+                    content: [{ type: 'paragraph', content: [{ type: 'text', text: 'deep' }] }],
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+      {
+        type: 'orderedList',
+        attrs: { start: 3 },
+        content: [
+          {
+            type: 'listItem',
+            content: [{ type: 'paragraph', content: [{ type: 'text', text: 'x' }] }],
+          },
+        ],
+      },
+      {
+        type: 'taskList',
+        content: [
+          {
+            type: 'taskItem',
+            attrs: { checked: true },
+            content: [{ type: 'paragraph', content: [{ type: 'text', text: 'done' }] }],
+          },
+        ],
+      },
+      {
+        type: 'codeBlock',
+        attrs: { language: 'js' },
+        content: [{ type: 'text', text: 'a ``` b' }],
+      },
+      {
+        type: 'blockquote',
+        content: [{ type: 'paragraph', content: [{ type: 'text', text: 'q' }] }],
+      },
+      {
+        type: 'callout',
+        attrs: { icon: '💡' },
+        content: [{ type: 'paragraph', content: [{ type: 'text', text: 'note' }] }],
+      },
+      {
+        type: 'toggle',
+        content: [
+          { type: 'paragraph', content: [{ type: 'text', text: 'sum' }] },
+          { type: 'paragraph', content: [{ type: 'text', text: 'inner' }] },
+        ],
+      },
       { type: 'horizontalRule' },
-      { type: 'table', content: [
-        { type: 'tableRow', content: [{ type: 'tableHeader', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'H|1' }] }] }] },
-        { type: 'tableRow', content: [{ type: 'tableCell', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'c' }] }] }] },
-      ] },
+      {
+        type: 'table',
+        content: [
+          {
+            type: 'tableRow',
+            content: [
+              {
+                type: 'tableHeader',
+                content: [{ type: 'paragraph', content: [{ type: 'text', text: 'H|1' }] }],
+              },
+            ],
+          },
+          {
+            type: 'tableRow',
+            content: [
+              {
+                type: 'tableCell',
+                content: [{ type: 'paragraph', content: [{ type: 'text', text: 'c' }] }],
+              },
+            ],
+          },
+        ],
+      },
       { type: 'image', attrs: { assetId: 'as1', alt: 'cat', caption: 'cap' } },
       { type: 'bookmark', attrs: { url: 'https://b.dev', title: 'B' } },
-      { type: 'paragraph', content: [{ type: 'pageMention', attrs: { pageId: 'p', label: 'Other' } }] },
+      {
+        type: 'paragraph',
+        content: [{ type: 'pageMention', attrs: { pageId: 'p', label: 'Other' } }],
+      },
     ],
   };
   const md = docToMarkdown(doc, {
@@ -407,7 +625,14 @@ describe('Markdown export', () => {
     expect(md).toContain('[Other](Other.md)');
   });
   it('round-trips basic structure through the importer', () => {
-    const files = [{ path: 'Doc.md', data: new TextEncoder().encode(`# Doc\n\n${md.replace(/<\/?details>|<summary>.*<\/summary>/g, '')}`) }];
+    const files = [
+      {
+        path: 'Doc.md',
+        data: new TextEncoder().encode(
+          `# Doc\n\n${md.replace(/<\/?details>|<summary>.*<\/summary>/g, '')}`,
+        ),
+      },
+    ];
     const back = planFileImport(files, ctx());
     const text = JSON.stringify(back.bundle.pages[0]?.content);
     expect(text).toContain('"type":"taskList"');
@@ -415,7 +640,17 @@ describe('Markdown export', () => {
   });
   it('handles empty input and unknown nodes', () => {
     expect(docToMarkdown(null)).toBe('');
-    expect(docToMarkdown({ type: 'doc', content: [{ type: 'mystery', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'kept' }] }] }] })).toBe('kept');
+    expect(
+      docToMarkdown({
+        type: 'doc',
+        content: [
+          {
+            type: 'mystery',
+            content: [{ type: 'paragraph', content: [{ type: 'text', text: 'kept' }] }],
+          },
+        ],
+      }),
+    ).toBe('kept');
   });
 });
 
@@ -425,19 +660,65 @@ describe('page tree export', () => {
     views: [],
     properties: [
       { id: 't', name: 'Name', type: 'title' },
-      { id: 's', name: 'Status', type: 'status', options: [{ id: 'o', name: 'Done', color: 'green' }] },
+      {
+        id: 's',
+        name: 'Status',
+        type: 'status',
+        options: [{ id: 'o', name: 'Done', color: 'green' }],
+      },
       { id: 'c', name: 'Ok', type: 'checkbox' },
     ],
   };
   const pages = new Map<string, Page>([
-    ['root', page('root', { title: 'Root/Title', content: { type: 'doc', content: [{ type: 'image', attrs: { assetId: 'as1', alt: 'x' } }, { type: 'paragraph', content: [{ type: 'pageMention', attrs: { pageId: 'kid', label: 'Kid' } }] }] } })],
-    ['kid', page('kid', { parentId: 'root', title: 'Kid', content: { type: 'doc', content: [{ type: 'image', attrs: { assetId: 'as1', alt: 'x' } }] } })],
+    [
+      'root',
+      page('root', {
+        title: 'Root/Title',
+        content: {
+          type: 'doc',
+          content: [
+            { type: 'image', attrs: { assetId: 'as1', alt: 'x' } },
+            {
+              type: 'paragraph',
+              content: [{ type: 'pageMention', attrs: { pageId: 'kid', label: 'Kid' } }],
+            },
+          ],
+        },
+      }),
+    ],
+    [
+      'kid',
+      page('kid', {
+        parentId: 'root',
+        title: 'Kid',
+        content: { type: 'doc', content: [{ type: 'image', attrs: { assetId: 'as1', alt: 'x' } }] },
+      }),
+    ],
     ['db', page('db', { parentId: 'root', kind: 'database', title: 'Tasks', order: 'a1' })],
     ['r1', page('r1', { parentId: 'db', title: 'Row 1', props: { s: 'o', c: true } })],
-    ['r2', page('r2', { parentId: 'db', title: 'Row, two', order: 'a1', content: { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'body' }] }] } })],
+    [
+      'r2',
+      page('r2', {
+        parentId: 'db',
+        title: 'Row, two',
+        order: 'a1',
+        content: {
+          type: 'doc',
+          content: [{ type: 'paragraph', content: [{ type: 'text', text: 'body' }] }],
+        },
+      }),
+    ],
     ['gone', page('gone', { parentId: 'root', title: 'Trashed', archivedAt: 5 })],
   ]);
-  const asset: Asset = { id: 'as1', pageId: 'kid', name: 'cat.png', type: 'image/png', size: 3, createdAt: 1, blob: new Blob(['abc']) };
+  const asset: Asset = {
+    id: 'as1',
+    pageId: 'kid',
+    name: 'cat.png',
+    type: 'image/png',
+    size: 3,
+    createdAt: 1,
+    blob: new Blob(['abc']),
+  };
   const files = exportPagesToFiles(['root'], {
     pages,
     metas: new Map([['db', db]]),
@@ -458,7 +739,9 @@ describe('page tree export', () => {
     expect(get('Root Title.md')).toContain('![x](assets/as1-cat.png)');
     expect(get('Root Title/Kid.md')).toContain('![x](../assets/as1-cat.png)');
     expect(get('Root Title.md')).toContain('[Kid](Root%20Title/Kid.md)');
-    expect(get('Root Title/Tasks.csv')).toBe('Name,Status,Ok\r\nRow 1,Done,true\r\n"Row, two",,false');
+    expect(get('Root Title/Tasks.csv')).toBe(
+      'Name,Status,Ok\r\nRow 1,Done,true\r\n"Row, two",,false',
+    );
     expect(get('Root Title/Tasks.md')).toContain('| Name | Status | Ok |');
     expect(files.some((f) => f.path.includes('Trashed'))).toBe(false);
   });
@@ -471,6 +754,8 @@ describe('page tree export', () => {
     const r = page('r', { title: 'T', props: { c: false } });
     expect(cellText(r, meta.properties[2] as never)).toBe('false');
     expect(databaseToCsv(meta, [r])).toContain('T,,false');
-    expect(databaseToMarkdownTable(meta, [r], 0)).toBe('| Name | Status | Ok |\n| --- | --- | --- |');
+    expect(databaseToMarkdownTable(meta, [r], 0)).toBe(
+      '| Name | Status | Ok |\n| --- | --- | --- |',
+    );
   });
 });
