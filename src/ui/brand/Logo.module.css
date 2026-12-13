@@ -1,0 +1,8 @@
+.mark {
+  display: block;
+  flex: none;
+}
+
+:global(html[dir='rtl']) .mark {
+  transform: scaleX(-1);
+}

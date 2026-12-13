@@ -1,0 +1,219 @@
+.tree {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.item {
+  position: relative;
+  border-radius: var(--radius-1);
+}
+
+/* The treeitem wraps its sub-tree, so the focus ring is drawn on its own row only. */
+.item:focus-visible {
+  outline: none;
+}
+.item:focus-visible > .row {
+  outline: 2px solid var(--focus-color);
+  outline-offset: -2px;
+}
+
+.row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-block-size: var(--row-h);
+  padding-inline-start: calc(var(--level) * 16px + 4px);
+  padding-inline-end: var(--space-1);
+  border-radius: var(--radius-1);
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+  cursor: pointer;
+  user-select: none;
+  touch-action: manipulation;
+  transition: background-color var(--dur-1) var(--ease-out);
+}
+
+.row:hover {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
+
+.rowActive {
+  background: var(--surface-active);
+  color: var(--text-primary);
+  font-weight: var(--weight-medium);
+}
+
+.rowDragging {
+  opacity: 0.45;
+}
+
+.chevron,
+.chevronSpacer {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  inline-size: 20px;
+  block-size: 20px;
+}
+
+.chevron {
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-1);
+  background: transparent;
+  color: var(--text-muted);
+}
+
+.chevron:hover {
+  background: var(--surface-active);
+  color: var(--text-primary);
+}
+
+.chevron svg {
+  transition: transform var(--dur-2) var(--ease-out);
+}
+
+/* Chevrons point toward the reading direction when collapsed, and down when expanded. */
+:global(html[dir='rtl']) .chevron svg {
+  transform: scaleX(-1);
+}
+
+.chevron[data-expanded='true'] svg {
+  transform: rotate(90deg);
+}
+
+.icon {
+  flex: none;
+  inline-size: 20px;
+  text-align: center;
+  font-size: 15px;
+  line-height: 1;
+}
+
+.label {
+  flex: 1;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.untitled {
+  color: var(--text-muted);
+}
+
+.renameInput {
+  flex: 1;
+  min-inline-size: 0;
+  block-size: calc(var(--row-h) - 6px);
+  padding-inline: var(--space-1);
+  border: 0;
+  border-radius: var(--radius-1);
+  background: var(--surface-raised);
+  color: var(--text-primary);
+  font-size: var(--text-sm);
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+}
+
+.renameInput:focus-visible {
+  outline: none;
+}
+
+.actions {
+  display: inline-flex;
+  flex: none;
+  gap: 1px;
+  opacity: 0;
+  transition: opacity var(--dur-1) var(--ease-out);
+}
+
+.row:hover .actions,
+.row:focus-within .actions,
+.item:focus-visible > .row .actions,
+.actions:has([data-state='open']) {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .actions {
+    opacity: 1;
+  }
+}
+
+/* Expand/collapse: animate grid rows 0fr -> 1fr (no measured heights, works with any depth). */
+.collapse {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows var(--dur-2) var(--ease-out);
+}
+
+.collapse[data-open='true'] {
+  grid-template-rows: 1fr;
+}
+
+.group {
+  min-block-size: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding-block-start: 1px;
+}
+
+/* Drop indicators for drag & drop re-ordering/re-parenting. */
+.row[data-drop='inside'] {
+  background: var(--accent-surface-strong);
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+}
+
+.row[data-drop='before']::after,
+.row[data-drop='after']::after {
+  content: '';
+  position: absolute;
+  inset-inline: calc(var(--level) * 16px + 4px) 4px;
+  block-size: 2px;
+  border-radius: 1px;
+  background: var(--accent);
+  pointer-events: none;
+}
+
+.row[data-drop='before']::after {
+  inset-block-start: -1px;
+}
+
+.row[data-drop='after']::after {
+  inset-block-end: -1px;
+}
+
+.row[data-drop-invalid='true'] {
+  background: var(--danger-bg);
+  box-shadow: inset 0 0 0 1.5px var(--danger-fg);
+  cursor: not-allowed;
+}
+
+.row[data-drop-invalid='true']::after {
+  background: var(--danger-fg);
+}
+
+.overlay {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  max-inline-size: 260px;
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-2);
+  background: var(--surface-raised);
+  color: var(--text-primary);
+  font-size: var(--text-sm);
+  box-shadow: var(--shadow-3);
+  pointer-events: none;
+}
+
+.empty {
+  padding: var(--space-2) var(--space-3);
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}

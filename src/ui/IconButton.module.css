@@ -1,0 +1,44 @@
+.iconButton {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  border: 0;
+  border-radius: var(--radius-1);
+  background: transparent;
+  color: var(--text-muted);
+  transition:
+    background-color var(--dur-1) var(--ease-out),
+    color var(--dur-1) var(--ease-out),
+    transform var(--spring-snappy-dur) var(--spring-snappy-ease);
+}
+
+.iconButton:active:not(:disabled) {
+  transform: scale(0.92);
+}
+
+.md {
+  inline-size: var(--control-h);
+  block-size: var(--control-h);
+}
+
+.sm {
+  inline-size: var(--control-h-sm);
+  block-size: var(--control-h-sm);
+}
+
+.iconButton:hover:not(:disabled),
+.iconButton[aria-pressed='true'],
+.iconButton[data-state='open'] {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
+
+.iconButton:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Icons that point along the reading direction must mirror in RTL. */
+:global(html[dir='rtl']) .iconButton :global(.flip-rtl) {
+  transform: scaleX(-1);
+}

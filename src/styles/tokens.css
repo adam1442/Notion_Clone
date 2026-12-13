@@ -1,0 +1,81 @@
+/* Mode-independent design tokens. Colours live in themes.css / accents.css. */
+:root {
+  /* Spacing: 4px base */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-7: 32px;
+  --space-8: 40px;
+  --space-9: 48px;
+  --space-10: 64px;
+  --space-11: 80px;
+  --space-12: 96px;
+
+  /* Radius */
+  --radius-1: 6px;
+  --radius-2: 8px;
+  --radius-3: 12px;
+  --radius-4: 16px;
+  --radius-full: 9999px;
+
+  /* Type scale: ratio 1.200 from a 15px body */
+  --text-2xs: 10.4px;
+  --text-xs: 12.5px;
+  --text-sm: 13.5px;
+  --text-md: 15px;
+  --text-lg: 18px;
+  --text-xl: 21.6px;
+  --text-2xl: 25.9px;
+  --text-3xl: 31.1px;
+  --text-4xl: 37.3px;
+  --text-editor: 16px;
+
+  --leading-tight: 1.2;
+  --leading-snug: 1.4;
+  --leading-normal: 1.6;
+  --leading-editor: 1.7;
+
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+  --weight-bold: 700;
+
+  --font-sans: 'Vazirmatn', 'Inter', system-ui, sans-serif;
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --dur-1: 120ms;
+  --dur-2: 180ms;
+  --dur-3: 260ms;
+
+  /* Layers */
+  --z-sidebar: 20;
+  --z-overlay: 50;
+  --z-popover: 60;
+  --z-toast: 80;
+
+  /* Layout */
+  --sidebar-w: 272px;
+  --content-max: 900px;
+  --row-h: 32px;
+  --control-h: 34px;
+  --control-h-sm: 28px;
+}
+
+[data-density='compact'] {
+  --row-h: 26px;
+  --control-h: 30px;
+  --control-h-sm: 24px;
+}
+
+/* Reduced motion: every duration collapses; keyframe animations become instant. */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-1: 0.01ms;
+    --dur-2: 0.01ms;
+    --dur-3: 0.01ms;
+  }
+}

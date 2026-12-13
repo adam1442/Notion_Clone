@@ -1,0 +1,158 @@
+.window {
+  display: flex;
+  flex-direction: column;
+  block-size: 100%;
+  overflow: hidden;
+}
+
+.shell {
+  position: relative;
+  flex: 1 1 auto;
+  min-block-size: 0;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
+  block-size: 100%;
+  overflow: hidden;
+  transition: grid-template-columns var(--dur-3) var(--ease-out);
+}
+
+.shell[data-sidebar='closed'] {
+  grid-template-columns: 0 minmax(0, 1fr);
+}
+
+/* While dragging the splitter the column must follow the pointer without easing. */
+:global(body[data-resizing]) .shell {
+  transition: none;
+  user-select: none;
+  cursor: col-resize;
+}
+
+.main {
+  min-inline-size: 0;
+  block-size: 100%;
+  overflow-y: auto;
+  /* CONTENT layer: an opaque paper sheet floating above the ambient canvas (never glass). */
+  margin: var(--space-2);
+  block-size: calc(100% - var(--space-4));
+  border-radius: var(--glass-radius-l);
+  background: var(--surface-paper);
+  box-shadow:
+    var(--shadow-2),
+    inset 0 0 0 1px var(--border-subtle);
+}
+
+.main:focus-visible {
+  outline: none;
+}
+
+.skip {
+  position: absolute;
+  inset-inline-start: var(--space-3);
+  inset-block-start: -64px;
+  z-index: var(--z-toast);
+  padding: var(--space-2) var(--space-4);
+  border: 0;
+  border-radius: var(--radius-2);
+  background: var(--accent);
+  color: var(--text-on-accent);
+  font-size: var(--text-sm);
+}
+
+.skip:focus-visible {
+  inset-block-start: var(--space-3);
+}
+
+.loading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  max-inline-size: var(--content-max);
+  margin-inline: auto;
+  padding: var(--space-12) var(--space-7);
+}
+
+.error {
+  max-inline-size: 480px;
+  margin: var(--space-12) auto;
+  padding: var(--space-4);
+  border-radius: var(--radius-3);
+  background: var(--danger-bg);
+  color: var(--danger-fg);
+}
+
+.backdrop {
+  display: none;
+}
+
+/* Narrow screens: the sidebar becomes an overlay drawer instead of squeezing the content. */
+@media (max-width: 720px) {
+  .shell,
+  .shell[data-sidebar='closed'] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .shell > aside {
+    position: fixed;
+    inset-block: var(--space-2);
+    inset-inline-start: 0;
+    block-size: auto;
+    inline-size: min(var(--sidebar-w), 86vw);
+  }
+
+  .shell > aside > div {
+    inline-size: 100%;
+  }
+
+  .main {
+    margin: 0;
+    block-size: 100%;
+    border-radius: 0;
+  }
+
+  .backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: calc(var(--z-sidebar) - 1);
+    display: block;
+    border: 0;
+    background: var(--backdrop-dim);
+  }
+}
+
+.exitFocus {
+  position: fixed;
+  inset-block-start: var(--space-3);
+  inset-inline-end: var(--space-4);
+  z-index: var(--z-popover);
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-full);
+  background: var(--surface-raised);
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: var(--text-xs);
+  cursor: pointer;
+  opacity: 0.55;
+  transition: opacity var(--dur-2) var(--ease-out);
+}
+
+.exitFocus:hover,
+.exitFocus:focus-visible {
+  opacity: 1;
+}
+
+.exitFocus:focus-visible {
+  outline: 2px solid var(--focus-color);
+  outline-offset: 2px;
+}
+
+@media print {
+  .main {
+    margin: 0;
+    block-size: auto;
+    border-radius: 0;
+    box-shadow: none;
+    background: transparent;
+  }
+}

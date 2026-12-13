@@ -1,0 +1,217 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  min-block-size: 100%;
+}
+
+.topBar {
+  position: sticky;
+  inset-block-start: var(--space-2);
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-block-size: 44px;
+  margin: var(--space-2) var(--space-3) 0;
+  padding-inline: var(--space-3);
+  --glass-r: var(--glass-radius-m);
+}
+
+.topAction {
+  margin-inline-start: auto;
+}
+
+.topBar > .topAction ~ .topAction {
+  margin-inline-start: 0;
+}
+
+.breadcrumb {
+  min-inline-size: 0;
+}
+
+.crumbList {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-inline-size: 0;
+}
+
+.crumb {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-inline-size: 0;
+  font-size: var(--text-sm);
+}
+
+.crumbLink {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-inline-size: 0;
+  max-inline-size: 200px;
+  padding: 3px var(--space-2);
+  border-radius: var(--radius-1);
+  color: var(--text-secondary);
+}
+
+a.crumbLink:hover {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
+
+.crumbCurrent {
+  color: var(--text-primary);
+  font-weight: var(--weight-medium);
+}
+
+.crumbText {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.crumbSep {
+  flex: none;
+  color: var(--text-muted);
+}
+:global(html[dir='rtl']) .crumbSep {
+  transform: scaleX(-1);
+}
+
+.trashNotice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-inline: var(--space-4);
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-2);
+  background: var(--warn-bg);
+  color: var(--warn-fg);
+  font-size: var(--text-sm);
+}
+
+.column {
+  inline-size: 100%;
+  max-inline-size: var(--content-max);
+  margin-inline: auto;
+  padding: var(--space-8) var(--space-7) var(--space-12);
+}
+
+.header {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.iconButton {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 72px;
+  block-size: 72px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-3);
+  background: transparent;
+  font-size: 52px;
+  line-height: 1;
+  transition: background-color var(--dur-1) var(--ease-out);
+}
+
+.iconButton:hover {
+  background: var(--surface-hover);
+}
+
+.addIcon {
+  opacity: 0;
+  transition: opacity var(--dur-1) var(--ease-out);
+}
+
+.header:hover .addIcon,
+.header:focus-within .addIcon,
+.addIcon[data-state='open'] {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .addIcon {
+    opacity: 1;
+  }
+}
+
+.titleHeading {
+  inline-size: 100%;
+  margin: 0;
+  font: inherit;
+  letter-spacing: 0;
+}
+
+.title {
+  inline-size: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-primary);
+  font-size: var(--text-4xl);
+  font-weight: var(--weight-bold);
+  line-height: 1.3;
+  text-overflow: ellipsis;
+}
+
+.title::placeholder {
+  color: var(--text-muted);
+}
+
+.title:focus-visible {
+  outline: none;
+}
+
+.meta {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+
+.body {
+  margin-block-start: var(--space-6);
+}
+
+.bodyLoading {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.empty {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  padding: var(--space-8);
+  text-align: center;
+}
+
+.emptyIcon {
+  color: var(--text-muted);
+}
+
+.emptyTitle {
+  font-size: var(--text-xl);
+}
+
+.emptyBody {
+  max-inline-size: 360px;
+  margin-block-end: var(--space-2);
+  color: var(--text-secondary);
+}
+
+/* Databases need the full width of the content area, not the reading column. */
+.column[data-wide] {
+  max-inline-size: none;
+}

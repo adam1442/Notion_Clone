@@ -1,0 +1,86 @@
+{
+ "format": "daftar",
+ "version": 1,
+ "exportedAt": 1700000000000,
+ "app": {
+  "name": "Daftar",
+  "version": "1.0.0"
+ },
+ "pages": [
+  {
+   "id": "p1",
+   "parentId": null,
+   "kind": "page",
+   "title": "Hello",
+   "icon": "\ud83d\udc4b",
+   "cover": null,
+   "order": "a0",
+   "content": {
+    "type": "doc",
+    "content": [
+     {
+      "type": "paragraph",
+      "content": [
+       {
+        "type": "text",
+        "text": "hi",
+        "marks": [
+         {
+          "type": "link",
+          "attrs": {
+           "href": "javascript:alert(1)"
+          }
+         }
+        ]
+       },
+       {
+        "type": "pageMention",
+        "attrs": {
+         "pageId": "p2",
+         "label": "Child"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "props": {},
+   "isFavorite": false,
+   "archivedAt": null,
+   "createdAt": 1,
+   "updatedAt": 10
+  },
+  {
+   "id": "p2",
+   "parentId": "p1",
+   "kind": "page",
+   "title": "Child",
+   "icon": null,
+   "cover": null,
+   "order": "a0",
+   "content": null,
+   "props": {},
+   "isFavorite": false,
+   "archivedAt": null,
+   "createdAt": 1,
+   "updatedAt": 10
+  },
+  {
+   "id": "orphan",
+   "parentId": "gone",
+   "kind": "page",
+   "title": "Orphan",
+   "icon": null,
+   "cover": null,
+   "order": "a1",
+   "content": null,
+   "props": {},
+   "isFavorite": false,
+   "archivedAt": null,
+   "createdAt": 1,
+   "updatedAt": 10
+  }
+ ],
+ "databases": [],
+ "assets": []
+}

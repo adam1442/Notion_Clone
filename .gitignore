@@ -1,0 +1,17 @@
+/.cargo/
+/.rustup/
+/.npm/
+node_modules
+dist
+dev-dist
+test-results
+playwright-report
+*.zip
+*.log
+.DS_Store
+
+dist-multi
+src-tauri/target
+perf/*.json
+coverage
+.shots/
