@@ -1,7 +1,0 @@
-Name,Status,Priority,Due,Done,Related
-Write docs,Todo,3,2024-03-05,No,Page (https://www.notion.so/x)
-Fix bug,Doing,1,2024-03-06,Yes,
-Ship,Todo,2,2024-03-07,No,
-Test,Todo,5,2024-03-08,No,
-Release,Done,4,2024-03-09,Yes,
-Deploy,Todo,6,2024-03-10,No,

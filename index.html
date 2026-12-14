@@ -1,114 +1,13 @@
 <!doctype html>
-<!-- Static defaults match the product defaults (Persian, RTL, light) so a failed script is still coherent. -->
-<html
-  lang="fa"
-  dir="rtl"
-  data-theme="light"
-  data-accent="indigo"
-  data-density="comfortable"
-  data-glass="reduced"
-  data-ambient="on"
->
+<html lang="fa" dir="rtl">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <!--
-      CSP (docs/SECURITY.md). 'unsafe-inline' is required by the single-file build (ADR-0002: JS and CSS are inlined) and
-      by the pre-paint bootstrap below; scripts from other origins, eval, plugins and form posts stay blocked.
-      worker-src blob: = the inlined search worker. A host that serves the multi-file build can drop 'unsafe-inline'
-      for scripts and use the nonce/hash variant documented in docs/SECURITY.md.
-    -->
-    <meta
-      http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; worker-src 'self' blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'"
-    />
-    <meta name="color-scheme" content="light dark" />
-    <meta name="theme-color" content="#5b5bd6" />
-    <meta
-      name="description"
-      content="Daftar — a local-first, offline-capable workspace for notes and databases."
-    />
-    <link rel="icon" href="icon.svg" type="image/svg+xml" />
-    <link rel="apple-touch-icon" href="apple-touch-icon.png" />
-    <title>Daftar — دفتر</title>
-    <style>
-      #desktop-splash {
-        display: none;
-      }
-      html.desktop-booting #desktop-splash {
-        position: fixed;
-        inset: 0;
-        z-index: 9999;
-        display: grid;
-        place-items: center;
-        background: #121214;
-        animation: splash-in 180ms ease-out both;
-      }
-      #desktop-splash svg {
-        width: 68px;
-        height: 68px;
-        filter: drop-shadow(0 14px 24px rgb(0 0 0 / 28%));
-      }
-      @keyframes splash-in {
-        from {
-          opacity: 0;
-        }
-        to {
-          opacity: 1;
-        }
-      }
-      @media (prefers-reduced-motion: reduce) {
-        html.desktop-booting #desktop-splash {
-          animation: none;
-        }
-      }
-    </style>
-    <script>
-      /*
-       * Pre-paint bootstrap: applies language/direction, theme, accent, density and sidebar width
-       * from the synchronous localStorage mirror (src/core/lib/bootMirror.ts, key "daftar.boot")
-       * before the first frame, so there is no flash of the wrong theme or direction.
-       * IndexedDB stays the source of truth and is reconciled after React starts.
-       */
-      (function () {
-        var d = document.documentElement;
-        if (window.__TAURI_INTERNALS__) d.classList.add('desktop-booting');
-        try {
-          var raw = localStorage.getItem('daftar.boot');
-          var b = raw ? JSON.parse(raw) : {};
-          var lang = b.language === 'en' ? 'en' : 'fa';
-          var theme = b.theme === 'light' || b.theme === 'dark' ? b.theme : 'system';
-          if (theme === 'system') {
-            theme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-          }
-          var accents = ['indigo', 'blue', 'teal', 'green', 'rose', 'amber'];
-          d.lang = lang;
-          d.dir = lang === 'fa' ? 'rtl' : 'ltr';
-          d.dataset.theme = theme;
-          d.dataset.accent = accents.indexOf(b.accent) > -1 ? b.accent : 'indigo';
-          d.dataset.density = b.density === 'compact' ? 'compact' : 'comfortable';
-          var w = Number(b.sidebarWidth);
-          if (w >= 220 && w <= 420) d.style.setProperty('--sidebar-w', w + 'px');
-        } catch (e) {
-          /* keep the static defaults */
-        }
-      })();
-    </script>
+    <meta name="description" content="دوره‌ی آموزشی فارسی: ساخت مرحله‌به‌مرحله‌ی یک نرم‌افزار نقاشی با C#، WPF، OpenTK و .NET 11" />
+    <title>ساخت نرم‌افزار نقاشی با C# ، WPF ، OpenTK و .NET 11 — دوره‌ی مهندسی نرم‌افزار</title>
   </head>
   <body>
-    <div id="desktop-splash" aria-hidden="true">
-      <svg viewBox="0 0 64 64" role="presentation">
-        <defs>
-          <linearGradient id="splash-gradient" x1="0" y1="0" x2="1" y2="1">
-            <stop stop-color="#8585f1" />
-            <stop offset="1" stop-color="#4d4dc2" />
-          </linearGradient>
-        </defs>
-        <rect x="2" y="2" width="60" height="60" rx="18" fill="url(#splash-gradient)" />
-        <path d="M20 17h24v6H26v7h16v6H26v11h-6z" fill="white" />
-      </svg>
-    </div>
     <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
+    <script type="module" src="./src/main.tsx"></script>
   </body>
 </html>

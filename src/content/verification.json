@@ -1,0 +1,154 @@
+[
+  {
+    "lesson": "01-foundation",
+    "build": "ok",
+    "testsPassed": 6,
+    "testsFailed": 0,
+    "sdk": "11.0.101",
+    "at": "2026-12-14T12:15:27.468Z"
+  },
+  {
+    "lesson": "02-brush-eraser",
+    "build": "ok",
+    "testsPassed": 14,
+    "testsFailed": 0,
+    "sdk": "11.0.101",
+    "at": "2026-12-14T12:18:06.586Z"
+  },
+  {
+    "lesson": "03-undo-redo",
+    "build": "ok",
+    "testsPassed": 27,
+    "testsFailed": 0,
+    "sdk": "11.0.101",
+    "at": "2026-12-14T12:21:04.733Z"
+  },
+  {
+    "lesson": "04-pressure",
+    "build": "ok",
+    "testsPassed": 35,
+    "testsFailed": 0,
+    "sdk": "11.0.101",
+    "at": "2026-12-14T12:23:24.059Z"
+  },
+  {
+    "lesson": "05-opacity-flow",
+    "build": "ok",
+    "testsPassed": 41,
+    "testsFailed": 0,
+    "sdk": "11.0.101",
+    "at": "2026-12-14T12:26:19.346Z"
+  },
+  {
+    "lesson": "06-brush-engine",
+    "build": "ok",
+    "testsPassed": 59,
+    "testsFailed": 0,
+    "sdk": "11.0.101",
+    "at": "2026-12-14T13:04:22.899Z"
+  },
+  {
+    "lesson": "07-tip-shape",
+    "build": "ok",
+    "testsPassed": 74,
+    "testsFailed": 0,
+    "sdk": "11.0.101",
+    "at": "2026-12-14T13:10:12.132Z"
+  },
+  {
+    "lesson": "08-control-size",
+    "build": "ok",
+    "testsPassed": 91,
+    "testsFailed": 0,
+    "sdk": "11.0.101",
+    "at": "2026-12-14T13:13:47.025Z"
+  },
+  {
+    "lesson": "09-shape-dynamics",
+    "build": "ok",
+    "testsPassed": 101,
+    "testsFailed": 0,
+    "sdk": "11.0.101",
+    "at": "2026-12-14T13:16:29.199Z"
+  },
+  {
+    "lesson": "10-scattering",
+    "build": "ok",
+    "testsPassed": 111,
+    "testsFailed": 0,
+    "sdk": "11.0.101",
+    "at": "2026-12-14T13:18:12.423Z"
+  },
+  {
+    "lesson": "11-color-dynamics",
+    "build": "ok",
+    "testsPassed": 125,
+    "testsFailed": 0,
+    "sdk": "11.0.101",
+    "at": "2026-12-14T13:21:29.200Z"
+  },
+  {
+    "lesson": "12-transfer",
+    "build": "ok",
+    "testsPassed": 140,
+    "testsFailed": 0,
+    "sdk": "11.0.101",
+    "at": "2026-12-14T13:47:43.274Z"
+  },
+  {
+    "lesson": "13-texture",
+    "build": "ok",
+    "testsPassed": 162,
+    "testsFailed": 0,
+    "sdk": "11.0.101",
+    "at": "2026-12-14T13:47:49.809Z"
+  },
+  {
+    "lesson": "14-dual-brush",
+    "build": "ok",
+    "testsPassed": 178,
+    "testsFailed": 0,
+    "sdk": "11.0.101",
+    "at": "2026-12-14T13:48:00.672Z"
+  },
+  {
+    "lesson": "15-smoothing-symmetry",
+    "build": "ok",
+    "testsPassed": 201,
+    "testsFailed": 0,
+    "sdk": "11.0.101",
+    "at": "2026-12-14T13:51:51.107Z"
+  },
+  {
+    "lesson": "15b-engine-hooks",
+    "build": "ok",
+    "testsPassed": 212,
+    "testsFailed": 0,
+    "sdk": "11.0.101",
+    "at": "2026-12-14T14:40:58.118Z"
+  },
+  {
+    "lesson": "15c-wet-edges-build-up",
+    "build": "ok",
+    "testsPassed": 231,
+    "testsFailed": 0,
+    "sdk": "11.0.101",
+    "at": "2026-12-14T14:41:04.778Z"
+  },
+  {
+    "lesson": "16-presets",
+    "build": "ok",
+    "testsPassed": 244,
+    "testsFailed": 0,
+    "sdk": "11.0.101",
+    "at": "2026-12-14T14:41:12.388Z"
+  },
+  {
+    "lesson": "17-layers",
+    "build": "ok",
+    "testsPassed": 264,
+    "testsFailed": 0,
+    "sdk": "11.0.101",
+    "at": "2026-12-14T15:11:23.569Z"
+  }
+]

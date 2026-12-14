@@ -1,5 +1,5 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 fn main() {
-    daftar_lib::run();
+    csharp_gpu_paint_academy_lib::run();
 }

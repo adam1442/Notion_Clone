@@ -1,0 +1,174 @@
+using System.Numerics;
+using OpenTK.Graphics.OpenGL4;
+using PaintApp.Core.Brushes;
+using PaintApp.Core.Brushes.Tip;
+
+namespace PaintApp.Rendering;
+
+/// <summary>Draws batches of dabs into a stroke buffer with instanced quads (analytic round/square tips, textured image tips).</summary>
+public sealed class BrushRenderer : IDisposable
+{
+    private const int FloatsPerDab = 8; // x, y, diameter, flow | angle, roundness, flipX, flipY
+
+    private const string VertexSource = """
+        #version 330 core
+        layout(location = 0) in vec2 aCorner;   // -1..1
+        layout(location = 1) in vec4 aDab;      // x, y, diameter (canvas px), flow
+        layout(location = 2) in vec4 aShape;    // angle (rad, clockwise on screen), roundness, flipX, flipY
+        uniform vec2 uCanvas;
+        out vec2 vLocal;
+        out float vFlow;
+        void main()
+        {
+            vec2 flip = vec2(aShape.z > 0.5 ? -1.0 : 1.0, aShape.w > 0.5 ? -1.0 : 1.0);
+            vLocal = aCorner * flip;
+            vFlow = aDab.w;
+
+            float r = aDab.z * 0.5;
+            vec2 local = aCorner * vec2(r, r * aShape.y);
+            float c = cos(aShape.x);
+            float s = sin(aShape.x);
+            vec2 p = aDab.xy + vec2(c * local.x - s * local.y, s * local.x + c * local.y);
+            gl_Position = vec4(p.x / uCanvas.x * 2.0 - 1.0, 1.0 - p.y / uCanvas.y * 2.0, 0.0, 1.0);
+        }
+        """;
+
+    private const string FragmentSource = """
+        #version 330 core
+        in vec2 vLocal;
+        in float vFlow;
+        uniform vec4 uColor;        // straight RGBA
+        uniform float uHardness;    // 0..1
+        uniform int uKind;          // 0 round, 1 square, 2 image
+        uniform sampler2D uTip;     // R8 alpha, row 0 = top
+        out vec4 FragColor;
+
+        float edge(float dist)
+        {
+            float soft = max(1.0 - uHardness, 1.5 * fwidth(dist));
+            return smoothstep(0.0, 1.0, clamp((1.0 - dist) / soft, 0.0, 1.0));
+        }
+
+        void main()
+        {
+            float mask;
+            if (uKind == 0)      mask = edge(length(vLocal));
+            else if (uKind == 1) mask = edge(max(abs(vLocal.x), abs(vLocal.y)));
+            else                 mask = texture(uTip, vLocal * 0.5 + 0.5).r;
+
+            float a = uColor.a * mask * vFlow;
+            FragColor = vec4(uColor.rgb * a, a);        // premultiplied
+        }
+        """;
+
+    private readonly ShaderProgram _shader;
+    private readonly int _vao;
+    private readonly int _cornerVbo;
+    private readonly int _instanceVbo;
+    private readonly Dictionary<TipMask, int> _tipTextures = [];
+    private float[] _scratch = new float[256 * FloatsPerDab];
+
+    public BrushRenderer()
+    {
+        _shader = new ShaderProgram(VertexSource, FragmentSource);
+
+        _vao = GL.GenVertexArray();
+        GL.BindVertexArray(_vao);
+
+        float[] corners = [-1f, -1f, 1f, -1f, -1f, 1f, 1f, 1f];
+        _cornerVbo = GL.GenBuffer();
+        GL.BindBuffer(BufferTarget.ArrayBuffer, _cornerVbo);
+        GL.BufferData(BufferTarget.ArrayBuffer, corners.Length * sizeof(float), corners, BufferUsageHint.StaticDraw);
+        GL.EnableVertexAttribArray(0);
+        GL.VertexAttribPointer(0, 2, VertexAttribPointerType.Float, false, 2 * sizeof(float), 0);
+
+        int stride = FloatsPerDab * sizeof(float);
+        _instanceVbo = GL.GenBuffer();
+        GL.BindBuffer(BufferTarget.ArrayBuffer, _instanceVbo);
+        GL.EnableVertexAttribArray(1);
+        GL.VertexAttribPointer(1, 4, VertexAttribPointerType.Float, false, stride, 0);
+        GL.VertexAttribDivisor(1, 1);
+        GL.EnableVertexAttribArray(2);
+        GL.VertexAttribPointer(2, 4, VertexAttribPointerType.Float, false, stride, 4 * sizeof(float));
+        GL.VertexAttribDivisor(2, 1);
+    }
+
+    /// <summary>Accumulates the batch in <paramref name="strokeBuffer"/> (always "normal" blending).</summary>
+    public void Draw(RenderTarget strokeBuffer, DabBatch batch)
+    {
+        int count = batch.Dabs.Count;
+        if (count == 0) return;
+
+        if (_scratch.Length < count * FloatsPerDab)
+            _scratch = new float[count * FloatsPerDab * 2];
+
+        for (int i = 0; i < count; i++)
+        {
+            Dab dab = batch.Dabs[i];
+            int o = i * FloatsPerDab;
+            _scratch[o + 0] = dab.Position.X;
+            _scratch[o + 1] = dab.Position.Y;
+            _scratch[o + 2] = dab.Diameter;
+            _scratch[o + 3] = dab.Flow;
+            _scratch[o + 4] = dab.Angle;
+            _scratch[o + 5] = dab.Roundness;
+            _scratch[o + 6] = dab.FlipX ? 1f : 0f;
+            _scratch[o + 7] = dab.FlipY ? 1f : 0f;
+        }
+
+        GL.BindBuffer(BufferTarget.ArrayBuffer, _instanceVbo);
+        GL.BufferData(BufferTarget.ArrayBuffer, count * FloatsPerDab * sizeof(float), _scratch, BufferUsageHint.StreamDraw);
+
+        TipShape? tip = batch.Brush.Parameters.TryGet<TipShape>(); // TryGet: never creates on the render thread
+        TipKind kind = tip?.Kind ?? TipKind.Round;
+        if (kind == TipKind.Image && tip?.Image is null) kind = TipKind.Round;
+
+        strokeBuffer.Bind();
+        GL.Enable(EnableCap.Blend);
+        GL.BlendFunc(BlendingFactor.One, BlendingFactor.OneMinusSrcAlpha);
+
+        _shader.Use();
+        _shader.SetVector2("uCanvas", new Vector2(strokeBuffer.Width, strokeBuffer.Height));
+        _shader.SetVector4("uColor", batch.Brush.Color);
+        _shader.SetFloat("uHardness", batch.Brush.Hardness);
+        _shader.SetInt("uKind", (int)kind);
+        _shader.SetInt("uTip", 0);
+        if (kind == TipKind.Image)
+        {
+            GL.ActiveTexture(TextureUnit.Texture0);
+            GL.BindTexture(TextureTarget.Texture2D, TextureFor(tip!.Image!));
+        }
+
+        GL.BindVertexArray(_vao);
+        GL.DrawArraysInstanced(PrimitiveType.TriangleStrip, 0, 4, count);
+        GL.Disable(EnableCap.Blend);
+    }
+
+    private int TextureFor(TipMask mask)
+    {
+        if (_tipTextures.TryGetValue(mask, out int existing)) return existing;
+
+        int texture = GL.GenTexture();
+        GL.BindTexture(TextureTarget.Texture2D, texture);
+        GL.PixelStore(PixelStoreParameter.UnpackAlignment, 1); // rows of R8 are not 4-byte aligned in general
+        GL.TexImage2D(TextureTarget.Texture2D, 0, PixelInternalFormat.R8, mask.Width, mask.Height, 0,
+            PixelFormat.Red, PixelType.UnsignedByte, mask.ToArray());
+        GL.TexParameter(TextureTarget.Texture2D, TextureParameterName.TextureMinFilter, (int)TextureMinFilter.Linear);
+        GL.TexParameter(TextureTarget.Texture2D, TextureParameterName.TextureMagFilter, (int)TextureMagFilter.Linear);
+        GL.TexParameter(TextureTarget.Texture2D, TextureParameterName.TextureWrapS, (int)TextureWrapMode.ClampToEdge);
+        GL.TexParameter(TextureTarget.Texture2D, TextureParameterName.TextureWrapT, (int)TextureWrapMode.ClampToEdge);
+
+        _tipTextures[mask] = texture;
+        return texture;
+    }
+
+    public void Dispose()
+    {
+        foreach (int texture in _tipTextures.Values) GL.DeleteTexture(texture);
+        _tipTextures.Clear();
+        _shader.Dispose();
+        GL.DeleteBuffer(_cornerVbo);
+        GL.DeleteBuffer(_instanceVbo);
+        GL.DeleteVertexArray(_vao);
+    }
+}

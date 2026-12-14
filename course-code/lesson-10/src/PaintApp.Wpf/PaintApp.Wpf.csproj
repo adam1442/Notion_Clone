@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net11.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>PaintApp.Wpf</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="OpenTK.GLWpfControl" />
+    <ProjectReference Include="..\PaintApp.Core\PaintApp.Core.csproj" />
+    <ProjectReference Include="..\PaintApp.Rendering\PaintApp.Rendering.csproj" />
+  </ItemGroup>
+</Project>
