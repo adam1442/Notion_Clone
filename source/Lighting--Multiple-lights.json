@@ -1,0 +1,285 @@
+{
+  "id": "Lighting/Multiple-lights",
+  "url": "https://learnopengl.com/Lighting/Multiple-lights",
+  "chapter": "lighting",
+  "counts": {
+    "headings": 6,
+    "paragraphs": 30,
+    "listItems": 1,
+    "images": 2,
+    "videos": 0,
+    "codeBlocks": 10,
+    "math": 0,
+    "links": 3,
+    "tables": 0
+  },
+  "headings": [
+    {
+      "level": 1,
+      "text": "Multiple lights"
+    },
+    {
+      "level": 1,
+      "text": "Lighting/Multiple-lights"
+    },
+    {
+      "level": 2,
+      "text": "Directional light"
+    },
+    {
+      "level": 2,
+      "text": "Point light"
+    },
+    {
+      "level": 2,
+      "text": "Putting it all together"
+    },
+    {
+      "level": 2,
+      "text": "Exercises"
+    }
+  ],
+  "blocks": [
+    {
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 0
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 1
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 2
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 3
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 4
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 5
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 6
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 7
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 8
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 9
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "image",
+      "src": "/img/lighting/multiple_lights_combined.png"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "image",
+      "src": "/img/lighting/multiple_lights_atmospheres.png"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "heading",
+      "level": 2
+    }
+  ],
+  "images": [
+    {
+      "src": "/img/lighting/multiple_lights_combined.png",
+      "order": 40,
+      "local": "assets/lighting/multiple_lights_combined.png",
+      "abs": "https://learnopengl.com/img/lighting/multiple_lights_combined.png",
+      "ok": true
+    },
+    {
+      "src": "/img/lighting/multiple_lights_atmospheres.png",
+      "order": 44,
+      "local": "assets/lighting/multiple_lights_atmospheres.png",
+      "abs": "https://learnopengl.com/img/lighting/multiple_lights_atmospheres.png",
+      "ok": true
+    }
+  ],
+  "videos": [],
+  "code": [
+    {
+      "index": 0,
+      "lang": "",
+      "lines": 17,
+      "text": "\nout vec4 FragColor;\n  \nvoid main()\n{\n  // define an output color value\n  vec3 output = vec3(0.0);\n  // add the directional light's contribution to the output\n  output += someFunctionToCalculateDirectionalLight();\n  // do the same for all point lights\n  for(int i = 0; i < nr_of_point_lights; i++)\n  \toutput += someFunctionToCalculatePointLight();\n  // and add others lights as well (like spotlights)\n  output += someFunctionToCalculateSpotLight();\n  \n  FragColor = vec4(output, 1.0);\n}"
+    },
+    {
+      "index": 1,
+      "lang": "",
+      "lines": 9,
+      "text": "\nstruct DirLight {\n    vec3 direction;\n  \n    vec3 ambient;\n    vec3 diffuse;\n    vec3 specular;\n};  \nuniform DirLight dirLight;"
+    },
+    {
+      "index": 2,
+      "lang": "",
+      "lines": 2,
+      "text": "\nvec3 CalcDirLight(DirLight light, vec3 normal, vec3 viewDir);"
+    },
+    {
+      "index": 3,
+      "lang": "",
+      "lines": 15,
+      "text": "\nvec3 CalcDirLight(DirLight light, vec3 normal, vec3 viewDir)\n{\n    vec3 lightDir = normalize(-light.direction);\n    // diffuse shading\n    float diff = max(dot(normal, lightDir), 0.0);\n    // specular shading\n    vec3 reflectDir = reflect(-lightDir, normal);\n    float spec = pow(max(dot(viewDir, reflectDir), 0.0), material.shininess);\n    // combine results\n    vec3 ambient  = light.ambient  * vec3(texture(material.diffuse, TexCoords));\n    vec3 diffuse  = light.diffuse  * diff * vec3(texture(material.diffuse, TexCoords));\n    vec3 specular = light.specular * spec * vec3(texture(material.specular, TexCoords));\n    return (ambient + diffuse + specular);\n}"
+    },
+    {
+      "index": 4,
+      "lang": "",
+      "lines": 14,
+      "text": "\nstruct PointLight {    \n    vec3 position;\n    \n    float constant;\n    float linear;\n    float quadratic;  \n\n    vec3 ambient;\n    vec3 diffuse;\n    vec3 specular;\n};  \n#define NR_POINT_LIGHTS 4  \nuniform PointLight pointLights[NR_POINT_LIGHTS];"
+    },
+    {
+      "index": 5,
+      "lang": "",
+      "lines": 2,
+      "text": "\nvec3 CalcPointLight(PointLight light, vec3 normal, vec3 fragPos, vec3 viewDir);"
+    },
+    {
+      "index": 6,
+      "lang": "",
+      "lines": 22,
+      "text": "\nvec3 CalcPointLight(PointLight light, vec3 normal, vec3 fragPos, vec3 viewDir)\n{\n    vec3 lightDir = normalize(light.position - fragPos);\n    // diffuse shading\n    float diff = max(dot(normal, lightDir), 0.0);\n    // specular shading\n    vec3 reflectDir = reflect(-lightDir, normal);\n    float spec = pow(max(dot(viewDir, reflectDir), 0.0), material.shininess);\n    // attenuation\n    float distance    = length(light.position - fragPos);\n    float attenuation = 1.0 / (light.constant + light.linear * distance + \n  \t\t\t     light.quadratic * (distance * distance));    \n    // combine results\n    vec3 ambient  = light.ambient  * vec3(texture(material.diffuse, TexCoords));\n    vec3 diffuse  = light.diffuse  * diff * vec3(texture(material.diffuse, TexCoords));\n    vec3 specular = light.specular * spec * vec3(texture(material.specular, TexCoords));\n    ambient  *= attenuation;\n    diffuse  *= attenuation;\n    specular *= attenuation;\n    return (ambient + diffuse + specular);\n}"
+    },
+    {
+      "index": 7,
+      "lang": "",
+      "lines": 17,
+      "text": "\nvoid main()\n{\n    // properties\n    vec3 norm = normalize(Normal);\n    vec3 viewDir = normalize(viewPos - FragPos);\n\n    // phase 1: Directional lighting\n    vec3 result = CalcDirLight(dirLight, norm, viewDir);\n    // phase 2: Point lights\n    for(int i = 0; i < NR_POINT_LIGHTS; i++)\n        result += CalcPointLight(pointLights[i], norm, FragPos, viewDir);    \n    // phase 3: Spot light\n    //result += CalcSpotLight(spotLight, norm, FragPos, viewDir);    \n    \n    FragColor = vec4(result, 1.0);\n}"
+    },
+    {
+      "index": 8,
+      "lang": "",
+      "lines": 2,
+      "text": "\nlightingShader.setFloat(\"pointLights[0].constant\", 1.0f);"
+    },
+    {
+      "index": 9,
+      "lang": "",
+      "lines": 7,
+      "text": "\nglm::vec3 pointLightPositions[] = {\n\tglm::vec3( 0.7f,  0.2f,  2.0f),\n\tglm::vec3( 2.3f, -3.3f, -4.0f),\n\tglm::vec3(-4.0f,  2.0f, -12.0f),\n\tglm::vec3( 0.0f,  0.0f, -3.0f)\n};"
+    }
+  ]
+}

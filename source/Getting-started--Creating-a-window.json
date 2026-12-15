@@ -1,0 +1,319 @@
+{
+  "id": "Getting-started/Creating-a-window",
+  "url": "https://learnopengl.com/Getting-started/Creating-a-window",
+  "chapter": "getting-started",
+  "counts": {
+    "headings": 13,
+    "paragraphs": 35,
+    "listItems": 11,
+    "images": 5,
+    "videos": 0,
+    "codeBlocks": 3,
+    "math": 0,
+    "links": 15,
+    "tables": 0
+  },
+  "headings": [
+    {
+      "level": 1,
+      "text": "Creating a window"
+    },
+    {
+      "level": 1,
+      "text": "Getting-started/Creating-a-window"
+    },
+    {
+      "level": 2,
+      "text": "GLFW"
+    },
+    {
+      "level": 2,
+      "text": "Building GLFW"
+    },
+    {
+      "level": 3,
+      "text": "CMake"
+    },
+    {
+      "level": 3,
+      "text": "Compilation"
+    },
+    {
+      "level": 2,
+      "text": "Our first project"
+    },
+    {
+      "level": 2,
+      "text": "Linking"
+    },
+    {
+      "level": 3,
+      "text": "OpenGL library on Windows"
+    },
+    {
+      "level": 3,
+      "text": "OpenGL library on Linux"
+    },
+    {
+      "level": 2,
+      "text": "GLAD"
+    },
+    {
+      "level": 3,
+      "text": "Setting up GLAD"
+    },
+    {
+      "level": 2,
+      "text": "Additional resources"
+    }
+  ],
+  "blocks": [
+    {
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "heading",
+      "level": 3
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "image",
+      "src": "/img/getting-started/cmake.png"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "heading",
+      "level": 3
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "image",
+      "src": "/img/getting-started/x64.png"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "image",
+      "src": "/img/getting-started/vc_directories.png"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "image",
+      "src": "/img/getting-started/include_directories.png"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "image",
+      "src": "/img/getting-started/linker_input.png"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "heading",
+      "level": 3
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "heading",
+      "level": 3
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 0
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 1
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "heading",
+      "level": 3
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 2
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "heading",
+      "level": 2
+    }
+  ],
+  "images": [
+    {
+      "src": "/img/getting-started/cmake.png",
+      "order": 15,
+      "local": "assets/getting-started/cmake.png",
+      "abs": "https://learnopengl.com/img/getting-started/cmake.png",
+      "ok": true
+    },
+    {
+      "src": "/img/getting-started/x64.png",
+      "order": 23,
+      "local": "assets/getting-started/x64.png",
+      "abs": "https://learnopengl.com/img/getting-started/x64.png",
+      "ok": true
+    },
+    {
+      "src": "/img/getting-started/vc_directories.png",
+      "order": 28,
+      "local": "assets/getting-started/vc_directories.png",
+      "abs": "https://learnopengl.com/img/getting-started/vc_directories.png",
+      "ok": true
+    },
+    {
+      "src": "/img/getting-started/include_directories.png",
+      "order": 30,
+      "local": "assets/getting-started/include_directories.png",
+      "abs": "https://learnopengl.com/img/getting-started/include_directories.png",
+      "ok": true
+    },
+    {
+      "src": "/img/getting-started/linker_input.png",
+      "order": 33,
+      "local": "assets/getting-started/linker_input.png",
+      "abs": "https://learnopengl.com/img/getting-started/linker_input.png",
+      "ok": true
+    }
+  ],
+  "videos": [],
+  "code": [
+    {
+      "index": 0,
+      "lang": "",
+      "lines": 2,
+      "text": "\n#include <GLFW/glfw3.h>"
+    },
+    {
+      "index": 1,
+      "lang": "",
+      "lines": 8,
+      "text": "\n// define the function's prototype\ntypedef void (*GL_GENBUFFERS) (GLsizei, GLuint*);\n// find the function and assign it to a function pointer\nGL_GENBUFFERS glGenBuffers  = (GL_GENBUFFERS)wglGetProcAddress(\"glGenBuffers\");\n// function can now be called as normal\nunsigned int buffer;\nglGenBuffers(1, &buffer);"
+    },
+    {
+      "index": 2,
+      "lang": "",
+      "lines": 2,
+      "text": "\n#include <glad/glad.h>"
+    }
+  ]
+}

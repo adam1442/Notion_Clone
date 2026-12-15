@@ -1,0 +1,59 @@
+name: Build portable Windows EXE
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Rust cache
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: "src-tauri -> target"
+
+      - name: Install dependencies
+        shell: pwsh
+        run: |
+          if (Test-Path package-lock.json) { npm ci } else { npm install }
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Build (portable EXE, no installer)
+        run: npx tauri build --no-bundle
+
+      - name: Collect portable EXE
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path portable-out | Out-Null
+          Copy-Item "src-tauri/target/release/learnopengl-csharp-fa.exe" "portable-out/LearnOpenGL-CSharp-FA-Portable-win10-x64.exe"
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: LearnOpenGL-CSharp-FA-Portable-win10-x64
+          path: portable-out/LearnOpenGL-CSharp-FA-Portable-win10-x64.exe
+          retention-days: 14
+
+      - name: Create GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: portable-out/LearnOpenGL-CSharp-FA-Portable-win10-x64.exe

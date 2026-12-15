@@ -1,0 +1,458 @@
+{
+  "id": "Advanced-OpenGL/Blending",
+  "url": "https://learnopengl.com/Advanced-OpenGL/Blending",
+  "chapter": "advanced-opengl",
+  "counts": {
+    "headings": 6,
+    "paragraphs": 51,
+    "listItems": 12,
+    "images": 9,
+    "videos": 0,
+    "codeBlocks": 13,
+    "math": 39,
+    "links": 6,
+    "tables": 1
+  },
+  "headings": [
+    {
+      "level": 1,
+      "text": "Blending"
+    },
+    {
+      "level": 1,
+      "text": "Advanced-OpenGL/Blending"
+    },
+    {
+      "level": 2,
+      "text": "Discarding fragments"
+    },
+    {
+      "level": 2,
+      "text": "Blending"
+    },
+    {
+      "level": 2,
+      "text": "Rendering semi-transparent textures"
+    },
+    {
+      "level": 2,
+      "text": "Don't break the order"
+    }
+  ],
+  "blocks": [
+    {
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "image",
+      "src": "/img/advanced/blending_transparency.png"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "image",
+      "src": "/img/advanced/blending_transparent_window.png"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "image",
+      "src": "/img/textures/grass.png"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 0
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 1
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 2
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 3
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "image",
+      "src": "/img/advanced/blending_no_discard.png"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 4
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "image",
+      "src": "/img/advanced/blending_discard.png"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 5
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 6
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "image",
+      "src": "/img/advanced/blending_equation.png"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "image",
+      "src": "/img/advanced/blending_equation_mixed.png"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "table"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 7
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 8
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 9
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 10
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "image",
+      "src": "/img/advanced/blending_incorrect_order.png"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 11
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 12
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "image",
+      "src": "/img/advanced/blending_sorted.png"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    }
+  ],
+  "images": [
+    {
+      "src": "/img/advanced/blending_transparency.png",
+      "order": 3,
+      "local": "assets/advanced-opengl/blending_transparency.png",
+      "abs": "https://learnopengl.com/img/advanced/blending_transparency.png",
+      "ok": true
+    },
+    {
+      "src": "/img/advanced/blending_transparent_window.png",
+      "order": 6,
+      "local": "assets/advanced-opengl/blending_transparent_window.png",
+      "abs": "https://learnopengl.com/img/advanced/blending_transparent_window.png",
+      "ok": true
+    },
+    {
+      "src": "/img/textures/grass.png",
+      "order": 11,
+      "local": "assets/advanced-opengl/grass.png",
+      "abs": "https://learnopengl.com/img/textures/grass.png",
+      "ok": true
+    },
+    {
+      "src": "/img/advanced/blending_no_discard.png",
+      "order": 24,
+      "local": "assets/advanced-opengl/blending_no_discard.png",
+      "abs": "https://learnopengl.com/img/advanced/blending_no_discard.png",
+      "ok": true
+    },
+    {
+      "src": "/img/advanced/blending_discard.png",
+      "order": 28,
+      "local": "assets/advanced-opengl/blending_discard.png",
+      "abs": "https://learnopengl.com/img/advanced/blending_discard.png",
+      "ok": true
+    },
+    {
+      "src": "/img/advanced/blending_equation.png",
+      "order": 39,
+      "local": "assets/advanced-opengl/blending_equation.png",
+      "abs": "https://learnopengl.com/img/advanced/blending_equation.png",
+      "ok": true
+    },
+    {
+      "src": "/img/advanced/blending_equation_mixed.png",
+      "order": 44,
+      "local": "assets/advanced-opengl/blending_equation_mixed.png",
+      "abs": "https://learnopengl.com/img/advanced/blending_equation_mixed.png",
+      "ok": true
+    },
+    {
+      "src": "/img/advanced/blending_incorrect_order.png",
+      "order": 63,
+      "local": "assets/advanced-opengl/blending_incorrect_order.png",
+      "abs": "https://learnopengl.com/img/advanced/blending_incorrect_order.png",
+      "ok": true
+    },
+    {
+      "src": "/img/advanced/blending_sorted.png",
+      "order": 76,
+      "local": "assets/advanced-opengl/blending_sorted.png",
+      "abs": "https://learnopengl.com/img/advanced/blending_sorted.png",
+      "ok": true
+    }
+  ],
+  "videos": [],
+  "code": [
+    {
+      "index": 0,
+      "lang": "cpp",
+      "lines": 2,
+      "text": "\nglTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE, data);"
+    },
+    {
+      "index": 1,
+      "lang": "",
+      "lines": 6,
+      "text": "\nvoid main()\n{\n    // FragColor = vec4(vec3(texture(texture1, TexCoords)), 1.0);\n    FragColor = texture(texture1, TexCoords);\n}"
+    },
+    {
+      "index": 2,
+      "lang": "",
+      "lines": 7,
+      "text": "\nvector<glm::vec3> vegetation;\nvegetation.push_back(glm::vec3(-1.5f,  0.0f, -0.48f));\nvegetation.push_back(glm::vec3( 1.5f,  0.0f,  0.51f));\nvegetation.push_back(glm::vec3( 0.0f,  0.0f,  0.7f));\nvegetation.push_back(glm::vec3(-0.3f,  0.0f, -2.3f));\nvegetation.push_back(glm::vec3( 0.5f,  0.0f, -0.6f));"
+    },
+    {
+      "index": 3,
+      "lang": "",
+      "lines": 10,
+      "text": "\nglBindVertexArray(vegetationVAO);\nglBindTexture(GL_TEXTURE_2D, grassTexture);  \nfor(unsigned int i = 0; i < vegetation.size(); i++) \n{\n    model = glm::mat4(1.0f);\n    model = glm::translate(model, vegetation[i]);\t\t\t\t\n    shader.setMat4(\"model\", model);\n    glDrawArrays(GL_TRIANGLES, 0, 6);\n}"
+    },
+    {
+      "index": 4,
+      "lang": "",
+      "lines": 15,
+      "text": "\n#version 330 core\nout vec4 FragColor;\n\nin vec2 TexCoords;\n\nuniform sampler2D texture1;\n\nvoid main()\n{             \n    vec4 texColor = texture(texture1, TexCoords);\n    if(texColor.a < 0.1)\n        discard;\n    FragColor = texColor;\n}"
+    },
+    {
+      "index": 5,
+      "lang": "",
+      "lines": 3,
+      "text": "\nglTexParameteri( GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);\t\nglTexParameteri( GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);"
+    },
+    {
+      "index": 6,
+      "lang": "",
+      "lines": 2,
+      "text": "\nglEnable(GL_BLEND);"
+    },
+    {
+      "index": 7,
+      "lang": "",
+      "lines": 2,
+      "text": "\nglBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);"
+    },
+    {
+      "index": 8,
+      "lang": "",
+      "lines": 2,
+      "text": "\nglBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_ONE, GL_ZERO);"
+    },
+    {
+      "index": 9,
+      "lang": "",
+      "lines": 3,
+      "text": "\nglEnable(GL_BLEND);\nglBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);"
+    },
+    {
+      "index": 10,
+      "lang": "",
+      "lines": 12,
+      "text": "\n#version 330 core\nout vec4 FragColor;\n\nin vec2 TexCoords;\n\nuniform sampler2D texture1;\n\nvoid main()\n{             \n    FragColor = texture(texture1, TexCoords);\n}"
+    },
+    {
+      "index": 11,
+      "lang": "",
+      "lines": 7,
+      "text": "\nstd::map<float, glm::vec3> sorted;\nfor (unsigned int i = 0; i < windows.size(); i++)\n{\n    float distance = glm::length(camera.Position - windows[i]);\n    sorted[distance] = windows[i];\n}"
+    },
+    {
+      "index": 12,
+      "lang": "",
+      "lines": 8,
+      "text": "\nfor(std::map<float,glm::vec3>::reverse_iterator it = sorted.rbegin(); it != sorted.rend(); ++it) \n{\n    model = glm::mat4(1.0f);\n    model = glm::translate(model, it->second);\t\t\t\t\n    shader.setMat4(\"model\", model);\n    glDrawArrays(GL_TRIANGLES, 0, 6);\n}"
+    }
+  ]
+}

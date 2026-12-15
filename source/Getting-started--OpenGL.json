@@ -1,0 +1,212 @@
+{
+  "id": "Getting-started/OpenGL",
+  "url": "https://learnopengl.com/Getting-started/OpenGL",
+  "chapter": "getting-started",
+  "counts": {
+    "headings": 8,
+    "paragraphs": 24,
+    "listItems": 2,
+    "images": 1,
+    "videos": 0,
+    "codeBlocks": 4,
+    "math": 0,
+    "links": 4,
+    "tables": 0
+  },
+  "headings": [
+    {
+      "level": 1,
+      "text": "OpenGL"
+    },
+    {
+      "level": 1,
+      "text": "Getting-started/OpenGL"
+    },
+    {
+      "level": 2,
+      "text": "Core-profile vs Immediate mode"
+    },
+    {
+      "level": 2,
+      "text": "Extensions"
+    },
+    {
+      "level": 2,
+      "text": "State machine"
+    },
+    {
+      "level": 2,
+      "text": "Objects"
+    },
+    {
+      "level": 2,
+      "text": "Let's get started"
+    },
+    {
+      "level": 2,
+      "text": "Additional resources"
+    }
+  ],
+  "blocks": [
+    {
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "image",
+      "src": "/img/getting-started/opengl.jpg"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 0
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 1
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 2
+    },
+    {
+      "type": "code",
+      "index": 3
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "heading",
+      "level": 2
+    }
+  ],
+  "images": [
+    {
+      "src": "/img/getting-started/opengl.jpg",
+      "order": 3,
+      "local": "assets/getting-started/opengl.jpg",
+      "abs": "https://learnopengl.com/img/getting-started/opengl.jpg",
+      "ok": true
+    }
+  ],
+  "videos": [],
+  "code": [
+    {
+      "index": 0,
+      "lang": "",
+      "lines": 9,
+      "text": "\nif(GL_ARB_extension_name)\n{\n    // Do cool new and modern stuff supported by hardware\n}\nelse\n{\n    // Extension not supported: do it the old way\n}"
+    },
+    {
+      "index": 1,
+      "lang": "",
+      "lines": 6,
+      "text": "\nstruct object_name {\n    float  option1;\n    int    option2;\n    char[] name;\n};"
+    },
+    {
+      "index": 2,
+      "lang": "",
+      "lines": 7,
+      "text": "\n// The State of OpenGL\nstruct OpenGL_Context {\n  \t...\n  \tobject_name* object_Window_Target;\n  \t...  \t\n};"
+    },
+    {
+      "index": 3,
+      "lang": "",
+      "lines": 11,
+      "text": "\n// create object\nunsigned int objectId = 0;\nglGenObject(1, &objectId);\n// bind/assign object to context\nglBindObject(GL_WINDOW_TARGET, objectId);\n// set options of object currently bound to GL_WINDOW_TARGET\nglSetObjectOption(GL_WINDOW_TARGET, GL_OPTION_WINDOW_WIDTH,  800);\nglSetObjectOption(GL_WINDOW_TARGET, GL_OPTION_WINDOW_HEIGHT, 600);\n// set context target back to default\nglBindObject(GL_WINDOW_TARGET, 0);"
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+<Window x:Class="LearnOpenGL.DebuggingLesson.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:glWpf="clr-namespace:OpenTK.Wpf;assembly=GLWpfControl"
+        Title="LearnOpenGL — Debugging | the debug messages are shown at the bottom (and in the VS Output window)"
+        Width="800" Height="750" Closing="Window_Closing">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*" />
+            <RowDefinition Height="150" />
+        </Grid.RowDefinitions>
+        <glWpf:GLWpfControl x:Name="GlControl" Grid.Row="0" Render="GlControl_OnRender" />
+        <TextBox x:Name="LogBox" Grid.Row="1" IsReadOnly="True" TextWrapping="NoWrap"
+                 VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
+                 FontFamily="Consolas" FontSize="12" Background="#101010" Foreground="#9AE59A" />
+    </Grid>
+</Window>

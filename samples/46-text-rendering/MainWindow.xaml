@@ -1,0 +1,10 @@
+<Window x:Class="LearnOpenGL.TextRenderingLesson.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:glWpf="clr-namespace:OpenTK.Wpf;assembly=GLWpfControl"
+        Title="LearnOpenGL — Text Rendering (FreeType)"
+        Width="800" Height="600" Closing="Window_Closing">
+    <Grid>
+        <glWpf:GLWpfControl x:Name="GlControl" Render="GlControl_OnRender" />
+    </Grid>
+</Window>

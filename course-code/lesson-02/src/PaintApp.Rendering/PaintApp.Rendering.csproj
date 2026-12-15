@@ -1,9 +1,0 @@
-<Project Sdk="Microsoft.NET.Sdk">
-  <PropertyGroup>
-    <RootNamespace>PaintApp.Rendering</RootNamespace>
-  </PropertyGroup>
-  <ItemGroup>
-    <PackageReference Include="OpenTK" />
-    <ProjectReference Include="..\PaintApp.Core\PaintApp.Core.csproj" />
-  </ItemGroup>
-</Project>

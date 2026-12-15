@@ -1,0 +1,10 @@
+<Project>
+  <!-- Shared settings for every LearnOpenGL sample. -->
+  <PropertyGroup>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <!-- .NET 11 SDK -> C# 15. 'latest' keeps us on the newest language version the installed SDK supports. -->
+    <LangVersion>latest</LangVersion>
+    <Authors>Persian companion - code ported from LearnOpenGL by Joey de Vries (CC BY-NC 4.0)</Authors>
+  </PropertyGroup>
+</Project>

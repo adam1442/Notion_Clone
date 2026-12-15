@@ -1,0 +1,1599 @@
+{
+  "_comment": "Technical terms stay in English inside Persian text and are wrapped in <bdi>. 'fa' is the translator's own short Persian explanation. 'aliases' are extra spellings that also get a tooltip.",
+  "terms": [
+    {
+      "term": "OpenGL",
+      "fa": "یک API استاندارد و چندسکویی برای رندر گرافیک دوبعدی و سه‌بعدی که توسط درایور کارت گرافیک پیاده‌سازی می‌شود."
+    },
+    {
+      "term": "API",
+      "fa": "مجموعه‌ای از توابع و قواعد که برنامه از طریق آن‌ها با یک کتابخانه یا سیستم دیگر صحبت می‌کند."
+    },
+    {
+      "term": "shader",
+      "fa": "برنامهٔ کوچکی که روی GPU اجرا می‌شود و بخشی از مراحل pipeline گرافیکی را انجام می‌دهد.",
+      "aliases": [
+        "shaders"
+      ]
+    },
+    {
+      "term": "vertex shader",
+      "fa": "shaderی که برای هر vertex یک‌بار اجرا می‌شود و موقعیت نهایی آن را تعیین می‌کند.",
+      "aliases": [
+        "vertex shaders"
+      ]
+    },
+    {
+      "term": "fragment shader",
+      "fa": "shaderی که برای هر fragment اجرا می‌شود و رنگ نهایی آن را حساب می‌کند.",
+      "aliases": [
+        "fragment shaders"
+      ]
+    },
+    {
+      "term": "vertex",
+      "fa": "یک نقطه در فضا همراه با داده‌های وابسته به آن (موقعیت، رنگ، ...).",
+      "aliases": [
+        "vertices"
+      ]
+    },
+    {
+      "term": "fragment",
+      "fa": "داده‌ای که rasterization برای هر پیکسلِ بالقوه تولید می‌کند و هنوز به رنگ نهایی تبدیل نشده است.",
+      "aliases": [
+        "fragments"
+      ]
+    },
+    {
+      "term": "primitive",
+      "fa": "شکل پایه‌ای که از vertexها ساخته می‌شود؛ مثل نقطه، خط یا مثلث.",
+      "aliases": [
+        "primitives"
+      ]
+    },
+    {
+      "term": "pipeline",
+      "fa": "زنجیرهٔ مرحله‌های پردازشی که داده‌های vertex را به تصویر نهایی تبدیل می‌کند.",
+      "aliases": [
+        "graphics pipeline",
+        "rendering pipeline"
+      ]
+    },
+    {
+      "term": "rasterization",
+      "fa": "تبدیل primitiveها به fragmentهای متناظر با پیکسل‌های صفحه."
+    },
+    {
+      "term": "buffer",
+      "fa": "بخشی از حافظهٔ GPU که داده‌هایی مثل vertexها یا indexها را نگه می‌دارد.",
+      "aliases": [
+        "buffers"
+      ]
+    },
+    {
+      "term": "VBO",
+      "fa": "Vertex Buffer Object؛ buffer ای که داده‌های vertex را در حافظهٔ GPU نگه می‌دارد."
+    },
+    {
+      "term": "VAO",
+      "fa": "Vertex Array Object؛ شیئی که تنظیمات و bindingهای مربوط به vertex attributeها را به خاطر می‌سپارد."
+    },
+    {
+      "term": "EBO",
+      "fa": "Element Buffer Object؛ buffer ای از indexها که مشخص می‌کند کدام vertexها به چه ترتیبی رسم شوند.",
+      "aliases": [
+        "IBO"
+      ]
+    },
+    {
+      "term": "vertex attribute",
+      "fa": "یک ورودی از داده‌های هر vertex، مثل position یا color.",
+      "aliases": [
+        "vertex attributes"
+      ]
+    },
+    {
+      "term": "texture",
+      "fa": "تصویری (معمولاً دوبعدی) که روی سطح اشیاء نگاشت می‌شود و در shaderها نمونه‌برداری می‌شود.",
+      "aliases": [
+        "textures"
+      ]
+    },
+    {
+      "term": "framebuffer",
+      "fa": "مقصد رندر؛ مجموعه‌ای از attachmentها (رنگ، عمق، stencil) که خروجی رندر در آن نوشته می‌شود.",
+      "aliases": [
+        "framebuffers"
+      ]
+    },
+    {
+      "term": "matrix",
+      "fa": "آرایهٔ دوبعدی از اعداد که برای تبدیل‌های هندسی به کار می‌رود.",
+      "aliases": [
+        "matrices"
+      ]
+    },
+    {
+      "term": "viewport",
+      "fa": "ناحیه‌ای از پنجره (بر حسب پیکسل) که رندر در آن انجام می‌شود."
+    },
+    {
+      "term": "draw call",
+      "fa": "یک فرمان رسم که از CPU به GPU فرستاده می‌شود؛ مثل DrawArrays یا DrawElements.",
+      "aliases": [
+        "draw calls"
+      ]
+    },
+    {
+      "term": "context",
+      "fa": "حالت و منابع کامل یک نمونهٔ OpenGL؛ بدون context فعال هیچ تابع OpenGL ای معتبر نیست.",
+      "aliases": [
+        "OpenGL context"
+      ]
+    },
+    {
+      "term": "core-profile",
+      "fa": "حالت مدرن OpenGL که قابلیت‌های قدیمی و منسوخ (مثل immediate mode) را حذف کرده است.",
+      "aliases": [
+        "core profile"
+      ]
+    },
+    {
+      "term": "immediate mode",
+      "fa": "روش قدیمی رسم با فراخوانی مستقیم برای هر vertex (fixed function pipeline)؛ در core-profile حذف شده است."
+    },
+    {
+      "term": "state machine",
+      "fa": "مدلی که در آن OpenGL مجموعه‌ای از متغیرهای حالت دارد و توابع یا آن‌ها را تغییر می‌دهند یا بر اساسشان کار می‌کنند."
+    },
+    {
+      "term": "extension",
+      "fa": "قابلیت اضافه‌ای که سازندهٔ GPU یا درایور ارائه می‌دهد و بخشی از هستهٔ استاندارد نیست.",
+      "aliases": [
+        "extensions"
+      ]
+    },
+    {
+      "term": "GLSL",
+      "fa": "OpenGL Shading Language؛ زبان نوشتن shaderها با ظاهری شبیه C."
+    },
+    {
+      "term": "uniform",
+      "fa": "متغیر سراسری shader که از CPU مقدار می‌گیرد و برای همهٔ vertexها/fragmentهای یک draw call یکسان است.",
+      "aliases": [
+        "uniforms"
+      ]
+    },
+    {
+      "term": "NDC",
+      "fa": "Normalized Device Coordinates؛ فضای مختصاتی که هر محور آن بین ‎-1 و ‎1 است.",
+      "aliases": [
+        "normalized device coordinates"
+      ]
+    },
+    {
+      "term": "render loop",
+      "fa": "حلقهٔ تکرارشونده‌ای که هر تکرار آن یک فریم را می‌سازد و نمایش می‌دهد."
+    },
+    {
+      "term": "double buffering",
+      "fa": "استفاده از دو buffer رنگ (جلو و عقب) تا نمایش فریم نیمه‌کاره و سوسو (flickering) رخ ندهد."
+    },
+    {
+      "term": "GLFW",
+      "fa": "کتابخانهٔ C برای ساخت پنجره، context و دریافت ورودی؛ در نسخهٔ C++‎ این دوره استفاده می‌شود و در پورت ما جای آن را WPF می‌گیرد."
+    },
+    {
+      "term": "GLAD",
+      "fa": "کتابخانه‌ای که اشاره‌گر توابع OpenGL را از درایور بارگذاری می‌کند؛ در پورت ما OpenTK این کار را انجام می‌دهد."
+    },
+    {
+      "term": "GLWpfControl",
+      "fa": "کنترل WPF از OpenTK که یک OpenGL context می‌سازد و در یک framebuffer اختصاصی رندر می‌کند."
+    },
+    {
+      "term": "OpenTK",
+      "fa": "کتابخانهٔ .NET که OpenGL و ابزارهای ریاضی را در اختیار C# می‌گذارد."
+    },
+    {
+      "term": "WPF",
+      "fa": "Windows Presentation Foundation؛ چارچوب ساخت رابط کاربری دسکتاپ در .NET."
+    },
+    {
+      "term": "ZWNJ",
+      "fa": "نیم‌فاصله (U+200C)؛ نویسه‌ای نامرئی که در نگارش فارسی حروف را بدون اتصال کنار هم می‌گذارد."
+    },
+    {
+      "term": "swizzling",
+      "fa": "انتخاب و بازچینی مؤلفه‌های یک vector در GLSL با ترکیب حرف‌هایی مثل ‎.xyxx یا ‎.zyw.",
+      "aliases": [
+        "swizzle"
+      ]
+    },
+    {
+      "term": "fragment interpolation",
+      "fa": "درون‌یابی خودکار مقادیر خروجی vertex shader میان vertexهای یک primitive برای هر fragment.",
+      "aliases": [
+        "interpolation",
+        "interpolate"
+      ]
+    },
+    {
+      "term": "stride",
+      "fa": "فاصلهٔ بایتی میان شروع دو vertex پشت‌سرهم در یک buffer."
+    },
+    {
+      "term": "offset",
+      "fa": "فاصلهٔ بایتی شروع یک attribute از ابتدای داده‌های هر vertex."
+    },
+    {
+      "term": "texture coordinate",
+      "fa": "مختصات (معمولاً بین 0 و 1) که مشخص می‌کند از کدام نقطهٔ texture نمونه‌برداری شود.",
+      "aliases": [
+        "texture coordinates",
+        "texture coords"
+      ]
+    },
+    {
+      "term": "sampling",
+      "fa": "خواندن رنگ یک texture با استفاده از مختصات texture.",
+      "aliases": [
+        "sample",
+        "sampled"
+      ]
+    },
+    {
+      "term": "texel",
+      "fa": "پیکسلِ یک texture؛ کوچک‌ترین واحد داده در تصویر texture.",
+      "aliases": [
+        "texels"
+      ]
+    },
+    {
+      "term": "texture wrapping",
+      "fa": "رفتار OpenGL برای مختصات texture خارج از بازهٔ 0 تا 1 (تکرار، آینه، clamp و ...)."
+    },
+    {
+      "term": "texture filtering",
+      "fa": "روش انتخاب یا ترکیب texelها برای محاسبهٔ رنگ نهایی نمونه‌برداری (NEAREST یا LINEAR).",
+      "aliases": [
+        "filtering"
+      ]
+    },
+    {
+      "term": "mipmap",
+      "fa": "مجموعه‌ای از نسخه‌های کوچک‌شدهٔ یک texture که هر کدام نصف قبلی است و برای اشیای دور استفاده می‌شود.",
+      "aliases": [
+        "mipmaps"
+      ]
+    },
+    {
+      "term": "sampler",
+      "fa": "نوع داده‌ای GLSL برای دسترسی به یک texture (مثل sampler2D).",
+      "aliases": [
+        "samplers"
+      ]
+    },
+    {
+      "term": "texture unit",
+      "fa": "شمارهٔ «شکاف»ی که یک texture به آن bind می‌شود تا sampler ها بتوانند چند texture را هم‌زمان ببینند.",
+      "aliases": [
+        "texture units"
+      ]
+    },
+    {
+      "term": "scalar",
+      "fa": "یک عدد منفرد (در مقابل vector یا matrix).",
+      "aliases": [
+        "scalars"
+      ]
+    },
+    {
+      "term": "unit vector",
+      "fa": "vectorی با طول دقیقاً ۱؛ فقط جهت را نشان می‌دهد.",
+      "aliases": [
+        "unit vectors"
+      ]
+    },
+    {
+      "term": "normalizing",
+      "fa": "تقسیم یک vector بر طولش تا به unit vector تبدیل شود.",
+      "aliases": [
+        "normalize"
+      ]
+    },
+    {
+      "term": "dot product",
+      "fa": "ضرب داخلی دو vector؛ عددی برابر حاصل‌ضرب طول‌ها در کسینوس زاویهٔ بین آن‌ها."
+    },
+    {
+      "term": "cross product",
+      "fa": "ضرب خارجی دو vector سه‌بعدی؛ vectorی که بر هر دو عمود است."
+    },
+    {
+      "term": "identity matrix",
+      "fa": "ماتریسی با 1 روی قطر و 0 در بقیه؛ ضرب در آن چیزی را تغییر نمی‌دهد."
+    },
+    {
+      "term": "translation",
+      "fa": "جابه‌جایی؛ افزودن یک vector به موقعیت‌ها."
+    },
+    {
+      "term": "homogeneous coordinate",
+      "fa": "مؤلفهٔ w چهارم در vector؛ جابه‌جایی را با ماتریس 4x4 ممکن می‌کند.",
+      "aliases": [
+        "homogeneous coordinates"
+      ]
+    },
+    {
+      "term": "gimbal lock",
+      "fa": "از دست رفتن یک درجهٔ آزادی چرخش هنگام ترکیب چرخش‌ها حول محورهای اصلی."
+    },
+    {
+      "term": "quaternion",
+      "fa": "نمایش چهارمؤلفه‌ای چرخش که از gimbal lock جلوگیری می‌کند.",
+      "aliases": [
+        "quaternions"
+      ]
+    },
+    {
+      "term": "column-major ordering",
+      "fa": "چیدمان ماتریس در حافظه به‌صورت ستون به ستون (چیدمان پیش‌فرض OpenGL/GLM)."
+    },
+    {
+      "term": "GLM",
+      "fa": "OpenGL Mathematics؛ کتابخانهٔ header-only ریاضی برای C++‎؛ در پورت ما OpenTK.Mathematics جای آن را می‌گیرد."
+    },
+    {
+      "term": "vector",
+      "fa": "بردار؛ موجودیت ریاضی با جهت و اندازه که برای نمایش موقعیت، جهت و داده‌های چندمؤلفه‌ای استفاده می‌شود.",
+      "aliases": [
+        "vectors"
+      ]
+    },
+    {
+      "term": "local space",
+      "fa": "فضای محلی؛ دستگاه مختصاتی که مختصات یک شیء در آن نسبت به مبدأ خود همان شیء بیان می‌شود.",
+      "aliases": [
+        "object space",
+        "local coordinates"
+      ]
+    },
+    {
+      "term": "world space",
+      "fa": "فضای جهان؛ دستگاه مختصات سراسری که موقعیت و جهت همهٔ اشیا نسبت به مبدأ مشترک جهان در آن مشخص می‌شود.",
+      "aliases": [
+        "world coordinates"
+      ]
+    },
+    {
+      "term": "view space",
+      "fa": "فضای دید؛ دستگاه مختصاتی که در آن موقعیت‌ها نسبت به دوربین و از نقطه‌نظر آن بیان می‌شوند.",
+      "aliases": [
+        "camera space",
+        "eye space",
+        "view coordinates"
+      ]
+    },
+    {
+      "term": "clip space",
+      "fa": "فضای برش؛ فضای خروجی vertex shader پیش از perspective division که محدودهٔ قابل‌دیدن و بریده‌شدن primitiveها در آن تعیین می‌شود.",
+      "aliases": [
+        "clip coordinates"
+      ]
+    },
+    {
+      "term": "screen space",
+      "fa": "فضای صفحه؛ دستگاه مختصات نهایی بر حسب پیکسل‌های viewport پس از viewport transform.",
+      "aliases": [
+        "screen coordinates"
+      ]
+    },
+    {
+      "term": "model matrix",
+      "fa": "ماتریس model؛ تبدیلی که مختصات محلی یک شیء را با جابه‌جایی، چرخش و مقیاس به فضای جهان می‌برد."
+    },
+    {
+      "term": "view matrix",
+      "fa": "ماتریس view؛ تبدیلی که کل جهان را برعکس حرکت دوربین جابه‌جا و می‌چرخاند تا مختصات جهان به فضای دید برود."
+    },
+    {
+      "term": "projection matrix",
+      "fa": "ماتریس projection؛ تبدیلی که frustum را به فضای برش نگاشت می‌کند و در حالت پرسپکتیو مؤلفهٔ w را نیز تغییر می‌دهد."
+    },
+    {
+      "term": "frustum",
+      "fa": "حجم دید؛ ناحیهٔ سه‌بعدی محدود به صفحه‌های near و far که تنها مختصات داخل آن برای رندر باقی می‌مانند.",
+      "aliases": [
+        "viewing volume",
+        "clipping volume"
+      ]
+    },
+    {
+      "term": "orthographic projection",
+      "fa": "تصویر متعامد؛ projectionای که اندازهٔ ظاهری اشیا را مستقل از فاصله نگه می‌دارد و w را تغییر نمی‌دهد."
+    },
+    {
+      "term": "perspective projection",
+      "fa": "تصویر پرسپکتیو؛ projectionای که با تغییر w و perspective division اشیا دورتر را کوچک‌تر نشان می‌دهد."
+    },
+    {
+      "term": "perspective division",
+      "fa": "تقسیم پرسپکتیو؛ تقسیم خودکار مؤلفه‌های x، y و z مختصات clip بر w برای رسیدن به NDC سه‌بعدی."
+    },
+    {
+      "term": "viewport transform",
+      "fa": "تبدیل NDC به مختصات پیکسلی viewport با استفاده از محدوده‌ای که GL.Viewport مشخص کرده است."
+    },
+    {
+      "term": "depth buffer",
+      "fa": "buffer ای که مقدار عمق fragmentهای رسم‌شده را نگه می‌دارد تا fragment پشتی روی fragment جلویی نوشته نشود.",
+      "aliases": [
+        "z-buffer"
+      ]
+    },
+    {
+      "term": "depth testing",
+      "fa": "آزمون عمق؛ مقایسهٔ عمق fragment تازه با depth buffer و پذیرش یا رد آن پیش از نوشتن رنگ."
+    },
+    {
+      "term": "LookAt",
+      "fa": "ماتریس یا تابعی که با موقعیت دوربین، هدف و بردار up یک ماتریس view می‌سازد.",
+      "aliases": [
+        "lookAt"
+      ]
+    },
+    {
+      "term": "Euler angles",
+      "fa": "سه زاویهٔ yaw، pitch و roll برای بیان جهت‌گیری سه‌بعدی؛ در دوربین این درس فقط yaw و pitch استفاده می‌شوند.",
+      "aliases": [
+        "Euler angle"
+      ]
+    },
+    {
+      "term": "yaw",
+      "fa": "زاویهٔ اویلر چرخش افقی دوربین؛ تغییر آن جهت نگاه را به چپ و راست می‌برد."
+    },
+    {
+      "term": "pitch",
+      "fa": "زاویهٔ اویلر نگاه به بالا و پایین؛ در دوربین این درس برای جلوگیری از وارونگی به بازهٔ -89 تا 89 درجه محدود می‌شود."
+    },
+    {
+      "term": "roll",
+      "fa": "زاویهٔ اویلر غلتش حول محور نگاه؛ در دوربین پایهٔ این درس استفاده نمی‌شود."
+    },
+    {
+      "term": "field of view",
+      "fa": "میدان دید؛ زاویه‌ای که اندازهٔ ناحیهٔ قابل‌مشاهده را در perspective projection تعیین می‌کند و کوچک‌ترشدنش اثر zoom-in دارد.",
+      "aliases": [
+        "fov",
+        "FoV"
+      ]
+    },
+    {
+      "term": "aspect ratio",
+      "fa": "نسبت عرض viewport به ارتفاع آن؛ برای جلوگیری از کشیده‌شدن تصویر به perspective projection داده می‌شود."
+    },
+    {
+      "term": "deltaTime",
+      "fa": "فاصلهٔ زمانی میان فریم فعلی و قبلی؛ ضرب سرعت در آن حرکت را از نرخ فریم مستقل می‌کند.",
+      "aliases": [
+        "deltatime"
+      ]
+    },
+    {
+      "term": "ambient lighting",
+      "fa": "نورپردازی پایه‌ای و ثابت که تقریب بسیار ساده‌ای از نور پراکنده در محیط است و باعث می‌شود اشیا هرگز کاملاً تاریک نباشند.",
+      "aliases": [
+        "ambient",
+        "ambient light"
+      ]
+    },
+    {
+      "term": "diffuse lighting",
+      "fa": "مؤلفهٔ نورپردازی که روشنایی سطح را بر پایهٔ زاویهٔ بین پرتو نور و normal سطح تعیین می‌کند؛ مهم‌ترین مؤلفهٔ بصری مدل Phong.",
+      "aliases": [
+        "diffuse",
+        "diffuse light"
+      ]
+    },
+    {
+      "term": "specular lighting",
+      "fa": "مؤلفهٔ نورپردازی که لکهٔ روشن بازتاب نور روی سطوح براق را می‌سازد و به جهت دید بیننده هم بستگی دارد.",
+      "aliases": [
+        "specular",
+        "specular light",
+        "specular highlight",
+        "specular highlights"
+      ]
+    },
+    {
+      "term": "Phong lighting model",
+      "fa": "مدل ساده‌شدهٔ نورپردازی که از ۳ مؤلفهٔ ambient، diffuse و specular ساخته می‌شود.",
+      "aliases": [
+        "Phong shading",
+        "Phong lighting"
+      ]
+    },
+    {
+      "term": "global illumination",
+      "fa": "خانوادهٔ الگوریتم‌هایی که بازتاب‌های چندگانهٔ نور میان سطوح را هم در نظر می‌گیرند؛ دقیق ولی پرهزینه."
+    },
+    {
+      "term": "normal vector",
+      "fa": "بردار یکه‌ای که بر سطح در یک نقطه عمود است و برای محاسبهٔ نورپردازی لازم است.",
+      "aliases": [
+        "normal vectors",
+        "normal",
+        "normals"
+      ]
+    },
+    {
+      "term": "normal matrix",
+      "fa": "ماتریس ۳×۳ برابر با ترانهادهٔ وارونِ بخش بالا-چپ model matrix که normal vectorها را بدون خراب‌شدن در برابر non-uniform scale به world space می‌برد."
+    },
+    {
+      "term": "shininess",
+      "fa": "توانی که شدت هایلایت specular را کنترل می‌کند؛ مقدار بیشتر یعنی هایلایت کوچک‌تر و براق‌تر."
+    },
+    {
+      "term": "Gouraud shading",
+      "fa": "پیاده‌سازی نورپردازی در vertex shader و interpolate‌کردن رنگ حاصل میان fragmentها؛ ارزان‌تر ولی کم‌دقت‌تر از Phong shading."
+    },
+    {
+      "term": "reflection vector",
+      "fa": "بردار حاصل از بازتاب جهت نور حول normal که در محاسبهٔ specular با جهت دید مقایسه می‌شود.",
+      "aliases": [
+        "reflect vector"
+      ]
+    },
+    {
+      "term": "material",
+      "fa": "مجموعهٔ ویژگی‌های سطح (رنگ ambient/diffuse/specular و shininess) که تعیین می‌کند سطح چگونه به نور واکنش نشان می‌دهد.",
+      "aliases": [
+        "materials"
+      ]
+    },
+    {
+      "term": "diffuse map",
+      "fa": "texture‌ای که رنگ diffuse هر fragment از سطح را تعیین می‌کند.",
+      "aliases": [
+        "diffuse maps"
+      ]
+    },
+    {
+      "term": "specular map",
+      "fa": "texture‌ای (معمولاً سیاه‌وسفید) که شدت هایلایت specular هر بخش از سطح را تعیین می‌کند.",
+      "aliases": [
+        "specular maps"
+      ]
+    },
+    {
+      "term": "opaque type",
+      "fa": "نوعی در GLSL (مثل sampler2D) که فقط می‌توان آن را به‌صورت uniform تعریف کرد و نمی‌توان از آن نمونه ساخت.",
+      "aliases": [
+        "opaque types"
+      ]
+    },
+    {
+      "term": "emission map",
+      "fa": "texture‌ای که رنگ نوری را که شیء خودش ساطع می‌کند به‌ازای هر fragment ذخیره می‌کند."
+    },
+    {
+      "term": "RGB",
+      "fa": "مدل رنگ مبتنی بر سه مؤلفهٔ قرمز، سبز و آبی که در گرافیک کامپیوتری هر رنگ را با آن‌ها نمایش می‌دهند."
+    },
+    {
+      "term": "PBR",
+      "fa": "Physically Based Rendering؛ رویکردی در رندرینگ که نورپردازی و material را بر پایهٔ مدل‌های فیزیکی‌تر توصیف می‌کند."
+    },
+    {
+      "term": "light caster",
+      "fa": "منبع نوری که نور را بر اشیای صحنه می‌تاباند؛ انواع رایج: directional light، point light و spotlight.",
+      "aliases": [
+        "light casters"
+      ]
+    },
+    {
+      "term": "directional light",
+      "fa": "منبع نوری که فقط جهت دارد و طوری مدل می‌شود که بی‌نهایت دور باشد؛ همهٔ پرتوهایش موازی‌اند و جهتش در کل صحنه ثابت است.",
+      "aliases": [
+        "directional lights"
+      ]
+    },
+    {
+      "term": "point light",
+      "fa": "منبع نوری با یک موقعیت در صحنه که در همهٔ جهت‌ها می‌تابد و شدتش با فاصله کم می‌شود.",
+      "aliases": [
+        "point lights",
+        "pointlight"
+      ]
+    },
+    {
+      "term": "spotlight",
+      "fa": "منبع نوری که با یک مخروط نور در یک جهت مشخص تعریف می‌شود (مثل چراغ‌قوه یا نورافکن).",
+      "aliases": [
+        "spotlights"
+      ]
+    },
+    {
+      "term": "flashlight",
+      "fa": "spotlight ای که از دید بیننده (دوربین) قرار دارد و همراه او حرکت می‌کند."
+    },
+    {
+      "term": "attenuation",
+      "fa": "کاهش تدریجی شدت نور با افزایش فاصله از منبع نور (با جمله‌های constant، linear و quadratic)."
+    },
+    {
+      "term": "Phong shading",
+      "fa": "اعمال مدل نورپردازی Phong در fragment shader (برای هر fragment)، در برابر Gouraud shading که در vertex shader انجام می‌شود."
+    },
+    {
+      "term": "GLSL struct",
+      "fa": "ظرفی شبیه struct در C برای گروه‌بندی متغیرهای shader؛ بیشتر برای سازمان‌دهی ورودی، خروجی و uniformها.",
+      "aliases": [
+        "struct",
+        "structs"
+      ]
+    },
+    {
+      "term": "function prototype",
+      "fa": "اعلان نام، نوع بازگشتی و پارامترهای یک تابع پیش از تعریف کامل آن، تا بتوان آن را زودتر از محل تعریفش صدا زد.",
+      "aliases": [
+        "prototype",
+        "prototypes"
+      ]
+    },
+    {
+      "term": "uniform array",
+      "fa": "آرایه‌ای از مقادیر uniform؛ مثل آرایهٔ C است اما به‌صورت پویا تخصیص داده نمی‌شود. اعضای آرایه‌ای از structها با نام‌هایی مثل pointLights[0].constant مقداردهی می‌شوند.",
+      "aliases": [
+        "uniform arrays"
+      ]
+    },
+    {
+      "term": "mesh",
+      "fa": "کوچک‌ترین نمایش لازم برای رسم یک شیء: داده‌های vertex، indexها (faceها) و ویژگی‌های material. یک مدل معمولاً از چند mesh ساخته می‌شود.",
+      "aliases": [
+        "meshes"
+      ]
+    },
+    {
+      "term": "Assimp",
+      "fa": "مخفف Open Asset Import Library؛ کتابخانه‌ای که ده‌ها فرمت فایل مدل سه‌بعدی را در یک ساختار داده‌ای یکسان (Scene، Node، Mesh، Face، Material) بارگذاری می‌کند."
+    },
+    {
+      "term": "scene object",
+      "fa": "شیء ریشهٔ Assimp که همهٔ داده‌های مدل/صحنهٔ import شده (materialها، meshها و node ریشه) را نگه می‌دارد."
+    },
+    {
+      "term": "uv-mapping",
+      "fa": "فرایندی در ابزارهای مدل‌سازی که texture را با تعیین texture coordinate برای هر vertex روی مدل سه‌بعدی می‌نشاند."
+    },
+    {
+      "term": "3D modeling tool",
+      "fa": "ابزاری مثل Blender، 3DS Max یا Maya که هنرمندان با آن مدل‌ها می‌سازند و vertexها، normalها و texture coordinateها را به یک فرمت فایل مدل export می‌کنند.",
+      "aliases": [
+        "3D modeling tools"
+      ]
+    },
+    {
+      "term": "Wavefront .obj",
+      "fa": "فرمت فایل مدل ساده و آسان‌برای‌parse که عمدتاً فقط داده‌های هندسه و اطلاعات کوچکی از material را دارد.",
+      "aliases": [
+        ".obj"
+      ]
+    },
+    {
+      "term": "Collada",
+      "fa": "فرمت فایل مدل مبتنی بر XML و بسیار جامع که مدل، نور، material، انیمیشن، دوربین و اطلاعات کامل صحنه را در بر می‌گیرد."
+    },
+    {
+      "term": "color vector",
+      "fa": "برداری که رنگ را با مؤلفه‌های قرمز، سبز و آبی (RGB) نشان می‌دهد."
+    },
+    {
+      "term": "post-processing",
+      "fa": "گزینه‌هایی هنگام import با Assimp (مثل Triangulate، FlipUVs، GenNormals) که Assimp را وادار می‌کند روی داده‌های import شده عملیات اضافه انجام دهد.",
+      "aliases": [
+        "postprocessing"
+      ]
+    },
+    {
+      "term": "recursion",
+      "fa": "تابعی که خودش را با پارامترهای متفاوت صدا می‌زند تا یک شرط خروج برقرار شود؛ مثلاً پیمایش درخت nodeهای Assimp.",
+      "aliases": [
+        "recursive function",
+        "recursive"
+      ]
+    },
+    {
+      "term": "node",
+      "fa": "عنصری در درخت صحنهٔ Assimp که indexهای meshهای scene و تعدادی node فرزند را نگه می‌دارد.",
+      "aliases": [
+        "nodes"
+      ]
+    },
+    {
+      "term": "face",
+      "fa": "یک primitive رندر در یک mesh (مثلث، مربع، نقطه) که شامل indexهای vertexهای سازندهٔ آن است.",
+      "aliases": [
+        "faces"
+      ]
+    },
+    {
+      "term": "unsafe",
+      "fa": "در C# بلوک/متدی که اجازهٔ کار با اشاره‌گرها را می‌دهد؛ برای binding های native مثل Silk.NET.Assimp لازم است (AllowUnsafeBlocks)."
+    },
+    {
+      "term": "Silk.NET.Assimp",
+      "fa": "binding دات‌نتی نگهداری‌شده برای Assimp که کتابخانهٔ native را همراه بستهٔ NuGet می‌آورد و structهای Assimp را به‌صورت اشاره‌گر در اختیار می‌گذارد."
+    },
+    {
+      "term": "texture sampler naming convention",
+      "fa": "قرارداد نام‌گذاری samplerها: texture_diffuseN و texture_specularN که N از 1 شروع می‌شود تا Mesh.Draw بتواند هر تعداد texture را به shader وصل کند."
+    },
+    {
+      "term": "color buffer",
+      "fa": "buffer ای که رنگ همهٔ fragmentها (خروجی بصری) را ذخیره می‌کند."
+    },
+    {
+      "term": "depth test",
+      "fa": "مقایسهٔ مقدار عمق fragment با محتوای depth buffer؛ اگر پاس شود fragment رندر و depth buffer به‌روز می‌شود، وگرنه fragment دور ریخته می‌شود.",
+      "aliases": [
+        "depth testing"
+      ]
+    },
+    {
+      "term": "early depth testing",
+      "fa": "قابلیت سخت‌افزاری که depth test را پیش از اجرای fragment shader انجام می‌دهد تا fragmentهای نامرئی زود دور ریخته شوند؛ اگر shader در عمق بنویسد ممکن نیست."
+    },
+    {
+      "term": "depth function",
+      "fa": "عملگر مقایسه‌ای (مثل GL_LESS یا GL_ALWAYS) که depth test استفاده می‌کند؛ با glDepthFunc تنظیم می‌شود.",
+      "aliases": [
+        "depth func"
+      ]
+    },
+    {
+      "term": "gl_FragCoord",
+      "fa": "متغیر داخلی fragment shader: x و y مختصات screen space (مبدأ پایین-چپ) و z مقدار عمق fragment است."
+    },
+    {
+      "term": "linear depth buffer",
+      "fa": "عمق خطی بین near و far؛ در عمل استفاده نمی‌شود، چون depth buffer واقعی غیرخطی و متناسب با 1/z است و برای نزدیک دقت بیشتر دارد."
+    },
+    {
+      "term": "z-fighting",
+      "fa": "artifact ای که وقتی دو سطح تقریباً همصفحه‌اند و depth buffer دقت کافی برای تشخیص جلوتر بودن یکی را ندارد، به‌شکل الگوی زیگزاگی ظاهر می‌شود."
+    },
+    {
+      "term": "stencil buffer",
+      "fa": "buffer ای (معمولاً 8 بیت برای هر پیکسل، یعنی 256 مقدار) که می‌توان هنگام رندر در آن نوشت و بعداً بر اساس مقادیرش fragmentها را پاس کرد یا دور ریخت."
+    },
+    {
+      "term": "stencil test",
+      "fa": "تستی پس از fragment shader و پیش از depth test که بر اساس مقدار stencil ذخیره‌شده و مقدار مرجع، fragment را پاس یا دور می‌ریزد.",
+      "aliases": [
+        "stencil testing"
+      ]
+    },
+    {
+      "term": "stencil mask",
+      "fa": "bitmask ای (glStencilMask) که با مقدار stencilِ در حال نوشتن AND می‌شود؛ 0x00 نوشتن را غیرفعال و 0xFF آن را بدون تغییر فعال می‌کند."
+    },
+    {
+      "term": "object outlining",
+      "fa": "کشیدن حاشیهٔ رنگی دور اشیا با stencil buffer: اشیا با نوشتن 1 در stencil رسم می‌شوند، سپس نسخهٔ کمی بزرگ‌تر فقط جایی که stencil برابر 1 نیست با یک رنگ ثابت رسم می‌شود.",
+      "aliases": [
+        "outlining"
+      ]
+    },
+    {
+      "term": "shadow volumes",
+      "fa": "تکنیکی برای سایه‌های بی‌درنگ که از stencil buffer استفاده می‌کند."
+    },
+    {
+      "term": "blending",
+      "fa": "ترکیب رنگ fragment فعلی با رنگ موجود در color buffer با معادلهٔ C_result = C_source·F_source + C_destination·F_destination؛ پایهٔ پیاده‌سازی شفافیت."
+    },
+    {
+      "term": "transparency",
+      "fa": "ویژگی اشیایی که رنگ یکدست ندارند و ترکیبی از رنگ خود و اشیای پشت‌شان نشان می‌دهند؛ با مقدار alpha تعریف می‌شود."
+    },
+    {
+      "term": "alpha",
+      "fa": "مؤلفهٔ چهارم بردار رنگ که میزان مات‌بودن را تعیین می‌کند: 1.0 کاملاً مات، 0.0 کاملاً شفاف.",
+      "aliases": [
+        "alpha value",
+        "alpha channel"
+      ]
+    },
+    {
+      "term": "discard",
+      "fa": "دستور GLSL که fragment را دور می‌ریزد تا پردازش نشود و به color buffer نرسد؛ برای شفافیت دودویی (مثل علف) به کار می‌رود."
+    },
+    {
+      "term": "blend equation",
+      "fa": "معادله‌ای که رنگ مبدأ (source) و مقصد (destination) را با ضریب‌هایشان ترکیب می‌کند؛ ضریب‌ها با glBlendFunc و عملگر با glBlendEquation تنظیم می‌شوند.",
+      "aliases": [
+        "blend function"
+      ]
+    },
+    {
+      "term": "order independent transparency",
+      "fa": "دسته‌ای از تکنیک‌های پیشرفته برای شفافیت بدون نیاز به مرتب‌سازی اشیا از دور به نزدیک."
+    },
+    {
+      "term": "face culling",
+      "fa": "حذف وجه‌های پشت‌به‌بیننده پیش از fragment shader تا کار اضافه انجام نشود.",
+      "aliases": [
+        "culling",
+        "cull"
+      ]
+    },
+    {
+      "term": "winding order",
+      "fa": "ترتیب (ساعت‌گرد یا پادساعت‌گرد) vertexهای یک مثلث که <bdi>OpenGL</bdi> با آن front face و back face را تشخیص می‌دهد."
+    },
+    {
+      "term": "front face",
+      "fa": "وجهی از مثلث که به سمت بیننده است (به‌طور پیش‌فرض: vertexهای پادساعت‌گرد).",
+      "aliases": [
+        "front-facing",
+        "front faces"
+      ]
+    },
+    {
+      "term": "back face",
+      "fa": "وجهی از مثلث که پشتش به بیننده است و با face culling دور ریخته می‌شود.",
+      "aliases": [
+        "back-facing",
+        "back faces"
+      ]
+    },
+    {
+      "term": "FBO",
+      "fa": "Framebuffer Object؛ شیء framebuffer ساخته‌شده توسط برنامه، به‌جز default framebuffer."
+    },
+    {
+      "term": "default framebuffer",
+      "fa": "framebufferی که همراه پنجره ساخته می‌شود. در GLWpfControl به‌جای آن framebuffer خود کنترل (<code>GlControl.Framebuffer</code>) را داریم."
+    },
+    {
+      "term": "renderbuffer",
+      "fa": "شیء حافظهٔ فقط‌نوشتنی (در حالت مستقیم) برای attachment، معمولاً برای depth/stencil؛ از آن نمی‌توان sample گرفت.",
+      "aliases": [
+        "renderbuffer object",
+        "renderbuffers"
+      ]
+    },
+    {
+      "term": "attachment",
+      "fa": "یک مکان حافظه (texture یا renderbuffer) که به framebuffer وصل می‌شود و نقش color/depth/stencil buffer را دارد.",
+      "aliases": [
+        "attachments"
+      ]
+    },
+    {
+      "term": "off-screen rendering",
+      "fa": "رندر در framebufferی غیر از framebuffer پنجره، بدون اثر مستقیم روی تصویر نمایش‌داده‌شده."
+    },
+    {
+      "term": "kernel",
+      "fa": "آرایهٔ کوچک وزن‌ها (مثل ۳×۳) که روی پیکسل‌های همسایه اعمال می‌شود؛ پایهٔ blur، sharpen و تشخیص لبه.",
+      "aliases": [
+        "convolution matrix"
+      ]
+    },
+    {
+      "term": "cubemap",
+      "fa": "texture ای از ۶ تصویر دوبعدی (وجه‌های یک مکعب) که با یک بردار جهت sample می‌شود.",
+      "aliases": [
+        "cube map",
+        "cubemaps",
+        "cube maps"
+      ]
+    },
+    {
+      "term": "skybox",
+      "fa": "مکعب بزرگی که کل صحنه را دربر می‌گیرد و با یک cubemap از محیط دوردست بافت می‌خورد."
+    },
+    {
+      "term": "environment mapping",
+      "fa": "استفاده از cubemap محیط برای بازتاب (reflection) یا شکست (refraction) روی اشیا."
+    },
+    {
+      "term": "reflection",
+      "fa": "بازتاب محیط روی سطح؛ با <code>reflect</code> در GLSL و sample گرفتن از cubemap."
+    },
+    {
+      "term": "refraction",
+      "fa": "شکست نور هنگام عبور از ماده‌ای دیگر (قانون اسنل)؛ با <code>refract</code> در GLSL."
+    },
+    {
+      "term": "buffer target",
+      "fa": "نقطهٔ bind که معنای یک buffer را مشخص می‌کند (مثل <code>GL_ARRAY_BUFFER</code>).",
+      "aliases": [
+        "buffer targets"
+      ]
+    },
+    {
+      "term": "interleaved",
+      "fa": "چیدمان درهم‌تنیدهٔ attributeها در حافظه به‌ازای هر vertex (123123123)."
+    },
+    {
+      "term": "batching",
+      "fa": "چیدن attributeها در بلوک‌های جدا به‌ازای هر نوع attribute (111222333).",
+      "aliases": [
+        "batched"
+      ]
+    },
+    {
+      "term": "built-in variable",
+      "fa": "متغیر از پیش تعریف‌شدهٔ GLSL با پیشوند <code>gl_</code> (مثل <code>gl_Position</code> و <code>gl_FragCoord</code>).",
+      "aliases": [
+        "built-in variables"
+      ]
+    },
+    {
+      "term": "interface block",
+      "fa": "گروه‌کردن چند متغیر ورودی/خروجی shader در یک بلوک شبیه struct (با <code>in</code>/<code>out</code>).",
+      "aliases": [
+        "interface blocks"
+      ]
+    },
+    {
+      "term": "uniform buffer object",
+      "fa": "buffer ای که uniformهای مشترک را یک‌بار در حافظهٔ GPU نگه می‌دارد و بین چند shader program به اشتراک گذاشته می‌شود.",
+      "aliases": [
+        "UBO",
+        "uniform buffer objects",
+        "uniform buffer"
+      ]
+    },
+    {
+      "term": "uniform block",
+      "fa": "بلوک uniform در shader که به یک uniform buffer object (از طریق binding point) وصل می‌شود.",
+      "aliases": [
+        "uniform blocks"
+      ]
+    },
+    {
+      "term": "std140",
+      "fa": "چیدمان حافظهٔ استاندارد uniform block که offset هر عضو را با قواعد ثابت مشخص می‌کند."
+    },
+    {
+      "term": "binding point",
+      "fa": "شمارهٔ اتصال بین یک uniform buffer و uniform blockهای shaderها.",
+      "aliases": [
+        "binding points"
+      ]
+    },
+    {
+      "term": "base alignment",
+      "fa": "فضایی که یک متغیر طبق قواعد std140 اشغال می‌کند؛ aligned offset باید مضرب آن باشد."
+    },
+    {
+      "term": "geometry shader",
+      "fa": "مرحلهٔ اختیاری shader بین vertex shader و fragment shader که یک primitive کامل (نقطه، خط یا مثلث) را می‌گیرد و می‌تواند primitiveهای کاملاً متفاوتی با تعداد vertex دیگر تولید کند."
+    },
+    {
+      "term": "EmitVertex",
+      "fa": "تابع geometry shader که مقدار فعلی gl_Position (و خروجی‌های دیگر) را به‌عنوان یک vertex به primitive خروجی اضافه می‌کند."
+    },
+    {
+      "term": "EndPrimitive",
+      "fa": "تابع geometry shader که همهٔ vertexهای emit‌شده تا این لحظه را در یک primitive خروجی تمام می‌کند."
+    },
+    {
+      "term": "triangle strip",
+      "fa": "روشی کارآمد برای رسم مثلث‌ها که پس از مثلث اول هر vertex جدید با دو vertex قبلی یک مثلث می‌سازد (N vertex ← N-2 مثلث)."
+    },
+    {
+      "term": "line strip",
+      "fa": "مجموعه‌ای از نقاط که به‌صورت یک خط پیوسته به هم وصل می‌شوند؛ حداقل ۲ نقطه."
+    },
+    {
+      "term": "instancing",
+      "fa": "رسم تعداد زیادی شیء با داده‌های mesh یکسان با یک draw call واحد، با تفاوت هر instance از طریق gl_InstanceID یا instanced array."
+    },
+    {
+      "term": "gl_InstanceID",
+      "fa": "متغیر built-in در vertex shader که در رسم instanced از ۰ شروع می‌شود و برای هر instance یکی زیاد می‌شود."
+    },
+    {
+      "term": "instanced array",
+      "fa": "vertex attributeای که به‌جای هر vertex، به‌ازای هر instance (یا هر چند instance) پیش می‌رود؛ با glVertexAttribDivisor تعریف می‌شود."
+    },
+    {
+      "term": "attribute divisor",
+      "fa": "عددی که با glVertexAttribDivisor تعیین می‌کند محتوای یک vertex attribute هر چند instance یک‌بار به عنصر بعدی برود (۰ = هر vertex)."
+    },
+    {
+      "term": "aliasing",
+      "fa": "دیده شدن لبه‌های دندانه‌دار به‌خاطر رزولوشن محدود پیکسل‌ها هنگام rasterization."
+    },
+    {
+      "term": "anti-aliasing",
+      "fa": "خانوادهٔ تکنیک‌هایی که لبه‌های دندانه‌دار را با ساخت لبه‌های هموارتر کاهش می‌دهند (SSAA، MSAA و ...)."
+    },
+    {
+      "term": "MSAA",
+      "fa": "multisample anti-aliasing: هر پیکسل چند sample point برای پوشش دارد، اما fragment shader فقط یک‌بار به‌ازای هر پیکسل/primitive اجرا می‌شود."
+    },
+    {
+      "term": "SSAA",
+      "fa": "super sample anti-aliasing: رندر در رزولوشن بسیار بالاتر و سپس کوچک‌سازی؛ کیفیت خوب اما بسیار پرهزینه."
+    },
+    {
+      "term": "sample point",
+      "fa": "نقطه‌ای در پیکسل که برای تعیین پوشش شدن آن پیکسل توسط primitive استفاده می‌شود؛ در MSAA چند subsample دارد."
+    },
+    {
+      "term": "multisample buffer",
+      "fa": "bufferی که به‌ازای هر پیکسل بیش از یک مقدار sample (رنگ/عمق/stencil) ذخیره می‌کند."
+    },
+    {
+      "term": "resolve",
+      "fa": "تبدیل یک تصویر multisampled به تصویر معمولی (معمولاً با glBlitFramebuffer)."
+    },
+    {
+      "term": "blit",
+      "fa": "کپی یک ناحیهٔ مستطیلی از یک framebuffer به framebuffer دیگر (با glBlitFramebuffer)، در صورت نیاز با resolve یا تغییر اندازه."
+    },
+    {
+      "term": "Blinn-Phong",
+      "fa": "اصلاح مدل Phong که به‌جای بردار بازتاب از halfway vector استفاده می‌کند و مشکل بریده شدن specular را ندارد."
+    },
+    {
+      "term": "halfway vector",
+      "fa": "بردار واحدی دقیقاً در میانهٔ جهت نور و جهت دید که در Blinn-Phong با normal مقایسه می‌شود."
+    },
+    {
+      "term": "gamma",
+      "fa": "توان تقریباً ۲٫۲ که رابطهٔ ولتاژ/مقدار رنگ ورودی با روشنایی نمایشگر را تعیین می‌کند."
+    },
+    {
+      "term": "gamma correction",
+      "fa": "اعمال معکوس gamma نمایشگر روی رنگ نهایی تا نمایشگر رنگ‌ها را همان‌طور که در فضای خطی محاسبه شده‌اند نشان دهد."
+    },
+    {
+      "term": "sRGB",
+      "fa": "فضای رنگی استاندارد با gamma تقریبی ۲٫۲؛ بیشتر textureهای رنگی (diffuse) در این فضا ذخیره شده‌اند."
+    },
+    {
+      "term": "linear space",
+      "fa": "فضایی که مقادیر رنگ/نور در آن از نظر فیزیکی خطی‌اند؛ محاسبات نورپردازی باید در آن انجام شوند."
+    },
+    {
+      "term": "shadow mapping",
+      "fa": "روش سایه که صحنه را از دید نور در یک depth map رندر می‌کند و سپس در رندر اصلی عمق هر fragment را با آن مقایسه می‌کند."
+    },
+    {
+      "term": "depth map",
+      "fa": "texture عمق که صحنه را از دید منبع نور ذخیره می‌کند (shadow map)."
+    },
+    {
+      "term": "light space",
+      "fa": "فضای مختصاتی که از دید منبع نور دیده می‌شود؛ ماتریس lightSpaceMatrix موقعیت world را به آن می‌برد."
+    },
+    {
+      "term": "shadow acne",
+      "fa": "آرتیفکت راه‌راه سایه به‌خاطر رزولوشن محدود shadow map و نگاه مایل نور به سطح؛ با shadow bias رفع می‌شود."
+    },
+    {
+      "term": "shadow bias",
+      "fa": "جابه‌جایی کوچک عمق سطح هنگام مقایسه با shadow map برای جلوگیری از shadow acne."
+    },
+    {
+      "term": "peter panning",
+      "fa": "آرتیفکتی که در آن به‌خاطر bias زیاد سایه از شیء جدا به نظر می‌رسد."
+    },
+    {
+      "term": "PCF",
+      "fa": "percentage-closer filtering: چند نمونه‌برداری از shadow map و میانگین‌گیری نتیجه‌ها برای سایه‌های نرم‌تر."
+    },
+    {
+      "term": "omnidirectional shadow map",
+      "fa": "نقشهٔ سایه‌ای که در همهٔ جهت‌های اطراف یک نور نقطه‌ای ساخته می‌شود؛ معمولاً با یک depth cubemap."
+    },
+    {
+      "term": "point shadows",
+      "fa": "سایه‌های تولیدشده توسط یک نور نقطه‌ای در همهٔ جهت‌ها (همان omnidirectional shadow mapping)."
+    },
+    {
+      "term": "depth cubemap",
+      "fa": "یک cubemap که هر وجه آن مقادیر عمق صحنه را از دید نور (در یکی از ۶ جهت) نگه می‌دارد."
+    },
+    {
+      "term": "gl_Layer",
+      "fa": "متغیر داخلی geometry shader که مشخص می‌کند primitive روی کدام وجه/لایهٔ texture متصل به framebuffer رندر شود."
+    },
+    {
+      "term": "normal mapping",
+      "fa": "تکنیکی که به‌جای یک normal برای کل سطح، از یک normal برای هر fragment (از یک texture) برای نورپردازی استفاده می‌کند تا جزئیات سطح را بدون vertex اضافه نشان دهد."
+    },
+    {
+      "term": "bump mapping",
+      "fa": "نام دیگر normal mapping (و تکنیک‌های مشابه) برای نشان‌دادن برجستگی‌های ریز سطح در نورپردازی."
+    },
+    {
+      "term": "normal map",
+      "fa": "texture‌ای که بردارهای normal را به‌صورت رنگ RGB (بازهٔ [0,1]) ذخیره می‌کند."
+    },
+    {
+      "term": "tangent space",
+      "fa": "فضای مختصات محلی سطح یک مثلث که در آن normal map همیشه تقریباً به سمت z مثبت اشاره می‌کند."
+    },
+    {
+      "term": "TBN matrix",
+      "fa": "ماتریسی از سه بردار tangent، bitangent و normal که بردارها را از tangent space به فضای دیگر (مثلاً world) تبدیل می‌کند."
+    },
+    {
+      "term": "tangent",
+      "fa": "یکی از دو بردار هم‌راستا با سطح که با جهت مختصات texture (u) هم‌جهت است."
+    },
+    {
+      "term": "bitangent",
+      "fa": "بردار هم‌راستا با سطح که با جهت مختصات texture (v) هم‌جهت است و بر tangent و normal عمود است."
+    },
+    {
+      "term": "Gram-Schmidt process",
+      "fa": "روش ریاضی برای متعامد کردن دوباره بردارها (اینجا TBN) به‌طوری که هر بردار بر بقیه عمود شود."
+    },
+    {
+      "term": "parallax mapping",
+      "fa": "تکنیکی که مختصات texture را بر اساس جهت دید و یک height map جابه‌جا می‌کند تا سطح بالاتر یا پایین‌تر از واقعیت به نظر برسد."
+    },
+    {
+      "term": "displacement mapping",
+      "fa": "خانوادهٔ تکنیک‌هایی که vertexها یا مختصات texture را بر اساس اطلاعات هندسی ذخیره‌شده در یک texture جابه‌جا می‌کنند."
+    },
+    {
+      "term": "height map",
+      "fa": "texture‌ای که ارتفاع سطح را در هر texel نگه می‌دارد."
+    },
+    {
+      "term": "Steep Parallax Mapping",
+      "fa": "گسترش parallax mapping که بازهٔ عمق را به چند لایه تقسیم می‌کند و چند نمونه می‌گیرد تا جابه‌جایی دقیق‌تری بیابد."
+    },
+    {
+      "term": "Parallax Occlusion Mapping",
+      "fa": "گسترش Steep Parallax Mapping که بین دو لایهٔ عمق اطراف نقطهٔ تقاطع درون‌یابی خطی می‌کند."
+    },
+    {
+      "term": "HDR",
+      "fa": "high dynamic range: اجازه به مقادیر رنگ برای فراتر رفتن از [0,1] در محاسبات رندر."
+    },
+    {
+      "term": "LDR",
+      "fa": "low dynamic range: بازهٔ رنگ [0,1] که نمایشگرهای معمولی می‌توانند نمایش دهند."
+    },
+    {
+      "term": "tone mapping",
+      "fa": "فرایند تبدیل مقادیر رنگ HDR به بازهٔ LDR [0,1] با حفظ بیشترین جزئیات."
+    },
+    {
+      "term": "exposure",
+      "fa": "پارامتر نوردهی در tone mapping که تعیین می‌کند نواحی تاریک یا روشن بیشتر دیده شوند."
+    },
+    {
+      "term": "floating point framebuffer",
+      "fa": "framebufferی که color buffer آن فرمت ممیز شناور (مثل GL_RGBA16F) دارد و مقادیر را clamp نمی‌کند."
+    },
+    {
+      "term": "Reinhard tone mapping",
+      "fa": "یک الگوریتم ساده tone mapping که مقدار HDR را بر (مقدار + ۱) تقسیم می‌کند."
+    },
+    {
+      "term": "Bloom",
+      "fa": "افکت post-processing که به نواحی بسیار روشن تصویر یک درخشش (نشت نور) اضافه می‌کند؛ با استخراج نواحی روشن، blur کردن و اضافه کردن آن‌ها روی تصویر اصلی ساخته می‌شود."
+    },
+    {
+      "term": "Multiple Render Targets",
+      "fa": "قابلیت نوشتن هم‌زمان fragment shader در چند color buffer (با layout location و glDrawBuffers) در یک render pass؛ مخفف MRT.",
+      "aliases": [
+        "MRT"
+      ]
+    },
+    {
+      "term": "render pass",
+      "fa": "یک دور کامل رندر صحنه (یا بخشی از آن) به یک یا چند مقصد؛ مثلاً یک بار رندر در framebuffer و یک بار رسم quad نهایی."
+    },
+    {
+      "term": "Gaussian blur",
+      "fa": "blur با وزن‌هایی از منحنی زنگوله‌ای گاوسی؛ پیکسل‌های نزدیک‌تر وزن بیشتری دارند و نتیجه طبیعی‌تر از میانگین ساده است."
+    },
+    {
+      "term": "two-pass Gaussian blur",
+      "fa": "اجرای Gaussian blur در دو گذر یک‌بعدی (افقی و عمودی) به‌جای یک kernel دوبعدی؛ نتیجه یکسان است، اما تعداد نمونه‌برداری‌ها بسیار کمتر می‌شود."
+    },
+    {
+      "term": "ping-pong",
+      "fa": "استفاده از یک جفت framebuffer که در هر گذر نقش مقصد و منبع آن‌ها عوض می‌شود تا یک افکت چندبار (مثلاً blur) پشت سر هم اعمال شود.",
+      "aliases": [
+        "ping-pong framebuffers"
+      ]
+    },
+    {
+      "term": "forward rendering",
+      "fa": "روش رندر مرسوم که هر شیء را مستقیماً با همهٔ نورهای صحنه نورپردازی می‌کند؛ هزینهٔ آن با تعداد اشیاء × تعداد نورها رشد می‌کند.",
+      "aliases": [
+        "forward shading"
+      ]
+    },
+    {
+      "term": "deferred shading",
+      "fa": "روشی که نورپردازی را به مرحله‌ای بعد موکول می‌کند: ابتدا اطلاعات هندسی در G-buffer ذخیره می‌شود و سپس نورپردازی فقط یک‌بار برای هر پیکسل انجام می‌شود.",
+      "aliases": [
+        "deferred rendering"
+      ]
+    },
+    {
+      "term": "geometry pass",
+      "fa": "مرحلهٔ اول deferred shading که در آن صحنه رندر می‌شود و داده‌های هندسی (موقعیت، normal، رنگ و ...) در G-buffer ذخیره می‌شوند."
+    },
+    {
+      "term": "G-buffer",
+      "fa": "مجموعهٔ textureهایی که داده‌های هندسی و material هر پیکسل (موقعیت، normal، albedo، specular) را برای lighting pass نگه می‌دارند."
+    },
+    {
+      "term": "lighting pass",
+      "fa": "مرحلهٔ دوم deferred shading که با رندر یک quad پرکنندهٔ صفحه و خواندن از G-buffer نورپردازی هر پیکسل را محاسبه می‌کند."
+    },
+    {
+      "term": "albedo",
+      "fa": "رنگ پایهٔ (diffuse) سطح بدون اثر نورپردازی."
+    },
+    {
+      "term": "light volumes",
+      "fa": "ناحیه (کره‌ای به شعاع محاسبه‌شده از attenuation) که نور یک منبع در آن اثر قابل‌توجه دارد؛ برای محدود کردن محاسبات نورپردازی استفاده می‌شود.",
+      "aliases": [
+        "light volume"
+      ]
+    },
+    {
+      "term": "deferred lighting",
+      "fa": "گونه‌ای از deferred shading که فقط نورپردازی را به تعویق می‌اندازد و shading مواد را در pass دیگری انجام می‌دهد."
+    },
+    {
+      "term": "tile-based deferred shading",
+      "fa": "گونه‌ای از deferred shading که صفحه را به کاشی‌ها تقسیم می‌کند و برای هر کاشی فقط نورهای مؤثر را پردازش می‌کند."
+    },
+    {
+      "term": "ambient occlusion",
+      "fa": "تقریب نورپردازی غیرمستقیم با تیره کردن شکاف‌ها، گوشه‌ها و نواحی نزدیک به هم که نور محیط کمتری به آن‌ها می‌رسد."
+    },
+    {
+      "term": "screen-space ambient occlusion",
+      "fa": "روشی بی‌درنگ برای ambient occlusion که به‌جای هندسهٔ واقعی از depth buffer در screen-space استفاده می‌کند؛ مخفف SSAO.",
+      "aliases": [
+        "SSAO"
+      ]
+    },
+    {
+      "term": "occlusion factor",
+      "fa": "عددی بین ۰ و ۱ که نشان می‌دهد چه مقدار از نور محیط یک fragment توسط هندسهٔ اطرافش مسدود شده است."
+    },
+    {
+      "term": "sample kernel",
+      "fa": "مجموعهٔ بردارهای نمونه‌برداری (در SSAO درون یک نیم‌کره) که به موقعیت fragment اضافه می‌شوند تا عمق اطراف آزموده شود.",
+      "aliases": [
+        "kernel"
+      ]
+    },
+    {
+      "term": "banding",
+      "fa": "artifact نوارنوار شدن تصویر به‌خاطر تعداد کم نمونه یا دقت کم؛ به‌جای گذار نرم، پله‌های مشخص دیده می‌شود."
+    },
+    {
+      "term": "noise pattern",
+      "fa": "الگوی نویز تکرارشونده‌ای که از چرخش تصادفی kernel ایجاد می‌شود و با blur برطرف می‌شود."
+    },
+    {
+      "term": "normal-oriented hemisphere",
+      "fa": "نیم‌کره‌ای از نمونه‌ها که در جهت normal سطح قرار گرفته است، تا هندسهٔ زیر خود fragment در انسداد حساب نشود."
+    },
+    {
+      "term": "physically based rendering",
+      "fa": "مجموعه‌ای از تکنیک‌های رندر که نور و material را بر پایهٔ مدل‌های فیزیکی (پایستگی انرژی، BRDF فیزیکی، microfacet) شبیه‌سازی می‌کنند.",
+      "aliases": [
+        "PBR rendering"
+      ]
+    },
+    {
+      "term": "microfacet",
+      "fa": "آینه‌های میکروسکوپی بسیار ریز که طبق نظریهٔ PBR سطح هر جسم از آن‌ها ساخته شده است؛ جهت‌گیری آن‌ها زبری سطح را تعیین می‌کند.",
+      "aliases": [
+        "microfacets"
+      ]
+    },
+    {
+      "term": "roughness",
+      "fa": "پارامتر زبری سطح بین 0 و 1؛ هرچه بیشتر باشد microfacetها آشفته‌تر چیده شده‌اند و بازتاب گسترده‌تر و کم‌نورتر است."
+    },
+    {
+      "term": "energy conservation",
+      "fa": "اصل پایستگی انرژی: نور خروجی هرگز نباید از نور ورودی بیشتر شود.",
+      "aliases": [
+        "energy conserving"
+      ]
+    },
+    {
+      "term": "subsurface scattering",
+      "fa": "پراکندگی نور زیر سطح مواد مانند پوست، مرمر یا موم؛ در PBR پایه نادیده گرفته می‌شود."
+    },
+    {
+      "term": "metallic",
+      "fa": "ماده‌ای فلزی؛ فلزات تمام نور شکسته‌شده را جذب می‌کنند و رنگ diffuse ندارند.",
+      "aliases": [
+        "metalness",
+        "metallic workflow"
+      ]
+    },
+    {
+      "term": "dielectric",
+      "fa": "ماده‌ای غیرفلزی (عایق)؛ هم بازتاب specular ضعیف و هم رنگ diffuse دارد.",
+      "aliases": [
+        "dielectrics"
+      ]
+    },
+    {
+      "term": "conductor",
+      "fa": "رسانا، یعنی فلز؛ base reflectivity بالا و رنگی دارد.",
+      "aliases": [
+        "conductors"
+      ]
+    },
+    {
+      "term": "radiometry",
+      "fa": "شاخه‌ای از علم که تابش الکترومغناطیسی از جمله نور مرئی را اندازه می‌گیرد."
+    },
+    {
+      "term": "radiance",
+      "fa": "مقدار نوری که از یک جهت واحد به یک نقطه می‌رسد؛ کمیت اصلی reflectance equation."
+    },
+    {
+      "term": "irradiance",
+      "fa": "مجموع radiance همهٔ جهت‌های ورودی روی یک نقطه (روی یک hemisphere)."
+    },
+    {
+      "term": "radiant flux",
+      "fa": "انرژی کل منتقل‌شدهٔ یک منبع نور بر حسب وات."
+    },
+    {
+      "term": "radiant intensity",
+      "fa": "مقدار radiant flux به ازای هر solid angle."
+    },
+    {
+      "term": "solid angle",
+      "fa": "اندازهٔ شکلی که روی کرهٔ واحد تصویر شده است؛ «جهت دارای حجم»."
+    },
+    {
+      "term": "hemisphere",
+      "fa": "نیم‌کره‌ای که حول normal سطح قرار دارد و همهٔ جهت‌های نور ورودی ممکن را در بر می‌گیرد."
+    },
+    {
+      "term": "integral",
+      "fa": "انتگرال؛ ابزار ریاضی برای اندازه‌گیری مساحت یا حجم یک تابع که در shader به‌صورت عددی (مجموع گسسته) حل می‌شود.",
+      "aliases": [
+        "integrals"
+      ]
+    },
+    {
+      "term": "Riemann sum",
+      "fa": "تقریب انتگرال با جمع کردن گام‌های گسستهٔ کوچک."
+    },
+    {
+      "term": "reflectance equation",
+      "fa": "معادلهٔ بازتاب: نسخهٔ تخصصی render equation که نور بازتاب‌شده از یک نقطه را با انتگرال روی hemisphere می‌دهد."
+    },
+    {
+      "term": "BRDF",
+      "fa": "تابع توزیع بازتاب دوجهته: مشخص می‌کند هر پرتو نور ورودی چقدر در نور بازتاب‌شده در جهت دید سهم دارد.",
+      "aliases": [
+        "bidirectional reflective distribution function"
+      ]
+    },
+    {
+      "term": "Cook-Torrance BRDF",
+      "fa": "BRDF متداول در PBR بی‌درنگ، شامل بخش Lambertian diffuse و بخش specular با توابع D، F و G."
+    },
+    {
+      "term": "Lambertian diffuse",
+      "fa": "مدل diffuse ثابت albedo/π که در Cook-Torrance BRDF به کار می‌رود."
+    },
+    {
+      "term": "normal distribution function",
+      "fa": "تابع D: سهم آماری microfacetهایی که با halfway vector هم‌راستا هستند (در اینجا Trowbridge-Reitz GGX).",
+      "aliases": [
+        "NDF"
+      ]
+    },
+    {
+      "term": "geometry function",
+      "fa": "تابع G: خودسایه‌اندازی و مسدودسازی microfacetها (در اینجا Smith با Schlick-GGX)."
+    },
+    {
+      "term": "Fresnel equation",
+      "fa": "معادله‌ای که نسبت نور بازتاب‌شده به شکسته‌شده را بر حسب زاویهٔ دید می‌دهد؛ با تقریب Fresnel-Schlick محاسبه می‌شود.",
+      "aliases": [
+        "Fresnel-Schlick",
+        "Fresnel"
+      ]
+    },
+    {
+      "term": "base reflectivity",
+      "fa": "بازتاب‌پذیری سطح در نگاه عمود (F0)؛ برای dielectricها حدود 0.04 و برای فلزات رنگی و بالا.",
+      "aliases": [
+        "F0"
+      ]
+    },
+    {
+      "term": "ambient occlusion map",
+      "fa": "نقشهٔ AO: ضریب سایه‌اندازی اضافی برای شیارها و گوشه‌ها.",
+      "aliases": [
+        "AO map"
+      ]
+    },
+    {
+      "term": "reflection probe",
+      "fa": "نقطه‌ای در صحنه که environment map و irradiance map محیط اطراف خودش را ذخیره می‌کند.",
+      "aliases": [
+        "reflection probes"
+      ]
+    },
+    {
+      "term": "image based lighting",
+      "fa": "IBL: نورپردازی با در نظر گرفتن محیط اطراف (cubemap) به‌عنوان یک منبع نور بزرگ.",
+      "aliases": [
+        "IBL"
+      ]
+    },
+    {
+      "term": "irradiance map",
+      "fa": "cubemap ای که irradiance diffuse پیش‌محاسبه‌شدهٔ محیط را برای هر جهت normal ذخیره می‌کند."
+    },
+    {
+      "term": "convolution",
+      "fa": "اعمال یک محاسبه روی هر عنصر یک مجموعه‌داده با در نظر گرفتن همهٔ عناصر دیگر؛ در اینجا میانگین‌گیری radiance روی hemisphere.",
+      "aliases": [
+        "convolve",
+        "convolute"
+      ]
+    },
+    {
+      "term": "equirectangular map",
+      "fa": "نگاشت یک محیط کروی روی یک تصویر مستطیلی؛ قالب رایج فایل‌های HDR محیط."
+    },
+    {
+      "term": "environment map",
+      "fa": "تصویر یا cubemap ای که نورپردازی و ظاهر محیط اطراف را ذخیره می‌کند."
+    },
+    {
+      "term": "split sum approximation",
+      "fa": "تقریبی از Epic Games که انتگرال specular در IBL را به دو انتگرال جدا (یک environment map پیش‌فیلترشده و یک BRDF LUT) تقسیم می‌کند تا هر دو از پیش محاسبه شوند."
+    },
+    {
+      "term": "pre-filtered environment map",
+      "fa": "cubemap ای از پیش convolve‌شده که هر mip level آن بازتاب‌های specular را برای یک roughness مشخص (از تیز تا محو) ذخیره می‌کند."
+    },
+    {
+      "term": "BRDF integration map",
+      "fa": "بافت جست‌وجوی دوبعدی (LUT) که بر اساس NdotV و roughness یک scale و یک bias برای F0 در انتگرال specular می‌دهد؛ به environment map وابسته نیست."
+    },
+    {
+      "term": "specular lobe",
+      "fa": "شکل کلی جهت‌هایی که نور در بازتاب specular حول بردار بازتاب پخش می‌شود؛ با افزایش roughness بزرگ‌تر می‌شود."
+    },
+    {
+      "term": "importance sampling",
+      "fa": "تولید بردارهای نمونه به‌جای یکنواخت، متمرکز در ناحیه‌ای که بیشترین سهم را در انتگرال دارد (مثلاً داخل specular lobe) تا همگرایی سریع‌تر شود."
+    },
+    {
+      "term": "Monte Carlo integration",
+      "fa": "تقریب یک انتگرال با میانگین‌گیری از تعداد محدودی نمونهٔ تصادفی از دامنهٔ انتگرال."
+    },
+    {
+      "term": "low-discrepancy sequence",
+      "fa": "دنباله‌ای شبه‌تصادفی که نمونه‌ها را یکنواخت‌تر از نمونه‌های تصادفی خالص پخش می‌کند."
+    },
+    {
+      "term": "Hammersley sequence",
+      "fa": "یک low-discrepancy sequence دوبعدی مبتنی بر دنبالهٔ Van Der Corput که برای تولید بردارهای نمونه در IBL استفاده می‌شود."
+    },
+    {
+      "term": "probability density function",
+      "fa": "تابعی که احتمال رخ دادن هر نمونه را در Monte Carlo integration توصیف می‌کند (pdf)."
+    },
+    {
+      "term": "glGetError",
+      "fa": "تابع OpenGL که پرچم(های) خطای تنظیم‌شده را برمی‌گرداند و بازنشانی می‌کند."
+    },
+    {
+      "term": "debug output",
+      "fa": "قابلیت OpenGL (هستهٔ 4.3) که خطاها و هشدارها را با جزئیات از طریق یک تابع callback به برنامه گزارش می‌دهد."
+    },
+    {
+      "term": "bitmap font",
+      "fa": "texture بزرگی که همهٔ glyphهای یک font در ناحیه‌های از پیش تعیین‌شده در آن قرار دارند."
+    },
+    {
+      "term": "glyph",
+      "fa": "تصویر (یا شکل) یک کاراکتر در یک font."
+    },
+    {
+      "term": "FreeType",
+      "fa": "کتابخانهٔ بارگذاری fontها (از جمله TrueType) و rasterize کردن glyphها به bitmap."
+    },
+    {
+      "term": "baseline",
+      "fa": "خط افقی فرضی‌ای که glyphهای یک خط متن روی آن قرار می‌گیرند."
+    },
+    {
+      "term": "resource manager",
+      "fa": "موجودیتی واحد که بارگذاری و نگهداری منابع بازی (shaderها و textureها) را بر عهده دارد."
+    },
+    {
+      "term": "signed distance field",
+      "fa": "روشی که در آن به‌جای رنگ پیکسل، فاصلهٔ علامت‌دار تا نزدیک‌ترین خط محیطی glyph ذخیره می‌شود تا مقیاس‌دهی تیز بماند."
+    },
+    {
+      "term": "sprite",
+      "fa": "یک تصویر دوبعدی (texture) همراه با داده‌های موقعیت، چرخش و اندازه که در بازی‌های دوبعدی روی صفحه رندر می‌شود."
+    },
+    {
+      "term": "game object",
+      "fa": "مؤلفهٔ پایهٔ بازی که وضعیت یک شیء (موقعیت، اندازه، سرعت، رنگ، sprite و ...) را نگه می‌دارد؛ آجر، پدال و توپ همگی از آن ساخته می‌شوند."
+    },
+    {
+      "term": "AABB",
+      "fa": "مخفف axis-aligned bounding box؛ جعبه‌ای مستطیلی (یا مکعبی) که لبه‌هایش با محورهای صحنه موازی‌اند و برای تشخیص برخورد ساده به‌کار می‌رود."
+    },
+    {
+      "term": "collision detection",
+      "fa": "تشخیص برخورد؛ بررسی اینکه آیا دو شیء (یا شکل‌های برخورد آن‌ها) درون ناحیهٔ یکدیگر رفته‌اند یا نه."
+    },
+    {
+      "term": "collision resolution",
+      "fa": "حل برخورد؛ واکنش بازی به برخورد تشخیص‌داده‌شده، مثل جابه‌جا کردن شیء و تغییر جهت سرعتش."
+    },
+    {
+      "term": "collision shape",
+      "fa": "شکل ساده‌ای (دایره، مستطیل، جعبه و ...) که روی شیء اصلی قرار داده می‌شود تا تشخیص برخورد ساده و سریع شود."
+    },
+    {
+      "term": "half-extents",
+      "fa": "نصف اندازهٔ یک مستطیل/جعبه در هر محور؛ فاصلهٔ مرکز تا لبه‌ها."
+    },
+    {
+      "term": "clamp",
+      "fa": "محدود کردن یک مقدار (یا هر مؤلفهٔ یک بردار) به بازه‌ای مشخص: max(min, min(max, value))."
+    },
+    {
+      "term": "tuple",
+      "fa": "تاپل؛ گروهی از چند مقدار با نوع‌های ممکن متفاوت که با هم برگردانده یا نگه داشته می‌شوند."
+    },
+    {
+      "term": "particle",
+      "fa": "نقطه‌ای که بر اساس قوانین شبیه‌سازی حرکت می‌کند؛ معمولاً یک quad دوبعدی کوچک با texture نیمه‌شفاف و عمر محدود."
+    },
+    {
+      "term": "particle emitter",
+      "fa": "شیئی که به‌طور پیوسته particleهای جدید تولید (spawn) و وضعیت آن‌ها را به‌روز می‌کند؛ هم‌معنی particle generator."
+    },
+    {
+      "term": "powerup",
+      "fa": "بلوکی که با نابود شدن آجر تولید می‌شود و پس از برخورد با پدال یک افکت (مثبت یا منفی) روی بازی اعمال می‌کند."
+    },
+    {
+      "term": "postprocessing",
+      "fa": "پس‌پردازش؛ اعمال افکت روی تصویر کامل‌رندرشده (معمولاً با رندر آن روی یک quad تمام‌صفحه و اجرای یک shader)."
+    },
+    {
+      "term": "billboarding",
+      "fa": "تکنیک رندر quad طوری که همیشه رو به دوربین باشد."
+    }
+  ]
+}

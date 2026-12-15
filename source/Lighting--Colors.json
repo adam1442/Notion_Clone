@@ -1,0 +1,278 @@
+{
+  "id": "Lighting/Colors",
+  "url": "https://learnopengl.com/Lighting/Colors",
+  "chapter": "lighting",
+  "counts": {
+    "headings": 3,
+    "paragraphs": 29,
+    "listItems": 0,
+    "images": 2,
+    "videos": 0,
+    "codeBlocks": 12,
+    "math": 0,
+    "links": 4,
+    "tables": 0
+  },
+  "headings": [
+    {
+      "level": 1,
+      "text": "Colors"
+    },
+    {
+      "level": 1,
+      "text": "Lighting/Colors"
+    },
+    {
+      "level": 1,
+      "text": "A lighting scene"
+    }
+  ],
+  "blocks": [
+    {
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 0
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "image",
+      "src": "/img/lighting/light_reflection.png"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 1
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 2
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 3
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 4
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 5
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 6
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 7
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 8
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 9
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 10
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 11
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "image",
+      "src": "/img/lighting/colors_scene.png"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    }
+  ],
+  "images": [
+    {
+      "src": "/img/lighting/light_reflection.png",
+      "order": 6,
+      "local": "assets/lighting/light_reflection.png",
+      "abs": "https://learnopengl.com/img/lighting/light_reflection.png",
+      "ok": true
+    },
+    {
+      "src": "/img/lighting/colors_scene.png",
+      "order": 42,
+      "local": "assets/lighting/colors_scene.png",
+      "abs": "https://learnopengl.com/img/lighting/colors_scene.png",
+      "ok": true
+    }
+  ],
+  "videos": [],
+  "code": [
+    {
+      "index": 0,
+      "lang": "",
+      "lines": 2,
+      "text": "\nglm::vec3 coral(1.0f, 0.5f, 0.31f);"
+    },
+    {
+      "index": 1,
+      "lang": "",
+      "lines": 4,
+      "text": "\nglm::vec3 lightColor(1.0f, 1.0f, 1.0f);\nglm::vec3 toyColor(1.0f, 0.5f, 0.31f);\nglm::vec3 result = lightColor * toyColor; // = (1.0f, 0.5f, 0.31f);"
+    },
+    {
+      "index": 2,
+      "lang": "",
+      "lines": 4,
+      "text": "\nglm::vec3 lightColor(0.0f, 1.0f, 0.0f);\nglm::vec3 toyColor(1.0f, 0.5f, 0.31f);\nglm::vec3 result = lightColor * toyColor; // = (0.0f, 0.5f, 0.0f);"
+    },
+    {
+      "index": 3,
+      "lang": "",
+      "lines": 4,
+      "text": "\nglm::vec3 lightColor(0.33f, 0.42f, 0.18f);\nglm::vec3 toyColor(1.0f, 0.5f, 0.31f);\nglm::vec3 result = lightColor * toyColor; // = (0.33f, 0.21f, 0.06f);"
+    },
+    {
+      "index": 4,
+      "lang": "",
+      "lines": 12,
+      "text": "\n#version 330 core\nlayout (location = 0) in vec3 aPos;\n\nuniform mat4 model;\nuniform mat4 view;\nuniform mat4 projection;\n\nvoid main()\n{\n    gl_Position = projection * view * model * vec4(aPos, 1.0);\n}"
+    },
+    {
+      "index": 5,
+      "lang": "",
+      "lines": 9,
+      "text": "\nunsigned int lightVAO;\nglGenVertexArrays(1, &lightVAO);\nglBindVertexArray(lightVAO);\n// we only need to bind to the VBO, the container's VBO's data already contains the data.\nglBindBuffer(GL_ARRAY_BUFFER, VBO);\n// set the vertex attribute \nglVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(float), (void*)0);\nglEnableVertexAttribArray(0);"
+    },
+    {
+      "index": 6,
+      "lang": "",
+      "lines": 11,
+      "text": "\n#version 330 core\nout vec4 FragColor;\n  \nuniform vec3 objectColor;\nuniform vec3 lightColor;\n\nvoid main()\n{\n    FragColor = vec4(lightColor * objectColor, 1.0);\n}"
+    },
+    {
+      "index": 7,
+      "lang": "",
+      "lines": 5,
+      "text": "\n// don't forget to use the corresponding shader program first (to set the uniform)\nlightingShader.use();\nlightingShader.setVec3(\"objectColor\", 1.0f, 0.5f, 0.31f);\nlightingShader.setVec3(\"lightColor\",  1.0f, 1.0f, 1.0f);"
+    },
+    {
+      "index": 8,
+      "lang": "",
+      "lines": 8,
+      "text": "\n#version 330 core\nout vec4 FragColor;\n\nvoid main()\n{\n    FragColor = vec4(1.0); // set all 4 vector values to 1.0\n}"
+    },
+    {
+      "index": 9,
+      "lang": "",
+      "lines": 2,
+      "text": "\nglm::vec3 lightPos(1.2f, 1.0f, 2.0f);"
+    },
+    {
+      "index": 10,
+      "lang": "",
+      "lines": 4,
+      "text": "\nmodel = glm::mat4(1.0f);\nmodel = glm::translate(model, lightPos);\nmodel = glm::scale(model, glm::vec3(0.2f));"
+    },
+    {
+      "index": 11,
+      "lang": "",
+      "lines": 7,
+      "text": "\nlightCubeShader.use();\n// set the model, view and projection matrix uniforms\n[...]\n// draw the light cube object\nglBindVertexArray(lightCubeVAO);\nglDrawArrays(GL_TRIANGLES, 0, 36);"
+    }
+  ]
+}

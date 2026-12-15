@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net11.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>LearnOpenGL.Transformations</RootNamespace>
+    <AssemblyName>10-transformations</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="OpenTK" Version="4.9.4" />
+    <PackageReference Include="OpenTK.GLWpfControl" Version="4.3.6" />
+    <PackageReference Include="StbImageSharp" Version="2.30.15" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- the .vs/.fs files are read from disk at run time, so copy them next to the executable -->
+    <None Update="shaders\**" CopyToOutputDirectory="PreserveNewest" />
+    <!-- shared texture images (container.jpg, awesomeface.png) are copied to <output>\textures -->
+    <None Include="..\resources\textures\*" Link="textures\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\LearnOpenGL.Shared\LearnOpenGL.Shared.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,224 @@
+{
+  "id": "Advanced-OpenGL/Face-culling",
+  "url": "https://learnopengl.com/Advanced-OpenGL/Face-culling",
+  "chapter": "advanced-opengl",
+  "counts": {
+    "headings": 5,
+    "paragraphs": 22,
+    "listItems": 4,
+    "images": 3,
+    "videos": 0,
+    "codeBlocks": 6,
+    "math": 0,
+    "links": 3,
+    "tables": 0
+  },
+  "headings": [
+    {
+      "level": 1,
+      "text": "Face culling"
+    },
+    {
+      "level": 1,
+      "text": "Advanced-OpenGL/Face-culling"
+    },
+    {
+      "level": 2,
+      "text": "Winding order"
+    },
+    {
+      "level": 2,
+      "text": "Face culling"
+    },
+    {
+      "level": 2,
+      "text": "Exercises"
+    }
+  ],
+  "blocks": [
+    {
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "image",
+      "src": "/img/advanced/faceculling_windingorder.png"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 0
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "image",
+      "src": "/img/advanced/faceculling_frontback.png"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 1
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 2
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 3
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 4
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "image",
+      "src": "/img/advanced/faceculling_reverse.png"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 5
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "heading",
+      "level": 2
+    }
+  ],
+  "images": [
+    {
+      "src": "/img/advanced/faceculling_windingorder.png",
+      "order": 8,
+      "local": "assets/advanced-opengl/faceculling_windingorder.png",
+      "abs": "https://learnopengl.com/img/advanced/faceculling_windingorder.png",
+      "ok": true
+    },
+    {
+      "src": "/img/advanced/faceculling_frontback.png",
+      "order": 14,
+      "local": "assets/advanced-opengl/faceculling_frontback.png",
+      "abs": "https://learnopengl.com/img/advanced/faceculling_frontback.png",
+      "ok": true
+    },
+    {
+      "src": "/img/advanced/faceculling_reverse.png",
+      "order": 31,
+      "local": "assets/advanced-opengl/faceculling_reverse.png",
+      "abs": "https://learnopengl.com/img/advanced/faceculling_reverse.png",
+      "ok": true
+    }
+  ],
+  "videos": [],
+  "code": [
+    {
+      "index": 0,
+      "lang": "",
+      "lines": 11,
+      "text": "\nfloat vertices[] = {\n    // clockwise\n    vertices[0], // vertex 1\n    vertices[1], // vertex 2\n    vertices[2], // vertex 3\n    // counter-clockwise\n    vertices[0], // vertex 1\n    vertices[2], // vertex 3\n    vertices[1]  // vertex 2  \n};"
+    },
+    {
+      "index": 1,
+      "lang": "",
+      "lines": 2,
+      "text": "\nglEnable(GL_CULL_FACE);"
+    },
+    {
+      "index": 2,
+      "lang": "",
+      "lines": 2,
+      "text": "\nglCullFace(GL_FRONT);"
+    },
+    {
+      "index": 3,
+      "lang": "",
+      "lines": 2,
+      "text": "\nglFrontFace(GL_CCW);"
+    },
+    {
+      "index": 4,
+      "lang": "",
+      "lines": 4,
+      "text": "\nglEnable(GL_CULL_FACE);\nglCullFace(GL_BACK);\nglFrontFace(GL_CW);"
+    },
+    {
+      "index": 5,
+      "lang": "",
+      "lines": 3,
+      "text": "\nglEnable(GL_CULL_FACE);\nglCullFace(GL_FRONT);"
+    }
+  ]
+}

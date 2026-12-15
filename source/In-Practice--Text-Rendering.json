@@ -1,0 +1,445 @@
+{
+  "id": "In-Practice/Text-Rendering",
+  "url": "https://learnopengl.com/In-Practice/Text-Rendering",
+  "chapter": "in-practice",
+  "counts": {
+    "headings": 8,
+    "paragraphs": 47,
+    "listItems": 7,
+    "images": 5,
+    "videos": 0,
+    "codeBlocks": 16,
+    "math": 0,
+    "links": 8,
+    "tables": 0
+  },
+  "headings": [
+    {
+      "level": 1,
+      "text": "Text Rendering"
+    },
+    {
+      "level": 1,
+      "text": "In-Practice/Text-Rendering"
+    },
+    {
+      "level": 2,
+      "text": "Classical text rendering: bitmap fonts"
+    },
+    {
+      "level": 2,
+      "text": "Modern text rendering: FreeType"
+    },
+    {
+      "level": 3,
+      "text": "Shaders"
+    },
+    {
+      "level": 3,
+      "text": "Render line of text"
+    },
+    {
+      "level": 2,
+      "text": "Going further"
+    },
+    {
+      "level": 2,
+      "text": "Further reading"
+    }
+  ],
+  "blocks": [
+    {
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "image",
+      "src": "/img/in-practice/bitmapfont.png"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 0
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 1
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 2
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 3
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "image",
+      "src": "/img/in-practice/glyph.png"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 4
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 5
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 6
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 7
+    },
+    {
+      "type": "heading",
+      "level": 3
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 8
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 9
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 10
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 11
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 12
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "heading",
+      "level": 3
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 13
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 14
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "image",
+      "src": "/img/in-practice/glyph_offset.png"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 15
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "image",
+      "src": "/img/in-practice/text_rendering.png"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "image",
+      "src": "/img/in-practice/text_rendering_quads.png"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "heading",
+      "level": 2
+    }
+  ],
+  "images": [
+    {
+      "src": "/img/in-practice/bitmapfont.png",
+      "order": 7,
+      "local": "assets/in-practice/bitmapfont.png",
+      "abs": "https://learnopengl.com/img/in-practice/bitmapfont.png",
+      "ok": true
+    },
+    {
+      "src": "/img/in-practice/glyph.png",
+      "order": 29,
+      "local": "assets/in-practice/glyph.png",
+      "abs": "https://learnopengl.com/img/in-practice/glyph.png",
+      "ok": true
+    },
+    {
+      "src": "/img/in-practice/glyph_offset.png",
+      "order": 62,
+      "local": "assets/in-practice/glyph_offset.png",
+      "abs": "https://learnopengl.com/img/in-practice/glyph_offset.png",
+      "ok": true
+    },
+    {
+      "src": "/img/in-practice/text_rendering.png",
+      "order": 67,
+      "local": "assets/in-practice/text_rendering.png",
+      "abs": "https://learnopengl.com/img/in-practice/text_rendering.png",
+      "ok": true
+    },
+    {
+      "src": "/img/in-practice/text_rendering_quads.png",
+      "order": 70,
+      "local": "assets/in-practice/text_rendering_quads.png",
+      "abs": "https://learnopengl.com/img/in-practice/text_rendering_quads.png",
+      "ok": true
+    }
+  ],
+  "videos": [],
+  "code": [
+    {
+      "index": 0,
+      "lang": "",
+      "lines": 3,
+      "text": "\n#include <ft2build.h>\n#include FT_FREETYPE_H"
+    },
+    {
+      "index": 1,
+      "lang": "",
+      "lines": 14,
+      "text": "\nFT_Library ft;\nif (FT_Init_FreeType(&ft))\n{\n    std::cout << \"ERROR::FREETYPE: Could not init FreeType Library\" << std::endl;\n    return -1;\n}\n\nFT_Face face;\nif (FT_New_Face(ft, \"fonts/arial.ttf\", 0, &face))\n{\n    std::cout << \"ERROR::FREETYPE: Failed to load font\" << std::endl;  \n    return -1;\n}"
+    },
+    {
+      "index": 2,
+      "lang": "cpp",
+      "lines": 2,
+      "text": "\nFT_Set_Pixel_Sizes(face, 0, 48);"
+    },
+    {
+      "index": 3,
+      "lang": "",
+      "lines": 6,
+      "text": "\nif (FT_Load_Char(face, 'X', FT_LOAD_RENDER))\n{\n    std::cout << \"ERROR::FREETYTPE: Failed to load Glyph\" << std::endl;  \n    return -1;\n}"
+    },
+    {
+      "index": 4,
+      "lang": "",
+      "lines": 9,
+      "text": "\nstruct Character {\n    unsigned int TextureID;  // ID handle of the glyph texture\n    glm::ivec2   Size;       // Size of glyph\n    glm::ivec2   Bearing;    // Offset from baseline to left/top of glyph\n    unsigned int Advance;    // Offset to advance to next glyph\n};\n\nstd::map<char, Character> Characters;"
+    },
+    {
+      "index": 5,
+      "lang": "",
+      "lines": 40,
+      "text": "\nglPixelStorei(GL_UNPACK_ALIGNMENT, 1); // disable byte-alignment restriction\n  \nfor (unsigned char c = 0; c < 128; c++)\n{\n    // load character glyph \n    if (FT_Load_Char(face, c, FT_LOAD_RENDER))\n    {\n        std::cout << \"ERROR::FREETYTPE: Failed to load Glyph\" << std::endl;\n        continue;\n    }\n    // generate texture\n    unsigned int texture;\n    glGenTextures(1, &texture);\n    glBindTexture(GL_TEXTURE_2D, texture);\n    glTexImage2D(\n        GL_TEXTURE_2D,\n        0,\n        GL_RED,\n        face->glyph->bitmap.width,\n        face->glyph->bitmap.rows,\n        0,\n        GL_RED,\n        GL_UNSIGNED_BYTE,\n        face->glyph->bitmap.buffer\n    );\n    // set texture options\n    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);\n    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);\n    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);\n    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);\n    // now store character for later use\n    Character character = {\n        texture, \n        glm::ivec2(face->glyph->bitmap.width, face->glyph->bitmap.rows),\n        glm::ivec2(face->glyph->bitmap_left, face->glyph->bitmap_top),\n        face->glyph->advance.x\n    };\n    Characters.insert(std::pair<char, Character>(c, character));\n}"
+    },
+    {
+      "index": 6,
+      "lang": "cpp",
+      "lines": 2,
+      "text": "\nglPixelStorei(GL_UNPACK_ALIGNMENT, 1);"
+    },
+    {
+      "index": 7,
+      "lang": "",
+      "lines": 3,
+      "text": "\nFT_Done_Face(face);\nFT_Done_FreeType(ft);"
+    },
+    {
+      "index": 8,
+      "lang": "",
+      "lines": 12,
+      "text": "\n#version 330 core\nlayout (location = 0) in vec4 vertex; // <vec2 pos, vec2 tex>\nout vec2 TexCoords;\n\nuniform mat4 projection;\n\nvoid main()\n{\n    gl_Position = projection * vec4(vertex.xy, 0.0, 1.0);\n    TexCoords = vertex.zw;\n}"
+    },
+    {
+      "index": 9,
+      "lang": "",
+      "lines": 13,
+      "text": "\n#version 330 core\nin vec2 TexCoords;\nout vec4 color;\n\nuniform sampler2D text;\nuniform vec3 textColor;\n\nvoid main()\n{    \n    vec4 sampled = vec4(1.0, 1.0, 1.0, texture(text, TexCoords).r);\n    color = vec4(textColor, 1.0) * sampled;\n}"
+    },
+    {
+      "index": 10,
+      "lang": "",
+      "lines": 3,
+      "text": "\nglEnable(GL_BLEND);\nglBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);"
+    },
+    {
+      "index": 11,
+      "lang": "",
+      "lines": 2,
+      "text": "\nglm::mat4 projection = glm::ortho(0.0f, 800.0f, 0.0f, 600.0f);"
+    },
+    {
+      "index": 12,
+      "lang": "",
+      "lines": 11,
+      "text": "\nunsigned int VAO, VBO;\nglGenVertexArrays(1, &VAO);\nglGenBuffers(1, &VBO);\nglBindVertexArray(VAO);\nglBindBuffer(GL_ARRAY_BUFFER, VBO);\nglBufferData(GL_ARRAY_BUFFER, sizeof(float) * 6 * 4, NULL, GL_DYNAMIC_DRAW);\nglEnableVertexAttribArray(0);\nglVertexAttribPointer(0, 4, GL_FLOAT, GL_FALSE, 4 * sizeof(float), 0);\nglBindBuffer(GL_ARRAY_BUFFER, 0);\nglBindVertexArray(0);"
+    },
+    {
+      "index": 13,
+      "lang": "",
+      "lines": 44,
+      "text": "\nvoid RenderText(Shader &s, std::string text, float x, float y, float scale, glm::vec3 color)\n{\n    // activate corresponding render state\t\n    s.Use();\n    glUniform3f(glGetUniformLocation(s.Program, \"textColor\"), color.x, color.y, color.z);\n    glActiveTexture(GL_TEXTURE0);\n    glBindVertexArray(VAO);\n\n    // iterate through all characters\n    std::string::const_iterator c;\n    for (c = text.begin(); c != text.end(); c++)\n    {\n        Character ch = Characters[*c];\n\n        float xpos = x + ch.Bearing.x * scale;\n        float ypos = y - (ch.Size.y - ch.Bearing.y) * scale;\n\n        float w = ch.Size.x * scale;\n        float h = ch.Size.y * scale;\n        // update VBO for each character\n        float vertices[6][4] = {\n            { xpos,     ypos + h,   0.0f, 0.0f },            \n            { xpos,     ypos,       0.0f, 1.0f },\n            { xpos + w, ypos,       1.0f, 1.0f },\n\n            { xpos,     ypos + h,   0.0f, 0.0f },\n            { xpos + w, ypos,       1.0f, 1.0f },\n            { xpos + w, ypos + h,   1.0f, 0.0f }           \n        };\n        // render glyph texture over quad\n        glBindTexture(GL_TEXTURE_2D, ch.textureID);\n        // update content of VBO memory\n        glBindBuffer(GL_ARRAY_BUFFER, VBO);\n        glBufferSubData(GL_ARRAY_BUFFER, 0, sizeof(vertices), vertices); \n        glBindBuffer(GL_ARRAY_BUFFER, 0);\n        // render quad\n        glDrawArrays(GL_TRIANGLES, 0, 6);\n        // now advance cursors for next glyph (note that advance is number of 1/64 pixels)\n        x += (ch.Advance >> 6) * scale; // bitshift by 6 to get value in pixels (2^6 = 64)\n    }\n    glBindVertexArray(0);\n    glBindTexture(GL_TEXTURE_2D, 0);\n}"
+    },
+    {
+      "index": 14,
+      "lang": "",
+      "lines": 2,
+      "text": "\nfloat ypos = y - (ch.Size.y - ch.Bearing.y);"
+    },
+    {
+      "index": 15,
+      "lang": "",
+      "lines": 3,
+      "text": "\nRenderText(shader, \"This is sample text\", 25.0f, 25.0f, 1.0f, glm::vec3(0.5, 0.8f, 0.2f));\nRenderText(shader, \"(C) LearnOpenGL.com\", 540.0f, 570.0f, 0.5f, glm::vec3(0.3, 0.7f, 0.9f));"
+    }
+  ]
+}

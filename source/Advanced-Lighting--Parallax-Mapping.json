@@ -1,0 +1,457 @@
+{
+  "id": "Advanced-Lighting/Parallax-Mapping",
+  "url": "https://learnopengl.com/Advanced-Lighting/Parallax-Mapping",
+  "chapter": "advanced-lighting",
+  "counts": {
+    "headings": 6,
+    "paragraphs": 50,
+    "listItems": 1,
+    "images": 14,
+    "videos": 0,
+    "codeBlocks": 8,
+    "math": 50,
+    "links": 11,
+    "tables": 0
+  },
+  "headings": [
+    {
+      "level": 1,
+      "text": "Parallax Mapping"
+    },
+    {
+      "level": 1,
+      "text": "Advanced-Lighting/Parallax-Mapping"
+    },
+    {
+      "level": 2,
+      "text": "Parallax mapping"
+    },
+    {
+      "level": 2,
+      "text": "Steep Parallax Mapping"
+    },
+    {
+      "level": 2,
+      "text": "Parallax Occlusion Mapping"
+    },
+    {
+      "level": 2,
+      "text": "Additional resources"
+    }
+  ],
+  "blocks": [
+    {
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "image",
+      "src": "/img/advanced-lighting/parallax_mapping_height_map.png"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "image",
+      "src": "/img/advanced-lighting/parallax_mapping_plane_heightmap.png"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "image",
+      "src": "/img/advanced-lighting/parallax_mapping_plane_height.png"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "image",
+      "src": "/img/advanced-lighting/parallax_mapping_scaled_height.png"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "image",
+      "src": "/img/advanced-lighting/parallax_mapping_incorrect_p.png"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "image",
+      "src": "/img/advanced-lighting/parallax_mapping_depth.png"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 0
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 1
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 2
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "image",
+      "src": "/img/advanced-lighting/parallax_mapping.png"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 3
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "image",
+      "src": "/img/advanced-lighting/parallax_mapping_edge_fix.png"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "image",
+      "src": "/img/advanced-lighting/parallax_mapping_issues.png"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "image",
+      "src": "/img/advanced-lighting/parallax_mapping_steep_parallax_mapping_diagram.png"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 4
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 5
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "image",
+      "src": "/img/advanced-lighting/parallax_mapping_steep_parallax_mapping.png"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 6
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "image",
+      "src": "/img/advanced-lighting/parallax_mapping_steep_artifact.png"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "image",
+      "src": "/img/advanced-lighting/parallax_mapping_parallax_occlusion_mapping_diagram.png"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 7
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "image",
+      "src": "/img/advanced-lighting/parallax_mapping_parallax_occlusion_mapping.png"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "heading",
+      "level": 2
+    }
+  ],
+  "images": [
+    {
+      "src": "/img/advanced-lighting/parallax_mapping_height_map.png",
+      "order": 4,
+      "local": "assets/advanced-lighting/parallax_mapping_height_map.png",
+      "abs": "https://learnopengl.com/img/advanced-lighting/parallax_mapping_height_map.png",
+      "ok": true
+    },
+    {
+      "src": "/img/advanced-lighting/parallax_mapping_plane_heightmap.png",
+      "order": 6,
+      "local": "assets/advanced-lighting/parallax_mapping_plane_heightmap.png",
+      "abs": "https://learnopengl.com/img/advanced-lighting/parallax_mapping_plane_heightmap.png",
+      "ok": true
+    },
+    {
+      "src": "/img/advanced-lighting/parallax_mapping_plane_height.png",
+      "order": 9,
+      "local": "assets/advanced-lighting/parallax_mapping_plane_height.png",
+      "abs": "https://learnopengl.com/img/advanced-lighting/parallax_mapping_plane_height.png",
+      "ok": true
+    },
+    {
+      "src": "/img/advanced-lighting/parallax_mapping_scaled_height.png",
+      "order": 12,
+      "local": "assets/advanced-lighting/parallax_mapping_scaled_height.png",
+      "abs": "https://learnopengl.com/img/advanced-lighting/parallax_mapping_scaled_height.png",
+      "ok": true
+    },
+    {
+      "src": "/img/advanced-lighting/parallax_mapping_incorrect_p.png",
+      "order": 15,
+      "local": "assets/advanced-lighting/parallax_mapping_incorrect_p.png",
+      "abs": "https://learnopengl.com/img/advanced-lighting/parallax_mapping_incorrect_p.png",
+      "ok": true
+    },
+    {
+      "src": "/img/advanced-lighting/parallax_mapping_depth.png",
+      "order": 22,
+      "local": "assets/advanced-lighting/parallax_mapping_depth.png",
+      "abs": "https://learnopengl.com/img/advanced-lighting/parallax_mapping_depth.png",
+      "ok": true
+    },
+    {
+      "src": "/img/advanced-lighting/parallax_mapping.png",
+      "order": 34,
+      "local": "assets/advanced-lighting/parallax_mapping.png",
+      "abs": "https://learnopengl.com/img/advanced-lighting/parallax_mapping.png",
+      "ok": true
+    },
+    {
+      "src": "/img/advanced-lighting/parallax_mapping_edge_fix.png",
+      "order": 39,
+      "local": "assets/advanced-lighting/parallax_mapping_edge_fix.png",
+      "abs": "https://learnopengl.com/img/advanced-lighting/parallax_mapping_edge_fix.png",
+      "ok": true
+    },
+    {
+      "src": "/img/advanced-lighting/parallax_mapping_issues.png",
+      "order": 42,
+      "local": "assets/advanced-lighting/parallax_mapping_issues.png",
+      "abs": "https://learnopengl.com/img/advanced-lighting/parallax_mapping_issues.png",
+      "ok": true
+    },
+    {
+      "src": "/img/advanced-lighting/parallax_mapping_steep_parallax_mapping_diagram.png",
+      "order": 47,
+      "local": "assets/advanced-lighting/parallax_mapping_steep_parallax_mapping_diagram.png",
+      "abs": "https://learnopengl.com/img/advanced-lighting/parallax_mapping_steep_parallax_mapping_diagram.png",
+      "ok": true
+    },
+    {
+      "src": "/img/advanced-lighting/parallax_mapping_steep_parallax_mapping.png",
+      "order": 57,
+      "local": "assets/advanced-lighting/parallax_mapping_steep_parallax_mapping.png",
+      "abs": "https://learnopengl.com/img/advanced-lighting/parallax_mapping_steep_parallax_mapping.png",
+      "ok": true
+    },
+    {
+      "src": "/img/advanced-lighting/parallax_mapping_steep_artifact.png",
+      "order": 63,
+      "local": "assets/advanced-lighting/parallax_mapping_steep_artifact.png",
+      "abs": "https://learnopengl.com/img/advanced-lighting/parallax_mapping_steep_artifact.png",
+      "ok": true
+    },
+    {
+      "src": "/img/advanced-lighting/parallax_mapping_parallax_occlusion_mapping_diagram.png",
+      "order": 68,
+      "local": "assets/advanced-lighting/parallax_mapping_parallax_occlusion_mapping_diagram.png",
+      "abs": "https://learnopengl.com/img/advanced-lighting/parallax_mapping_parallax_occlusion_mapping_diagram.png",
+      "ok": true
+    },
+    {
+      "src": "/img/advanced-lighting/parallax_mapping_parallax_occlusion_mapping.png",
+      "order": 74,
+      "local": "assets/advanced-lighting/parallax_mapping_parallax_occlusion_mapping.png",
+      "abs": "https://learnopengl.com/img/advanced-lighting/parallax_mapping_parallax_occlusion_mapping.png",
+      "ok": true
+    }
+  ],
+  "videos": [],
+  "code": [
+    {
+      "index": 0,
+      "lang": "",
+      "lines": 38,
+      "text": "\n#version 330 core\nlayout (location = 0) in vec3 aPos;\nlayout (location = 1) in vec3 aNormal;\nlayout (location = 2) in vec2 aTexCoords;\nlayout (location = 3) in vec3 aTangent;\nlayout (location = 4) in vec3 aBitangent;\n\nout VS_OUT {\n    vec3 FragPos;\n    vec2 TexCoords;\n    vec3 TangentLightPos;\n    vec3 TangentViewPos;\n    vec3 TangentFragPos;\n} vs_out;\n\nuniform mat4 projection;\nuniform mat4 view;\nuniform mat4 model;\n\nuniform vec3 lightPos;\nuniform vec3 viewPos;\n\nvoid main()\n{\n    gl_Position      = projection * view * model * vec4(aPos, 1.0);\n    vs_out.FragPos   = vec3(model * vec4(aPos, 1.0));   \n    vs_out.TexCoords = aTexCoords;    \n    \n    vec3 T   = normalize(mat3(model) * aTangent);\n    vec3 B   = normalize(mat3(model) * aBitangent);\n    vec3 N   = normalize(mat3(model) * aNormal);\n    mat3 TBN = transpose(mat3(T, B, N));\n\n    vs_out.TangentLightPos = TBN * lightPos;\n    vs_out.TangentViewPos  = TBN * viewPos;\n    vs_out.TangentFragPos  = TBN * vs_out.FragPos;\n}"
+    },
+    {
+      "index": 1,
+      "lang": "",
+      "lines": 33,
+      "text": "\n#version 330 core\nout vec4 FragColor;\n\nin VS_OUT {\n    vec3 FragPos;\n    vec2 TexCoords;\n    vec3 TangentLightPos;\n    vec3 TangentViewPos;\n    vec3 TangentFragPos;\n} fs_in;\n\nuniform sampler2D diffuseMap;\nuniform sampler2D normalMap;\nuniform sampler2D depthMap;\n  \nuniform float height_scale;\n  \nvec2 ParallaxMapping(vec2 texCoords, vec3 viewDir);\n  \nvoid main()\n{           \n    // offset texture coordinates with Parallax Mapping\n    vec3 viewDir   = normalize(fs_in.TangentViewPos - fs_in.TangentFragPos);\n    vec2 texCoords = ParallaxMapping(fs_in.TexCoords,  viewDir);\n\n    // then sample textures with new texture coords\n    vec3 diffuse = texture(diffuseMap, texCoords);\n    vec3 normal  = texture(normalMap, texCoords);\n    normal = normalize(normal * 2.0 - 1.0);\n    // proceed with lighting code\n    [...]    \n}"
+    },
+    {
+      "index": 2,
+      "lang": "",
+      "lines": 7,
+      "text": "\nvec2 ParallaxMapping(vec2 texCoords, vec3 viewDir)\n{ \n    float height =  texture(depthMap, texCoords).r;    \n    vec2 p = viewDir.xy / viewDir.z * (height * height_scale);\n    return texCoords - p;    \n}"
+    },
+    {
+      "index": 3,
+      "lang": "",
+      "lines": 4,
+      "text": "\ntexCoords = ParallaxMapping(fs_in.TexCoords,  viewDir);\nif(texCoords.x > 1.0 || texCoords.y > 1.0 || texCoords.x < 0.0 || texCoords.y < 0.0)\n    discard;"
+    },
+    {
+      "index": 4,
+      "lang": "",
+      "lines": 15,
+      "text": "\nvec2 ParallaxMapping(vec2 texCoords, vec3 viewDir)\n{ \n    // number of depth layers\n    const float numLayers = 10;\n    // calculate the size of each layer\n    float layerDepth = 1.0 / numLayers;\n    // depth of current layer\n    float currentLayerDepth = 0.0;\n    // the amount to shift the texture coordinates per layer (from vector P)\n    vec2 P = viewDir.xy * height_scale; \n    vec2 deltaTexCoords = P / numLayers;\n  \n    [...]     \n}"
+    },
+    {
+      "index": 5,
+      "lang": "",
+      "lines": 16,
+      "text": "\n// get initial values\nvec2  currentTexCoords     = texCoords;\nfloat currentDepthMapValue = texture(depthMap, currentTexCoords).r;\n  \nwhile(currentLayerDepth < currentDepthMapValue)\n{\n    // shift texture coordinates along direction of P\n    currentTexCoords -= deltaTexCoords;\n    // get depthmap value at current texture coordinates\n    currentDepthMapValue = texture(depthMap, currentTexCoords).r;  \n    // get depth of next layer\n    currentLayerDepth += layerDepth;  \n}\n\nreturn currentTexCoords;"
+    },
+    {
+      "index": 6,
+      "lang": "",
+      "lines": 4,
+      "text": "\nconst float minLayers = 8.0;\nconst float maxLayers = 32.0;\nfloat numLayers = mix(maxLayers, minLayers, max(dot(vec3(0.0, 0.0, 1.0), viewDir), 0.0));"
+    },
+    {
+      "index": 7,
+      "lang": "",
+      "lines": 15,
+      "text": "\n[...] // steep parallax mapping code here\n  \n// get texture coordinates before collision (reverse operations)\nvec2 prevTexCoords = currentTexCoords + deltaTexCoords;\n\n// get depth after and before collision for linear interpolation\nfloat afterDepth  = currentDepthMapValue - currentLayerDepth;\nfloat beforeDepth = texture(depthMap, prevTexCoords).r - currentLayerDepth + layerDepth;\n \n// interpolation of texture coordinates\nfloat weight = afterDepth / (afterDepth - beforeDepth);\nvec2 finalTexCoords = prevTexCoords * weight + currentTexCoords * (1.0 - weight);\n\nreturn finalTexCoords;"
+    }
+  ]
+}

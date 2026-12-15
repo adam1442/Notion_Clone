@@ -1,0 +1,123 @@
+{
+  "id": "Model-Loading/Assimp",
+  "url": "https://learnopengl.com/Model-Loading/Assimp",
+  "chapter": "model-loading",
+  "counts": {
+    "headings": 4,
+    "paragraphs": 15,
+    "listItems": 7,
+    "images": 1,
+    "videos": 0,
+    "codeBlocks": 1,
+    "math": 0,
+    "links": 11,
+    "tables": 0
+  },
+  "headings": [
+    {
+      "level": 1,
+      "text": "Assimp"
+    },
+    {
+      "level": 1,
+      "text": "Model-Loading/Assimp"
+    },
+    {
+      "level": 2,
+      "text": "A model loading library"
+    },
+    {
+      "level": 2,
+      "text": "Building Assimp"
+    }
+  ],
+  "blocks": [
+    {
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "image",
+      "src": "/img/model_loading/assimp_structure.png"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 0
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    }
+  ],
+  "images": [
+    {
+      "src": "/img/model_loading/assimp_structure.png",
+      "order": 9,
+      "local": "assets/model-loading/assimp_structure.png",
+      "abs": "https://learnopengl.com/img/model_loading/assimp_structure.png",
+      "ok": true
+    }
+  ],
+  "videos": [],
+  "code": [
+    {
+      "index": 0,
+      "lang": "",
+      "lines": 6,
+      "text": "\nCould not locate DirectX\nCMake Error at cmake-modules/FindPkgMacros.cmake:110 (message):\nRequired library DirectX not found! Install the library (including dev packages) \nand try again. If the library is already installed, set the missing variables \nmanually in cmake."
+    }
+  ]
+}

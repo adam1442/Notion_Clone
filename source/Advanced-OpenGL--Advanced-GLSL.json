@@ -1,0 +1,670 @@
+{
+  "id": "Advanced-OpenGL/Advanced-GLSL",
+  "url": "https://learnopengl.com/Advanced-OpenGL/Advanced-GLSL",
+  "chapter": "advanced-opengl",
+  "counts": {
+    "headings": 15,
+    "paragraphs": 78,
+    "listItems": 0,
+    "images": 5,
+    "videos": 0,
+    "codeBlocks": 23,
+    "math": 0,
+    "links": 6,
+    "tables": 2
+  },
+  "headings": [
+    {
+      "level": 1,
+      "text": "Advanced GLSL"
+    },
+    {
+      "level": 1,
+      "text": "Advanced-OpenGL/Advanced-GLSL"
+    },
+    {
+      "level": 1,
+      "text": "GLSL's built-in variables"
+    },
+    {
+      "level": 2,
+      "text": "Vertex shader variables"
+    },
+    {
+      "level": 3,
+      "text": "gl_PointSize"
+    },
+    {
+      "level": 3,
+      "text": "gl_VertexID"
+    },
+    {
+      "level": 2,
+      "text": "Fragment shader variables"
+    },
+    {
+      "level": 3,
+      "text": "gl_FragCoord"
+    },
+    {
+      "level": 3,
+      "text": "gl_FrontFacing"
+    },
+    {
+      "level": 3,
+      "text": "gl_FragDepth"
+    },
+    {
+      "level": 1,
+      "text": "Interface blocks"
+    },
+    {
+      "level": 1,
+      "text": "Uniform buffer objects"
+    },
+    {
+      "level": 2,
+      "text": "Uniform block layout"
+    },
+    {
+      "level": 2,
+      "text": "Using uniform buffers"
+    },
+    {
+      "level": 2,
+      "text": "A simple example"
+    }
+  ],
+  "blocks": [
+    {
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "heading",
+      "level": 3
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 0
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 1
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "image",
+      "src": "/img/advanced/advanced_glsl_pointsize.png"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "heading",
+      "level": 3
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "heading",
+      "level": 3
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 2
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "image",
+      "src": "/img/advanced/advanced_glsl_fragcoord.png"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "heading",
+      "level": 3
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 3
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "image",
+      "src": "/img/advanced/advanced_glsl_frontfacing.png"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "heading",
+      "level": 3
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 4
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 5
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "table"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 6
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 7
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 8
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 9
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 10
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "table"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 11
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 12
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "image",
+      "src": "/img/advanced/advanced_glsl_binding_points.png"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 13
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 14
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 15
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 16
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 17
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 18
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 19
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 20
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 21
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 22
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "image",
+      "src": "/img/advanced/advanced_glsl_uniform_buffer_objects.png"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    }
+  ],
+  "images": [
+    {
+      "src": "/img/advanced/advanced_glsl_pointsize.png",
+      "order": 17,
+      "local": "assets/advanced-opengl/advanced_glsl_pointsize.png",
+      "abs": "https://learnopengl.com/img/advanced/advanced_glsl_pointsize.png",
+      "ok": true
+    },
+    {
+      "src": "/img/advanced/advanced_glsl_fragcoord.png",
+      "order": 30,
+      "local": "assets/advanced-opengl/advanced_glsl_fragcoord.png",
+      "abs": "https://learnopengl.com/img/advanced/advanced_glsl_fragcoord.png",
+      "ok": true
+    },
+    {
+      "src": "/img/advanced/advanced_glsl_frontfacing.png",
+      "order": 37,
+      "local": "assets/advanced-opengl/advanced_glsl_frontfacing.png",
+      "abs": "https://learnopengl.com/img/advanced/advanced_glsl_frontfacing.png",
+      "ok": true
+    },
+    {
+      "src": "/img/advanced/advanced_glsl_binding_points.png",
+      "order": 89,
+      "local": "assets/advanced-opengl/advanced_glsl_binding_points.png",
+      "abs": "https://learnopengl.com/img/advanced/advanced_glsl_binding_points.png",
+      "ok": true
+    },
+    {
+      "src": "/img/advanced/advanced_glsl_uniform_buffer_objects.png",
+      "order": 119,
+      "local": "assets/advanced-opengl/advanced_glsl_uniform_buffer_objects.png",
+      "abs": "https://learnopengl.com/img/advanced/advanced_glsl_uniform_buffer_objects.png",
+      "ok": true
+    }
+  ],
+  "videos": [],
+  "code": [
+    {
+      "index": 0,
+      "lang": "",
+      "lines": 2,
+      "text": "\nglEnable(GL_PROGRAM_POINT_SIZE);"
+    },
+    {
+      "index": 1,
+      "lang": "",
+      "lines": 6,
+      "text": "\nvoid main()\n{\n    gl_Position = projection * view * model * vec4(aPos, 1.0);    \n    gl_PointSize = gl_Position.z;    \n}"
+    },
+    {
+      "index": 2,
+      "lang": "",
+      "lines": 8,
+      "text": "\nvoid main()\n{             \n    if(gl_FragCoord.x < 400)\n        FragColor = vec4(1.0, 0.0, 0.0, 1.0);\n    else\n        FragColor = vec4(0.0, 1.0, 0.0, 1.0);        \n}"
+    },
+    {
+      "index": 3,
+      "lang": "",
+      "lines": 16,
+      "text": "\n#version 330 core\nout vec4 FragColor;\n  \nin vec2 TexCoords;\n\nuniform sampler2D frontTexture;\nuniform sampler2D backTexture;\n\nvoid main()\n{             \n    if(gl_FrontFacing)\n        FragColor = texture(frontTexture, TexCoords);\n    else\n        FragColor = texture(backTexture, TexCoords);\n}"
+    },
+    {
+      "index": 4,
+      "lang": "",
+      "lines": 2,
+      "text": "\ngl_FragDepth = 0.0; // this fragment now has a depth value of 0.0"
+    },
+    {
+      "index": 5,
+      "lang": "",
+      "lines": 2,
+      "text": "\nlayout (depth_<condition>) out float gl_FragDepth;"
+    },
+    {
+      "index": 6,
+      "lang": "",
+      "lines": 10,
+      "text": "\n#version 420 core // note the GLSL version!\nout vec4 FragColor;\nlayout (depth_greater) out float gl_FragDepth;\n\nvoid main()\n{             \n    FragColor = vec4(1.0);\n    gl_FragDepth = gl_FragCoord.z + 0.1;\n}"
+    },
+    {
+      "index": 7,
+      "lang": "",
+      "lines": 19,
+      "text": "\n#version 330 core\nlayout (location = 0) in vec3 aPos;\nlayout (location = 1) in vec2 aTexCoords;\n\nuniform mat4 model;\nuniform mat4 view;\nuniform mat4 projection;\n\nout VS_OUT\n{\n    vec2 TexCoords;\n} vs_out;\n\nvoid main()\n{\n    gl_Position = projection * view * model * vec4(aPos, 1.0);    \n    vs_out.TexCoords = aTexCoords;\n}"
+    },
+    {
+      "index": 8,
+      "lang": "",
+      "lines": 15,
+      "text": "\n#version 330 core\nout vec4 FragColor;\n\nin VS_OUT\n{\n    vec2 TexCoords;\n} fs_in;\n\nuniform sampler2D texture;\n\nvoid main()\n{             \n    FragColor = texture(texture, fs_in.TexCoords);   \n}"
+    },
+    {
+      "index": 9,
+      "lang": "",
+      "lines": 16,
+      "text": "\n#version 330 core\nlayout (location = 0) in vec3 aPos;\n\nlayout (std140) uniform Matrices\n{\n    mat4 projection;\n    mat4 view;\n};\n\nuniform mat4 model;\n\nvoid main()\n{\n    gl_Position = projection * view * model * vec4(aPos, 1.0);\n}"
+    },
+    {
+      "index": 10,
+      "lang": "",
+      "lines": 10,
+      "text": "\nlayout (std140) uniform ExampleBlock\n{\n    float value;\n    vec3  vector;\n    mat4  matrix;\n    float values[3];\n    bool  boolean;\n    int   integer;\n};"
+    },
+    {
+      "index": 11,
+      "lang": "",
+      "lines": 16,
+      "text": "\nlayout (std140) uniform ExampleBlock\n{\n                     // base alignment  // aligned offset\n    float value;     // 4               // 0 \n    vec3 vector;     // 16              // 16  (offset must be multiple of 16 so 4->16)\n    mat4 matrix;     // 16              // 32  (column 0)\n                     // 16              // 48  (column 1)\n                     // 16              // 64  (column 2)\n                     // 16              // 80  (column 3)\n    float values[3]; // 16              // 96  (values[0])\n                     // 16              // 112 (values[1])\n                     // 16              // 128 (values[2])\n    bool boolean;    // 4               // 144\n    int integer;     // 4               // 148\n};"
+    },
+    {
+      "index": 12,
+      "lang": "",
+      "lines": 6,
+      "text": "\nunsigned int uboExampleBlock;\nglGenBuffers(1, &uboExampleBlock);\nglBindBuffer(GL_UNIFORM_BUFFER, uboExampleBlock);\nglBufferData(GL_UNIFORM_BUFFER, 152, NULL, GL_STATIC_DRAW); // allocate 152 bytes of memory\nglBindBuffer(GL_UNIFORM_BUFFER, 0);"
+    },
+    {
+      "index": 13,
+      "lang": "",
+      "lines": 3,
+      "text": "\nunsigned int lights_index = glGetUniformBlockIndex(shaderA.ID, \"Lights\");   \nglUniformBlockBinding(shaderA.ID, lights_index, 2);"
+    },
+    {
+      "index": 14,
+      "lang": "cpp",
+      "lines": 2,
+      "text": "\nlayout(std140, binding = 2) uniform Lights { ... };"
+    },
+    {
+      "index": 15,
+      "lang": "",
+      "lines": 4,
+      "text": "\nglBindBufferBase(GL_UNIFORM_BUFFER, 2, uboExampleBlock); \n// or\nglBindBufferRange(GL_UNIFORM_BUFFER, 2, uboExampleBlock, 0, 152);"
+    },
+    {
+      "index": 16,
+      "lang": "",
+      "lines": 5,
+      "text": "\nglBindBuffer(GL_UNIFORM_BUFFER, uboExampleBlock);\nint b = true; // bools in GLSL are represented as 4 bytes, so we store it in an integer\nglBufferSubData(GL_UNIFORM_BUFFER, 144, 4, &b); \nglBindBuffer(GL_UNIFORM_BUFFER, 0);"
+    },
+    {
+      "index": 17,
+      "lang": "",
+      "lines": 15,
+      "text": "\n#version 330 core\nlayout (location = 0) in vec3 aPos;\n\nlayout (std140) uniform Matrices\n{\n    mat4 projection;\n    mat4 view;\n};\nuniform mat4 model;\n\nvoid main()\n{\n    gl_Position = projection * view * model * vec4(aPos, 1.0);\n}"
+    },
+    {
+      "index": 18,
+      "lang": "",
+      "lines": 10,
+      "text": "\nunsigned int uniformBlockIndexRed    = glGetUniformBlockIndex(shaderRed.ID, \"Matrices\");\nunsigned int uniformBlockIndexGreen  = glGetUniformBlockIndex(shaderGreen.ID, \"Matrices\");\nunsigned int uniformBlockIndexBlue   = glGetUniformBlockIndex(shaderBlue.ID, \"Matrices\");\nunsigned int uniformBlockIndexYellow = glGetUniformBlockIndex(shaderYellow.ID, \"Matrices\");  \n  \nglUniformBlockBinding(shaderRed.ID,    uniformBlockIndexRed, 0);\nglUniformBlockBinding(shaderGreen.ID,  uniformBlockIndexGreen, 0);\nglUniformBlockBinding(shaderBlue.ID,   uniformBlockIndexBlue, 0);\nglUniformBlockBinding(shaderYellow.ID, uniformBlockIndexYellow, 0);"
+    },
+    {
+      "index": 19,
+      "lang": "",
+      "lines": 9,
+      "text": "\nunsigned int uboMatrices\nglGenBuffers(1, &uboMatrices);\n  \nglBindBuffer(GL_UNIFORM_BUFFER, uboMatrices);\nglBufferData(GL_UNIFORM_BUFFER, 2 * sizeof(glm::mat4), NULL, GL_STATIC_DRAW);\nglBindBuffer(GL_UNIFORM_BUFFER, 0);\n  \nglBindBufferRange(GL_UNIFORM_BUFFER, 0, uboMatrices, 0, 2 * sizeof(glm::mat4));"
+    },
+    {
+      "index": 20,
+      "lang": "",
+      "lines": 5,
+      "text": "\nglm::mat4 projection = glm::perspective(glm::radians(45.0f), (float)width/(float)height, 0.1f, 100.0f);\nglBindBuffer(GL_UNIFORM_BUFFER, uboMatrices);\nglBufferSubData(GL_UNIFORM_BUFFER, 0, sizeof(glm::mat4), glm::value_ptr(projection));\nglBindBuffer(GL_UNIFORM_BUFFER, 0);"
+    },
+    {
+      "index": 21,
+      "lang": "",
+      "lines": 5,
+      "text": "\nglm::mat4 view = camera.GetViewMatrix();\t       \nglBindBuffer(GL_UNIFORM_BUFFER, uboMatrices);\nglBufferSubData(GL_UNIFORM_BUFFER, sizeof(glm::mat4), sizeof(glm::mat4), glm::value_ptr(view));\nglBindBuffer(GL_UNIFORM_BUFFER, 0);"
+    },
+    {
+      "index": 22,
+      "lang": "",
+      "lines": 10,
+      "text": "\nglBindVertexArray(cubeVAO);\nshaderRed.use();\nglm::mat4 model = glm::mat4(1.0f);\nmodel = glm::translate(model, glm::vec3(-0.75f, 0.75f, 0.0f));\t// move top-left\nshaderRed.setMat4(\"model\", model);\nglDrawArrays(GL_TRIANGLES, 0, 36);        \n// ... draw Green Cube\n// ... draw Blue Cube\n// ... draw Yellow Cube"
+    }
+  ]
+}

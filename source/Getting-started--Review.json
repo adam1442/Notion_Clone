@@ -1,0 +1,53 @@
+{
+  "id": "Getting-started/Review",
+  "url": "https://learnopengl.com/Getting-started/Review",
+  "chapter": "getting-started",
+  "counts": {
+    "headings": 3,
+    "paragraphs": 2,
+    "listItems": 27,
+    "images": 0,
+    "videos": 0,
+    "codeBlocks": 0,
+    "math": 0,
+    "links": 1,
+    "tables": 0
+  },
+  "headings": [
+    {
+      "level": 1,
+      "text": "Review"
+    },
+    {
+      "level": 1,
+      "text": "Getting-started/Review"
+    },
+    {
+      "level": 2,
+      "text": "Glossary"
+    }
+  ],
+  "blocks": [
+    {
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "heading",
+      "level": 2
+    }
+  ],
+  "images": [],
+  "videos": [],
+  "code": []
+}

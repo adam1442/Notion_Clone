@@ -1,0 +1,134 @@
+{
+  "id": "Introduction",
+  "url": "https://learnopengl.com/Introduction",
+  "chapter": "introduction",
+  "counts": {
+    "headings": 8,
+    "paragraphs": 12,
+    "listItems": 3,
+    "images": 0,
+    "videos": 0,
+    "codeBlocks": 1,
+    "math": 0,
+    "links": 1,
+    "tables": 0
+  },
+  "headings": [
+    {
+      "level": 1,
+      "text": "Introduction"
+    },
+    {
+      "level": 1,
+      "text": "Introduction"
+    },
+    {
+      "level": 2,
+      "text": "Prerequisites"
+    },
+    {
+      "level": 2,
+      "text": "Structure"
+    },
+    {
+      "level": 3,
+      "text": "Boxes"
+    },
+    {
+      "level": 3,
+      "text": "Code"
+    },
+    {
+      "level": 3,
+      "text": "Color hints"
+    },
+    {
+      "level": 3,
+      "text": "OpenGL Function references"
+    }
+  ],
+  "blocks": [
+    {
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "heading",
+      "level": 3
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "heading",
+      "level": 3
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 0
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "heading",
+      "level": 3
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "heading",
+      "level": 3
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    }
+  ],
+  "images": [],
+  "videos": [],
+  "code": [
+    {
+      "index": 0,
+      "lang": "",
+      "lines": 2,
+      "text": "\n// This box contains code"
+    }
+  ]
+}

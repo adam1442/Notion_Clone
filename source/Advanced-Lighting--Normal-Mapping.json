@@ -1,0 +1,645 @@
+{
+  "id": "Advanced-Lighting/Normal-Mapping",
+  "url": "https://learnopengl.com/Advanced-Lighting/Normal-Mapping",
+  "chapter": "advanced-lighting",
+  "counts": {
+    "headings": 9,
+    "paragraphs": 75,
+    "listItems": 6,
+    "images": 13,
+    "videos": 0,
+    "codeBlocks": 18,
+    "math": 32,
+    "links": 9,
+    "tables": 0
+  },
+  "headings": [
+    {
+      "level": 1,
+      "text": "Normal Mapping"
+    },
+    {
+      "level": 1,
+      "text": "Advanced-Lighting/Normal-Mapping"
+    },
+    {
+      "level": 2,
+      "text": "Normal mapping"
+    },
+    {
+      "level": 2,
+      "text": "Tangent space"
+    },
+    {
+      "level": 3,
+      "text": "Manual calculation of tangents and bitangents"
+    },
+    {
+      "level": 3,
+      "text": "Tangent space normal mapping"
+    },
+    {
+      "level": 2,
+      "text": "Complex objects"
+    },
+    {
+      "level": 2,
+      "text": "One last thing"
+    },
+    {
+      "level": 2,
+      "text": "Additional resources"
+    }
+  ],
+  "blocks": [
+    {
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "image",
+      "src": "/img/advanced-lighting/normal_mapping_flat.png"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "image",
+      "src": "/img/advanced-lighting/normal_mapping_surfaces.png"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "image",
+      "src": "/img/advanced-lighting/normal_mapping_compare.png"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 0
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "image",
+      "src": "/img/advanced-lighting/normal_mapping_normal_map.png"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 1
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "image",
+      "src": "/img/advanced-lighting/normal_mapping_correct.png"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "image",
+      "src": "/img/advanced-lighting/normal_mapping_ground.png"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "image",
+      "src": "/img/advanced-lighting/normal_mapping_ground_normals.png"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "image",
+      "src": "/img/advanced-lighting/normal_mapping_tbn_vectors.png"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "image",
+      "src": "/img/advanced-lighting/normal_mapping_surface_edges.png"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "heading",
+      "level": 3
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 2
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 3
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 4
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "image",
+      "src": "/img/advanced-lighting/normal_mapping_tbn_shown.png"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "heading",
+      "level": 3
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 5
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 6
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 7
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 8
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 9
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 10
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 11
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 12
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 13
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "image",
+      "src": "/img/advanced-lighting/normal_mapping_correct_tangent.png"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 14
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 15
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 16
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "image",
+      "src": "/img/advanced-lighting/normal_mapping_complex_compare.png"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "image",
+      "src": "/img/advanced-lighting/normal_mapping_comparison.png"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 17
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "heading",
+      "level": 2
+    }
+  ],
+  "images": [
+    {
+      "src": "/img/advanced-lighting/normal_mapping_flat.png",
+      "order": 4,
+      "local": "assets/advanced-lighting/normal_mapping_flat.png",
+      "abs": "https://learnopengl.com/img/advanced-lighting/normal_mapping_flat.png",
+      "ok": true
+    },
+    {
+      "src": "/img/advanced-lighting/normal_mapping_surfaces.png",
+      "order": 7,
+      "local": "assets/advanced-lighting/normal_mapping_surfaces.png",
+      "abs": "https://learnopengl.com/img/advanced-lighting/normal_mapping_surfaces.png",
+      "ok": true
+    },
+    {
+      "src": "/img/advanced-lighting/normal_mapping_compare.png",
+      "order": 9,
+      "local": "assets/advanced-lighting/normal_mapping_compare.png",
+      "abs": "https://learnopengl.com/img/advanced-lighting/normal_mapping_compare.png",
+      "ok": true
+    },
+    {
+      "src": "/img/advanced-lighting/normal_mapping_normal_map.png",
+      "order": 16,
+      "local": "assets/advanced-lighting/normal_mapping_normal_map.png",
+      "abs": "https://learnopengl.com/img/advanced-lighting/normal_mapping_normal_map.png",
+      "ok": true
+    },
+    {
+      "src": "/img/advanced-lighting/normal_mapping_correct.png",
+      "order": 22,
+      "local": "assets/advanced-lighting/normal_mapping_correct.png",
+      "abs": "https://learnopengl.com/img/advanced-lighting/normal_mapping_correct.png",
+      "ok": true
+    },
+    {
+      "src": "/img/advanced-lighting/normal_mapping_ground.png",
+      "order": 24,
+      "local": "assets/advanced-lighting/normal_mapping_ground.png",
+      "abs": "https://learnopengl.com/img/advanced-lighting/normal_mapping_ground.png",
+      "ok": true
+    },
+    {
+      "src": "/img/advanced-lighting/normal_mapping_ground_normals.png",
+      "order": 26,
+      "local": "assets/advanced-lighting/normal_mapping_ground_normals.png",
+      "abs": "https://learnopengl.com/img/advanced-lighting/normal_mapping_ground_normals.png",
+      "ok": true
+    },
+    {
+      "src": "/img/advanced-lighting/normal_mapping_tbn_vectors.png",
+      "order": 34,
+      "local": "assets/advanced-lighting/normal_mapping_tbn_vectors.png",
+      "abs": "https://learnopengl.com/img/advanced-lighting/normal_mapping_tbn_vectors.png",
+      "ok": true
+    },
+    {
+      "src": "/img/advanced-lighting/normal_mapping_surface_edges.png",
+      "order": 36,
+      "local": "assets/advanced-lighting/normal_mapping_surface_edges.png",
+      "abs": "https://learnopengl.com/img/advanced-lighting/normal_mapping_surface_edges.png",
+      "ok": true
+    },
+    {
+      "src": "/img/advanced-lighting/normal_mapping_tbn_shown.png",
+      "order": 60,
+      "local": "assets/advanced-lighting/normal_mapping_tbn_shown.png",
+      "abs": "https://learnopengl.com/img/advanced-lighting/normal_mapping_tbn_shown.png",
+      "ok": true
+    },
+    {
+      "src": "/img/advanced-lighting/normal_mapping_correct_tangent.png",
+      "order": 91,
+      "local": "assets/advanced-lighting/normal_mapping_correct_tangent.png",
+      "abs": "https://learnopengl.com/img/advanced-lighting/normal_mapping_correct_tangent.png",
+      "ok": true
+    },
+    {
+      "src": "/img/advanced-lighting/normal_mapping_complex_compare.png",
+      "order": 103,
+      "local": "assets/advanced-lighting/normal_mapping_complex_compare.png",
+      "abs": "https://learnopengl.com/img/advanced-lighting/normal_mapping_complex_compare.png",
+      "ok": true
+    },
+    {
+      "src": "/img/advanced-lighting/normal_mapping_comparison.png",
+      "order": 106,
+      "local": "assets/advanced-lighting/normal_mapping_comparison.png",
+      "abs": "https://learnopengl.com/img/advanced-lighting/normal_mapping_comparison.png",
+      "ok": true
+    }
+  ],
+  "videos": [],
+  "code": [
+    {
+      "index": 0,
+      "lang": "",
+      "lines": 2,
+      "text": "\nvec3 rgb_normal = normal * 0.5 + 0.5; // transforms from [-1,1] to [0,1]"
+    },
+    {
+      "index": 1,
+      "lang": "",
+      "lines": 13,
+      "text": "\nuniform sampler2D normalMap;  \n\nvoid main()\n{           \n    // obtain normal from normal map in range [0,1]\n    normal = texture(normalMap, fs_in.TexCoords).rgb;\n    // transform normal vector to range [-1,1]\n    normal = normalize(normal * 2.0 - 1.0);   \n  \n    [...]\n    // proceed with lighting as normal\n}"
+    },
+    {
+      "index": 2,
+      "lang": "",
+      "lines": 13,
+      "text": "\n// positions\nglm::vec3 pos1(-1.0,  1.0, 0.0);\nglm::vec3 pos2(-1.0, -1.0, 0.0);\nglm::vec3 pos3( 1.0, -1.0, 0.0);\nglm::vec3 pos4( 1.0,  1.0, 0.0);\n// texture coordinates\nglm::vec2 uv1(0.0, 1.0);\nglm::vec2 uv2(0.0, 0.0);\nglm::vec2 uv3(1.0, 0.0);\nglm::vec2 uv4(1.0, 1.0);\n// normal vector\nglm::vec3 nm(0.0, 0.0, 1.0);"
+    },
+    {
+      "index": 3,
+      "lang": "",
+      "lines": 5,
+      "text": "\nglm::vec3 edge1 = pos2 - pos1;\nglm::vec3 edge2 = pos3 - pos1;\nglm::vec2 deltaUV1 = uv2 - uv1;\nglm::vec2 deltaUV2 = uv3 - uv1;"
+    },
+    {
+      "index": 4,
+      "lang": "",
+      "lines": 12,
+      "text": "\nfloat f = 1.0f / (deltaUV1.x * deltaUV2.y - deltaUV2.x * deltaUV1.y);\n\ntangent1.x = f * (deltaUV2.y * edge1.x - deltaUV1.y * edge2.x);\ntangent1.y = f * (deltaUV2.y * edge1.y - deltaUV1.y * edge2.y);\ntangent1.z = f * (deltaUV2.y * edge1.z - deltaUV1.y * edge2.z);\n\nbitangent1.x = f * (-deltaUV2.x * edge1.x + deltaUV1.x * edge2.x);\nbitangent1.y = f * (-deltaUV2.x * edge1.y + deltaUV1.x * edge2.y);\nbitangent1.z = f * (-deltaUV2.x * edge1.z + deltaUV1.x * edge2.z);\n  \n[...] // similar procedure for calculating tangent/bitangent for plane's second triangle"
+    },
+    {
+      "index": 5,
+      "lang": "",
+      "lines": 7,
+      "text": "\n#version 330 core\nlayout (location = 0) in vec3 aPos;\nlayout (location = 1) in vec3 aNormal;\nlayout (location = 2) in vec2 aTexCoords;\nlayout (location = 3) in vec3 aTangent;\nlayout (location = 4) in vec3 aBitangent;"
+    },
+    {
+      "index": 6,
+      "lang": "",
+      "lines": 9,
+      "text": "       \nvoid main()\n{\n   [...]\n   vec3 T = normalize(vec3(model * vec4(aTangent,   0.0)));\n   vec3 B = normalize(vec3(model * vec4(aBitangent, 0.0)));\n   vec3 N = normalize(vec3(model * vec4(aNormal,    0.0)));\n   mat3 TBN = mat3(T, B, N);\n}"
+    },
+    {
+      "index": 7,
+      "lang": "",
+      "lines": 12,
+      "text": "\nout VS_OUT {\n    vec3 FragPos;\n    vec2 TexCoords;\n    mat3 TBN;\n} vs_out;  \n  \nvoid main()\n{\n    [...]\n    vs_out.TBN = mat3(T, B, N);\n}"
+    },
+    {
+      "index": 8,
+      "lang": "",
+      "lines": 6,
+      "text": "\nin VS_OUT {\n    vec3 FragPos;\n    vec2 TexCoords;\n    mat3 TBN;\n} fs_in;"
+    },
+    {
+      "index": 9,
+      "lang": "cpp",
+      "lines": 4,
+      "text": "\nnormal = texture(normalMap, fs_in.TexCoords).rgb;\nnormal = normal * 2.0 - 1.0;   \nnormal = normalize(fs_in.TBN * normal);"
+    },
+    {
+      "index": 10,
+      "lang": "",
+      "lines": 2,
+      "text": "\nvs_out.TBN = transpose(mat3(T, B, N));"
+    },
+    {
+      "index": 11,
+      "lang": "",
+      "lines": 10,
+      "text": "\nvoid main()\n{           \n    vec3 normal = texture(normalMap, fs_in.TexCoords).rgb;\n    normal = normalize(normal * 2.0 - 1.0);   \n   \n    vec3 lightDir = fs_in.TBN * normalize(lightPos - fs_in.FragPos);\n    vec3 viewDir  = fs_in.TBN * normalize(viewPos - fs_in.FragPos);    \n    [...]\n}"
+    },
+    {
+      "index": 12,
+      "lang": "",
+      "lines": 22,
+      "text": "\nout VS_OUT {\n    vec3 FragPos;\n    vec2 TexCoords;\n    vec3 TangentLightPos;\n    vec3 TangentViewPos;\n    vec3 TangentFragPos;\n} vs_out;\n\nuniform vec3 lightPos;\nuniform vec3 viewPos;\n \n[...]\n  \nvoid main()\n{    \n    [...]\n    mat3 TBN = transpose(mat3(T, B, N));\n    vs_out.TangentLightPos = TBN * lightPos;\n    vs_out.TangentViewPos  = TBN * viewPos;\n    vs_out.TangentFragPos  = TBN * vec3(model * vec4(aPos, 1.0));\n}"
+    },
+    {
+      "index": 13,
+      "lang": "",
+      "lines": 5,
+      "text": "\nglm::mat4 model = glm::mat4(1.0f);\nmodel = glm::rotate(model, (float)glfwGetTime() * -10.0f, glm::normalize(glm::vec3(1.0, 0.0, 1.0)));\nshader.setMat4(\"model\", model);\nRenderQuad();"
+    },
+    {
+      "index": 14,
+      "lang": "",
+      "lines": 4,
+      "text": "\nconst aiScene *scene = importer.ReadFile(\n    path, aiProcess_Triangulate | aiProcess_FlipUVs | aiProcess_CalcTangentSpace\n);"
+    },
+    {
+      "index": 15,
+      "lang": "",
+      "lines": 5,
+      "text": "\nvector.x = mesh->mTangents[i].x;\nvector.y = mesh->mTangents[i].y;\nvector.z = mesh->mTangents[i].z;\nvertex.Tangent = vector;"
+    },
+    {
+      "index": 16,
+      "lang": "",
+      "lines": 2,
+      "text": "\nvector<Texture> normalMaps = loadMaterialTextures(material, aiTextureType_HEIGHT, \"texture_normal\");"
+    },
+    {
+      "index": 17,
+      "lang": "",
+      "lines": 9,
+      "text": "\nvec3 T = normalize(vec3(model * vec4(aTangent, 0.0)));\nvec3 N = normalize(vec3(model * vec4(aNormal, 0.0)));\n// re-orthogonalize T with respect to N\nT = normalize(T - dot(T, N) * N);\n// then retrieve perpendicular vector B with the cross product of T and N\nvec3 B = cross(N, T);\n\nmat3 TBN = mat3(T, B, N)"
+    }
+  ]
+}

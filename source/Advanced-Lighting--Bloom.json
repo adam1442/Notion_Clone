@@ -1,0 +1,385 @@
+{
+  "id": "Advanced-Lighting/Bloom",
+  "url": "https://learnopengl.com/Advanced-Lighting/Bloom",
+  "chapter": "advanced-lighting",
+  "counts": {
+    "headings": 6,
+    "paragraphs": 37,
+    "listItems": 3,
+    "images": 11,
+    "videos": 0,
+    "codeBlocks": 8,
+    "math": 0,
+    "links": 7,
+    "tables": 0
+  },
+  "headings": [
+    {
+      "level": 1,
+      "text": "Bloom"
+    },
+    {
+      "level": 1,
+      "text": "Advanced-Lighting/Bloom"
+    },
+    {
+      "level": 2,
+      "text": "Extracting bright color"
+    },
+    {
+      "level": 2,
+      "text": "Gaussian blur"
+    },
+    {
+      "level": 2,
+      "text": "Blending both textures"
+    },
+    {
+      "level": 2,
+      "text": "Additional resources"
+    }
+  ],
+  "blocks": [
+    {
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "image",
+      "src": "/img/advanced-lighting/bloom_example.png"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "image",
+      "src": "/img/advanced-lighting/bloom_scene.png"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "image",
+      "src": "/img/advanced-lighting/bloom_extracted.png"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "image",
+      "src": "/img/advanced-lighting/bloom_blurred.png"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "image",
+      "src": "/img/advanced-lighting/bloom_small.png"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "image",
+      "src": "/img/advanced-lighting/bloom_steps.png"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 0
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 1
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 2
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 3
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "image",
+      "src": "/img/advanced-lighting/bloom_attachments.png"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "image",
+      "src": "/img/advanced-lighting/bloom_gaussian.png"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "image",
+      "src": "/img/advanced-lighting/bloom_gaussian_two_pass.png"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 4
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 5
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 6
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "image",
+      "src": "/img/advanced-lighting/bloom_blurred_large.png"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 7
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "image",
+      "src": "/img/advanced-lighting/bloom.png"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "heading",
+      "level": 2
+    }
+  ],
+  "images": [
+    {
+      "src": "/img/advanced-lighting/bloom_example.png",
+      "order": 4,
+      "local": "assets/advanced-lighting/bloom_example.png",
+      "abs": "https://learnopengl.com/img/advanced-lighting/bloom_example.png",
+      "ok": true
+    },
+    {
+      "src": "/img/advanced-lighting/bloom_scene.png",
+      "order": 9,
+      "local": "assets/advanced-lighting/bloom_scene.png",
+      "abs": "https://learnopengl.com/img/advanced-lighting/bloom_scene.png",
+      "ok": true
+    },
+    {
+      "src": "/img/advanced-lighting/bloom_extracted.png",
+      "order": 11,
+      "local": "assets/advanced-lighting/bloom_extracted.png",
+      "abs": "https://learnopengl.com/img/advanced-lighting/bloom_extracted.png",
+      "ok": true
+    },
+    {
+      "src": "/img/advanced-lighting/bloom_blurred.png",
+      "order": 13,
+      "local": "assets/advanced-lighting/bloom_blurred.png",
+      "abs": "https://learnopengl.com/img/advanced-lighting/bloom_blurred.png",
+      "ok": true
+    },
+    {
+      "src": "/img/advanced-lighting/bloom_small.png",
+      "order": 15,
+      "local": "assets/advanced-lighting/bloom_small.png",
+      "abs": "https://learnopengl.com/img/advanced-lighting/bloom_small.png",
+      "ok": true
+    },
+    {
+      "src": "/img/advanced-lighting/bloom_steps.png",
+      "order": 18,
+      "local": "assets/advanced-lighting/bloom_steps.png",
+      "abs": "https://learnopengl.com/img/advanced-lighting/bloom_steps.png",
+      "ok": true
+    },
+    {
+      "src": "/img/advanced-lighting/bloom_attachments.png",
+      "order": 32,
+      "local": "assets/advanced-lighting/bloom_attachments.png",
+      "abs": "https://learnopengl.com/img/advanced-lighting/bloom_attachments.png",
+      "ok": true
+    },
+    {
+      "src": "/img/advanced-lighting/bloom_gaussian.png",
+      "order": 36,
+      "local": "assets/advanced-lighting/bloom_gaussian.png",
+      "abs": "https://learnopengl.com/img/advanced-lighting/bloom_gaussian.png",
+      "ok": true
+    },
+    {
+      "src": "/img/advanced-lighting/bloom_gaussian_two_pass.png",
+      "order": 40,
+      "local": "assets/advanced-lighting/bloom_gaussian_two_pass.png",
+      "abs": "https://learnopengl.com/img/advanced-lighting/bloom_gaussian_two_pass.png",
+      "ok": true
+    },
+    {
+      "src": "/img/advanced-lighting/bloom_blurred_large.png",
+      "order": 51,
+      "local": "assets/advanced-lighting/bloom_blurred_large.png",
+      "abs": "https://learnopengl.com/img/advanced-lighting/bloom_blurred_large.png",
+      "ok": true
+    },
+    {
+      "src": "/img/advanced-lighting/bloom.png",
+      "order": 58,
+      "local": "assets/advanced-lighting/bloom.png",
+      "abs": "https://learnopengl.com/img/advanced-lighting/bloom.png",
+      "ok": true
+    }
+  ],
+  "videos": [],
+  "code": [
+    {
+      "index": 0,
+      "lang": "",
+      "lines": 3,
+      "text": "\nlayout (location = 0) out vec4 FragColor;\nlayout (location = 1) out vec4 BrightColor;"
+    },
+    {
+      "index": 1,
+      "lang": "",
+      "lines": 22,
+      "text": "\n// set up floating point framebuffer to render scene to\nunsigned int hdrFBO;\nglGenFramebuffers(1, &hdrFBO);\nglBindFramebuffer(GL_FRAMEBUFFER, hdrFBO);\nunsigned int colorBuffers[2];\nglGenTextures(2, colorBuffers);\nfor (unsigned int i = 0; i < 2; i++)\n{\n    glBindTexture(GL_TEXTURE_2D, colorBuffers[i]);\n    glTexImage2D(\n        GL_TEXTURE_2D, 0, GL_RGBA16F, SCR_WIDTH, SCR_HEIGHT, 0, GL_RGBA, GL_FLOAT, NULL\n    );\n    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);\n    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);\n    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);\n    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);\n    // attach texture to framebuffer\n    glFramebufferTexture2D(\n        GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0 + i, GL_TEXTURE_2D, colorBuffers[i], 0\n    );\n}"
+    },
+    {
+      "index": 2,
+      "lang": "",
+      "lines": 3,
+      "text": "\nunsigned int attachments[2] = { GL_COLOR_ATTACHMENT0, GL_COLOR_ATTACHMENT1 };\nglDrawBuffers(2, attachments);"
+    },
+    {
+      "index": 3,
+      "lang": "",
+      "lines": 18,
+      "text": "\n#version 330 core\nlayout (location = 0) out vec4 FragColor;\nlayout (location = 1) out vec4 BrightColor;\n\n[...]\n\nvoid main()\n{            \n    [...] // first do normal lighting calculations and output results\n    FragColor = vec4(lighting, 1.0);\n    // check whether fragment output is higher than threshold, if so output as brightness color\n    float brightness = dot(FragColor.rgb, vec3(0.2126, 0.7152, 0.0722));\n    if(brightness > 1.0)\n        BrightColor = vec4(FragColor.rgb, 1.0);\n    else\n        BrightColor = vec4(0.0, 0.0, 0.0, 1.0);\n}"
+    },
+    {
+      "index": 4,
+      "lang": "",
+      "lines": 33,
+      "text": "\n#version 330 core\nout vec4 FragColor;\n  \nin vec2 TexCoords;\n\nuniform sampler2D image;\n  \nuniform bool horizontal;\nuniform float weight[5] = float[] (0.227027, 0.1945946, 0.1216216, 0.054054, 0.016216);\n\nvoid main()\n{             \n    vec2 tex_offset = 1.0 / textureSize(image, 0); // gets size of single texel\n    vec3 result = texture(image, TexCoords).rgb * weight[0]; // current fragment's contribution\n    if(horizontal)\n    {\n        for(int i = 1; i < 5; ++i)\n        {\n            result += texture(image, TexCoords + vec2(tex_offset.x * i, 0.0)).rgb * weight[i];\n            result += texture(image, TexCoords - vec2(tex_offset.x * i, 0.0)).rgb * weight[i];\n        }\n    }\n    else\n    {\n        for(int i = 1; i < 5; ++i)\n        {\n            result += texture(image, TexCoords + vec2(0.0, tex_offset.y * i)).rgb * weight[i];\n            result += texture(image, TexCoords - vec2(0.0, tex_offset.y * i)).rgb * weight[i];\n        }\n    }\n    FragColor = vec4(result, 1.0);\n}"
+    },
+    {
+      "index": 5,
+      "lang": "",
+      "lines": 20,
+      "text": "\nunsigned int pingpongFBO[2];\nunsigned int pingpongBuffer[2];\nglGenFramebuffers(2, pingpongFBO);\nglGenTextures(2, pingpongBuffer);\nfor (unsigned int i = 0; i < 2; i++)\n{\n    glBindFramebuffer(GL_FRAMEBUFFER, pingpongFBO[i]);\n    glBindTexture(GL_TEXTURE_2D, pingpongBuffer[i]);\n    glTexImage2D(\n        GL_TEXTURE_2D, 0, GL_RGBA16F, SCR_WIDTH, SCR_HEIGHT, 0, GL_RGBA, GL_FLOAT, NULL\n    );\n    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);\n    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);\n    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);\n    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);\n    glFramebufferTexture2D(\n        GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, pingpongBuffer[i], 0\n    );\n}"
+    },
+    {
+      "index": 6,
+      "lang": "",
+      "lines": 17,
+      "text": "\nbool horizontal = true, first_iteration = true;\nint amount = 10;\nshaderBlur.use();\nfor (unsigned int i = 0; i < amount; i++)\n{\n    glBindFramebuffer(GL_FRAMEBUFFER, pingpongFBO[horizontal]); \n    shaderBlur.setInt(\"horizontal\", horizontal);\n    glBindTexture(\n        GL_TEXTURE_2D, first_iteration ? colorBuffers[1] : pingpongBuffers[!horizontal]\n    ); \n    RenderQuad();\n    horizontal = !horizontal;\n    if (first_iteration)\n        first_iteration = false;\n}\nglBindFramebuffer(GL_FRAMEBUFFER, 0);"
+    },
+    {
+      "index": 7,
+      "lang": "",
+      "lines": 22,
+      "text": "\n#version 330 core\nout vec4 FragColor;\n  \nin vec2 TexCoords;\n\nuniform sampler2D scene;\nuniform sampler2D bloomBlur;\nuniform float exposure;\n\nvoid main()\n{             \n    const float gamma = 2.2;\n    vec3 hdrColor = texture(scene, TexCoords).rgb;      \n    vec3 bloomColor = texture(bloomBlur, TexCoords).rgb;\n    hdrColor += bloomColor; // additive blending\n    // tone mapping\n    vec3 result = vec3(1.0) - exp(-hdrColor * exposure);\n    // also gamma correct while we're at it       \n    result = pow(result, vec3(1.0 / gamma));\n    FragColor = vec4(result, 1.0);\n}"
+    }
+  ]
+}

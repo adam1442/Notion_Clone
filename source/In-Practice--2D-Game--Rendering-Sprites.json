@@ -1,0 +1,278 @@
+{
+  "id": "In-Practice/2D-Game/Rendering-Sprites",
+  "url": "https://learnopengl.com/In-Practice/2D-Game/Rendering-Sprites",
+  "chapter": "in-practice",
+  "counts": {
+    "headings": 7,
+    "paragraphs": 28,
+    "listItems": 1,
+    "images": 3,
+    "videos": 0,
+    "codeBlocks": 8,
+    "math": 0,
+    "links": 7,
+    "tables": 0
+  },
+  "headings": [
+    {
+      "level": 1,
+      "text": "Rendering Sprites"
+    },
+    {
+      "level": 1,
+      "text": "In-Practice/2D-Game/Rendering-Sprites"
+    },
+    {
+      "level": 2,
+      "text": "2D projection matrix"
+    },
+    {
+      "level": 2,
+      "text": "Rendering sprites"
+    },
+    {
+      "level": 3,
+      "text": "Initialization"
+    },
+    {
+      "level": 3,
+      "text": "Rendering"
+    },
+    {
+      "level": 2,
+      "text": "Hello sprite"
+    }
+  ],
+  "blocks": [
+    {
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 0
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "image",
+      "src": "/img/in-practice/breakout/projection.png"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 1
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 2
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 3
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "heading",
+      "level": 3
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 4
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "heading",
+      "level": 3
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 5
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "image",
+      "src": "/img/in-practice/breakout/rotation-origin.png"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 6
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 7
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "image",
+      "src": "/img/in-practice/breakout/rendering-sprites.png"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    }
+  ],
+  "images": [
+    {
+      "src": "/img/in-practice/breakout/projection.png",
+      "order": 10,
+      "local": "assets/in-practice/projection.png",
+      "abs": "https://learnopengl.com/img/in-practice/breakout/projection.png",
+      "ok": true
+    },
+    {
+      "src": "/img/in-practice/breakout/rotation-origin.png",
+      "order": 33,
+      "local": "assets/in-practice/rotation-origin.png",
+      "abs": "https://learnopengl.com/img/in-practice/breakout/rotation-origin.png",
+      "ok": true
+    },
+    {
+      "src": "/img/in-practice/breakout/rendering-sprites.png",
+      "order": 43,
+      "local": "assets/in-practice/rendering-sprites.png",
+      "abs": "https://learnopengl.com/img/in-practice/breakout/rendering-sprites.png",
+      "ok": true
+    }
+  ],
+  "videos": [],
+  "code": [
+    {
+      "index": 0,
+      "lang": "",
+      "lines": 2,
+      "text": "\nglm::mat4 projection = glm::ortho(0.0f, 800.0f, 600.0f, 0.0f, -1.0f, 1.0f);"
+    },
+    {
+      "index": 1,
+      "lang": "",
+      "lines": 14,
+      "text": "\n#version 330 core\nlayout (location = 0) in vec4 vertex; // <vec2 position, vec2 texCoords>\n\nout vec2 TexCoords;\n\nuniform mat4 model;\nuniform mat4 projection;\n\nvoid main()\n{\n    TexCoords = vertex.zw;\n    gl_Position = projection * model * vec4(vertex.xy, 0.0, 1.0);\n}"
+    },
+    {
+      "index": 2,
+      "lang": "",
+      "lines": 12,
+      "text": "\n#version 330 core\nin vec2 TexCoords;\nout vec4 color;\n\nuniform sampler2D image;\nuniform vec3 spriteColor;\n\nvoid main()\n{    \n    color = vec4(spriteColor, 1.0) * texture(image, TexCoords);\n}"
+    },
+    {
+      "index": 3,
+      "lang": "",
+      "lines": 16,
+      "text": "\nclass SpriteRenderer\n{\n    public:\n        SpriteRenderer(Shader &shader);\n        ~SpriteRenderer();\n\n        void DrawSprite(Texture2D &texture, glm::vec2 position, \n            glm::vec2 size = glm::vec2(10.0f, 10.0f), float rotate = 0.0f, \n            glm::vec3 color = glm::vec3(1.0f));\n    private:\n        Shader       shader; \n        unsigned int quadVAO;\n\n        void initRenderData();\n};"
+    },
+    {
+      "index": 4,
+      "lang": "",
+      "lines": 28,
+      "text": "\nvoid SpriteRenderer::initRenderData()\n{\n    // configure VAO/VBO\n    unsigned int VBO;\n    float vertices[] = { \n        // pos      // tex\n        0.0f, 1.0f, 0.0f, 1.0f,\n        1.0f, 0.0f, 1.0f, 0.0f,\n        0.0f, 0.0f, 0.0f, 0.0f, \n    \n        0.0f, 1.0f, 0.0f, 1.0f,\n        1.0f, 1.0f, 1.0f, 1.0f,\n        1.0f, 0.0f, 1.0f, 0.0f\n    };\n\n    glGenVertexArrays(1, &this->quadVAO);\n    glGenBuffers(1, &VBO);\n    \n    glBindBuffer(GL_ARRAY_BUFFER, VBO);\n    glBufferData(GL_ARRAY_BUFFER, sizeof(vertices), vertices, GL_STATIC_DRAW);\n\n    glBindVertexArray(this->quadVAO);\n    glEnableVertexAttribArray(0);\n    glVertexAttribPointer(0, 4, GL_FLOAT, GL_FALSE, 4 * sizeof(float), (void*)0);\n    glBindBuffer(GL_ARRAY_BUFFER, 0);  \n    glBindVertexArray(0);\n}"
+    },
+    {
+      "index": 5,
+      "lang": "",
+      "lines": 25,
+      "text": "\nvoid SpriteRenderer::DrawSprite(Texture2D &texture, glm::vec2 position, \n  glm::vec2 size, float rotate, glm::vec3 color)\n{\n    // prepare transformations\n    this->shader.Use();\n    glm::mat4 model = glm::mat4(1.0f);\n    model = glm::translate(model, glm::vec3(position, 0.0f));  \n\n    model = glm::translate(model, glm::vec3(0.5f * size.x, 0.5f * size.y, 0.0f)); \n    model = glm::rotate(model, glm::radians(rotate), glm::vec3(0.0f, 0.0f, 1.0f)); \n    model = glm::translate(model, glm::vec3(-0.5f * size.x, -0.5f * size.y, 0.0f));\n\n    model = glm::scale(model, glm::vec3(size, 1.0f)); \n  \n    this->shader.SetMatrix4(\"model\", model);\n    this->shader.SetVector3f(\"spriteColor\", color);\n  \n    glActiveTexture(GL_TEXTURE0);\n    texture.Bind();\n\n    glBindVertexArray(this->quadVAO);\n    glDrawArrays(GL_TRIANGLES, 0, 6);\n    glBindVertexArray(0);\n}"
+    },
+    {
+      "index": 6,
+      "lang": "",
+      "lines": 17,
+      "text": "\nSpriteRenderer  *Renderer;\n  \nvoid Game::Init()\n{\n    // load shaders\n    ResourceManager::LoadShader(\"shaders/sprite.vs\", \"shaders/sprite.frag\", nullptr, \"sprite\");\n    // configure shaders\n    glm::mat4 projection = glm::ortho(0.0f, static_cast<float>(this->Width), \n        static_cast<float>(this->Height), 0.0f, -1.0f, 1.0f);\n    ResourceManager::GetShader(\"sprite\").Use().SetInteger(\"image\", 0);\n    ResourceManager::GetShader(\"sprite\").SetMatrix4(\"projection\", projection);\n    // set render-specific controls\n    Renderer = new SpriteRenderer(ResourceManager::GetShader(\"sprite\"));\n    // load textures\n    ResourceManager::LoadTexture(\"textures/awesomeface.png\", true, \"face\");\n}"
+    },
+    {
+      "index": 7,
+      "lang": "",
+      "lines": 6,
+      "text": "\nvoid Game::Render()\n{\n    Renderer->DrawSprite(ResourceManager::GetTexture(\"face\"), \n        glm::vec2(200.0f, 200.0f), glm::vec2(300.0f, 400.0f), 45.0f, glm::vec3(0.0f, 1.0f, 0.0f));\n}"
+    }
+  ]
+}

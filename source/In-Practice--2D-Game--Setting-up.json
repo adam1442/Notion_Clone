@@ -1,0 +1,172 @@
+{
+  "id": "In-Practice/2D-Game/Setting-up",
+  "url": "https://learnopengl.com/In-Practice/2D-Game/Setting-up",
+  "chapter": "in-practice",
+  "counts": {
+    "headings": 5,
+    "paragraphs": 22,
+    "listItems": 4,
+    "images": 1,
+    "videos": 0,
+    "codeBlocks": 3,
+    "math": 0,
+    "links": 11,
+    "tables": 0
+  },
+  "headings": [
+    {
+      "level": 1,
+      "text": "Setting up"
+    },
+    {
+      "level": 1,
+      "text": "In-Practice/2D-Game/Setting-up"
+    },
+    {
+      "level": 2,
+      "text": "Utility"
+    },
+    {
+      "level": 2,
+      "text": "Resource management"
+    },
+    {
+      "level": 2,
+      "text": "Program"
+    }
+  ],
+  "blocks": [
+    {
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 0
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 1
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 2
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "image",
+      "src": "/img/in-practice/breakout/setting-up.png"
+    },
+    {
+      "type": "p"
+    }
+  ],
+  "images": [
+    {
+      "src": "/img/in-practice/breakout/setting-up.png",
+      "order": 29,
+      "local": "assets/in-practice/setting-up.png",
+      "abs": "https://learnopengl.com/img/in-practice/breakout/setting-up.png",
+      "ok": true
+    }
+  ],
+  "videos": [],
+  "code": [
+    {
+      "index": 0,
+      "lang": "",
+      "lines": 18,
+      "text": "\nclass Game\n{\n    public:\n        // game state\n        GameState    State;\t\n        bool         Keys[1024];\n        unsigned int Width, Height;\n        // constructor/destructor\n        Game(unsigned int width, unsigned int height);\n        ~Game();\n        // initialize game state (load all shaders/textures/levels)\n        void Init();\n        // game loop\n        void ProcessInput(float dt);\n        void Update(float dt);\n        void Render();\n};"
+    },
+    {
+      "index": 1,
+      "lang": "",
+      "lines": 7,
+      "text": "\n// Represents the current state of the game\nenum GameState {\n    GAME_ACTIVE,\n    GAME_MENU,\n    GAME_WIN\n};"
+    },
+    {
+      "index": 2,
+      "lang": "",
+      "lines": 6,
+      "text": "\nShader shader = ResourceManager::LoadShader(\"vertex.vs\", \"fragment.vs\", nullptr, \"test\");\n// then use it\nshader.Use();\n// or\nResourceManager::GetShader(\"test\").Use();"
+    }
+  ]
+}

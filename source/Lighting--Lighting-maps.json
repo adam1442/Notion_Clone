@@ -1,0 +1,290 @@
+{
+  "id": "Lighting/Lighting-maps",
+  "url": "https://learnopengl.com/Lighting/Lighting-maps",
+  "chapter": "lighting",
+  "counts": {
+    "headings": 6,
+    "paragraphs": 31,
+    "listItems": 4,
+    "images": 4,
+    "videos": 0,
+    "codeBlocks": 8,
+    "math": 0,
+    "links": 16,
+    "tables": 0
+  },
+  "headings": [
+    {
+      "level": 1,
+      "text": "Lighting maps"
+    },
+    {
+      "level": 1,
+      "text": "Lighting/Lighting-maps"
+    },
+    {
+      "level": 1,
+      "text": "Diffuse maps"
+    },
+    {
+      "level": 1,
+      "text": "Specular maps"
+    },
+    {
+      "level": 2,
+      "text": "Sampling specular maps"
+    },
+    {
+      "level": 2,
+      "text": "Exercises"
+    }
+  ],
+  "blocks": [
+    {
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "image",
+      "src": "/img/textures/container2.png"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 0
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 1
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 2
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 3
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 4
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "image",
+      "src": "/img/lighting/materials_diffuse_map.png"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "image",
+      "src": "/img/textures/container2_specular.png"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 5
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 6
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 7
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "image",
+      "src": "/img/lighting/materials_specular_map.png"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "heading",
+      "level": 2
+    }
+  ],
+  "images": [
+    {
+      "src": "/img/textures/container2.png",
+      "order": 9,
+      "local": "assets/lighting/container2.png",
+      "abs": "https://learnopengl.com/img/textures/container2.png",
+      "ok": true
+    },
+    {
+      "src": "/img/lighting/materials_diffuse_map.png",
+      "order": 25,
+      "local": "assets/lighting/materials_diffuse_map.png",
+      "abs": "https://learnopengl.com/img/lighting/materials_diffuse_map.png",
+      "ok": true
+    },
+    {
+      "src": "/img/textures/container2_specular.png",
+      "order": 30,
+      "local": "assets/lighting/container2_specular.png",
+      "abs": "https://learnopengl.com/img/textures/container2_specular.png",
+      "ok": true
+    },
+    {
+      "src": "/img/lighting/materials_specular_map.png",
+      "order": 45,
+      "local": "assets/lighting/materials_specular_map.png",
+      "abs": "https://learnopengl.com/img/lighting/materials_specular_map.png",
+      "ok": true
+    }
+  ],
+  "videos": [],
+  "code": [
+    {
+      "index": 0,
+      "lang": "",
+      "lines": 8,
+      "text": "\nstruct Material {\n    sampler2D diffuse;\n    vec3      specular;\n    float     shininess;\n}; \n...\nin vec2 TexCoords;"
+    },
+    {
+      "index": 1,
+      "lang": "",
+      "lines": 2,
+      "text": "\nvec3 diffuse = light.diffuse * diff * vec3(texture(material.diffuse, TexCoords));"
+    },
+    {
+      "index": 2,
+      "lang": "",
+      "lines": 2,
+      "text": "\nvec3 ambient = light.ambient * vec3(texture(material.diffuse, TexCoords));"
+    },
+    {
+      "index": 3,
+      "lang": "",
+      "lines": 13,
+      "text": "\n#version 330 core\nlayout (location = 0) in vec3 aPos;\nlayout (location = 1) in vec3 aNormal;\nlayout (location = 2) in vec2 aTexCoords;\n...\nout vec2 TexCoords;\n\nvoid main()\n{\n    ...\n    TexCoords = aTexCoords;\n}"
+    },
+    {
+      "index": 4,
+      "lang": "",
+      "lines": 5,
+      "text": "\nlightingShader.setInt(\"material.diffuse\", 0);\n...\nglActiveTexture(GL_TEXTURE0);\nglBindTexture(GL_TEXTURE_2D, diffuseMap);"
+    },
+    {
+      "index": 5,
+      "lang": "",
+      "lines": 5,
+      "text": "\nlightingShader.setInt(\"material.specular\", 1);\n...\nglActiveTexture(GL_TEXTURE1);\nglBindTexture(GL_TEXTURE_2D, specularMap);"
+    },
+    {
+      "index": 6,
+      "lang": "",
+      "lines": 6,
+      "text": "\nstruct Material {\n    sampler2D diffuse;\n    sampler2D specular;\n    float     shininess;\n};"
+    },
+    {
+      "index": 7,
+      "lang": "",
+      "lines": 5,
+      "text": "\nvec3 ambient  = light.ambient  * vec3(texture(material.diffuse, TexCoords));\nvec3 diffuse  = light.diffuse  * diff * vec3(texture(material.diffuse, TexCoords));  \nvec3 specular = light.specular * spec * vec3(texture(material.specular, TexCoords));\nFragColor = vec4(ambient + diffuse + specular, 1.0);"
+    }
+  ]
+}

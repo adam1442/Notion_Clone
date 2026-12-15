@@ -1,0 +1,297 @@
+{
+  "id": "Lighting/Materials",
+  "url": "https://learnopengl.com/Lighting/Materials",
+  "chapter": "lighting",
+  "counts": {
+    "headings": 6,
+    "paragraphs": 26,
+    "listItems": 2,
+    "images": 4,
+    "videos": 1,
+    "codeBlocks": 9,
+    "math": 0,
+    "links": 7,
+    "tables": 0
+  },
+  "headings": [
+    {
+      "level": 1,
+      "text": "Materials"
+    },
+    {
+      "level": 1,
+      "text": "Lighting/Materials"
+    },
+    {
+      "level": 1,
+      "text": "Setting materials"
+    },
+    {
+      "level": 2,
+      "text": "Light properties"
+    },
+    {
+      "level": 2,
+      "text": "Different light colors"
+    },
+    {
+      "level": 2,
+      "text": "Exercises"
+    }
+  ],
+  "blocks": [
+    {
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 0
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "image",
+      "src": "/img/lighting/materials_real_world.png"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 1
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 2
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "image",
+      "src": "/img/lighting/materials_with_material.png"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 3
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 4
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 5
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 6
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 7
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "image",
+      "src": "/img/lighting/materials_light.png"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "video",
+      "src": "/video/lighting/materials.mp4"
+    },
+    {
+      "type": "image",
+      "src": "/img/lighting/materials_light_colors.png"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 8
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "heading",
+      "level": 2
+    }
+  ],
+  "images": [
+    {
+      "src": "/img/lighting/materials_real_world.png",
+      "order": 8,
+      "local": "assets/lighting/materials_real_world.png",
+      "abs": "https://learnopengl.com/img/lighting/materials_real_world.png",
+      "ok": true
+    },
+    {
+      "src": "/img/lighting/materials_with_material.png",
+      "order": 20,
+      "local": "assets/lighting/materials_with_material.png",
+      "abs": "https://learnopengl.com/img/lighting/materials_with_material.png",
+      "ok": true
+    },
+    {
+      "src": "/img/lighting/materials_light.png",
+      "order": 35,
+      "local": "assets/lighting/materials_light.png",
+      "abs": "https://learnopengl.com/img/lighting/materials_light.png",
+      "ok": true
+    },
+    {
+      "src": "/img/lighting/materials_light_colors.png",
+      "order": 40,
+      "local": "assets/lighting/materials_light_colors.png",
+      "abs": "https://learnopengl.com/img/lighting/materials_light_colors.png",
+      "ok": true
+    }
+  ],
+  "videos": [
+    {
+      "src": "/video/lighting/materials.mp4",
+      "order": 39,
+      "local": "assets/lighting/materials.mp4",
+      "abs": "https://learnopengl.com/video/lighting/materials.mp4",
+      "ok": true
+    }
+  ],
+  "code": [
+    {
+      "index": 0,
+      "lang": "",
+      "lines": 10,
+      "text": "\n#version 330 core\nstruct Material {\n    vec3 ambient;\n    vec3 diffuse;\n    vec3 specular;\n    float shininess;\n}; \n  \nuniform Material material;"
+    },
+    {
+      "index": 1,
+      "lang": "",
+      "lines": 21,
+      "text": "\nvoid main()\n{    \n    // ambient\n    vec3 ambient = lightColor * material.ambient;\n  \t\n    // diffuse \n    vec3 norm = normalize(Normal);\n    vec3 lightDir = normalize(lightPos - FragPos);\n    float diff = max(dot(norm, lightDir), 0.0);\n    vec3 diffuse = lightColor * (diff * material.diffuse);\n    \n    // specular\n    vec3 viewDir = normalize(viewPos - FragPos);\n    vec3 reflectDir = reflect(-lightDir, norm);  \n    float spec = pow(max(dot(viewDir, reflectDir), 0.0), material.shininess);\n    vec3 specular = lightColor * (spec * material.specular);  \n        \n    vec3 result = ambient + diffuse + specular;\n    FragColor = vec4(result, 1.0);\n}"
+    },
+    {
+      "index": 2,
+      "lang": "",
+      "lines": 5,
+      "text": "\nlightingShader.setVec3(\"material.ambient\", 1.0f, 0.5f, 0.31f);\nlightingShader.setVec3(\"material.diffuse\", 1.0f, 0.5f, 0.31f);\nlightingShader.setVec3(\"material.specular\", 0.5f, 0.5f, 0.5f);\nlightingShader.setFloat(\"material.shininess\", 32.0f);"
+    },
+    {
+      "index": 3,
+      "lang": "",
+      "lines": 4,
+      "text": "\nvec3 ambient  = vec3(1.0) * material.ambient;\nvec3 diffuse  = vec3(1.0) * (diff * material.diffuse);\nvec3 specular = vec3(1.0) * (spec * material.specular);"
+    },
+    {
+      "index": 4,
+      "lang": "",
+      "lines": 2,
+      "text": "\nvec3 ambient = vec3(0.1) * material.ambient;"
+    },
+    {
+      "index": 5,
+      "lang": "",
+      "lines": 10,
+      "text": "\nstruct Light {\n    vec3 position;\n  \n    vec3 ambient;\n    vec3 diffuse;\n    vec3 specular;\n};\n\nuniform Light light;"
+    },
+    {
+      "index": 6,
+      "lang": "",
+      "lines": 4,
+      "text": "\nvec3 ambient  = light.ambient * material.ambient;\nvec3 diffuse  = light.diffuse * (diff * material.diffuse);\nvec3 specular = light.specular * (spec * material.specular);"
+    },
+    {
+      "index": 7,
+      "lang": "",
+      "lines": 4,
+      "text": " \nlightingShader.setVec3(\"light.ambient\",  0.2f, 0.2f, 0.2f);\nlightingShader.setVec3(\"light.diffuse\",  0.5f, 0.5f, 0.5f); // darken diffuse light a bit\nlightingShader.setVec3(\"light.specular\", 1.0f, 1.0f, 1.0f);"
+    },
+    {
+      "index": 8,
+      "lang": "",
+      "lines": 11,
+      "text": "\nglm::vec3 lightColor;\nlightColor.x = sin(glfwGetTime() * 2.0f);\nlightColor.y = sin(glfwGetTime() * 0.7f);\nlightColor.z = sin(glfwGetTime() * 1.3f);\n  \nglm::vec3 diffuseColor = lightColor   * glm::vec3(0.5f); \nglm::vec3 ambientColor = diffuseColor * glm::vec3(0.2f); \n  \nlightingShader.setVec3(\"light.ambient\", ambientColor);\nlightingShader.setVec3(\"light.diffuse\", diffuseColor);"
+    }
+  ]
+}

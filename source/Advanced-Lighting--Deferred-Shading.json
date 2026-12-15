@@ -1,0 +1,475 @@
+{
+  "id": "Advanced-Lighting/Deferred-Shading",
+  "url": "https://learnopengl.com/Advanced-Lighting/Deferred-Shading",
+  "chapter": "advanced-lighting",
+  "counts": {
+    "headings": 10,
+    "paragraphs": 64,
+    "listItems": 8,
+    "images": 8,
+    "videos": 0,
+    "codeBlocks": 9,
+    "math": 14,
+    "links": 8,
+    "tables": 0
+  },
+  "headings": [
+    {
+      "level": 1,
+      "text": "Deferred Shading"
+    },
+    {
+      "level": 1,
+      "text": "Advanced-Lighting/Deferred-Shading"
+    },
+    {
+      "level": 2,
+      "text": "The G-buffer"
+    },
+    {
+      "level": 2,
+      "text": "The deferred lighting pass"
+    },
+    {
+      "level": 2,
+      "text": "Combining deferred rendering with forward rendering"
+    },
+    {
+      "level": 2,
+      "text": "A larger number of lights"
+    },
+    {
+      "level": 3,
+      "text": "Calculating a light's volume or radius"
+    },
+    {
+      "level": 3,
+      "text": "How we really use light volumes"
+    },
+    {
+      "level": 2,
+      "text": "Deferred rendering vs forward rendering"
+    },
+    {
+      "level": 2,
+      "text": "Additional resources"
+    }
+  ],
+  "blocks": [
+    {
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "image",
+      "src": "/img/advanced-lighting/deferred_example.png"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "image",
+      "src": "/img/advanced-lighting/deferred_g_buffer.png"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "image",
+      "src": "/img/advanced-lighting/deferred_overview.png"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 0
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 1
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 2
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "image",
+      "src": "/img/advanced-lighting/deferred_g_buffer.png"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 3
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 4
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "image",
+      "src": "/img/advanced-lighting/deferred_shading.png"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 5
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "image",
+      "src": "/img/advanced-lighting/deferred_lights_no_depth.png"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 6
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "image",
+      "src": "/img/advanced-lighting/deferred_lights_depth.png"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "heading",
+      "level": 3
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 7
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 8
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "heading",
+      "level": 3
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "image",
+      "src": "/img/advanced-lighting/deferred_light_volume_rendered.png"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "heading",
+      "level": 2
+    }
+  ],
+  "images": [
+    {
+      "src": "/img/advanced-lighting/deferred_example.png",
+      "order": 4,
+      "local": "assets/advanced-lighting/deferred_example.png",
+      "abs": "https://learnopengl.com/img/advanced-lighting/deferred_example.png",
+      "ok": true
+    },
+    {
+      "src": "/img/advanced-lighting/deferred_g_buffer.png",
+      "order": 6,
+      "local": "assets/advanced-lighting/deferred_g_buffer.png",
+      "abs": "https://learnopengl.com/img/advanced-lighting/deferred_g_buffer.png",
+      "ok": true
+    },
+    {
+      "src": "/img/advanced-lighting/deferred_overview.png",
+      "order": 9,
+      "local": "assets/advanced-lighting/deferred_overview.png",
+      "abs": "https://learnopengl.com/img/advanced-lighting/deferred_overview.png",
+      "ok": true
+    },
+    {
+      "src": "/img/advanced-lighting/deferred_g_buffer.png",
+      "order": 28,
+      "local": "assets/advanced-lighting/deferred_g_buffer.png",
+      "abs": "https://learnopengl.com/img/advanced-lighting/deferred_g_buffer.png",
+      "ok": true
+    },
+    {
+      "src": "/img/advanced-lighting/deferred_shading.png",
+      "order": 40,
+      "local": "assets/advanced-lighting/deferred_shading.png",
+      "abs": "https://learnopengl.com/img/advanced-lighting/deferred_shading.png",
+      "ok": true
+    },
+    {
+      "src": "/img/advanced-lighting/deferred_lights_no_depth.png",
+      "order": 47,
+      "local": "assets/advanced-lighting/deferred_lights_no_depth.png",
+      "abs": "https://learnopengl.com/img/advanced-lighting/deferred_lights_no_depth.png",
+      "ok": true
+    },
+    {
+      "src": "/img/advanced-lighting/deferred_lights_depth.png",
+      "order": 53,
+      "local": "assets/advanced-lighting/deferred_lights_depth.png",
+      "abs": "https://learnopengl.com/img/advanced-lighting/deferred_lights_depth.png",
+      "ok": true
+    },
+    {
+      "src": "/img/advanced-lighting/deferred_light_volume_rendered.png",
+      "order": 82,
+      "local": "assets/advanced-lighting/deferred_light_volume_rendered.png",
+      "abs": "https://learnopengl.com/img/advanced-lighting/deferred_light_volume_rendered.png",
+      "ok": true
+    }
+  ],
+  "videos": [],
+  "code": [
+    {
+      "index": 0,
+      "lang": "",
+      "lines": 20,
+      "text": "\nwhile(...) // render loop\n{\n    // 1. geometry pass: render all geometric/color data to g-buffer \n    glBindFramebuffer(GL_FRAMEBUFFER, gBuffer);\n    glClearColor(0.0, 0.0, 0.0, 1.0); // keep it black so it doesn't leak into g-buffer\n    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);\n    gBufferShader.use();\n    for(Object obj : Objects)\n    {\n        ConfigureShaderTransformsAndUniforms();\n        obj.Draw();\n    }  \n    // 2. lighting pass: use g-buffer to calculate the scene's lighting\n    glBindFramebuffer(GL_FRAMEBUFFER, 0);\n    lightingPassShader.use();\n    BindAllGBufferTextures();\n    SetLightingUniforms();\n    RenderQuad();\n}"
+    },
+    {
+      "index": 1,
+      "lang": "",
+      "lines": 36,
+      "text": "\nunsigned int gBuffer;\nglGenFramebuffers(1, &gBuffer);\nglBindFramebuffer(GL_FRAMEBUFFER, gBuffer);\nunsigned int gPosition, gNormal, gColorSpec;\n  \n// - position color buffer\nglGenTextures(1, &gPosition);\nglBindTexture(GL_TEXTURE_2D, gPosition);\nglTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA16F, SCR_WIDTH, SCR_HEIGHT, 0, GL_RGBA, GL_FLOAT, NULL);\nglTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);\nglTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);\nglFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, gPosition, 0);\n  \n// - normal color buffer\nglGenTextures(1, &gNormal);\nglBindTexture(GL_TEXTURE_2D, gNormal);\nglTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA16F, SCR_WIDTH, SCR_HEIGHT, 0, GL_RGBA, GL_FLOAT, NULL);\nglTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);\nglTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);\nglFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT1, GL_TEXTURE_2D, gNormal, 0);\n  \n// - color + specular color buffer\nglGenTextures(1, &gAlbedoSpec);\nglBindTexture(GL_TEXTURE_2D, gAlbedoSpec);\nglTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, SCR_WIDTH, SCR_HEIGHT, 0, GL_RGBA, GL_UNSIGNED_BYTE, NULL);\nglTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);\nglTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);\nglFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT2, GL_TEXTURE_2D, gAlbedoSpec, 0);\n  \n// - tell OpenGL which color attachments we'll use (of this framebuffer) for rendering \nunsigned int attachments[3] = { GL_COLOR_ATTACHMENT0, GL_COLOR_ATTACHMENT1, GL_COLOR_ATTACHMENT2 };\nglDrawBuffers(3, attachments);\n  \n// then also add render buffer object as depth buffer and check for completeness.\n[...]"
+    },
+    {
+      "index": 2,
+      "lang": "",
+      "lines": 24,
+      "text": "\n#version 330 core\nlayout (location = 0) out vec3 gPosition;\nlayout (location = 1) out vec3 gNormal;\nlayout (location = 2) out vec4 gAlbedoSpec;\n\nin vec2 TexCoords;\nin vec3 FragPos;\nin vec3 Normal;\n\nuniform sampler2D texture_diffuse1;\nuniform sampler2D texture_specular1;\n\nvoid main()\n{    \n    // store the fragment position vector in the first gbuffer texture\n    gPosition = FragPos;\n    // also store the per-fragment normals into the gbuffer\n    gNormal = normalize(Normal);\n    // and the diffuse per-fragment color\n    gAlbedoSpec.rgb = texture(texture_diffuse1, TexCoords).rgb;\n    // store specular intensity in gAlbedoSpec's alpha component\n    gAlbedoSpec.a = texture(texture_specular1, TexCoords).r;\n}"
+    },
+    {
+      "index": 3,
+      "lang": "",
+      "lines": 13,
+      "text": "\nglClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);\nglActiveTexture(GL_TEXTURE0);\nglBindTexture(GL_TEXTURE_2D, gPosition);\nglActiveTexture(GL_TEXTURE1);\nglBindTexture(GL_TEXTURE_2D, gNormal);\nglActiveTexture(GL_TEXTURE2);\nglBindTexture(GL_TEXTURE_2D, gAlbedoSpec);\n// also send light relevant uniforms\nshaderLightingPass.use();\nSendAllLightUniformsToShader(shaderLightingPass);\nshaderLightingPass.setVec3(\"viewPos\", camera.Position);\nRenderQuad();"
+    },
+    {
+      "index": 4,
+      "lang": "",
+      "lines": 39,
+      "text": "\n#version 330 core\nout vec4 FragColor;\n  \nin vec2 TexCoords;\n\nuniform sampler2D gPosition;\nuniform sampler2D gNormal;\nuniform sampler2D gAlbedoSpec;\n\nstruct Light {\n    vec3 Position;\n    vec3 Color;\n};\nconst int NR_LIGHTS = 32;\nuniform Light lights[NR_LIGHTS];\nuniform vec3 viewPos;\n\nvoid main()\n{             \n    // retrieve data from G-buffer\n    vec3 FragPos = texture(gPosition, TexCoords).rgb;\n    vec3 Normal = texture(gNormal, TexCoords).rgb;\n    vec3 Albedo = texture(gAlbedoSpec, TexCoords).rgb;\n    float Specular = texture(gAlbedoSpec, TexCoords).a;\n    \n    // then calculate lighting as usual\n    vec3 lighting = Albedo * 0.1; // hard-coded ambient component\n    vec3 viewDir = normalize(viewPos - FragPos);\n    for(int i = 0; i < NR_LIGHTS; ++i)\n    {\n        // diffuse\n        vec3 lightDir = normalize(lights[i].Position - FragPos);\n        vec3 diffuse = max(dot(Normal, lightDir), 0.0) * Albedo * lights[i].Color;\n        lighting += diffuse;\n    }\n    \n    FragColor = vec4(lighting, 1.0);\n}"
+    },
+    {
+      "index": 5,
+      "lang": "",
+      "lines": 18,
+      "text": "\n// deferred lighting pass\n[...]\nRenderQuad();\n  \n// now render all light cubes with forward rendering as we'd normally do\nshaderLightBox.use();\nshaderLightBox.setMat4(\"projection\", projection);\nshaderLightBox.setMat4(\"view\", view);\nfor (unsigned int i = 0; i < lightPositions.size(); i++)\n{\n    model = glm::mat4(1.0f);\n    model = glm::translate(model, lightPositions[i]);\n    model = glm::scale(model, glm::vec3(0.25f));\n    shaderLightBox.setMat4(\"model\", model);\n    shaderLightBox.setVec3(\"lightColor\", lightColors[i]);\n    RenderCube();\n}"
+    },
+    {
+      "index": 6,
+      "lang": "",
+      "lines": 9,
+      "text": "\nglBindFramebuffer(GL_READ_FRAMEBUFFER, gBuffer);\nglBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0); // write to default framebuffer\nglBlitFramebuffer(\n  0, 0, SCR_WIDTH, SCR_HEIGHT, 0, 0, SCR_WIDTH, SCR_HEIGHT, GL_DEPTH_BUFFER_BIT, GL_NEAREST\n);\nglBindFramebuffer(GL_FRAMEBUFFER, 0);\n// now render light cubes as before\n[...]"
+    },
+    {
+      "index": 7,
+      "lang": "",
+      "lines": 8,
+      "text": "\nfloat constant  = 1.0; \nfloat linear    = 0.7;\nfloat quadratic = 1.8;\nfloat lightMax  = std::fmaxf(std::fmaxf(lightColor.r, lightColor.g), lightColor.b);\nfloat radius    = \n  (-linear +  std::sqrtf(linear * linear - 4 * quadratic * (constant - (256.0 / 5.0) * lightMax))) \n  / (2 * quadratic);"
+    },
+    {
+      "index": 8,
+      "lang": "",
+      "lines": 20,
+      "text": "\nstruct Light {\n    [...]\n    float Radius;\n}; \n  \nvoid main()\n{\n    [...]\n    for(int i = 0; i < NR_LIGHTS; ++i)\n    {\n        // calculate distance between light source and current fragment\n        float distance = length(lights[i].Position - FragPos);\n        if(distance < lights[i].Radius)\n        {\n            // do expensive lighting\n            [...]\n        }\n    }   \n}"
+    }
+  ]
+}

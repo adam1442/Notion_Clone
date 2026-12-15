@@ -1,0 +1,533 @@
+{
+  "id": "Getting-started/Shaders",
+  "url": "https://learnopengl.com/Getting-started/Shaders",
+  "chapter": "getting-started",
+  "counts": {
+    "headings": 11,
+    "paragraphs": 58,
+    "listItems": 13,
+    "images": 4,
+    "videos": 1,
+    "codeBlocks": 19,
+    "math": 0,
+    "links": 9,
+    "tables": 0
+  },
+  "headings": [
+    {
+      "level": 1,
+      "text": "Shaders"
+    },
+    {
+      "level": 1,
+      "text": "Getting-started/Shaders"
+    },
+    {
+      "level": 1,
+      "text": "GLSL"
+    },
+    {
+      "level": 2,
+      "text": "Types"
+    },
+    {
+      "level": 3,
+      "text": "Vectors"
+    },
+    {
+      "level": 2,
+      "text": "Ins and outs"
+    },
+    {
+      "level": 2,
+      "text": "Uniforms"
+    },
+    {
+      "level": 2,
+      "text": "More attributes!"
+    },
+    {
+      "level": 1,
+      "text": "Our own shader class"
+    },
+    {
+      "level": 2,
+      "text": "Reading from file"
+    },
+    {
+      "level": 1,
+      "text": "Exercises"
+    }
+  ],
+  "blocks": [
+    {
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 0
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 1
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "heading",
+      "level": 3
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 2
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 3
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 4
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 5
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "image",
+      "src": "/img/getting-started/shaders.png"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 6
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 7
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 8
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "video",
+      "src": "/video/getting-started/shaders.mp4"
+    },
+    {
+      "type": "image",
+      "src": "/img/getting-started/shaders2.png"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 9
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 10
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 11
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "image",
+      "src": "/img/getting-started/vertex_attribute_pointer_interleaved.png"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 12
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "image",
+      "src": "/img/getting-started/shaders3.png"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 13
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 14
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 15
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 16
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 17
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 18
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "heading",
+      "level": 1
+    }
+  ],
+  "images": [
+    {
+      "src": "/img/getting-started/shaders.png",
+      "order": 34,
+      "local": "assets/getting-started/shaders.png",
+      "abs": "https://learnopengl.com/img/getting-started/shaders.png",
+      "ok": true
+    },
+    {
+      "src": "/img/getting-started/shaders2.png",
+      "order": 52,
+      "local": "assets/getting-started/shaders2.png",
+      "abs": "https://learnopengl.com/img/getting-started/shaders2.png",
+      "ok": true
+    },
+    {
+      "src": "/img/getting-started/vertex_attribute_pointer_interleaved.png",
+      "order": 63,
+      "local": "assets/getting-started/vertex_attribute_pointer_interleaved.png",
+      "abs": "https://learnopengl.com/img/getting-started/vertex_attribute_pointer_interleaved.png",
+      "ok": true
+    },
+    {
+      "src": "/img/getting-started/shaders3.png",
+      "order": 69,
+      "local": "assets/getting-started/shaders3.png",
+      "abs": "https://learnopengl.com/img/getting-started/shaders3.png",
+      "ok": true
+    }
+  ],
+  "videos": [
+    {
+      "src": "/video/getting-started/shaders.mp4",
+      "order": 51,
+      "local": "assets/getting-started/shaders.mp4",
+      "abs": "https://learnopengl.com/video/getting-started/shaders.mp4",
+      "ok": true
+    }
+  ],
+  "code": [
+    {
+      "index": 0,
+      "lang": "",
+      "lines": 16,
+      "text": "\n#version version_number\nin type in_variable_name;\nin type in_variable_name;\n\nout type out_variable_name;\n  \nuniform type uniform_name;\n  \nvoid main()\n{\n  // process input(s) and do some weird graphics stuff\n  ...\n  // output processed stuff to output variable\n  out_variable_name = weird_stuff_we_processed;\n}"
+    },
+    {
+      "index": 1,
+      "lang": "",
+      "lines": 4,
+      "text": "\nint nrAttributes;\nglGetIntegerv(GL_MAX_VERTEX_ATTRIBS, &nrAttributes);\nstd::cout << \"Maximum nr of vertex attributes supported: \" << nrAttributes << std::endl;"
+    },
+    {
+      "index": 2,
+      "lang": "",
+      "lines": 5,
+      "text": "\nvec2 someVec;\nvec4 differentVec = someVec.xyxx;\nvec3 anotherVec = differentVec.zyw;\nvec4 otherVec = someVec.xxxx + anotherVec.yxzy;"
+    },
+    {
+      "index": 3,
+      "lang": "",
+      "lines": 4,
+      "text": "\nvec2 vect = vec2(0.5, 0.7);\nvec4 result = vec4(vect, 0.0, 0.0);\nvec4 otherResult = vec4(result.xyz, 1.0);"
+    },
+    {
+      "index": 4,
+      "lang": "",
+      "lines": 11,
+      "text": "\n#version 330 core\nlayout (location = 0) in vec3 aPos; // the position variable has attribute position 0\n  \nout vec4 vertexColor; // specify a color output to the fragment shader\n\nvoid main()\n{\n    gl_Position = vec4(aPos, 1.0); // see how we directly give a vec3 to vec4's constructor\n    vertexColor = vec4(0.5, 0.0, 0.0, 1.0); // set the output variable to a dark-red color\n}"
+    },
+    {
+      "index": 5,
+      "lang": "",
+      "lines": 10,
+      "text": "\n#version 330 core\nout vec4 FragColor;\n  \nin vec4 vertexColor; // the input variable from the vertex shader (same name and same type)  \n\nvoid main()\n{\n    FragColor = vertexColor;\n}"
+    },
+    {
+      "index": 6,
+      "lang": "",
+      "lines": 10,
+      "text": "\n#version 330 core\nout vec4 FragColor;\n  \nuniform vec4 ourColor; // we set this variable in the OpenGL code.\n\nvoid main()\n{\n    FragColor = ourColor;\n}"
+    },
+    {
+      "index": 7,
+      "lang": "",
+      "lines": 6,
+      "text": "\nfloat timeValue = glfwGetTime();\nfloat greenValue = (sin(timeValue) / 2.0f) + 0.5f;\nint vertexColorLocation = glGetUniformLocation(shaderProgram, \"ourColor\");\nglUseProgram(shaderProgram);\nglUniform4f(vertexColorLocation, 0.0f, greenValue, 0.0f, 1.0f);"
+    },
+    {
+      "index": 8,
+      "lang": "",
+      "lines": 28,
+      "text": "\nwhile(!glfwWindowShouldClose(window))\n{\n    // input\n    processInput(window);\n\n    // render\n    // clear the colorbuffer\n    glClearColor(0.2f, 0.3f, 0.3f, 1.0f);\n    glClear(GL_COLOR_BUFFER_BIT);\n\n    // be sure to activate the shader\n    glUseProgram(shaderProgram);\n  \n    // update the uniform color\n    float timeValue = glfwGetTime();\n    float greenValue = sin(timeValue) / 2.0f + 0.5f;\n    int vertexColorLocation = glGetUniformLocation(shaderProgram, \"ourColor\");\n    glUniform4f(vertexColorLocation, 0.0f, greenValue, 0.0f, 1.0f);\n\n    // now render the triangle\n    glBindVertexArray(VAO);\n    glDrawArrays(GL_TRIANGLES, 0, 3);\n  \n    // swap buffers and poll IO events\n    glfwSwapBuffers(window);\n    glfwPollEvents();\n}"
+    },
+    {
+      "index": 9,
+      "lang": "",
+      "lines": 7,
+      "text": "\nfloat vertices[] = {\n    // positions         // colors\n     0.5f, -0.5f, 0.0f,  1.0f, 0.0f, 0.0f,   // bottom right\n    -0.5f, -0.5f, 0.0f,  0.0f, 1.0f, 0.0f,   // bottom left\n     0.0f,  0.5f, 0.0f,  0.0f, 0.0f, 1.0f    // top \n};"
+    },
+    {
+      "index": 10,
+      "lang": "",
+      "lines": 12,
+      "text": "\n#version 330 core\nlayout (location = 0) in vec3 aPos;   // the position variable has attribute position 0\nlayout (location = 1) in vec3 aColor; // the color variable has attribute position 1\n  \nout vec3 ourColor; // output a color to the fragment shader\n\nvoid main()\n{\n    gl_Position = vec4(aPos, 1.0);\n    ourColor = aColor; // set ourColor to the input color we got from the vertex data\n}"
+    },
+    {
+      "index": 11,
+      "lang": "",
+      "lines": 9,
+      "text": "\n#version 330 core\nout vec4 FragColor;  \nin vec3 ourColor;\n  \nvoid main()\n{\n    FragColor = vec4(ourColor, 1.0);\n}"
+    },
+    {
+      "index": 12,
+      "lang": "",
+      "lines": 7,
+      "text": "\n// position attribute\nglVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 6 * sizeof(float), (void*)0);\nglEnableVertexAttribArray(0);\n// color attribute\nglVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 6 * sizeof(float), (void*)(3* sizeof(float)));\nglEnableVertexAttribArray(1);"
+    },
+    {
+      "index": 13,
+      "lang": "",
+      "lines": 29,
+      "text": "\n#ifndef SHADER_H\n#define SHADER_H\n\n#include <glad/glad.h> // include glad to get all the required OpenGL headers\n  \n#include <string>\n#include <fstream>\n#include <sstream>\n#include <iostream>\n  \n\nclass Shader\n{\npublic:\n    // the program ID\n    unsigned int ID;\n  \n    // constructor reads and builds the shader\n    Shader(const char* vertexPath, const char* fragmentPath);\n    // use/activate the shader\n    void use();\n    // utility uniform functions\n    void setBool(const std::string &name, bool value) const;  \n    void setInt(const std::string &name, int value) const;   \n    void setFloat(const std::string &name, float value) const;\n};\n  \n#endif"
+    },
+    {
+      "index": 14,
+      "lang": "",
+      "lines": 34,
+      "text": "\nShader(const char* vertexPath, const char* fragmentPath)\n{\n    // 1. retrieve the vertex/fragment source code from filePath\n    std::string vertexCode;\n    std::string fragmentCode;\n    std::ifstream vShaderFile;\n    std::ifstream fShaderFile;\n    // ensure ifstream objects can throw exceptions:\n    vShaderFile.exceptions (std::ifstream::failbit | std::ifstream::badbit);\n    fShaderFile.exceptions (std::ifstream::failbit | std::ifstream::badbit);\n    try \n    {\n        // open files\n        vShaderFile.open(vertexPath);\n        fShaderFile.open(fragmentPath);\n        std::stringstream vShaderStream, fShaderStream;\n        // read file's buffer contents into streams\n        vShaderStream << vShaderFile.rdbuf();\n        fShaderStream << fShaderFile.rdbuf();\t\t\n        // close file handlers\n        vShaderFile.close();\n        fShaderFile.close();\n        // convert stream into string\n        vertexCode   = vShaderStream.str();\n        fragmentCode = fShaderStream.str();\t\t\n    }\n    catch(std::ifstream::failure e)\n    {\n        std::cout << \"ERROR::SHADER::FILE_NOT_SUCCESFULLY_READ\" << std::endl;\n    }\n    const char* vShaderCode = vertexCode.c_str();\n    const char* fShaderCode = fragmentCode.c_str();\n    [...]"
+    },
+    {
+      "index": 15,
+      "lang": "",
+      "lines": 37,
+      "text": "\n// 2. compile shaders\nunsigned int vertex, fragment;\nint success;\nchar infoLog[512];\n   \n// vertex Shader\nvertex = glCreateShader(GL_VERTEX_SHADER);\nglShaderSource(vertex, 1, &vShaderCode, NULL);\nglCompileShader(vertex);\n// print compile errors if any\nglGetShaderiv(vertex, GL_COMPILE_STATUS, &success);\nif(!success)\n{\n    glGetShaderInfoLog(vertex, 512, NULL, infoLog);\n    std::cout << \"ERROR::SHADER::VERTEX::COMPILATION_FAILED\\n\" << infoLog << std::endl;\n};\n  \n// similiar for Fragment Shader\n[...]\n  \n// shader Program\nID = glCreateProgram();\nglAttachShader(ID, vertex);\nglAttachShader(ID, fragment);\nglLinkProgram(ID);\n// print linking errors if any\nglGetProgramiv(ID, GL_LINK_STATUS, &success);\nif(!success)\n{\n    glGetProgramInfoLog(ID, 512, NULL, infoLog);\n    std::cout << \"ERROR::SHADER::PROGRAM::LINKING_FAILED\\n\" << infoLog << std::endl;\n}\n  \n// delete the shaders as they're linked into our program now and no longer necessary\nglDeleteShader(vertex);\nglDeleteShader(fragment);"
+    },
+    {
+      "index": 16,
+      "lang": "",
+      "lines": 5,
+      "text": "\nvoid use() \n{ \n    glUseProgram(ID);\n}"
+    },
+    {
+      "index": 17,
+      "lang": "",
+      "lines": 13,
+      "text": "\nvoid setBool(const std::string &name, bool value) const\n{         \n    glUniform1i(glGetUniformLocation(ID, name.c_str()), (int)value); \n}\nvoid setInt(const std::string &name, int value) const\n{ \n    glUniform1i(glGetUniformLocation(ID, name.c_str()), value); \n}\nvoid setFloat(const std::string &name, float value) const\n{ \n    glUniform1f(glGetUniformLocation(ID, name.c_str()), value); \n}"
+    },
+    {
+      "index": 18,
+      "lang": "",
+      "lines": 9,
+      "text": "\nShader ourShader(\"path/to/shaders/shader.vs\", \"path/to/shaders/shader.fs\");\n[...]\nwhile(...)\n{\n    ourShader.use();\n    ourShader.setFloat(\"someUniform\", 1.0f);\n    DrawStuff();\n}"
+    }
+  ]
+}

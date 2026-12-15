@@ -1,0 +1,655 @@
+{
+  "id": "Advanced-Lighting/SSAO",
+  "url": "https://learnopengl.com/Advanced-Lighting/SSAO",
+  "chapter": "advanced-lighting",
+  "counts": {
+    "headings": 9,
+    "paragraphs": 65,
+    "listItems": 8,
+    "images": 13,
+    "videos": 0,
+    "codeBlocks": 22,
+    "math": 0,
+    "links": 10,
+    "tables": 0
+  },
+  "headings": [
+    {
+      "level": 1,
+      "text": "SSAO"
+    },
+    {
+      "level": 1,
+      "text": "Advanced-Lighting/SSAO"
+    },
+    {
+      "level": 2,
+      "text": "Sample buffers"
+    },
+    {
+      "level": 2,
+      "text": "Normal-oriented hemisphere"
+    },
+    {
+      "level": 2,
+      "text": "Random kernel rotations"
+    },
+    {
+      "level": 2,
+      "text": "The SSAO shader"
+    },
+    {
+      "level": 2,
+      "text": "Ambient occlusion blur"
+    },
+    {
+      "level": 2,
+      "text": "Applying ambient occlusion"
+    },
+    {
+      "level": 2,
+      "text": "Additional resources"
+    }
+  ],
+  "blocks": [
+    {
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "image",
+      "src": "/img/advanced-lighting/ssao_example.png"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "image",
+      "src": "/img/advanced-lighting/ssao_crysis_circle.png"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "image",
+      "src": "/img/advanced-lighting/ssao_banding_noise.jpg"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "image",
+      "src": "/img/advanced-lighting/ssao_crysis.jpg"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "image",
+      "src": "/img/advanced-lighting/ssao_hemisphere.png"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "image",
+      "src": "/img/advanced-lighting/ssao_overview.png"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 0
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 1
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "image",
+      "src": "/img/advanced-lighting/ssao_hemisphere.png"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 2
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 3
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 4
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "image",
+      "src": "/img/advanced-lighting/ssao_kernel_weight.png"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 5
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 6
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 7
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 8
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 9
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 10
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 11
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 12
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 13
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 14
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 15
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "image",
+      "src": "/img/advanced-lighting/ssao_range_check.png"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 16
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "image",
+      "src": "/img/advanced-lighting/ssao_smoothstep.png"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 17
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "image",
+      "src": "/img/advanced-lighting/ssao_without_blur.png"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 18
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 19
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "image",
+      "src": "/img/advanced-lighting/ssao.png"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 20
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "image",
+      "src": "/img/advanced-lighting/ssao_final.png"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 21
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "heading",
+      "level": 2
+    }
+  ],
+  "images": [
+    {
+      "src": "/img/advanced-lighting/ssao_example.png",
+      "order": 4,
+      "local": "assets/advanced-lighting/ssao_example.png",
+      "abs": "https://learnopengl.com/img/advanced-lighting/ssao_example.png",
+      "ok": true
+    },
+    {
+      "src": "/img/advanced-lighting/ssao_crysis_circle.png",
+      "order": 8,
+      "local": "assets/advanced-lighting/ssao_crysis_circle.png",
+      "abs": "https://learnopengl.com/img/advanced-lighting/ssao_crysis_circle.png",
+      "ok": true
+    },
+    {
+      "src": "/img/advanced-lighting/ssao_banding_noise.jpg",
+      "order": 11,
+      "local": "assets/advanced-lighting/ssao_banding_noise.jpg",
+      "abs": "https://learnopengl.com/img/advanced-lighting/ssao_banding_noise.jpg",
+      "ok": true
+    },
+    {
+      "src": "/img/advanced-lighting/ssao_crysis.jpg",
+      "order": 14,
+      "local": "assets/advanced-lighting/ssao_crysis.jpg",
+      "abs": "https://learnopengl.com/img/advanced-lighting/ssao_crysis.jpg",
+      "ok": true
+    },
+    {
+      "src": "/img/advanced-lighting/ssao_hemisphere.png",
+      "order": 16,
+      "local": "assets/advanced-lighting/ssao_hemisphere.png",
+      "abs": "https://learnopengl.com/img/advanced-lighting/ssao_hemisphere.png",
+      "ok": true
+    },
+    {
+      "src": "/img/advanced-lighting/ssao_overview.png",
+      "order": 21,
+      "local": "assets/advanced-lighting/ssao_overview.png",
+      "abs": "https://learnopengl.com/img/advanced-lighting/ssao_overview.png",
+      "ok": true
+    },
+    {
+      "src": "/img/advanced-lighting/ssao_hemisphere.png",
+      "order": 34,
+      "local": "assets/advanced-lighting/ssao_hemisphere.png",
+      "abs": "https://learnopengl.com/img/advanced-lighting/ssao_hemisphere.png",
+      "ok": true
+    },
+    {
+      "src": "/img/advanced-lighting/ssao_kernel_weight.png",
+      "order": 43,
+      "local": "assets/advanced-lighting/ssao_kernel_weight.png",
+      "abs": "https://learnopengl.com/img/advanced-lighting/ssao_kernel_weight.png",
+      "ok": true
+    },
+    {
+      "src": "/img/advanced-lighting/ssao_range_check.png",
+      "order": 77,
+      "local": "assets/advanced-lighting/ssao_range_check.png",
+      "abs": "https://learnopengl.com/img/advanced-lighting/ssao_range_check.png",
+      "ok": true
+    },
+    {
+      "src": "/img/advanced-lighting/ssao_smoothstep.png",
+      "order": 81,
+      "local": "assets/advanced-lighting/ssao_smoothstep.png",
+      "abs": "https://learnopengl.com/img/advanced-lighting/ssao_smoothstep.png",
+      "ok": true
+    },
+    {
+      "src": "/img/advanced-lighting/ssao_without_blur.png",
+      "order": 86,
+      "local": "assets/advanced-lighting/ssao_without_blur.png",
+      "abs": "https://learnopengl.com/img/advanced-lighting/ssao_without_blur.png",
+      "ok": true
+    },
+    {
+      "src": "/img/advanced-lighting/ssao.png",
+      "order": 95,
+      "local": "assets/advanced-lighting/ssao.png",
+      "abs": "https://learnopengl.com/img/advanced-lighting/ssao.png",
+      "ok": true
+    },
+    {
+      "src": "/img/advanced-lighting/ssao_final.png",
+      "order": 101,
+      "local": "assets/advanced-lighting/ssao_final.png",
+      "abs": "https://learnopengl.com/img/advanced-lighting/ssao_final.png",
+      "ok": true
+    }
+  ],
+  "videos": [],
+  "code": [
+    {
+      "index": 0,
+      "lang": "",
+      "lines": 19,
+      "text": "\n#version 330 core\nlayout (location = 0) out vec4 gPosition;\nlayout (location = 1) out vec3 gNormal;\nlayout (location = 2) out vec4 gAlbedoSpec;\n\nin vec2 TexCoords;\nin vec3 FragPos;\nin vec3 Normal;\n\nvoid main()\n{    \n    // store the fragment position vector in the first gbuffer texture\n    gPosition = FragPos;\n    // also store the per-fragment normals into the gbuffer\n    gNormal = normalize(Normal);\n    // and the diffuse per-fragment color, ignore specular\n    gAlbedoSpec.rgb = vec3(0.95);\n}"
+    },
+    {
+      "index": 1,
+      "lang": "",
+      "lines": 8,
+      "text": "\nglGenTextures(1, &gPosition);\nglBindTexture(GL_TEXTURE_2D, gPosition);\nglTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA16F, SCR_WIDTH, SCR_HEIGHT, 0, GL_RGBA, GL_FLOAT, NULL);\nglTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);\nglTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);\nglTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);\nglTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);"
+    },
+    {
+      "index": 2,
+      "lang": "",
+      "lines": 15,
+      "text": "\nstd::uniform_real_distribution<float> randomFloats(0.0, 1.0); // random floats between [0.0, 1.0]\nstd::default_random_engine generator;\nstd::vector<glm::vec3> ssaoKernel;\nfor (unsigned int i = 0; i < 64; ++i)\n{\n    glm::vec3 sample(\n        randomFloats(generator) * 2.0 - 1.0, \n        randomFloats(generator) * 2.0 - 1.0, \n        randomFloats(generator)\n    );\n    sample  = glm::normalize(sample);\n    sample *= randomFloats(generator);\n    ssaoKernel.push_back(sample);  \n}"
+    },
+    {
+      "index": 3,
+      "lang": "",
+      "lines": 6,
+      "text": "\n   float scale = (float)i / 64.0; \n   scale   = lerp(0.1f, 1.0f, scale * scale);\n   sample *= scale;\n   ssaoKernel.push_back(sample);  \n}"
+    },
+    {
+      "index": 4,
+      "lang": "",
+      "lines": 5,
+      "text": "\nfloat lerp(float a, float b, float f)\n{\n    return a + f * (b - a);\n}"
+    },
+    {
+      "index": 5,
+      "lang": "",
+      "lines": 10,
+      "text": "\nstd::vector<glm::vec3> ssaoNoise;\nfor (unsigned int i = 0; i < 16; i++)\n{\n    glm::vec3 noise(\n        randomFloats(generator) * 2.0 - 1.0, \n        randomFloats(generator) * 2.0 - 1.0, \n        0.0f); \n    ssaoNoise.push_back(noise);\n}"
+    },
+    {
+      "index": 6,
+      "lang": "",
+      "lines": 9,
+      "text": "\nunsigned int noiseTexture; \nglGenTextures(1, &noiseTexture);\nglBindTexture(GL_TEXTURE_2D, noiseTexture);\nglTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA16F, 4, 4, 0, GL_RGB, GL_FLOAT, &ssaoNoise[0]);\nglTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);\nglTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);\nglTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);\nglTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);"
+    },
+    {
+      "index": 7,
+      "lang": "",
+      "lines": 13,
+      "text": "\nunsigned int ssaoFBO;\nglGenFramebuffers(1, &ssaoFBO);  \nglBindFramebuffer(GL_FRAMEBUFFER, ssaoFBO);\n  \nunsigned int ssaoColorBuffer;\nglGenTextures(1, &ssaoColorBuffer);\nglBindTexture(GL_TEXTURE_2D, ssaoColorBuffer);\nglTexImage2D(GL_TEXTURE_2D, 0, GL_RED, SCR_WIDTH, SCR_HEIGHT, 0, GL_RED, GL_FLOAT, NULL);\nglTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);\nglTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);\n  \nglFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, ssaoColorBuffer, 0);"
+    },
+    {
+      "index": 8,
+      "lang": "",
+      "lines": 29,
+      "text": "\n// geometry pass: render stuff into G-buffer\nglBindFramebuffer(GL_FRAMEBUFFER, gBuffer);\n    [...]\nglBindFramebuffer(GL_FRAMEBUFFER, 0);  \n  \n// use G-buffer to render SSAO texture\nglBindFramebuffer(GL_FRAMEBUFFER, ssaoFBO);\n    glClear(GL_COLOR_BUFFER_BIT);    \n    glActiveTexture(GL_TEXTURE0);\n    glBindTexture(GL_TEXTURE_2D, gPosition);\n    glActiveTexture(GL_TEXTURE1);\n    glBindTexture(GL_TEXTURE_2D, gNormal);\n    glActiveTexture(GL_TEXTURE2);\n    glBindTexture(GL_TEXTURE_2D, noiseTexture);\n    shaderSSAO.use();\n    SendKernelSamplesToShader();\n    shaderSSAO.setMat4(\"projection\", projection);\n    RenderQuad();\nglBindFramebuffer(GL_FRAMEBUFFER, 0);\n  \n// lighting pass: render scene lighting\nglClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);\nshaderLightingPass.use();\n[...]\nglActiveTexture(GL_TEXTURE3);\nglBindTexture(GL_TEXTURE_2D, ssaoColorBuffer);\n[...]\nRenderQuad();"
+    },
+    {
+      "index": 9,
+      "lang": "",
+      "lines": 20,
+      "text": "\n#version 330 core\nout float FragColor;\n  \nin vec2 TexCoords;\n\nuniform sampler2D gPosition;\nuniform sampler2D gNormal;\nuniform sampler2D texNoise;\n\nuniform vec3 samples[64];\nuniform mat4 projection;\n\n// tile noise texture over screen, based on screen dimensions divided by noise size\nconst vec2 noiseScale = vec2(800.0/4.0, 600.0/4.0); // screen = 800x600\n\nvoid main()\n{\n    [...]\n}"
+    },
+    {
+      "index": 10,
+      "lang": "",
+      "lines": 4,
+      "text": "\nvec3 fragPos   = texture(gPosition, TexCoords).xyz;\nvec3 normal    = texture(gNormal, TexCoords).rgb;\nvec3 randomVec = texture(texNoise, TexCoords * noiseScale).xyz;"
+    },
+    {
+      "index": 11,
+      "lang": "",
+      "lines": 4,
+      "text": "\nvec3 tangent   = normalize(randomVec - normal * dot(randomVec, normal));\nvec3 bitangent = cross(normal, tangent);\nmat3 TBN       = mat3(tangent, bitangent, normal);"
+    },
+    {
+      "index": 12,
+      "lang": "",
+      "lines": 10,
+      "text": "\nfloat occlusion = 0.0;\nfor(int i = 0; i < kernelSize; ++i)\n{\n    // get sample position\n    vec3 samplePos = TBN * samples[i]; // from tangent to view-space\n    samplePos = fragPos + samplePos * radius; \n    \n    [...]\n}"
+    },
+    {
+      "index": 13,
+      "lang": "",
+      "lines": 5,
+      "text": "\nvec4 offset = vec4(samplePos, 1.0);\noffset      = projection * offset;    // from view to clip-space\noffset.xyz /= offset.w;               // perspective divide\noffset.xyz  = offset.xyz * 0.5 + 0.5; // transform to range 0.0 - 1.0"
+    },
+    {
+      "index": 14,
+      "lang": "",
+      "lines": 2,
+      "text": "\nfloat sampleDepth = texture(gPosition, offset.xy).z;"
+    },
+    {
+      "index": 15,
+      "lang": "cpp",
+      "lines": 2,
+      "text": "\nocclusion += (sampleDepth >= samplePos.z + bias ? 1.0 : 0.0);"
+    },
+    {
+      "index": 16,
+      "lang": "",
+      "lines": 3,
+      "text": "\nfloat rangeCheck = smoothstep(0.0, 1.0, radius / abs(fragPos.z - sampleDepth));\nocclusion       += (sampleDepth >= samplePos.z + bias ? 1.0 : 0.0) * rangeCheck;"
+    },
+    {
+      "index": 17,
+      "lang": "cpp",
+      "lines": 4,
+      "text": "\n}\nocclusion = 1.0 - (occlusion / kernelSize);\nFragColor = occlusion;"
+    },
+    {
+      "index": 18,
+      "lang": "",
+      "lines": 10,
+      "text": "\nunsigned int ssaoBlurFBO, ssaoColorBufferBlur;\nglGenFramebuffers(1, &ssaoBlurFBO);\nglBindFramebuffer(GL_FRAMEBUFFER, ssaoBlurFBO);\nglGenTextures(1, &ssaoColorBufferBlur);\nglBindTexture(GL_TEXTURE_2D, ssaoColorBufferBlur);\nglTexImage2D(GL_TEXTURE_2D, 0, GL_RED, SCR_WIDTH, SCR_HEIGHT, 0, GL_RED, GL_FLOAT, NULL);\nglTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);\nglTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);\nglFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, ssaoColorBufferBlur, 0);"
+    },
+    {
+      "index": 19,
+      "lang": "",
+      "lines": 21,
+      "text": "\n#version 330 core\nout float FragColor;\n  \nin vec2 TexCoords;\n  \nuniform sampler2D ssaoInput;\n\nvoid main() {\n    vec2 texelSize = 1.0 / vec2(textureSize(ssaoInput, 0));\n    float result = 0.0;\n    for (int x = -2; x < 2; ++x) \n    {\n        for (int y = -2; y < 2; ++y) \n        {\n            vec2 offset = vec2(float(x), float(y)) * texelSize;\n            result += texture(ssaoInput, TexCoords + offset).r;\n        }\n    }\n    FragColor = result / (4.0 * 4.0);\n}"
+    },
+    {
+      "index": 20,
+      "lang": "",
+      "lines": 49,
+      "text": "\n#version 330 core\nout vec4 FragColor;\n  \nin vec2 TexCoords;\n\nuniform sampler2D gPosition;\nuniform sampler2D gNormal;\nuniform sampler2D gAlbedo;\nuniform sampler2D ssao;\n\nstruct Light {\n    vec3 Position;\n    vec3 Color;\n    \n    float Linear;\n    float Quadratic;\n    float Radius;\n};\nuniform Light light;\n\nvoid main()\n{             \n    // retrieve data from gbuffer\n    vec3 FragPos = texture(gPosition, TexCoords).rgb;\n    vec3 Normal = texture(gNormal, TexCoords).rgb;\n    vec3 Diffuse = texture(gAlbedo, TexCoords).rgb;\n    float AmbientOcclusion = texture(ssao, TexCoords).r;\n    \n    // blinn-phong (in view-space)\n    vec3 ambient = vec3(0.3 * Diffuse * AmbientOcclusion); // here we add occlusion factor\n    vec3 lighting  = ambient; \n    vec3 viewDir  = normalize(-FragPos); // viewpos is (0.0.0) in view-space\n    // diffuse\n    vec3 lightDir = normalize(light.Position - FragPos);\n    vec3 diffuse = max(dot(Normal, lightDir), 0.0) * Diffuse * light.Color;\n    // specular\n    vec3 halfwayDir = normalize(lightDir + viewDir);  \n    float spec = pow(max(dot(Normal, halfwayDir), 0.0), 8.0);\n    vec3 specular = light.Color * spec;\n    // attenuation\n    float dist = length(light.Position - FragPos);\n    float attenuation = 1.0 / (1.0 + light.Linear * dist + light.Quadratic * dist * dist);\n    diffuse  *= attenuation;\n    specular *= attenuation;\n    lighting += diffuse + specular;\n\n    FragColor = vec4(lighting, 1.0);\n}"
+    },
+    {
+      "index": 21,
+      "lang": "",
+      "lines": 3,
+      "text": "\nocclusion = 1.0 - (occlusion / kernelSize);       \nFragColor = pow(occlusion, power);"
+    }
+  ]
+}

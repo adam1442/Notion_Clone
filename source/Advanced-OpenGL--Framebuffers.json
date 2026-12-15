@@ -1,0 +1,676 @@
+{
+  "id": "Advanced-OpenGL/Framebuffers",
+  "url": "https://learnopengl.com/Advanced-OpenGL/Framebuffers",
+  "chapter": "advanced-opengl",
+  "counts": {
+    "headings": 13,
+    "paragraphs": 77,
+    "listItems": 14,
+    "images": 6,
+    "videos": 0,
+    "codeBlocks": 25,
+    "math": 3,
+    "links": 9,
+    "tables": 0
+  },
+  "headings": [
+    {
+      "level": 1,
+      "text": "Framebuffers"
+    },
+    {
+      "level": 1,
+      "text": "Advanced-OpenGL/Framebuffers"
+    },
+    {
+      "level": 2,
+      "text": "Creating a framebuffer"
+    },
+    {
+      "level": 3,
+      "text": "Texture attachments"
+    },
+    {
+      "level": 3,
+      "text": "Renderbuffer object attachments"
+    },
+    {
+      "level": 2,
+      "text": "Rendering to a texture"
+    },
+    {
+      "level": 1,
+      "text": "Post-processing"
+    },
+    {
+      "level": 3,
+      "text": "Inversion"
+    },
+    {
+      "level": 3,
+      "text": "Grayscale"
+    },
+    {
+      "level": 2,
+      "text": "Kernel effects"
+    },
+    {
+      "level": 3,
+      "text": "Blur"
+    },
+    {
+      "level": 3,
+      "text": "Edge detection"
+    },
+    {
+      "level": 2,
+      "text": "Exercises"
+    }
+  ],
+  "blocks": [
+    {
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 0
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 1
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 2
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 3
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 4
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "heading",
+      "level": 3
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 5
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 6
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 7
+    },
+    {
+      "type": "heading",
+      "level": 3
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 8
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 9
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 10
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 11
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 12
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 13
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 14
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 15
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 16
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 17
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 18
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 19
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "image",
+      "src": "/img/advanced/framebuffers_screen_texture.png"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "heading",
+      "level": 3
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 20
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "image",
+      "src": "/img/advanced/framebuffers_inverse.png"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "heading",
+      "level": 3
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 21
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 22
+    },
+    {
+      "type": "image",
+      "src": "/img/advanced/framebuffers_grayscale.png"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "heading",
+      "level": 2
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 23
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "image",
+      "src": "/img/advanced/framebuffers_sharpen.png"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "heading",
+      "level": 3
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 24
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "image",
+      "src": "/img/advanced/framebuffers_blur.png"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "heading",
+      "level": 3
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "image",
+      "src": "/img/advanced/framebuffers_edge_detection.png"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "heading",
+      "level": 2
+    }
+  ],
+  "images": [
+    {
+      "src": "/img/advanced/framebuffers_screen_texture.png",
+      "order": 73,
+      "local": "assets/advanced-opengl/framebuffers_screen_texture.png",
+      "abs": "https://learnopengl.com/img/advanced/framebuffers_screen_texture.png",
+      "ok": true
+    },
+    {
+      "src": "/img/advanced/framebuffers_inverse.png",
+      "order": 84,
+      "local": "assets/advanced-opengl/framebuffers_inverse.png",
+      "abs": "https://learnopengl.com/img/advanced/framebuffers_inverse.png",
+      "ok": true
+    },
+    {
+      "src": "/img/advanced/framebuffers_grayscale.png",
+      "order": 91,
+      "local": "assets/advanced-opengl/framebuffers_grayscale.png",
+      "abs": "https://learnopengl.com/img/advanced/framebuffers_grayscale.png",
+      "ok": true
+    },
+    {
+      "src": "/img/advanced/framebuffers_sharpen.png",
+      "order": 103,
+      "local": "assets/advanced-opengl/framebuffers_sharpen.png",
+      "abs": "https://learnopengl.com/img/advanced/framebuffers_sharpen.png",
+      "ok": true
+    },
+    {
+      "src": "/img/advanced/framebuffers_blur.png",
+      "order": 111,
+      "local": "assets/advanced-opengl/framebuffers_blur.png",
+      "abs": "https://learnopengl.com/img/advanced/framebuffers_blur.png",
+      "ok": true
+    },
+    {
+      "src": "/img/advanced/framebuffers_edge_detection.png",
+      "order": 118,
+      "local": "assets/advanced-opengl/framebuffers_edge_detection.png",
+      "abs": "https://learnopengl.com/img/advanced/framebuffers_edge_detection.png",
+      "ok": true
+    }
+  ],
+  "videos": [],
+  "code": [
+    {
+      "index": 0,
+      "lang": "cpp",
+      "lines": 3,
+      "text": "\nunsigned int fbo;\nglGenFramebuffers(1, &fbo);"
+    },
+    {
+      "index": 1,
+      "lang": "",
+      "lines": 2,
+      "text": "\nglBindFramebuffer(GL_FRAMEBUFFER, fbo);"
+    },
+    {
+      "index": 2,
+      "lang": "",
+      "lines": 3,
+      "text": "\nif(glCheckFramebufferStatus(GL_FRAMEBUFFER) == GL_FRAMEBUFFER_COMPLETE)\n  // execute victory dance"
+    },
+    {
+      "index": 3,
+      "lang": "cpp",
+      "lines": 2,
+      "text": "\nglBindFramebuffer(GL_FRAMEBUFFER, 0);"
+    },
+    {
+      "index": 4,
+      "lang": "cpp",
+      "lines": 2,
+      "text": "\nglDeleteFramebuffers(1, &fbo);"
+    },
+    {
+      "index": 5,
+      "lang": "cpp",
+      "lines": 9,
+      "text": "\nunsigned int texture;\nglGenTextures(1, &texture);\nglBindTexture(GL_TEXTURE_2D, texture);\n  \nglTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, 800, 600, 0, GL_RGB, GL_UNSIGNED_BYTE, NULL);\n\nglTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);\nglTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);"
+    },
+    {
+      "index": 6,
+      "lang": "cpp",
+      "lines": 2,
+      "text": "\nglFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, texture, 0);"
+    },
+    {
+      "index": 7,
+      "lang": "cpp",
+      "lines": 7,
+      "text": "\nglTexImage2D(\n  GL_TEXTURE_2D, 0, GL_DEPTH24_STENCIL8, 800, 600, 0, \n  GL_DEPTH_STENCIL, GL_UNSIGNED_INT_24_8, NULL\n);\n\nglFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_STENCIL_ATTACHMENT, GL_TEXTURE_2D, texture, 0);"
+    },
+    {
+      "index": 8,
+      "lang": "cpp",
+      "lines": 3,
+      "text": "\nunsigned int rbo;\nglGenRenderbuffers(1, &rbo);"
+    },
+    {
+      "index": 9,
+      "lang": "",
+      "lines": 2,
+      "text": "\nglBindRenderbuffer(GL_RENDERBUFFER, rbo);"
+    },
+    {
+      "index": 10,
+      "lang": "cpp",
+      "lines": 2,
+      "text": "\nglRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH24_STENCIL8, 800, 600);"
+    },
+    {
+      "index": 11,
+      "lang": "",
+      "lines": 2,
+      "text": "\nglFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_STENCIL_ATTACHMENT, GL_RENDERBUFFER, rbo);"
+    },
+    {
+      "index": 12,
+      "lang": "cpp",
+      "lines": 4,
+      "text": "\nunsigned int framebuffer;\nglGenFramebuffers(1, &framebuffer);\nglBindFramebuffer(GL_FRAMEBUFFER, framebuffer);"
+    },
+    {
+      "index": 13,
+      "lang": "",
+      "lines": 12,
+      "text": "\n// generate texture\nunsigned int textureColorbuffer;\nglGenTextures(1, &textureColorbuffer);\nglBindTexture(GL_TEXTURE_2D, textureColorbuffer);\nglTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, 800, 600, 0, GL_RGB, GL_UNSIGNED_BYTE, NULL);\nglTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR );\nglTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);\nglBindTexture(GL_TEXTURE_2D, 0);\n\n// attach it to currently bound framebuffer object\nglFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, textureColorbuffer, 0);"
+    },
+    {
+      "index": 14,
+      "lang": "cpp",
+      "lines": 6,
+      "text": "\nunsigned int rbo;\nglGenRenderbuffers(1, &rbo);\nglBindRenderbuffer(GL_RENDERBUFFER, rbo); \nglRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH24_STENCIL8, 800, 600);  \nglBindRenderbuffer(GL_RENDERBUFFER, 0);"
+    },
+    {
+      "index": 15,
+      "lang": "",
+      "lines": 2,
+      "text": "\nglFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_STENCIL_ATTACHMENT, GL_RENDERBUFFER, rbo);"
+    },
+    {
+      "index": 16,
+      "lang": "cpp",
+      "lines": 4,
+      "text": "\nif(glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE)\n\tstd::cout << \"ERROR::FRAMEBUFFER:: Framebuffer is not complete!\" << std::endl;\nglBindFramebuffer(GL_FRAMEBUFFER, 0);"
+    },
+    {
+      "index": 17,
+      "lang": "",
+      "lines": 12,
+      "text": "\n#version 330 core\nlayout (location = 0) in vec2 aPos;\nlayout (location = 1) in vec2 aTexCoords;\n\nout vec2 TexCoords;\n\nvoid main()\n{\n    gl_Position = vec4(aPos.x, aPos.y, 0.0, 1.0); \n    TexCoords = aTexCoords;\n}"
+    },
+    {
+      "index": 18,
+      "lang": "",
+      "lines": 12,
+      "text": "\n#version 330 core\nout vec4 FragColor;\n  \nin vec2 TexCoords;\n\nuniform sampler2D screenTexture;\n\nvoid main()\n{ \n    FragColor = texture(screenTexture, TexCoords);\n}"
+    },
+    {
+      "index": 19,
+      "lang": "",
+      "lines": 18,
+      "text": "\n// first pass\nglBindFramebuffer(GL_FRAMEBUFFER, framebuffer);\nglClearColor(0.1f, 0.1f, 0.1f, 1.0f);\nglClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT); // we're not using the stencil buffer now\nglEnable(GL_DEPTH_TEST);\nDrawScene();\t\n  \n// second pass\nglBindFramebuffer(GL_FRAMEBUFFER, 0); // back to default\nglClearColor(1.0f, 1.0f, 1.0f, 1.0f); \nglClear(GL_COLOR_BUFFER_BIT);\n  \nscreenShader.use();  \nglBindVertexArray(quadVAO);\nglDisable(GL_DEPTH_TEST);\nglBindTexture(GL_TEXTURE_2D, textureColorbuffer);\nglDrawArrays(GL_TRIANGLES, 0, 6);"
+    },
+    {
+      "index": 20,
+      "lang": "",
+      "lines": 5,
+      "text": "\nvoid main()\n{\n    FragColor = vec4(vec3(1.0 - texture(screenTexture, TexCoords)), 1.0);\n}"
+    },
+    {
+      "index": 21,
+      "lang": "",
+      "lines": 7,
+      "text": "\nvoid main()\n{\n    FragColor = texture(screenTexture, TexCoords);\n    float average = (FragColor.r + FragColor.g + FragColor.b) / 3.0;\n    FragColor = vec4(average, average, average, 1.0);\n}"
+    },
+    {
+      "index": 22,
+      "lang": "",
+      "lines": 7,
+      "text": "\nvoid main()\n{\n    FragColor = texture(screenTexture, TexCoords);\n    float average = 0.2126 * FragColor.r + 0.7152 * FragColor.g + 0.0722 * FragColor.b;\n    FragColor = vec4(average, average, average, 1.0);\n}"
+    },
+    {
+      "index": 23,
+      "lang": "",
+      "lines": 34,
+      "text": "\nconst float offset = 1.0 / 300.0;  \n\nvoid main()\n{\n    vec2 offsets[9] = vec2[](\n        vec2(-offset,  offset), // top-left\n        vec2( 0.0f,    offset), // top-center\n        vec2( offset,  offset), // top-right\n        vec2(-offset,  0.0f),   // center-left\n        vec2( 0.0f,    0.0f),   // center-center\n        vec2( offset,  0.0f),   // center-right\n        vec2(-offset, -offset), // bottom-left\n        vec2( 0.0f,   -offset), // bottom-center\n        vec2( offset, -offset)  // bottom-right    \n    );\n\n    float kernel[9] = float[](\n        -1, -1, -1,\n        -1,  9, -1,\n        -1, -1, -1\n    );\n    \n    vec3 sampleTex[9];\n    for(int i = 0; i < 9; i++)\n    {\n        sampleTex[i] = vec3(texture(screenTexture, TexCoords.st + offsets[i]));\n    }\n    vec3 col = vec3(0.0);\n    for(int i = 0; i < 9; i++)\n        col += sampleTex[i] * kernel[i];\n    \n    FragColor = vec4(col, 1.0);\n}"
+    },
+    {
+      "index": 24,
+      "lang": "",
+      "lines": 6,
+      "text": "\nfloat kernel[9] = float[](\n    1.0 / 16, 2.0 / 16, 1.0 / 16,\n    2.0 / 16, 4.0 / 16, 2.0 / 16,\n    1.0 / 16, 2.0 / 16, 1.0 / 16  \n);"
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net11.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <!-- Silk.NET.Assimp exposes the native Assimp structs through pointers. -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <RootNamespace>LearnOpenGL.InstancingLesson</RootNamespace>
+    <AssemblyName>29-instancing</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="OpenTK" Version="4.9.4" />
+    <PackageReference Include="OpenTK.GLWpfControl" Version="4.3.6" />
+    <PackageReference Include="StbImageSharp" Version="2.30.15" />
+    <!-- Bundles the native Assimp (6.0.2) through Ultz.Native.Assimp: no manual CMake build needed. -->
+    <PackageReference Include="Silk.NET.Assimp" Version="2.23.0" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Update="shaders\**" CopyToOutputDirectory="PreserveNewest" />
+    <!-- Put the backpack model (backpack.obj, backpack.mtl, diffuse.jpg, specular.jpg ...) into samples/resources/models/backpack/ -->
+    <None Include="..\resources\models\**" Link="models\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\LearnOpenGL.Shared\LearnOpenGL.Shared.csproj" />
+  </ItemGroup>
+</Project>

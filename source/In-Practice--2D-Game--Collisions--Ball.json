@@ -1,0 +1,166 @@
+{
+  "id": "In-Practice/2D-Game/Collisions/Ball",
+  "url": "https://learnopengl.com/In-Practice/2D-Game/Collisions/Ball",
+  "chapter": "in-practice",
+  "counts": {
+    "headings": 2,
+    "paragraphs": 14,
+    "listItems": 1,
+    "images": 1,
+    "videos": 1,
+    "codeBlocks": 6,
+    "math": 0,
+    "links": 4,
+    "tables": 0
+  },
+  "headings": [
+    {
+      "level": 1,
+      "text": "Ball"
+    },
+    {
+      "level": 1,
+      "text": "In-Practice/2D-Game/Collisions/Ball"
+    }
+  ],
+  "blocks": [
+    {
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "type": "heading",
+      "level": 1
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 0
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 1
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 2
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 3
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 4
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "code",
+      "index": 5
+    },
+    {
+      "type": "p"
+    },
+    {
+      "type": "video",
+      "src": "/video/in-practice/breakout/no_collisions.mp4"
+    },
+    {
+      "type": "image",
+      "src": "/img/in-practice/breakout/no_collisions.png"
+    },
+    {
+      "type": "p"
+    }
+  ],
+  "images": [
+    {
+      "src": "/img/in-practice/breakout/no_collisions.png",
+      "order": 22,
+      "local": "assets/in-practice/no_collisions.png",
+      "abs": "https://learnopengl.com/img/in-practice/breakout/no_collisions.png",
+      "ok": true
+    }
+  ],
+  "videos": [
+    {
+      "src": "/video/in-practice/breakout/no_collisions.mp4",
+      "order": 21,
+      "local": "assets/in-practice/no_collisions.mp4",
+      "abs": "https://learnopengl.com/video/in-practice/breakout/no_collisions.mp4",
+      "ok": true
+    }
+  ],
+  "code": [
+    {
+      "index": 0,
+      "lang": "",
+      "lines": 15,
+      "text": "\nclass BallObject : public GameObject\n{\n    public:\n        // ball state\t\n        float     Radius;\n        bool      Stuck;\n  \n\n        BallObject();\n        BallObject(glm::vec2 pos, float radius, glm::vec2 velocity, Texture2D sprite);\n\n        glm::vec2 Move(float dt, unsigned int window_width);\n        void      Reset(glm::vec2 position, glm::vec2 velocity);\n};"
+    },
+    {
+      "index": 1,
+      "lang": "",
+      "lines": 28,
+      "text": "\nglm::vec2 BallObject::Move(float dt, unsigned int window_width)\n{\n    // if not stuck to player board\n    if (!this->Stuck)\n    { \n        // move the ball\n        this->Position += this->Velocity * dt;\n        // check if outside window bounds; if so, reverse velocity and restore at correct position\n        if (this->Position.x <= 0.0f)\n        {\n            this->Velocity.x = -this->Velocity.x;\n            this->Position.x = 0.0f;\n        }\n        else if (this->Position.x + this->Size.x >= window_width)\n        {\n            this->Velocity.x = -this->Velocity.x;\n            this->Position.x = window_width - this->Size.x;\n        }\n        if (this->Position.y <= 0.0f)\n        {\n            this->Velocity.y = -this->Velocity.y;\n            this->Position.y = 0.0f;\n        }\n      \n    }\n    return this->Position;\n}"
+    },
+    {
+      "index": 2,
+      "lang": "",
+      "lines": 16,
+      "text": "\n// Initial velocity of the Ball\nconst glm::vec2 INITIAL_BALL_VELOCITY(100.0f, -350.0f);\n// Radius of the ball object\nconst float BALL_RADIUS = 12.5f;\n  \nBallObject     *Ball; \n  \nvoid Game::Init()\n{\n    [...]\n    glm::vec2 ballPos = playerPos + glm::vec2(PLAYER_SIZE.x / 2.0f - BALL_RADIUS, \n                                              -BALL_RADIUS * 2.0f);\n    Ball = new BallObject(ballPos, BALL_RADIUS, INITIAL_BALL_VELOCITY,\n        ResourceManager::GetTexture(\"face\"));\n}"
+    },
+    {
+      "index": 3,
+      "lang": "",
+      "lines": 5,
+      "text": "\nvoid Game::Update(float dt)\n{\n    Ball->Move(dt, this->Width);\n}"
+    },
+    {
+      "index": 4,
+      "lang": "",
+      "lines": 29,
+      "text": "\nvoid Game::ProcessInput(float dt)\n{\n    if (this->State == GAME_ACTIVE)\n    {\n        float velocity = PLAYER_VELOCITY * dt;\n        // move playerboard\n        if (this->Keys[GLFW_KEY_A])\n        {\n            if (Player->Position.x >= 0.0f)\n            {\n                Player->Position.x -= velocity;\n                if (Ball->Stuck)\n                    Ball->Position.x -= velocity;\n            }\n        }\n        if (this->Keys[GLFW_KEY_D])\n        {\n            if (Player->Position.x <= this->Width - Player->Size.x)\n            {\n                Player->Position.x += velocity;\n                if (Ball->Stuck)\n                    Ball->Position.x += velocity;\n            }\n        }\n        if (this->Keys[GLFW_KEY_SPACE])\n            Ball->Stuck = false;\n    }\n}"
+    },
+    {
+      "index": 5,
+      "lang": "",
+      "lines": 9,
+      "text": "\nvoid Game::Render()\n{\n    if (this->State == GAME_ACTIVE)\n    {\n        [...]\n        Ball->Draw(*Renderer);\n    }\n}"
+    }
+  ]
+}

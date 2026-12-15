@@ -1,0 +1,11 @@
+<Window x:Class="LearnOpenGL.BreakoutBallLesson.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:glWpf="clr-namespace:OpenTK.Wpf;assembly=GLWpfControl"
+        Title="Breakout - Ball" SizeToContent="WidthAndHeight" ResizeMode="NoResize"
+        KeyDown="Window_KeyDown" KeyUp="Window_KeyUp" Closing="Window_Closing">
+    <Grid>
+        <!-- 800x600 device-independent units = the "resolution" of the game; the viewport follows the real pixel size -->
+        <glWpf:GLWpfControl x:Name="GlControl" Width="800" Height="600" Render="GlControl_OnRender" />
+    </Grid>
+</Window>
