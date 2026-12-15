@@ -2,7 +2,7 @@
 # --- Tauri / packaging ---
 node_modules
 dist
-App
+AppOutput
 src-tauri/target
 src-tauri/gen
 portable-out
