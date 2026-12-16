@@ -1,6 +1,6 @@
 use std::{fs, path::PathBuf};
 
-const SOURCE_ARCHIVE: &[u8] = include_bytes!("../resources/source.zip");
+const SOURCE_ARCHIVE: &[u8] = include_bytes!("../../resources/source.zip");
 
 #[tauri::command]
 fn save_source_archive(path: String) -> Result<(), String> {
