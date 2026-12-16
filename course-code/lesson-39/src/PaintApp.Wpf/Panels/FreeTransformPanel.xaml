@@ -1,0 +1,42 @@
+<UserControl x:Class="PaintApp.Wpf.Panels.FreeTransformPanel"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Border Background="#2A2A30" Padding="10" Margin="6" CornerRadius="6">
+        <StackPanel>
+            <TextBlock Text="Free Transform (Ctrl+T)" Foreground="White" FontWeight="Bold" Margin="0,0,0,4" />
+            <TextBlock Foreground="#B0B0B8" TextWrapping="Wrap" Margin="0,0,0,8"
+                       Text="Drag the handles on the canvas: corners scale, edges scale one side (Ctrl = skew), outside the box rotates, the dot is the pivot. Shift keeps the ratio / snaps 15°, Alt works from the pivot. Enter applies, Esc cancels. Arrow keys nudge (Shift = 10 px)." />
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="80" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition />
+                </Grid.RowDefinitions>
+                <TextBlock Grid.Row="0" Text="W (%)" Foreground="White" VerticalAlignment="Center" />
+                <TextBox Grid.Row="0" Grid.Column="1" x:Name="WidthBox" Margin="0,2" KeyDown="OnFieldKeyDown" LostFocus="OnFieldLostFocus" />
+                <TextBlock Grid.Row="1" Text="H (%)" Foreground="White" VerticalAlignment="Center" />
+                <TextBox Grid.Row="1" Grid.Column="1" x:Name="HeightBox" Margin="0,2" KeyDown="OnFieldKeyDown" LostFocus="OnFieldLostFocus" />
+                <TextBlock Grid.Row="2" Text="Angle (°)" Foreground="White" VerticalAlignment="Center" />
+                <TextBox Grid.Row="2" Grid.Column="1" x:Name="AngleBox" Margin="0,2" KeyDown="OnFieldKeyDown" LostFocus="OnFieldLostFocus" />
+                <TextBlock Grid.Row="3" Text="Skew (°)" Foreground="White" VerticalAlignment="Center" />
+                <TextBox Grid.Row="3" Grid.Column="1" x:Name="SkewBox" Margin="0,2" KeyDown="OnFieldKeyDown" LostFocus="OnFieldLostFocus" />
+                <TextBlock Grid.Row="4" Text="Pivot X (px)" Foreground="White" VerticalAlignment="Center" />
+                <TextBox Grid.Row="4" Grid.Column="1" x:Name="PivotXBox" Margin="0,2" KeyDown="OnFieldKeyDown" LostFocus="OnFieldLostFocus" />
+                <TextBlock Grid.Row="5" Text="Pivot Y (px)" Foreground="White" VerticalAlignment="Center" />
+                <TextBox Grid.Row="5" Grid.Column="1" x:Name="PivotYBox" Margin="0,2" KeyDown="OnFieldKeyDown" LostFocus="OnFieldLostFocus" />
+            </Grid>
+            <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                <Button Content="Flip horizontal" Click="OnFlipH" Margin="0,0,6,0" Padding="6,2" />
+                <Button Content="Flip vertical" Click="OnFlipV" Padding="6,2" />
+            </StackPanel>
+            <TextBlock Text="Resampling" Foreground="White" Margin="0,8,0,0" />
+            <ComboBox x:Name="ModeBox" Margin="0,2,0,8" SelectionChanged="OnModeChanged" />
+            <StackPanel Orientation="Horizontal">
+                <Button Content="Apply (Enter)" Click="OnApply" Margin="0,0,6,0" Padding="8,2" />
+                <Button Content="Cancel (Esc)" Click="OnCancel" Padding="8,2" />
+            </StackPanel>
+        </StackPanel>
+    </Border>
+</UserControl>

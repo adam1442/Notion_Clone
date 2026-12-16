@@ -1,0 +1,450 @@
+[
+  {
+    "lesson": "01-foundation",
+    "build": "ok",
+    "testsPassed": 6,
+    "testsFailed": 0,
+    "sdk": "11.0.101",
+    "at": "2026-12-14T12:15:27.468Z"
+  },
+  {
+    "lesson": "02-brush-eraser",
+    "build": "ok",
+    "testsPassed": 14,
+    "testsFailed": 0,
+    "sdk": "11.0.101",
+    "at": "2026-12-14T12:18:06.586Z"
+  },
+  {
+    "lesson": "03-undo-redo",
+    "build": "ok",
+    "testsPassed": 27,
+    "testsFailed": 0,
+    "sdk": "11.0.101",
+    "at": "2026-12-14T12:21:04.733Z"
+  },
+  {
+    "lesson": "04-pressure",
+    "build": "ok",
+    "testsPassed": 35,
+    "testsFailed": 0,
+    "sdk": "11.0.101",
+    "at": "2026-12-14T12:23:24.059Z"
+  },
+  {
+    "lesson": "05-opacity-flow",
+    "build": "ok",
+    "testsPassed": 41,
+    "testsFailed": 0,
+    "sdk": "11.0.101",
+    "at": "2026-12-14T12:26:19.346Z"
+  },
+  {
+    "lesson": "06-brush-engine",
+    "build": "ok",
+    "testsPassed": 59,
+    "testsFailed": 0,
+    "sdk": "11.0.101",
+    "at": "2026-12-14T13:04:22.899Z"
+  },
+  {
+    "lesson": "07-tip-shape",
+    "build": "ok",
+    "testsPassed": 74,
+    "testsFailed": 0,
+    "sdk": "11.0.101",
+    "at": "2026-12-14T13:10:12.132Z"
+  },
+  {
+    "lesson": "08-control-size",
+    "build": "ok",
+    "testsPassed": 91,
+    "testsFailed": 0,
+    "sdk": "11.0.101",
+    "at": "2026-12-14T13:13:47.025Z"
+  },
+  {
+    "lesson": "09-shape-dynamics",
+    "build": "ok",
+    "testsPassed": 101,
+    "testsFailed": 0,
+    "sdk": "11.0.101",
+    "at": "2026-12-14T13:16:29.199Z"
+  },
+  {
+    "lesson": "10-scattering",
+    "build": "ok",
+    "testsPassed": 111,
+    "testsFailed": 0,
+    "sdk": "11.0.101",
+    "at": "2026-12-14T13:18:12.423Z"
+  },
+  {
+    "lesson": "11-color-dynamics",
+    "build": "ok",
+    "testsPassed": 125,
+    "testsFailed": 0,
+    "sdk": "11.0.101",
+    "at": "2026-12-14T13:21:29.200Z"
+  },
+  {
+    "lesson": "12-transfer",
+    "build": "ok",
+    "testsPassed": 140,
+    "testsFailed": 0,
+    "sdk": "11.0.101",
+    "at": "2026-12-14T13:47:43.274Z"
+  },
+  {
+    "lesson": "13-texture",
+    "build": "ok",
+    "testsPassed": 162,
+    "testsFailed": 0,
+    "sdk": "11.0.101",
+    "at": "2026-12-14T13:47:49.809Z"
+  },
+  {
+    "lesson": "14-dual-brush",
+    "build": "ok",
+    "testsPassed": 178,
+    "testsFailed": 0,
+    "sdk": "11.0.101",
+    "at": "2026-12-14T13:48:00.672Z"
+  },
+  {
+    "lesson": "15-smoothing-symmetry",
+    "build": "ok",
+    "testsPassed": 201,
+    "testsFailed": 0,
+    "sdk": "11.0.101",
+    "at": "2026-12-14T13:51:51.107Z"
+  },
+  {
+    "lesson": "15b-engine-hooks",
+    "build": "ok",
+    "testsPassed": 212,
+    "testsFailed": 0,
+    "sdk": "11.0.101",
+    "at": "2026-12-14T14:40:58.118Z"
+  },
+  {
+    "lesson": "15c-wet-edges-build-up",
+    "build": "ok",
+    "testsPassed": 231,
+    "testsFailed": 0,
+    "sdk": "11.0.101",
+    "at": "2026-12-14T14:41:04.778Z"
+  },
+  {
+    "lesson": "16-presets",
+    "build": "ok",
+    "testsPassed": 244,
+    "testsFailed": 0,
+    "sdk": "11.0.101",
+    "at": "2026-12-14T14:41:12.388Z"
+  },
+  {
+    "lesson": "17-layers",
+    "build": "ok",
+    "testsPassed": 264,
+    "testsFailed": 0,
+    "sdk": "11.0.101",
+    "at": "2026-12-14T15:11:23.569Z"
+  },
+  {
+    "lesson": "17b-commit-point",
+    "build": "ok",
+    "testsPassed": 269,
+    "testsFailed": 0,
+    "sdk": "11.0.101",
+    "at": "2026-12-14T20:22:27.251Z"
+  },
+  {
+    "lesson": "18-blend-modes",
+    "build": "ok",
+    "testsPassed": 307,
+    "testsFailed": 0,
+    "sdk": "11.0.101",
+    "at": "2026-12-14T20:22:35.701Z"
+  },
+  {
+    "lesson": "18b-groups-masks",
+    "build": "ok",
+    "testsPassed": 341,
+    "testsFailed": 0,
+    "sdk": "11.0.101",
+    "at": "2026-12-14T21:03:39.034Z"
+  },
+  {
+    "lesson": "19-save-open",
+    "build": "ok",
+    "testsPassed": 380,
+    "testsFailed": 0,
+    "sdk": "11.0.101",
+    "at": "2026-12-14T22:07:10.185Z"
+  },
+  {
+    "lesson": "20-smudge",
+    "build": "ok",
+    "testsPassed": 403,
+    "testsFailed": 0,
+    "sdk": "11.0.101",
+    "at": "2026-12-14T22:56:01.062Z"
+  },
+  {
+    "lesson": "21-selection-brush",
+    "build": "ok",
+    "testsPassed": 459,
+    "testsFailed": 0,
+    "sdk": "11.0.101",
+    "at": "2026-12-14T23:48:51.071Z"
+  },
+  {
+    "lesson": "21b-transform",
+    "build": "ok",
+    "testsPassed": 508,
+    "testsFailed": 0,
+    "sdk": "11.0.101",
+    "at": "2026-12-15T00:17:42.654Z"
+  },
+  {
+    "lesson": "22-artboard",
+    "build": "ok",
+    "testsPassed": 567,
+    "testsFailed": 0,
+    "sdk": "11.0.101",
+    "at": "2026-12-15T01:07:08.634Z"
+  },
+  {
+    "lesson": "23-vector-shapes",
+    "build": "ok",
+    "testsPassed": 602,
+    "testsFailed": 0,
+    "sdk": "11.0.101",
+    "at": "2026-12-15T01:37:44.923Z"
+  },
+  {
+    "lesson": "24-pen-tool",
+    "build": "ok",
+    "testsPassed": 621,
+    "testsFailed": 0,
+    "sdk": "11.0.101",
+    "at": "2026-12-15T01:42:57.543Z"
+  },
+  {
+    "lesson": "25-export",
+    "build": "ok",
+    "testsPassed": 647,
+    "testsFailed": 0,
+    "sdk": "11.0.101",
+    "at": "2026-12-15T02:16:33.877Z"
+  },
+  {
+    "lesson": "25b-main-window",
+    "build": "ok",
+    "testsPassed": 690,
+    "testsFailed": 0,
+    "sdk": "11.0.101",
+    "at": "2026-12-15T02:16:55.226Z"
+  },
+  {
+    "lesson": "28-vector-edit",
+    "build": "ok",
+    "testsPassed": 736,
+    "testsFailed": 0,
+    "sdk": "11.0.101",
+    "at": "2026-12-15T03:07:53.022Z"
+  },
+  {
+    "lesson": "25c-viewport-fix",
+    "build": "ok",
+    "testsPassed": 701,
+    "testsFailed": 0,
+    "sdk": "11.0.101",
+    "at": "2026-12-15T03:07:14.884Z"
+  },
+  {
+    "lesson": "26-optimization",
+    "build": "ok",
+    "testsPassed": 710,
+    "testsFailed": 0,
+    "sdk": "11.0.101",
+    "at": "2026-12-15T03:07:27.270Z"
+  },
+  {
+    "lesson": "27-pen-canvas",
+    "build": "ok",
+    "testsPassed": 717,
+    "testsFailed": 0,
+    "sdk": "11.0.101",
+    "at": "2026-12-15T03:07:40.198Z"
+  },
+  {
+    "lesson": "29-free-transform",
+    "build": "ok",
+    "testsPassed": 767,
+    "testsFailed": 0,
+    "sdk": "11.0.101",
+    "at": "2026-12-15T04:06:44.421Z"
+  },
+  {
+    "lesson": "30-mirror",
+    "build": "ok",
+    "testsPassed": 784,
+    "testsFailed": 0,
+    "sdk": "11.0.101",
+    "at": "2026-12-15T04:07:03.144Z"
+  },
+  {
+    "lesson": "31-tiled-raster",
+    "build": "ok",
+    "testsPassed": 805,
+    "testsFailed": 0,
+    "sdk": "11.0.101",
+    "at": "2026-12-15T04:07:20.169Z"
+  },
+  {
+    "lesson": "32-parallel-tiles",
+    "build": "ok",
+    "testsPassed": 814,
+    "testsFailed": 0,
+    "sdk": "11.0.101",
+    "at": "2026-12-15T04:07:35.418Z"
+  },
+  {
+    "lesson": "32b-free-transform-wired",
+    "build": "ok",
+    "testsPassed": 860,
+    "testsFailed": 0,
+    "sdk": "11.0.101",
+    "at": "2026-12-15T05:14:49.897Z"
+  },
+  {
+    "lesson": "32c-mirror-wired",
+    "build": "ok",
+    "testsPassed": 885,
+    "testsFailed": 0,
+    "sdk": "11.0.101",
+    "at": "2026-12-15T05:15:07.298Z"
+  },
+  {
+    "lesson": "32d-big-brush-big-canvas",
+    "build": "ok",
+    "testsPassed": 892,
+    "testsFailed": 0,
+    "sdk": "11.0.101",
+    "at": "2026-12-15T05:20:14.403Z"
+  },
+  {
+    "lesson": "33-tiled-display",
+    "build": "ok",
+    "testsPassed": 916,
+    "testsFailed": 0,
+    "sdk": "11.0.101",
+    "at": "2026-12-15T06:47:27.753Z"
+  },
+  {
+    "lesson": "34-async-stroke-worker",
+    "build": "ok",
+    "testsPassed": 933,
+    "testsFailed": 0,
+    "sdk": "11.0.101",
+    "at": "2026-12-15T09:06:27.501Z"
+  },
+  {
+    "lesson": "35-tiled-surface",
+    "build": "ok",
+    "testsPassed": 960,
+    "testsFailed": 0,
+    "sdk": "11.0.101",
+    "at": "2026-12-15T09:05:11.560Z"
+  },
+  {
+    "lesson": "35b-self-check-windows",
+    "build": "ok",
+    "testsPassed": 967,
+    "testsFailed": 0,
+    "sdk": "11.0.101",
+    "at": "2026-12-15T09:05:40.375Z"
+  },
+  {
+    "lesson": "36-infinite-canvas",
+    "build": "ok",
+    "testsPassed": 1001,
+    "testsFailed": 0,
+    "sdk": "11.0.101",
+    "at": "2026-12-15T14:13:51.870Z"
+  },
+  {
+    "lesson": "36b-sheet-file",
+    "build": "ok",
+    "testsPassed": 1019,
+    "testsFailed": 0,
+    "sdk": "11.0.101",
+    "at": "2026-12-15T15:58:04.363Z"
+  },
+  {
+    "lesson": "36c-paintdoc-v3",
+    "build": "ok",
+    "testsPassed": 1074,
+    "testsFailed": 0,
+    "sdk": "11.0.101",
+    "at": "2026-12-15T16:14:30.759Z"
+  },
+  {
+    "lesson": "37-free-artboards",
+    "build": "ok",
+    "testsPassed": 1125,
+    "testsFailed": 0,
+    "sdk": "11.0.101",
+    "at": "2026-12-15T19:03:31.756Z"
+  },
+  {
+    "lesson": "41-distort-perspective-warp",
+    "build": "ok",
+    "testsPassed": 1184,
+    "testsFailed": 0,
+    "sdk": "11.0.101",
+    "at": "2026-12-15T20:19:46.180Z"
+  },
+  {
+    "lesson": "42-performance-lab",
+    "build": "ok",
+    "testsPassed": 1235,
+    "testsFailed": 0,
+    "sdk": "11.0.101",
+    "at": "2026-12-15T21:43:21.437Z"
+  },
+  {
+    "lesson": "43-pen-channels",
+    "build": "ok",
+    "testsPassed": 1326,
+    "testsFailed": 0,
+    "sdk": "11.0.101",
+    "at": "2026-12-16T13:34:18.740Z"
+  },
+  {
+    "lesson": "38-render-buffers",
+    "build": "ok",
+    "testsPassed": 1146,
+    "testsFailed": 0,
+    "sdk": "11.0.101",
+    "at": "2026-12-16T13:28:19.377Z"
+  },
+  {
+    "lesson": "39-gpu-tree-artboards",
+    "build": "ok",
+    "testsPassed": 1156,
+    "testsFailed": 0,
+    "sdk": "11.0.101",
+    "at": "2026-12-16T13:29:26.638Z"
+  },
+  {
+    "lesson": "40-gpu-mirror-transform",
+    "build": "ok",
+    "testsPassed": 1179,
+    "testsFailed": 0,
+    "sdk": "11.0.101",
+    "at": "2026-12-16T13:33:55.008Z"
+  }
+]

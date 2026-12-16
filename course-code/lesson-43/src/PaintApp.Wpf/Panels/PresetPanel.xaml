@@ -1,0 +1,29 @@
+<UserControl x:Class="PaintApp.Wpf.Panels.PresetPanel"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Border Background="#2A2A30" Padding="10" Margin="6" CornerRadius="6">
+        <DockPanel>
+            <TextBlock DockPanel.Dock="Top" Text="Brush presets" Foreground="White" FontWeight="Bold" Margin="0,0,0,6" />
+            <ComboBox DockPanel.Dock="Top" x:Name="CategoryBox" SelectionChanged="OnCategoryChanged" IsEditable="True" Margin="0,0,0,6" />
+            <DockPanel DockPanel.Dock="Bottom" Margin="0,6,0,0">
+                <Button DockPanel.Dock="Right" Content="Save" Click="OnSave" Padding="8,2" Margin="4,0,0,0" />
+                <TextBox x:Name="NameBox" Text="New preset" />
+            </DockPanel>
+            <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,6,0,0">
+                <Button Content="Import..." Click="OnImport" Padding="8,2" Margin="0,0,4,0" />
+                <Button Content="Export category..." Click="OnExport" Padding="8,2" Margin="0,0,4,0" />
+                <Button Content="Delete" Click="OnDelete" Padding="8,2" />
+            </StackPanel>
+            <ListBox x:Name="PresetList" SelectionChanged="OnPresetChosen" Height="220">
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <StackPanel>
+                            <Image Source="{Binding Preview}" Width="240" Height="64" />
+                            <TextBlock Text="{Binding Name}" />
+                        </StackPanel>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+        </DockPanel>
+    </Border>
+</UserControl>

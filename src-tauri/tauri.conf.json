@@ -1,18 +1,40 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "LearnOpenGL-CSharp-FA",
+  "productName": "CSharp GPU paint Academy",
   "version": "1.0.0",
-  "identifier": "com.learnopengl.csharp.fa",
+  "identifier": "com.csharpgpupaint.academy",
   "build": {
-    "frontendDist": "../dist",
-    "beforeBuildCommand": "npm run build"
+    "beforeBuildCommand": "npm run build",
+    "beforeDevCommand": "npm run dev -- --host 0.0.0.0 --port 1420 --strictPort",
+    "devUrl": "http://localhost:1420",
+    "frontendDist": "../dist"
   },
   "app": {
-    "windows": [],
-    "security": { "csp": null }
+    "windows": [
+      {
+        "label": "main",
+        "title": "CSharp GPU paint Academy",
+        "width": 1280,
+        "height": 800,
+        "minWidth": 900,
+        "minHeight": 600,
+        "resizable": true,
+        "center": true
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' asset: http://tauri.localhost data: blob:; font-src 'self' data:; connect-src 'self' ipc: http://ipc.localhost; object-src 'none'; base-uri 'self'; frame-src 'none'"
+    }
   },
   "bundle": {
     "active": false,
-    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.ico"]
+    "targets": "all",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ]
   }
 }

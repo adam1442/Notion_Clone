@@ -1,0 +1,18 @@
+Lesson 21b wiring (NOT done, NOT run): TransformPanel -> LayerTransform.
+
+Host (MainWindow) sketch, ~15 lines:
+
+  LayerTransform? session;
+
+  void BeginTransform()
+  {
+      session = LayerTransform.Begin(activeSurface, SurfaceRowOrder.BottomFirst, selectionState.Current);
+      if (session is null) return;
+      transformPanel.Pivot = (session.SourceRect.X + session.SourceRect.Width / 2.0, session.SourceRect.Y + session.SourceRect.Height / 2.0);
+  }
+
+  transformPanel.Preview += (m, mode) => { session!.Matrix = m; session.Mode = mode; /* draw session.Render() as an overlay */ };
+  transformPanel.Applied += (m, mode) => { session!.Matrix = m; session.Mode = mode; session.Commit(history, selectionState); session = null; };
+  transformPanel.Cancelled += () => { session?.Cancel(); session = null; };
+
+Not done: drawing the preview overlay, on-canvas handles (drag corners / rotate handle), keyboard nudge.

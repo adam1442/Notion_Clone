@@ -1,8 +1,7 @@
-
-# --- Tauri / packaging ---
-node_modules
-dist
 AppOutput
-src-tauri/target
-src-tauri/gen
-portable-out
+node_modules/
+dist/
+**/bin/
+**/obj/
+*.log
+/src-tauri/target/

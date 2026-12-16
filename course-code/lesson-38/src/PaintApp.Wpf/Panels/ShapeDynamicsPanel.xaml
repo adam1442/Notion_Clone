@@ -1,0 +1,17 @@
+<UserControl x:Class="PaintApp.Wpf.Panels.ShapeDynamicsPanel"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:PaintApp.Wpf.Controls">
+    <Border Background="#2A2A30" Padding="10" Margin="6" CornerRadius="6">
+        <StackPanel>
+            <CheckBox Content="Shape Dynamics" IsChecked="{Binding Enabled}" Foreground="White" FontWeight="Bold" Margin="0,0,0,6" />
+            <c:DynamicValueEditor DataContext="{Binding Size}" Header="Size Jitter / Control" MinimumLabel="Min diameter" />
+            <c:DynamicValueEditor DataContext="{Binding Angle}" Header="Angle Jitter / Control" ShowMinimum="False" />
+            <c:DynamicValueEditor DataContext="{Binding Roundness}" Header="Roundness Jitter / Control" MinimumLabel="Min roundness" />
+            <StackPanel Orientation="Horizontal">
+                <CheckBox Content="Flip X Jitter" IsChecked="{Binding FlipXJitter}" Foreground="White" Margin="0,0,16,0" />
+                <CheckBox Content="Flip Y Jitter" IsChecked="{Binding FlipYJitter}" Foreground="White" />
+            </StackPanel>
+        </StackPanel>
+    </Border>
+</UserControl>

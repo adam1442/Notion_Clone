@@ -1,0 +1,17 @@
+<UserControl x:Class="PaintApp.Wpf.Panels.DefineBrushPanel"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Border Background="#2A2A30" Padding="10" Margin="6" CornerRadius="6">
+        <StackPanel>
+            <TextBlock Text="Brush from selection" Foreground="White" FontWeight="Bold" Margin="0,0,0,6" />
+            <TextBlock Text="Ink comes from" Foreground="White" />
+            <ComboBox x:Name="SourceBox" Margin="0,2,0,6" />
+            <TextBlock Text="Largest side (px)" Foreground="White" />
+            <TextBox x:Name="MaxSizeBox" Text="1024" Margin="0,2,0,6" />
+            <CheckBox x:Name="TrimBox" Content="Trim empty margin" Foreground="White" Margin="0,2,0,2" />
+            <CheckBox x:Name="InvertBox" Content="Invert (light motif on dark)" Foreground="White" Margin="0,2,0,6" />
+            <Button Content="Create tip and use it" Click="OnCreate" />
+            <TextBlock x:Name="Message" Foreground="#FFB4A0" TextWrapping="Wrap" Margin="0,6,0,0" />
+        </StackPanel>
+    </Border>
+</UserControl>

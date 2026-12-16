@@ -1,0 +1,196 @@
+<Window x:Class="PaintApp.Wpf.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:cp="clr-namespace:ColorPicker;assembly=ColorPicker"
+        xmlns:p="clr-namespace:PaintApp.Wpf.Panels"
+        Title="PaintApp" Width="1500" Height="900" MinWidth="1000" MinHeight="620"
+        Background="{StaticResource WindowBrush}" Foreground="{StaticResource TextBrush}"
+        PreviewKeyDown="OnPreviewKeyDown" PreviewKeyUp="OnPreviewKeyUp" Closing="OnClosing">
+    <DockPanel>
+        <!-- ===== menu ===== -->
+        <Menu DockPanel.Dock="Top" Padding="4,2">
+            <MenuItem Header="_File" Style="{StaticResource TopMenuItemStyle}">
+                <MenuItem Header="_New…" InputGestureText="Ctrl+N" Click="OnNew" />
+                <MenuItem Header="_Open…" InputGestureText="Ctrl+O" Click="OnOpen" />
+                <Separator />
+                <MenuItem Header="_Save" InputGestureText="Ctrl+S" Click="OnSave" />
+                <MenuItem Header="Save _As…" InputGestureText="Ctrl+Shift+S" Click="OnSaveAs" />
+                <MenuItem Header="Document file _info…" Click="OnDocumentInfo" />
+                <Separator />
+                <MenuItem Header="_Export…" InputGestureText="Ctrl+E" Click="OnExport" />
+                <MenuItem Header="Export _all artboards…" Click="OnExportAll" />
+                <Separator />
+                <MenuItem Header="E_xit" Click="OnExit" />
+            </MenuItem>
+            <MenuItem Header="_Edit" Style="{StaticResource TopMenuItemStyle}">
+                <MenuItem x:Name="UndoItem" Header="_Undo" InputGestureText="Ctrl+Z" Click="OnUndo" />
+                <MenuItem x:Name="RedoItem" Header="_Redo" InputGestureText="Ctrl+Y" Click="OnRedo" />
+                <Separator />
+                <MenuItem Header="Select _all" InputGestureText="Ctrl+A" Click="OnSelectAll" />
+                <MenuItem Header="_Deselect" InputGestureText="Ctrl+D" Click="OnDeselect" />
+                <MenuItem Header="_Invert selection" InputGestureText="Ctrl+Shift+I" Click="OnInvertSelection" />
+                <MenuItem Header="_Feather selection…" Click="OnFeather" />
+                <Separator />
+                <MenuItem Header="_Transform layer / selection" InputGestureText="Ctrl+T" Click="OnBeginTransform" />
+            </MenuItem>
+            <MenuItem Header="_View" Style="{StaticResource TopMenuItemStyle}">
+                <MenuItem Header="Zoom _in" InputGestureText="Ctrl++" Click="OnZoomInMenu" />
+                <MenuItem Header="Zoom _out" InputGestureText="Ctrl+-" Click="OnZoomOutMenu" />
+                <MenuItem Header="_Fit on screen" InputGestureText="Ctrl+0" Click="OnFit" />
+                <MenuItem Header="_Actual pixels (100%)" InputGestureText="Ctrl+1" Click="OnActualSize" />
+                <Separator />
+                <MenuItem Header="_Infinite canvas…" Click="OnInfiniteCanvas" />
+            </MenuItem>
+            <MenuItem Header="_Image" Style="{StaticResource TopMenuItemStyle}">
+                <MenuItem Header="_Canvas size…" InputGestureText="Ctrl+Alt+C" Click="OnCanvasSize" />
+                <MenuItem Header="_Fit canvas to artboards" Click="OnFitCanvasToBoards" />
+            </MenuItem>
+            <MenuItem Header="_Brush" Style="{StaticResource TopMenuItemStyle}">
+                <MenuItem Header="Swap colors" InputGestureText="X" Click="OnSwapColors" />
+                <MenuItem Header="Default colors" InputGestureText="D" Click="OnResetColors" />
+            </MenuItem>
+            <MenuItem Header="_Help" Style="{StaticResource TopMenuItemStyle}">
+                <MenuItem Header="_Self-check…" Click="OnSelfCheck" />
+                <MenuItem Header="S_urface info…" Click="OnSurfaceInfo" />
+                <MenuItem Header="_Windows checklist…" Click="OnWindowsChecklist" />
+            </MenuItem>
+        </Menu>
+
+        <!-- ===== status bar ===== -->
+        <StatusBar DockPanel.Dock="Bottom" Padding="8,2">
+            <StatusBarItem><TextBlock x:Name="StatusText" Foreground="{StaticResource MutedBrush}" /></StatusBarItem>
+            <StatusBarItem HorizontalAlignment="Right"><TextBlock x:Name="TileText" Foreground="{StaticResource MutedBrush}" ToolTip="Lesson 33: what the last screen update recomputed" /></StatusBarItem>
+            <StatusBarItem HorizontalAlignment="Right"><TextBlock x:Name="DocText" Foreground="{StaticResource MutedBrush}" /></StatusBarItem>
+            <StatusBarItem HorizontalAlignment="Right"><TextBlock x:Name="CoordText" Foreground="{StaticResource MutedBrush}" Width="110" /></StatusBarItem>
+            <StatusBarItem HorizontalAlignment="Right">
+                <StackPanel Orientation="Horizontal">
+                    <Button Content="−" Width="24" Padding="0,0,0,1" Click="OnZoomOutMenu" ToolTip="Zoom out" />
+                    <TextBlock x:Name="ZoomText" Width="56" TextAlignment="Center" VerticalAlignment="Center" Foreground="{StaticResource TextBrush}" />
+                    <Button Content="＋" Width="24" Padding="0,0,0,1" Click="OnZoomInMenu" ToolTip="Zoom in" />
+                    <Button Content="Fit" Width="40" Margin="6,0,0,0" Click="OnFit" />
+                </StackPanel>
+            </StatusBarItem>
+        </StatusBar>
+
+        <!-- ===== tool options bar ===== -->
+        <Border DockPanel.Dock="Top" Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource BorderBrushSoft}" BorderThickness="0,1,0,1" Padding="10,6">
+            <WrapPanel Orientation="Horizontal">
+                <TextBlock x:Name="ToolNameText" FontWeight="SemiBold" VerticalAlignment="Center" MinWidth="130" Margin="0,0,14,0" />
+
+                <StackPanel x:Name="BrushOptions" Orientation="Horizontal">
+                    <TextBlock Text="Size" VerticalAlignment="Center" Margin="0,0,6,0" />
+                    <Slider x:Name="SizeSlider" Minimum="1" Maximum="300" Value="24" Width="110" VerticalAlignment="Center" ValueChanged="OnOptionChanged" />
+                    <TextBlock x:Name="SizeText" Width="38" VerticalAlignment="Center" Margin="4,0,12,0" Foreground="{StaticResource MutedBrush}" />
+                    <TextBlock Text="Hardness" VerticalAlignment="Center" Margin="0,0,6,0" />
+                    <Slider x:Name="HardnessSlider" Minimum="0" Maximum="1" Value="0.7" Width="80" VerticalAlignment="Center" ValueChanged="OnOptionChanged" />
+                    <TextBlock x:Name="HardnessText" Width="38" VerticalAlignment="Center" Margin="4,0,12,0" Foreground="{StaticResource MutedBrush}" />
+                    <TextBlock Text="Opacity" VerticalAlignment="Center" Margin="0,0,6,0" />
+                    <Slider x:Name="OpacitySlider" Minimum="0.01" Maximum="1" Value="1" Width="80" VerticalAlignment="Center" ValueChanged="OnOptionChanged" />
+                    <TextBlock x:Name="OpacityText" Width="38" VerticalAlignment="Center" Margin="4,0,12,0" Foreground="{StaticResource MutedBrush}" />
+                    <TextBlock Text="Flow" VerticalAlignment="Center" Margin="0,0,6,0" />
+                    <Slider x:Name="FlowSlider" Minimum="0.02" Maximum="1" Value="1" Width="80" VerticalAlignment="Center" ValueChanged="OnOptionChanged" />
+                    <TextBlock x:Name="FlowText" Width="38" VerticalAlignment="Center" Margin="4,0,12,0" Foreground="{StaticResource MutedBrush}" />
+                </StackPanel>
+
+                <StackPanel x:Name="SmudgeOptions" Orientation="Horizontal" Visibility="Collapsed">
+                    <TextBlock Text="Strength" VerticalAlignment="Center" Margin="0,0,6,0" />
+                    <Slider x:Name="StrengthSlider" Minimum="0.05" Maximum="1" Value="0.6" Width="100" VerticalAlignment="Center" ValueChanged="OnOptionChanged" />
+                    <TextBlock x:Name="StrengthText" Width="38" VerticalAlignment="Center" Margin="4,0,12,0" Foreground="{StaticResource MutedBrush}" />
+                    <CheckBox x:Name="FingerCheck" Content="Finger painting" VerticalAlignment="Center" ToolTip="Start each stroke with the foreground color" />
+                </StackPanel>
+
+                <StackPanel x:Name="ShapeOptionsBar" Orientation="Horizontal" Visibility="Collapsed">
+                    <CheckBox x:Name="FillCheck" Content="Fill (foreground)" IsChecked="True" VerticalAlignment="Center" Margin="0,0,12,0" />
+                    <CheckBox x:Name="StrokeCheck" Content="Stroke (background)" VerticalAlignment="Center" Margin="0,0,6,0" />
+                    <Slider x:Name="StrokeWidthSlider" Minimum="1" Maximum="60" Value="4" Width="80" VerticalAlignment="Center" ValueChanged="OnOptionChanged" />
+                    <TextBlock x:Name="StrokeWidthText" Width="38" VerticalAlignment="Center" Margin="4,0,12,0" Foreground="{StaticResource MutedBrush}" />
+                    <TextBlock Text="Sides" VerticalAlignment="Center" Margin="0,0,6,0" />
+                    <Slider x:Name="SidesSlider" Minimum="3" Maximum="16" Value="5" Width="70" IsSnapToTickEnabled="True" TickFrequency="1" VerticalAlignment="Center" ValueChanged="OnOptionChanged" />
+                    <TextBlock x:Name="SidesText" Width="28" VerticalAlignment="Center" Margin="4,0,12,0" Foreground="{StaticResource MutedBrush}" />
+                    <TextBlock Text="Inner" VerticalAlignment="Center" Margin="0,0,6,0" />
+                    <Slider x:Name="InnerSlider" Minimum="0.1" Maximum="0.9" Value="0.5" Width="70" VerticalAlignment="Center" ValueChanged="OnOptionChanged" />
+                    <TextBlock x:Name="InnerText" Width="38" VerticalAlignment="Center" Margin="4,0,12,0" Foreground="{StaticResource MutedBrush}" />
+                    <TextBlock Text="Corner" VerticalAlignment="Center" Margin="0,0,6,0" />
+                    <Slider x:Name="CornerSlider" Minimum="0" Maximum="200" Value="24" Width="70" VerticalAlignment="Center" ValueChanged="OnOptionChanged" />
+                    <TextBlock x:Name="CornerText" Width="38" VerticalAlignment="Center" Margin="4,0,0,0" Foreground="{StaticResource MutedBrush}" />
+                </StackPanel>
+
+                <TextBlock x:Name="HintText" VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}" />
+            </WrapPanel>
+        </Border>
+
+        <!-- ===== left: toolbox + colors ===== -->
+        <Border DockPanel.Dock="Left" Width="58" Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource BorderBrushSoft}" BorderThickness="0,0,1,0">
+            <DockPanel Margin="0,8,0,8">
+                <StackPanel DockPanel.Dock="Bottom" HorizontalAlignment="Center" Margin="0,8,0,0">
+                    <Grid Width="44" Height="44">
+                        <cp:PortableColorPicker x:Name="BgPicker" Width="28" Height="28" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                                                ToolTip="Background color" ShowAlpha="False" />
+                        <cp:PortableColorPicker x:Name="FgPicker" Width="28" Height="28" HorizontalAlignment="Left" VerticalAlignment="Top"
+                                                ToolTip="Foreground color (brush, fill)" ShowAlpha="True" />
+                    </Grid>
+                    <Button Content="⇄" Margin="0,6,0,0" Padding="0,0,0,2" Width="28" Click="OnSwapColors" ToolTip="Swap colors (X)" />
+                </StackPanel>
+                <ScrollViewer VerticalScrollBarVisibility="Hidden">
+                    <StackPanel x:Name="ToolPanel" HorizontalAlignment="Center" />
+                </ScrollViewer>
+            </DockPanel>
+        </Border>
+
+        <!-- ===== right: panels ===== -->
+        <Border DockPanel.Dock="Right" Width="360" Background="{StaticResource WindowBrush}" BorderBrush="{StaticResource BorderBrushSoft}" BorderThickness="1,0,0,0">
+            <TabControl x:Name="Tabs" Margin="0">
+                <TabItem Header="Layers">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <StackPanel>
+                            <p:LayerTreePanel x:Name="LayerPanelView" />
+                            <p:ArtboardPanel x:Name="BoardPanelView" />
+                        </StackPanel>
+                    </ScrollViewer>
+                </TabItem>
+                <TabItem Header="Color">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <StackPanel Margin="10">
+                            <TextBlock Text="Foreground" FontWeight="SemiBold" Margin="0,0,0,6" />
+                            <cp:StandardColorPicker x:Name="MainPicker" Width="320" Height="400" ShowAlpha="True"
+                                                    ColorState="{Binding ElementName=FgPicker, Path=ColorState, Mode=TwoWay}" />
+                        </StackPanel>
+                    </ScrollViewer>
+                </TabItem>
+                <TabItem Header="Brush">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <StackPanel>
+                            <p:PresetPanel x:Name="PresetPanelView" />
+                            <p:DefineBrushPanel x:Name="DefineBrushView" />
+                            <ContentControl x:Name="BrushPanelsHost" />
+                        </StackPanel>
+                    </ScrollViewer>
+                </TabItem>
+                <TabItem Header="Shapes">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto"><p:VectorPanel x:Name="VectorPanelView" /></ScrollViewer>
+                </TabItem>
+                <TabItem Header="Mirror" x:Name="MirrorTab">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto"><p:MirrorPanel x:Name="MirrorPanelView" /></ScrollViewer>
+                </TabItem>
+                <TabItem Header="Transform" x:Name="TransformTab">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto"><p:FreeTransformPanel x:Name="FreeTransformPanelView" /></ScrollViewer>
+                </TabItem>
+            </TabControl>
+        </Border>
+
+        <!-- ===== center: the canvas ===== -->
+        <Grid x:Name="ViewHost" Background="{StaticResource WorkspaceBrush}" ClipToBounds="True" Focusable="True"
+              SizeChanged="OnViewSizeChanged" MouseDown="OnViewMouseDown" MouseMove="OnViewMouseMove" MouseUp="OnViewMouseUp"
+              MouseWheel="OnViewMouseWheel" LostMouseCapture="OnViewLostCapture" MouseLeave="OnViewMouseLeave"
+              StylusDown="OnViewStylusDown" StylusMove="OnViewStylusMove" StylusUp="OnViewStylusUp">
+            <!-- Lesson 25.2: the Image must live in a Canvas. A Grid gives it only the viewport as layout slot and WPF clips an element
+                 that is bigger than its slot (layout clip) — the clip is applied BEFORE RenderTransform, so only the top-left part of the
+                 canvas stayed visible. A Canvas arranges children at their desired size: no layout clip. -->
+            <Canvas x:Name="CanvasHost" IsHitTestVisible="False" ClipToBounds="False">
+                <Image x:Name="CanvasImage" Canvas.Left="0" Canvas.Top="0" Stretch="None"
+                       RenderOptions.EdgeMode="Aliased" IsHitTestVisible="False" />
+            </Canvas>
+            <Canvas x:Name="Overlay" IsHitTestVisible="False" ClipToBounds="True" />
+        </Grid>
+    </DockPanel>
+</Window>

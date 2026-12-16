@@ -1,0 +1,32 @@
+<UserControl x:Class="PaintApp.Wpf.Panels.ArtboardPanel"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:cp="clr-namespace:ColorPicker;assembly=ColorPicker">
+    <Border Background="#2A2A30" Padding="10" Margin="6" CornerRadius="6">
+        <StackPanel>
+            <TextBlock Text="Artboards" Foreground="White" FontWeight="Bold" Margin="0,0,0,6" />
+            <ListBox x:Name="BoardList" Height="110" DisplayMemberPath="Name" SelectionChanged="OnSelected" />
+            <TextBlock Text="Name" Foreground="White" Margin="0,6,0,0" />
+            <TextBox x:Name="NameBox" Margin="0,2,0,4" />
+            <UniformGrid Columns="4" Margin="0,0,0,4">
+                <TextBox x:Name="XBox" ToolTip="X" />
+                <TextBox x:Name="YBox" ToolTip="Y" />
+                <TextBox x:Name="WBox" ToolTip="Width" />
+                <TextBox x:Name="HBox" ToolTip="Height" />
+            </UniformGrid>
+            <TextBlock Text="Background (#RRGGBBAA, empty = transparent)" Foreground="White" />
+            <DockPanel Margin="0,2,0,4">
+                <cp:PortableColorPicker x:Name="BackgroundPicker" DockPanel.Dock="Left" Width="30" Height="24" Margin="0,0,6,0" ShowAlpha="True" />
+                <TextBox x:Name="BackgroundBox" />
+            </DockPanel>
+            <CheckBox x:Name="LockedBox" Content="Locked" Foreground="White" Margin="0,2,0,6" />
+            <UniformGrid Columns="2">
+                <Button Content="Add" Click="OnAdd" Margin="0,0,3,3" />
+                <Button Content="Apply" Click="OnApply" Margin="3,0,0,3" />
+                <Button Content="Delete" Click="OnDelete" Margin="0,0,3,3" />
+                <Button Content="Arrange" Click="OnArrange" Margin="3,0,0,3" />
+            </UniformGrid>
+            <TextBlock x:Name="Message" Foreground="#FFB4A0" TextWrapping="Wrap" Margin="0,6,0,0" />
+        </StackPanel>
+    </Border>
+</UserControl>

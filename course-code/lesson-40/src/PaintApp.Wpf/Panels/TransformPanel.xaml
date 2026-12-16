@@ -1,0 +1,24 @@
+<UserControl x:Class="PaintApp.Wpf.Panels.TransformPanel"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Border Background="#2A2A30" Padding="10" Margin="6" CornerRadius="6">
+        <StackPanel>
+            <TextBlock Text="Transform" Foreground="White" FontWeight="Bold" Margin="0,0,0,6" />
+            <TextBlock Text="Move X (px)" Foreground="White" />
+            <Slider x:Name="MoveXSlider" Minimum="-500" Maximum="500" Value="0" ValueChanged="OnChanged" />
+            <TextBlock Text="Move Y (px)" Foreground="White" />
+            <Slider x:Name="MoveYSlider" Minimum="-500" Maximum="500" Value="0" ValueChanged="OnChanged" />
+            <TextBlock Text="Scale (%)" Foreground="White" />
+            <Slider x:Name="ScaleSlider" Minimum="10" Maximum="400" Value="100" ValueChanged="OnChanged" />
+            <TextBlock Text="Rotate (degrees, clockwise)" Foreground="White" />
+            <Slider x:Name="RotateSlider" Minimum="-180" Maximum="180" Value="0" ValueChanged="OnChanged" />
+            <CheckBox x:Name="FlipXBox" Content="Flip horizontal" Foreground="White" Margin="0,4,0,0" Checked="OnChanged" Unchecked="OnChanged" />
+            <TextBlock Text="Resampling" Foreground="White" Margin="0,6,0,0" />
+            <ComboBox x:Name="ModeBox" Margin="0,2,0,6" SelectionChanged="OnChanged" />
+            <StackPanel Orientation="Horizontal">
+                <Button Content="Apply" Click="OnApply" Margin="0,0,6,0" />
+                <Button Content="Cancel" Click="OnCancel" />
+            </StackPanel>
+        </StackPanel>
+    </Border>
+</UserControl>
