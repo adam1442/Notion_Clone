@@ -236,8 +236,10 @@ export function startTask(o: TaskOptions): TaskHandle {
           split.flush(emit);
         };
       };
-      const flushOut = attach('stdout', handle.onStdout);
-      const flushErr = attach('stderr', handle.onStderr);
+      // Arrow wrappers keep `this` bound: the native handle's methods read `this.out` / `this.err`.
+      const live = handle;
+      const flushOut = attach('stdout', (cb) => live.onStdout(cb));
+      const flushErr = attach('stderr', (cb) => live.onStderr(cb));
       const code = await handle.exited;
       flushOut();
       flushErr();

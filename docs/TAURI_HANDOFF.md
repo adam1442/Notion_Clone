@@ -182,3 +182,6 @@ No remote scripts anywhere. **The shipped `dist/index.html` is a single inlined 
 
 ## AGENT 09B update (the 09A record above is kept as history)
 `pty`, `lsp` and `search` are now native (`src/platform/tauri/{pty,lsp,search}.ts`, `src-tauri/src/{pty,lsp,lsp_frame,lsp_install,search,search_core}.rs`); `system.capabilities` = `{nativeFs, nativePty, nativeLsp}` all `true`; the temporary demo delegation (D-09A-18) is gone. See docs/PROGRESS.md "AGENT 09B COMPLETION" and docs/RUST_NOTES.md for commands and events. `platform.lsp.provisioner` (optional) is new in `types.ts`.
+
+## Agent 10D update
+No new Rust commands. Things the desktop build must keep working (all verified only by code reading — retest on Windows): `dialog_pick_file` with the filters `sln, slnx, slnf, csproj, fsproj, vbproj` and an `All files (*)` filter (Welcome ▸ Open); `process_spawn` stdout/stderr events routed through `NativeProcess.onStdout/onStderr` (must be called on the handle — `this.out`); `process_which dotnet`.

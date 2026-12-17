@@ -2,6 +2,19 @@
 
 **Marker legend (Agent 10A, kept by 10B):** ✅ implemented, wired, type-checks, builds and verified (evidence on the line) · 🟡 partial — the line says precisely what is missing · ❌ not started · ⏭ cannot be completed in the web preview, needs the desktop backend (the line names the dependency; see docs/TAURI_HANDOFF.md) · ⛔ dropped by an explicit decision (reason in DECISIONS.md). Older lines that say “✅/🟡” mean “works, some parts unverified”; read their text. Evidence harness: `node scripts/audit.mjs` (needs `npm i --no-save jsdom`) and `node scripts/smoke-ui.mjs`.
 
+## Agent 10D — Completion pass after the first Windows portable run (2026-12-17)
+
+**Verification level (honest):** `npx tsc --noEmit` clean, `npm run build` OK, `riderScheme.ts` rule output checked in Node (esbuild bundle: class/method/interface/comment/XAML rules and override sanitising). There is no Windows, no Roslyn and no browser in this sandbox, so the desktop/LSP items are 🟡 until retested on Windows (checklist added to docs/WINDOWS_TEST_CHECKLIST.md).
+
+- 🟡 Welcome ▸ Open (and File ▸ Open…): `workspace.open` without a path now shows the native file picker (.sln/.slnx/.slnf/.csproj/.fsproj/.vbproj); “Open Folder” button added to the Welcome screen. Needs Windows retest.
+- 🟡 `dotnet` task start failure (“reading 'out'”): unbound `handle.onStdout/onStderr` in `dotnet/taskRunner.ts` fixed. Fixes New Solution, New Project, Add Project, build, run, restore, NuGet (everything that uses `startTask`). Needs Windows retest.
+- 🟡 “Build cancelled” on Run: same root cause; a process that cannot start is now a failure (non-zero) instead of “cancelled” (`build/buildService.ts`).
+- 🟡 New Project inside an open solution: Location + “Solution folder” (src / tests / …) in the dialog; `plan()` uses the chosen location; the “last location” store is only updated for new solutions.
+- 🟡 C# diagnostics (errors/warnings/suggestions): pull diagnostics are now per registered identifier (Roslyn dynamic registration), merged per document; `LspClient.diagnosticSources()` added; refresh events are fired when the server becomes ready. Needs a real Roslyn run.
+- ✅ Terminal font settings (family, size, line height, weight, cursor style, blink); verified: tsc/build, values flow `toolSettings → xtermView.baseOptions/applyOptionsToAll` (+ `fit()`), shown by the generated form on Tools ▸ Terminal. (Not clicked in a browser — web preview has only the simulated terminal.)
+- 🟡 Rider semantic colors for C# and XAML: see `monaco/riderScheme.ts` (exact Rider Dark hex values; light/Darcula follow the same hues). Needs a visual check against Rider.
+- ✅ Settings ▸ Editor ▸ Color Scheme: Rider-style editor (entries, Bold/Italic/Underline, foreground, Reset, preview). The old JSON overrides remain under “Advanced”.
+
 ## Agent 1 — Foundation (this agent)
 
 - ✅ Scaffold (Next.js host + client-only SPA, TypeScript strict, plain CSS, bundled fonts) — see DECISIONS D1–D3

@@ -16,7 +16,7 @@ const BED = 'Build, Execution, Deployment';
 
 registerSettingsPage({ path: ['Keymap'], title: 'Keymap', keywords: ['shortcut', 'hotkey', 'binding', 'scheme', 'visual studio', 'vs code'], load: () => import('./pages/KeymapPage'), showForm: false });
 registerSettingsPage({ path: ['Editor', 'Font'], title: 'Font', keywords: ['jetbrains mono', 'vazirmatn', 'ligatures', 'line height'], load: named(editor, 'FontPreviewPage') });
-registerSettingsPage({ path: ['Editor', 'Color Scheme'], title: 'Color Scheme', keywords: ['token', 'syntax', 'theme'], load: named(editor, 'ColorSchemePage'), showForm: false });
+registerSettingsPage({ path: ['Editor', 'Color Scheme'], title: 'Color Scheme', keywords: ['token', 'syntax', 'theme'], load: () => import('./pages/SchemePage').then((m) => ({ default: m.RiderSchemePage })), showForm: false });
 registerSettingsPage({ path: ['Editor', 'Code Style', 'C#'], title: 'C#', keywords: ['editorconfig', 'indent', 'namespace', 'formatting'], load: named(editor, 'CodeStylePage'), showForm: false });
 registerSettingsPage({ path: ['Editor', 'Live Templates'], title: 'Live Templates', keywords: ['snippets', 'abbreviation'], load: named(templates, 'LiveTemplatesPage'), showForm: false });
 registerSettingsPage({ path: ['Editor', 'File and Code Templates'], title: 'File and Code Templates', keywords: ['new file', 'class template'], load: named(templates, 'FileTemplatesPage'), showForm: false });

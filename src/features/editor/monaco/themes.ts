@@ -2,6 +2,7 @@ import type * as Monaco from 'monaco-editor';
 import { create } from 'zustand';
 import { useSettings } from '@/state/settings.store';
 import { SEMANTIC_TOKEN_TYPES } from './semanticLegend';
+import { schemeRules, type SchemeKind } from './riderScheme';
 
 type Rule = Monaco.editor.ITokenThemeRule;
 
@@ -67,7 +68,7 @@ function rules(p: Palette): Rule[] {
 }
 
 const dark: Palette = {
-  base: 'vs-dark', plain: 'BCBEC4', keyword: 'CF8E6D', string: '6AAB73', number: '2AACB8', comment: '7A7E85', docTag: '5F826B', preproc: 'B3AE60',
+  base: 'vs-dark', plain: 'BDBDBD', keyword: 'CF8E6D', string: '6AAB73', number: '2AACB8', comment: '7A7E85', docTag: '5F826B', preproc: 'B3AE60',
   type: '2FBAA3', iface: '5FCDB5', enumT: '2FA6BA', method: '56A8F5', prop: 'C77DBB', escape: 'CF8E6D', tag: 'C77DBB', attrName: '6AAB73',
   attrValue: 'D5B778', excluded: '5A5D63', error: 'F75464',
   colors: {
@@ -179,7 +180,9 @@ function withOverrides(p: Palette): Palette {
 export function defineThemes(monaco: typeof Monaco): void {
   for (const [name, base] of [[THEME_ISLANDS_DARK, dark], [THEME_ISLANDS_LIGHT, light], [THEME_DARCULA, darcula]] as const) {
     const p = withOverrides(base);
-    monaco.editor.defineTheme(name, { base: p.base, inherit: true, rules: rules(p), colors: p.colors });
+    const kind: SchemeKind = name === THEME_ISLANDS_DARK ? 'dark' : name === THEME_ISLANDS_LIGHT ? 'light' : 'darcula';
+    // The Rider-style scheme (per-token colors, user editable) goes last so it wins over the generic palette rules.
+    monaco.editor.defineTheme(name, { base: p.base, inherit: true, rules: [...rules(p), ...schemeRules(kind)], colors: p.colors });
   }
 }
 

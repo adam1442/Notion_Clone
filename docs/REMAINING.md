@@ -19,3 +19,10 @@ Suggested order: 1 → 4. Every item is a declared item of an earlier agent; not
 
 ## ⏭ Needs Agent 9 (desktop)
 See docs/TAURI_HANDOFF.md ▸ “10A additions”, “10B additions”, “10C additions”.
+
+
+## After Agent 10D (2026-12-17) — needs a real Windows run
+- Retest W1–W6 from docs/COMPLETION_PLAN.md with the portable build: Welcome ▸ Open, New Solution, Add New Project into `src`/`tests`, Run (WPF), C# squiggles + Problems list, Rider colors.
+- If Roslyn still shows no squiggles: open Output ▸ Language Server, look for `textDocument/diagnostic` errors; try Settings ▸ Language Servers ▸ Analysis scope = fullSolution. Requests that time out after 60 s while the solution loads are re-requested only on the ready event.
+- Rider “Light” exact values (only the dark file was supplied); XAML-specific Rider colors beyond the shared token table.
+- `documentSymbol` is still requested for non-C# files by some UI (Structure/breadcrumb sources) — the server answers “Failed to get language” (harmless warning).

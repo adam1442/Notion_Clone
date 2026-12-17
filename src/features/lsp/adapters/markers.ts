@@ -39,26 +39,34 @@ export const diagnosticsAdapter: Adapter = (ctx) => {
   });
   const offPush = client.onDiagnostics.event((p) => setDiagnostics(p.uri, p.diagnostics, p.version));
   const offOpen = sync.onDidOpen.event(apply);
-  const pull = client.supports('textDocument/diagnostic') ? new PullDiagnostics(ctx) : null;
+  // Always created: Roslyn registers its pull providers dynamically (after `initialized`), so support is checked per pull.
+  const pull = new PullDiagnostics(ctx);
   return {
     dispose() {
       offStore();
       offPush();
       offOpen();
-      pull?.dispose();
+      pull.dispose();
       monaco.editor.getModels().forEach((m) => monaco.editor.setModelMarkers(m, OWNER, []));
       clearDiagnostics();
     },
   };
 };
 
-/** Pull model (Roslyn LS): request per open document after opens/changes (debounced) and on `workspace/diagnostic/refresh`. */
+/**
+ * Pull model (Roslyn LS). Roslyn registers one `textDocument/diagnostic` provider per *identifier* (syntax,
+ * DocumentCompilerSemantic, DocumentAnalyzerSyntax, …); each must be requested separately and the results are merged
+ * per document. Requests run after opens/changes (debounced), on `workspace/diagnostic/refresh`, when the server becomes
+ * ready and whenever a new provider is registered.
+ */
 class PullDiagnostics {
   private readonly resultIds = new Map<string, string>();
+  private readonly parts = new Map<string, Map<string, Diagnostic[]>>();
   private readonly inflight = new Map<string, CancellationTokenSource>();
   private readonly offs: (() => void)[] = [];
   private readonly timers = new Map<string, ReturnType<typeof setTimeout>>();
   private readonly workspaceRefresh = debounce(() => void this.pullWorkspace(), 1500);
+  private readonly repullAll = debounce(() => this.ctx.sync.openModels().forEach((m) => this.schedule(m, 0, true)), 300);
   private disposed = false;
 
   constructor(private readonly ctx: AdapterContext) {
@@ -67,18 +75,21 @@ class PullDiagnostics {
       sync.onDidOpen.event((m) => this.schedule(m, 0)),
       sync.onDidChange.event((m) => this.schedule(m, 250)),
       sync.onDidClose.event((m) => {
-        this.inflight.get(wireUri(m))?.cancel();
-        this.resultIds.delete(wireUri(m));
+        const uri = wireUri(m);
+        this.inflight.get(uri)?.cancel();
+        this.parts.delete(uri);
+        for (const k of [...this.resultIds.keys()]) if (k.startsWith(`${uri}|`)) this.resultIds.delete(k);
       }),
       client.onRefresh.event((k) => {
         if (k !== 'diagnostic') return;
-        sync.openModels().forEach((m) => this.schedule(m, 0, true));
+        this.repullAll();
         this.workspaceRefresh();
       }),
       client.onReady.event(() => {
-        sync.openModels().forEach((m) => this.schedule(m, 0, true));
+        this.repullAll();
         this.workspaceRefresh();
       }),
+      client.onCapabilitiesChanged.event(() => this.repullAll()),
     );
     sync.openModels().forEach((m) => this.schedule(m, 0));
   }
@@ -89,6 +100,7 @@ class PullDiagnostics {
     this.timers.forEach(clearTimeout);
     this.inflight.forEach((c) => c.cancel());
     this.workspaceRefresh.cancel?.();
+    this.repullAll.cancel?.();
   }
 
   private schedule(model: M.editor.ITextModel, ms: number, force = false): void {
@@ -99,52 +111,73 @@ class PullDiagnostics {
   }
 
   private async pull(model: M.editor.ITextModel, force: boolean): Promise<void> {
-    if (this.disposed || model.isDisposed()) return;
+    if (this.disposed || model.isDisposed() || !this.ctx.languages.includes(model.getLanguageId())) return;
+    const sources = this.ctx.client.diagnosticSources().filter((s) => !SKIP_DOCUMENT_SOURCES.has(s.identifier ?? ''));
+    if (sources.length === 0) return;
     const uri = wireUri(model);
     this.inflight.get(uri)?.cancel();
     const cts = new CancellationTokenSource();
     this.inflight.set(uri, cts);
-    const id = this.ctx.client.options('textDocument/diagnostic', (c) => c.diagnosticProvider)?.identifier;
-    const report = await guard(
-      this.ctx.client.request<DocumentDiagnosticReport>('textDocument/diagnostic', { textDocument: { uri }, identifier: id, previousResultId: force ? undefined : this.resultIds.get(uri) }, cts.token),
-      null,
-      'textDocument/diagnostic',
+    await Promise.all(
+      sources.map(async (src) => {
+        const key = `${uri}|${src.identifier ?? ''}`;
+        const report = await guard(
+          this.ctx.client.request<DocumentDiagnosticReport>('textDocument/diagnostic', { textDocument: { uri }, identifier: src.identifier, previousResultId: force ? undefined : this.resultIds.get(key) }, cts.token),
+          null,
+          'textDocument/diagnostic',
+        );
+        if (!report || this.disposed || cts.token.isCancellationRequested) return;
+        this.consume(uri, src.identifier ?? '', report);
+      }),
     );
     if (this.inflight.get(uri) === cts) this.inflight.delete(uri);
-    if (!report || this.disposed || cts.token.isCancellationRequested) return;
-    this.consume(uri, report);
   }
 
-  private consume(uri: string, report: DocumentDiagnosticReport): void {
-    if (report.kind === 'unchanged') return void this.resultIds.set(uri, report.resultId);
-    if (report.resultId) this.resultIds.set(uri, report.resultId);
-    setDiagnostics(uri, report.items);
-    for (const [u, r] of Object.entries(report.relatedDocuments ?? {})) this.consume(u, r);
+  private consume(uri: string, identifier: string, report: DocumentDiagnosticReport): void {
+    const key = `${uri}|${identifier}`;
+    if (report.kind === 'unchanged') return void this.resultIds.set(key, report.resultId);
+    if (report.resultId) this.resultIds.set(key, report.resultId);
+    this.store(uri, identifier, report.items);
+    for (const [u, r] of Object.entries(report.relatedDocuments ?? {})) this.consume(u, identifier, r);
+  }
+
+  /** Records one source's items for a document and publishes the merged list of all sources. */
+  private store(uri: string, identifier: string, items: Diagnostic[]): void {
+    let per = this.parts.get(uri);
+    if (!per) this.parts.set(uri, (per = new Map()));
+    per.set(identifier, items);
+    setDiagnostics(uri, [...per.values()].flat());
   }
 
   private async pullWorkspace(): Promise<void> {
     const { client } = this.ctx;
-    if (this.disposed || !client.supports('workspace/diagnostic') || this.ctx.settings().analysisScope !== 'fullSolution') return;
-    const id = client.options('workspace/diagnostic', (c) => c.diagnosticProvider)?.identifier;
+    if (this.disposed || this.ctx.settings().analysisScope !== 'fullSolution') return;
+    const sources = client.diagnosticSources().filter((s) => s.workspace);
     // Streamed: servers that honour `partialResultToken` deliver file batches through `$/progress`, so Problems fills
     // up while a large solution is still being analysed; the final response carries whatever is left.
-    const apply = (items: WorkspaceDiagnosticReport['items'] | undefined): void => {
-      if (this.disposed) return;
-      for (const it of items ?? []) {
-        if (it.kind !== 'full') continue;
-        try {
-          fromFileUri(it.uri);
-        } catch {
-          continue;
+    for (const src of sources) {
+      const id = src.identifier ?? '';
+      const apply = (items: WorkspaceDiagnosticReport['items'] | undefined): void => {
+        if (this.disposed) return;
+        for (const it of items ?? []) {
+          if (it.kind !== 'full') continue;
+          try {
+            fromFileUri(it.uri);
+          } catch {
+            continue;
+          }
+          this.store(it.uri, id, it.items ?? []);
         }
-        setDiagnostics(it.uri, it.items ?? [], it.version ?? undefined);
-      }
-    };
-    const res = await guard(
-      client.requestPartial<WorkspaceDiagnosticReport, WorkspaceDiagnosticReport>('workspace/diagnostic', { identifier: id, previousResultIds: [] }, (chunk) => apply(chunk?.items), undefined, 180_000),
-      null,
-      'workspace/diagnostic',
-    );
-    apply(res?.items);
+      };
+      const res = await guard(
+        client.requestPartial<WorkspaceDiagnosticReport, WorkspaceDiagnosticReport>('workspace/diagnostic', { identifier: src.identifier, previousResultIds: [] }, (chunk) => apply(chunk?.items), undefined, 180_000),
+        null,
+        'workspace/diagnostic',
+      );
+      apply(res?.items);
+    }
   }
 }
+
+/** Sources that are not about C# source code (edit-and-continue, hot reload, XAML, task list). */
+const SKIP_DOCUMENT_SOURCES = new Set(['enc', 'HotReloadDiagnostics', 'XamlDiagnostics', 'WorkspaceDocumentsAndProject', 'TaskList']);

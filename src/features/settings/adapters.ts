@@ -65,6 +65,7 @@ export function adaptLegacy(list: readonly LegacyDef[], group?: (d: LegacyDef) =
     enum: d.enum,
     min: d.min,
     max: d.max,
+    step: d.min !== undefined && d.max !== undefined && d.max - d.min <= 5 ? 0.05 : undefined,
     multiline: d.multiline ?? (d.type === 'string' && /(env|args|patterns|ignored|names)/i.test(d.key)),
     restartRequired: RESTART.has(d.key) || undefined,
     group: group?.(d) ?? d.category,

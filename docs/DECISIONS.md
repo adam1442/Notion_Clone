@@ -550,3 +550,13 @@ Applied by `features/lsp/provisioning/serverEnv.ts` to both profiles; layers: ba
 | `DOTNET_NOLOGO`, `DOTNET_CLI_TELEMETRY_OPTOUT`, `DOTNET_SKIP_FIRST_TIME_EXPERIENCE` | `1` | No banners / telemetry / first-run extraction in a portable, offline-friendly tool (csharp-ls spawns MSBuild/`dotnet` helpers). |
 | `MSBUILDDISABLENODEREUSE` | `1` | MSBuild would leave worker nodes (`dotnet.exe`) alive after design-time builds; with this set nothing outlives the server and the "no orphan processes" check passes. |
 | `KEKENIK_LS_MEMORY_CAP_MB` | cap | Informational only (status display); not read by .NET. |
+
+
+## 10D-D1 — Pull diagnostics per identifier (2026-12-17)
+Roslyn registers `textDocument/diagnostic` once per source identifier and returns only that source for a request. The client pulls every registered identifier (except enc/HotReload/Xaml/WorkspaceDocumentsAndProject/TaskList), keeps the results per (document, identifier) and publishes the merged list. Alternatives (single request without identifier) return nothing unless `fullSolution` is configured.
+
+## 10D-D2 — Rider color scheme as data (2026-12-17)
+One table (`riderScheme.ts`) drives both semantic token types and lexical Monarch tokens so C# and XAML look identical. User changes are stored as differences from the defaults (`editor.semanticScheme`, per scheme kind). Light/Darcula defaults are our own hue mapping — Rider's light values were not supplied.
+
+## 10D-D3 — Spawn failure is not a cancellation (2026-12-17)
+`startTask` resolves with `error`; `BuildService` maps it to a failed build so the user sees the “Failed to start …” line in the Build window instead of “Build cancelled”.

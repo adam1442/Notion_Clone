@@ -134,6 +134,8 @@ export class LspClient {
     if (this.ready) return;
     this.ready = true;
     this.onReady.fire();
+    // Requests sent while the solution was still loading may have been answered empty (or never): ask the editors to re-request.
+    for (const k of ['semanticTokens', 'inlayHint', 'codeLens', 'diagnostic'] as const) this.onRefresh.fire(k);
   }
 
   /** Static capability OR a dynamic registration for `method`. */
@@ -142,6 +144,22 @@ export class LspClient {
     for (const r of this.registrations.values()) if (r.method === dyn || method.startsWith(`${r.method}/`)) return true;
     const pick = STATIC[method];
     return pick ? !!pick(this.capabilities) : false;
+  }
+
+  /** Every pull-diagnostic provider: the static one plus all dynamic registrations (Roslyn registers one per identifier). */
+  diagnosticSources(): { identifier?: string; workspace: boolean }[] {
+    type Opts = { identifier?: string; workspaceDiagnostics?: boolean };
+    const out = new Map<string, { identifier?: string; workspace: boolean }>();
+    const add = (o: Opts | undefined | null | boolean): void => {
+      const opts: Opts = typeof o === 'object' && o ? o : {};
+      const key = opts.identifier ?? '';
+      const prev = out.get(key);
+      out.set(key, { identifier: opts.identifier, workspace: !!opts.workspaceDiagnostics || !!prev?.workspace });
+    };
+    const stat = (this.capabilities as { diagnosticProvider?: Opts }).diagnosticProvider;
+    if (stat) add(stat);
+    for (const r of this.registrations.values()) if (r.method === 'textDocument/diagnostic') add(r.registerOptions as Opts | undefined);
+    return [...out.values()];
   }
 
   /** Dynamic registration options win over the static capability. */

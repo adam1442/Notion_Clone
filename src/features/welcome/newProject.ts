@@ -58,7 +58,8 @@ export function plan(r: NewRequest): Planned {
   const base = r.location.replace(/\/+$/, '');
   if (r.mode === 'project') {
     const solutionDir = r.existingSolution ? dirname(r.existingSolution) : base;
-    const projectDir = join(solutionDir, r.projectName);
+    // The project goes into the chosen location (e.g. <solution>/src or <solution>/tests); `dotnet sln add` mirrors that as a solution folder.
+    const projectDir = join(base || solutionDir, r.projectName);
     return { solutionDir, solutionFile: r.existingSolution, projectDir, projectFile: join(projectDir, `${r.projectName}.${ext(r.template, r.language)}`) };
   }
   const solutionDir = r.createSolutionDir ? join(base, r.solutionName) : base;

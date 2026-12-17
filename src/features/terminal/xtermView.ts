@@ -60,13 +60,28 @@ const snapshots = new Map<string, string>();
 export const getLive = (id: string): LiveTerminal | undefined => live.get(id);
 export const liveCount = (): number => live.size;
 
+/** User font stack first, then the app monospace font (bundled JetBrains Mono / Vazirmatn fallback) and `monospace`. */
+export function terminalFontFamily(): string {
+  const mono = getComputedStyle(document.documentElement).getPropertyValue('--font-mono').trim() || 'monospace';
+  const user = (getSetting<string>('terminal.fontFamily') ?? '').trim();
+  return user ? `${user}, ${mono}, monospace` : mono;
+}
+
+const terminalFontWeight = (): 'normal' | '500' | 'bold' => {
+  const w = getSetting<string>('terminal.fontWeight');
+  return w === '500' || w === 'bold' ? w : 'normal';
+};
+
 export function baseOptions(): ITerminalOptions {
   return {
     allowProposedApi: true,
     scrollback: getSetting<number>('terminal.scrollback'),
     fontSize: getSetting<number>('terminal.fontSize'),
-    fontFamily: getComputedStyle(document.documentElement).getPropertyValue('--font-mono') || 'monospace',
-    cursorBlink: true,
+    fontFamily: terminalFontFamily(),
+    lineHeight: getSetting<number>('terminal.lineHeight') || 1,
+    fontWeight: terminalFontWeight(),
+    cursorStyle: getSetting<'block' | 'bar' | 'underline'>('terminal.cursorStyle') || 'block',
+    cursorBlink: getSetting<boolean>('terminal.cursorBlink') !== false,
     theme: themeFromTokens(),
     convertEol: false,
     macOptionIsMeta: true,
@@ -216,6 +231,12 @@ export function applyOptionsToAll(): void {
   for (const l of live.values()) {
     l.term.options.scrollback = getSetting<number>('terminal.scrollback');
     l.term.options.fontSize = getSetting<number>('terminal.fontSize');
+    l.term.options.fontFamily = terminalFontFamily();
+    l.term.options.lineHeight = getSetting<number>('terminal.lineHeight') || 1;
+    l.term.options.fontWeight = terminalFontWeight();
+    l.term.options.cursorStyle = getSetting<'block' | 'bar' | 'underline'>('terminal.cursorStyle') || 'block';
+    l.term.options.cursorBlink = getSetting<boolean>('terminal.cursorBlink') !== false;
+    try { if (l.el.clientWidth > 0) l.fit.fit(); } catch { /* not attached */ }
   }
 }
 

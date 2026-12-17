@@ -153,4 +153,16 @@ registerAction({
 registerAction({ id: 'explorer.newFolder', title: 'New Folder…', category: 'Explorer', run: (ctx) => { const d = (ctx.args as { dir?: string } | undefined)?.dir; if (d) return newFolder(d); } });
 registerAction({ id: 'project.setStartup', title: 'Set as Startup Project', category: 'Project', run: (ctx) => { const p = (ctx.args as { path?: string } | undefined)?.path; if (p) setStartupProject(p); } });
 registerAction({ id: 'project.properties', title: 'Project Properties…', category: 'Project', run: (ctx) => { const p = (ctx.args as { path?: string } | undefined)?.path; if (p) return showProperties(p); } });
-registerAction({ id: 'workspace.open', title: 'Open Workspace', category: 'File', run: async (ctx) => { const a = ctx.args as { path?: string; asFolder?: boolean } | undefined; if (a?.path) await openWorkspace(a.path, { asFolder: a.asFolder }); } });
+registerAction({ id: 'workspace.open', title: 'Open Workspace', category: 'File', run: async (ctx) => { const a = ctx.args as { path?: string; asFolder?: boolean } | undefined; if (a?.path) { await openWorkspace(a.path, { asFolder: a.asFolder }); return; }
+    // No path (Welcome ▸ Open, File ▸ Open…): ask for a solution / project file. “Open Folder…” is its own action.
+    const { platformReady: ready } = await import('@/app/services');
+    const picked = await (await ready).dialog.pickFile({
+      title: 'Open Solution or Project',
+      filters: [
+        { name: 'Solutions and projects', extensions: ['sln', 'slnx', 'slnf', 'csproj', 'fsproj', 'vbproj'] },
+        { name: 'All files', extensions: ['*'] },
+      ],
+    });
+    if (picked) await openWorkspace(picked.replace(/\\/g, '/'));
+  },
+});

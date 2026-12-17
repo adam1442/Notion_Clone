@@ -33,7 +33,12 @@ export const DEFAULT_TERMINAL_ENV = 'DOTNET_CLI_UI_LANGUAGE=en\nDOTNET_NOLOGO=1\
 export const TERMINAL_SETTING_DEFS: readonly ToolSettingDef[] = [
   N('terminal.scrollback', 5000, 200, 100000, 'Scrollback lines', 'Lines kept per terminal tab. Memory use grows linearly with this value; 5 000 is a good balance for weak machines.', 'Terminal'),
   B('terminal.gpuAcceleration', false, 'GPU acceleration (WebGL renderer)', 'Off by default: the DOM renderer is slower for huge output but uses far less GPU memory and works on old integrated GPUs/drivers.', 'Terminal'),
+  S('terminal.fontFamily', '', 'Font family', "CSS font stack for the terminal, e.g. \"Cascadia Mono\", Consolas, Vazirmatn. Empty = the editor monospace font. Installed system fonts can be used; the bundled mono font and monospace are always kept as fallbacks.", 'Terminal'),
   N('terminal.fontSize', 13, 8, 32, 'Font size', 'Terminal font size in px.', 'Terminal'),
+  N('terminal.lineHeight', 1, 1, 2, 'Line height', 'Multiplier of the font size (1 = tight, 1.2 = airy).', 'Terminal'),
+  E('terminal.fontWeight', 'normal', ['normal', '500', 'bold'], 'Font weight', 'Weight of regular terminal text.', 'Terminal'),
+  E('terminal.cursorStyle', 'block', ['block', 'bar', 'underline'], 'Cursor style', 'Shape of the terminal cursor.', 'Terminal'),
+  B('terminal.cursorBlink', true, 'Cursor blink', 'Blinking cursor (a repaint timer; turn off to save CPU on weak machines).', 'Terminal'),
   S('terminal.defaultProfile', '', 'Default shell profile', 'Profile id (e.g. pwsh, powershell, cmd, git-bash). Empty = first detected shell.', 'Terminal'),
   B('terminal.forceUtf8', true, 'Force UTF-8 in PowerShell and cmd', 'Desktop: PowerShell starts with [Console]::OutputEncoding/$OutputEncoding = UTF-8 and cmd runs “chcp 65001” so Persian/Unicode output renders correctly. Trade-off: legacy console programs that rely on the OEM code page may print differently, and PowerShell runs one extra start-up command (a few ms). Only applies to new terminals; shells started with their own -Command / /K arguments are left alone.', 'Terminal'),
   B('terminal.copyOnSelect', false, 'Copy on select', 'Copy the selection to the clipboard as soon as it is made.', 'Terminal'),

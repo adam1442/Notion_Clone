@@ -1,5 +1,8 @@
 import { platform } from '@/app/services';
-import { setThemeOverrides, validateOverrides } from './themes';
+import { setThemeOverrides, useThemeOverrides, validateOverrides } from './themes';
+import { sanitizeScheme, setSchemeOverrides, type SchemeOverrides } from './riderScheme';
+
+export const SCHEME_STORE_KEY = 'editor.semanticScheme';
 
 export const COLOR_OVERRIDES_STORE_KEY = 'editor.colorOverrides';
 let loaded = false;
@@ -10,6 +13,17 @@ export async function loadThemeOverrides(): Promise<void> {
   loaded = true;
   const raw = await platform().store.get<Record<string, unknown>>(COLOR_OVERRIDES_STORE_KEY);
   if (raw && typeof raw === 'object') setThemeOverrides(validateOverrides(raw).valid);
+  setSchemeOverrides(sanitizeScheme(await platform().store.get<unknown>(SCHEME_STORE_KEY)));
+  useThemeOverrides.setState((st) => ({ version: st.version + 1 }));
+}
+
+/** Persists the per-token Rider-style scheme and re-defines the Monaco themes (open editors repaint). */
+export async function saveSchemeOverrides(next: SchemeOverrides): Promise<void> {
+  const clean = sanitizeScheme(next);
+  loaded = true;
+  setSchemeOverrides(clean);
+  useThemeOverrides.setState((st) => ({ version: st.version + 1 }));
+  await platform().store.set(SCHEME_STORE_KEY, clean);
 }
 
 /** Validates, persists and live-applies overrides. Returns the ignored keys. */

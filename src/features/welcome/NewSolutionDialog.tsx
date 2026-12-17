@@ -11,6 +11,7 @@ import { Button } from '@/ui/Button';
 import { DotnetService, useDotnetInfo } from '@/features/dotnet/service';
 import type { DotnetTemplate } from '@/features/dotnet/templateCatalog';
 import { EditorService } from '@/features/editor/service/EditorService';
+import { dirname, join } from '@/platform/path';
 import { createFromRequest, DEFAULT_OPTIONS, plan, validateName, validatePaths, type NewRequest, type Step, type TemplateOptions } from './newProject';
 
 const LOC_KEY = 'newSolution.lastLocation';
@@ -38,18 +39,24 @@ export function NewSolutionDialog({ mode, existingSolution, location, close }: N
   const [linked, setLinked] = useState(true);
   const [pathError, setPathError] = useState<string>();
   const [steps, setSteps] = useState<Step[]>([]);
+  const [subdirs, setSubdirs] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
 
   useEffect(() => {
     void DotnetService.info();
     void DotnetService.templates().then((all) => setTemplates(WANTED.map((s) => all.find((t) => t.shortName === s && t.kind === 'project')).filter((t): t is DotnetTemplate => !!t)));
-    if (!location) void (async () => {
+    if (mode === 'project') {
+      const sln = existingSolution ?? '';
+      const slnDir = sln ? dirname(sln) : '';
+      setReq((r) => ({ ...r, location: location || slnDir }));
+      if (slnDir) void platform().fs.readDir(slnDir).then((es) => setSubdirs(es.filter((e) => e.kind === 'dir' && !e.name.startsWith('.') && !['bin', 'obj', 'node_modules', 'packages', 'TestResults'].includes(e.name)).map((e) => e.name).sort((a, b) => a.localeCompare(b)))).catch(() => setSubdirs([]));
+    } else if (!location) void (async () => {
       const saved = await platform().store.get<string>(LOC_KEY);
       const home = (await platform().system.info()).homeDir.replace(/\\/g, '/');
       setReq((r) => ({ ...r, location: saved ?? `${home}/source/repos` }));
     })();
-  }, [location]);
+  }, [location, mode, existingSolution]);
 
   const template = selected === SOLUTION_ONLY ? null : templates.find((t) => t.shortName === selected) ?? null;
   const modern = useMemo(() => info.tfms.filter((t) => /^net\d+\.\d+$/.test(t)).sort((a, b) => parseFloat(b.slice(3)) - parseFloat(a.slice(3))), [info.tfms]);
@@ -84,7 +91,7 @@ export function NewSolutionDialog({ mode, existingSolution, location, close }: N
     setBusy(true); setError(undefined);
     try {
       const res = await createFromRequest(full, setSteps);
-      await platform().store.set(LOC_KEY, req.location);
+      if (mode === 'solution') await platform().store.set(LOC_KEY, req.location);
       if (mode === 'solution' && res.solutionFile) await openWorkspace(res.solutionFile);
       else if (existingSolution) await openWorkspace(existingSolution);
       if (res.mainFile) await EditorService.openFile(res.mainFile);
@@ -137,6 +144,25 @@ export function NewSolutionDialog({ mode, existingSolution, location, close }: N
                 <Button onClick={() => void platform().dialog.pickFolder({ title: 'Select location' }).then((p) => { if (p) patch({ location: p.replace(/\\/g, '/') }); })}>Browse…</Button>
               </span>
             </label>
+          )}
+          {mode === 'project' && (
+            <>
+              <label className="ns-field"><span>Location</span>
+                <span className="st-inline" style={{ display: 'flex' }}>
+                  <Input style={{ flex: 1 }} value={req.location} invalid={!!locErr} onChange={(e) => patch({ location: e.target.value })} />
+                  <Button onClick={() => void platform().dialog.pickFolder({ title: 'Select project location' }).then((p) => { if (p) patch({ location: p.replace(/\\/g, '/') }); })}>Browse…</Button>
+                </span>
+              </label>
+              {existingSolution && subdirs.length > 0 && (
+                <label className="ns-field"><span>Solution folder</span>
+                  <Select
+                    value={subdirs.find((d) => req.location.replace(/\/+$/, '') === join(dirname(existingSolution), d)) ?? (req.location.replace(/\/+$/, '') === dirname(existingSolution) ? '__root__' : '__custom__')}
+                    onChange={(v) => { if (v !== '__custom__') patch({ location: v === '__root__' ? dirname(existingSolution) : join(dirname(existingSolution), v) }); }}
+                    options={[{ value: '__root__', label: '(solution root)' }, ...subdirs.map((d) => ({ value: d, label: d })), { value: '__custom__', label: '(custom location)' }]}
+                  />
+                </label>
+              )}
+            </>
           )}
           {mode === 'solution' && <Checkbox checked={req.createSolutionDir} onChange={(v) => patch({ createSolutionDir: v })} label="Create directory for solution" />}
           {mode === 'solution' && (

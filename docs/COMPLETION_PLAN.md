@@ -1,12 +1,15 @@
-# COMPLETION PLAN (Agent 10C, run 4)
+# COMPLETION PLAN (Agent 10D, 2026-12-17)
 
-| id | owner | item | status after | priority | est. calls | blocked-by | verification |
+Source: bug report from a real Windows portable build (first desktop run). All items are core flows → priority 1.
+
+| id | owner agent | item | status | priority | est. calls | blocked-by | verification plan |
 |---|---|---|---|---|---|---|---|
-| R4-1 | user / 2 | “InstantiationService has been disposed” when the completion popup opens (after any diff view) | ✅ | P0 core flow (editor) | 12 | – | Chromium: old build reproduces 3 uncaught errors, new build shows 7 completions and an empty console |
-| R4-2 | 6 | Hunk-level staging | ✅ | P2 ❌ core | 14 | – | real `git apply --cached` ×31 cases + browser click-through (see PROGRESS 10C) |
-| R4-3 | 3/7/8 | Spot-audit: Double Shift, SE ranking, completion, Persian typing, F2 rename input, Settings | ✅ evidence | spot-audit | 2 | – | Chromium run, console empty |
-| R4-4 | 6 | Unstage single hunk / line-level staging | ❌ | P5 | ~6 | needs reverse `applyPatch` | – |
-| R4-5 | 6 | Auto-merge / per-hunk arrows, interactive rebase | ❌ | P5 | – | diff UI | – |
-| R4-6 | 5 | Debug (netcoredbg) | ❌ ⏭ | P5 | – | Agent 9 | – |
-| R4-7 | 7 | Multi-line Find/Replace, Structure “Inherited” | ❌ | P5 | – | `SearchService` is line-based | – |
-| R4-8 | all | Tauri platform, native PTY/Process/Http, real LSP servers | ⏭ | – | 0 | Agent 9 | docs/TAURI_HANDOFF.md |
+| W1 | 4/8 | Welcome “Open” button does nothing (`workspace.open` ignored a missing `path`) | 🟡 fixed in code | 1 | 2 | Windows retest | click Open → native file dialog (sln/slnx/slnf/csproj) → workspace opens; “Open Folder” button added next to it |
+| W2 | 5 | New solution / new project / add project: `Failed to start 'dotnet.exe': Cannot read properties of undefined (reading 'out')` | 🟡 fixed in code | 1 | 2 | Windows retest | root cause: `taskRunner.startTask` passed the unbound `handle.onStdout` (NativeProcess uses `this.out`). Now wrapped in arrows |
+| W3 | 5 | Run → “Building … Build cancelled.” without error | 🟡 fixed in code | 1 | 2 | Windows retest | same root cause as W2; additionally a spawn failure is no longer reported as “cancelled” (`buildService.runOne`) |
+| W4 | 4/8 | New Project into an open solution could only target the solution root (no `src`/`tests`) | 🟡 fixed in code | 1 | 3 | Windows retest | dialog has Location (+Browse) and a “Solution folder” select listing sub-folders; Explorer ▸ folder ▸ New Project… pre-fills that folder; `dotnet sln add` mirrors the directory as a solution folder |
+| W5 | 3 | No errors/warnings/suggestions from Roslyn in the editor | 🟡 fixed in code | 1 | 6 | real Roslyn | root cause: Roslyn registers pull diagnostics **dynamically, one provider per identifier** (DocumentCompilerSyntax/Semantic, DocumentAnalyzer*, …). The adapter only existed when a static provider was present at start and only pulled one identifier. Now: always created, pulls every registered identifier, merges per document, re-pulls on registration/ready/refresh |
+| W6 | 3 | Requests issued while the solution loads time out (60 s) and are never retried | 🟡 mitigated | 1 | 1 | real Roslyn | on `projectInitializationComplete` the client fires refresh for semanticTokens/inlayHint/codeLens/diagnostic so editors re-request |
+| W7 | 8/5 | Terminal font settings missing | ✅ | 2 | 3 | – | Settings ▸ Tools ▸ Terminal: font family, size, line height, weight, cursor style/blink; applies live to open terminals (+refit) |
+| W8 | 2/3 | C#/XAML semantic colors identical to JetBrains Rider (file supplied by the user) | 🟡 | 2 | 4 | visual check on Windows | `monaco/riderScheme.ts`: exact hex values of “C# JetBrains Rider Dark” (class C191FF, struct/enum C9A26D, interface DBB93D italic, method 39CC8F, property/field 83D6DE, keyword 6C95EB, string C9A26D, number E371AA, comment 606060 italic, …) + italic for static/readonly/abstract; same entries drive XAML |
+| W9 | 8 | Rider-style color scheme editor in Settings | ✅ | 2 | 3 | – | Settings ▸ Editor ▸ Color Scheme: scheme select, grouped entry list, Bold/Italic/Underline, foreground picker + hex, per-entry Reset, scheme reset, clickable live preview (C# + XAML); persisted in store `editor.semanticScheme`; open editors repaint immediately |

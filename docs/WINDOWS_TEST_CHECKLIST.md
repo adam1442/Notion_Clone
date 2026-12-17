@@ -75,3 +75,13 @@ Prerequisites: .NET SDK 9 (and optionally 8), Git for Windows, PowerShell 7 (opt
 * [ ] Right-click in Settings text fields, the Find box and the terminal: custom menu (never the WebView2 menu); Paste works (if WebView2 blocks clipboard reads you get the "Clipboard access was blocked" toast and Ctrl+V still works).
 * [ ] The CI run passes the "Check module name collisions" step and the Vite build (regression test for the `ContextMenuHost` error).
 
+
+
+## Agent 10D additions
+1. Welcome ▸ Open → file dialog → pick a .slnx → workspace opens. Welcome ▸ Open Folder works.
+2. File ▸ New Solution (Console) → no “reading 'out'” error; steps show ✓; Program.cs opens.
+3. With a solution open: right-click `tests` ▸ New Project… → location is `<sln>/tests`; the project appears under a `tests` solution folder. Also try the “Solution folder” select.
+4. Run a WPF project: Build window shows the build; the app starts; Run panel shows the process output (no “Build cancelled”).
+5. Introduce `int x = "a";` in a .cs file: red squiggle + Problems entry within a few seconds after the server is ready.
+6. Settings ▸ Tools ▸ Terminal: change font family/size/line height — open terminals update.
+7. Settings ▸ Editor ▸ Color Scheme: change “Class” color → editor updates immediately; Reset restores.

@@ -53,6 +53,8 @@ async function runOne(cmd: DotnetCommand, req: BuildRequest, acc: BuildAccumulat
     },
   });
   const r = await task.done;
+  // A process that could not be started is a failure (not a cancellation): code -1 keeps the pipeline from reporting “cancelled”.
+  if (r.error && !r.cancelled) return r.code ?? -1;
   return r.cancelled ? null : r.code;
 }
 

@@ -121,6 +121,7 @@ export default function TerminalPanel() {
   const theme = useSettings((s) => s.theme);
   const scrollback = useSettings((s) => s.values['terminal.scrollback']);
   const fontSize = useSettings((s) => s.values['terminal.fontSize']);
+  const fontLook = useSettings((s) => [s.values['terminal.fontFamily'], s.values['terminal.lineHeight'], s.values['terminal.fontWeight'], s.values['terminal.cursorStyle'], s.values['terminal.cursorBlink']].join('|'));
   const [renaming, setRenaming] = useState<string | null>(null);
   const created = useRef(false);
 
@@ -137,7 +138,7 @@ export default function TerminalPanel() {
     };
   }, []);
   useEffect(() => applyThemeToAll(), [theme]);
-  useEffect(() => applyOptionsToAll(), [scrollback, fontSize]);
+  useEffect(() => applyOptionsToAll(), [scrollback, fontSize, fontLook]);
 
   // One strip tab per group (its first pane leads); the title lists every pane.
   const leaders = useMemo(() => tabs.filter((t) => tabs.find((x) => x.group === t.group) === t), [tabs]);
