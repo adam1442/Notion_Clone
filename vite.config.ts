@@ -17,6 +17,7 @@ export default defineConfig({
     alias: {
       "@": path.resolve(__dirname, "src"),
     },
+    extensions: ['.tsx', '.ts', '.jsx', '.js', '.mjs', '.json'],
   },
   // Tauri expects a fixed port and must see Rust compile errors, not a cleared terminal.
   clearScreen: false,
