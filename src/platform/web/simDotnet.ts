@@ -1,6 +1,7 @@
 import { readText, writeText } from '../fsUtils';
 import type { FileSystemService } from '../types';
 import { simState } from './simRegistry';
+import { isWpfProject, simGenerateMarkup, simRestoreAssets } from './simMarkup';
 
 /**
  * Canned `dotnet` CLI for the browser preview (SIMULATED — the real CLI arrives with the native ProcessService).
@@ -335,7 +336,23 @@ export async function runSimDotnet(args: string[], cwd: string, fs: FileSystemSe
         io.out(`${t}\r\n`);
         return 1;
       }
-      for (const p of t) io.out(verb === 'restore' ? `  Restored ${win(p.path)} (in 143 ms).\r\n` : `  Cleaned ${win(p.dir)}\\bin\\Debug\r\n`);
+      for (const p of t) {
+        io.out(verb === 'restore' ? `  Restored ${win(p.path)} (in 143 ms).\r\n` : `  Cleaned ${win(p.dir)}\\bin\\Debug\r\n`);
+        if (verb === 'restore' && isWpfProject(p.text)) await simRestoreAssets(fs, p.dir);
+      }
+      return 0;
+    }
+    case 'msbuild': {
+      const t = await resolveTargets(fs, cwd, args.find((a, i) => i > 0 && !a.startsWith('-')));
+      if (typeof t === 'string') {
+        io.out(`${t}\r\n`);
+        return 1;
+      }
+      for (const p of t) {
+        if (!isWpfProject(p.text) || !args.some((a) => /MarkupCompilePass1|-t:Compile|-target:Compile/i.test(a))) continue;
+        const files = await simGenerateMarkup(fs, p.dir, p.tfm);
+        for (const f of files) io.out(`  [simulated markup compile] ${f}\r\n`);
+      }
       return 0;
     }
     case 'build':
@@ -346,6 +363,7 @@ export async function runSimDotnet(args: string[], cwd: string, fs: FileSystemSe
         return 1;
       }
       const r = await emitBuild(fs, t, io, { summary: true });
+      if (r.ok) for (const p of t) if (isWpfProject(p.text)) await simGenerateMarkup(fs, p.dir, p.tfm);
       return io.cancelled() ? null : r.ok ? 0 : 1;
     }
     case 'run':

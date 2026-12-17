@@ -3,7 +3,7 @@ import type { SettingDefinition, SettingsPageDefinition } from './types';
 import { pathKey } from './types';
 
 /** Top-level order of the tree (anything else is appended alphabetically). */
-export const TOP_LEVEL_ORDER = ['Appearance & Behavior', 'Keymap', 'Editor', 'Build, Execution, Deployment', 'Version Control', 'Tools', 'Advanced'];
+export const TOP_LEVEL_ORDER = ['Appearance & Behavior', 'Keymap', 'Editor', 'Build, Execution, Deployment', 'Languages & Frameworks', 'Version Control', 'Tools', 'Advanced'];
 
 const defs = new Map<string, SettingDefinition>();
 const pages = new Map<string, SettingsPageDefinition>();

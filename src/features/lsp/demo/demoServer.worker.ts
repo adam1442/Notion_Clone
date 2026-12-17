@@ -1,6 +1,7 @@
 // DEMO — heuristic. A fake C# language server in a Web Worker speaking real JSON-RPC. UI test harness only.
 import { JsonRpcConnection, RpcError, ErrorCodes } from '../rpc/jsonrpc';
 import { textHash } from '../textHash';
+import { generatedNameDiagnostics } from './demoXaml';
 import { DEMO_LEGEND, TYPE_KINDS, baseTypeNames, diagnose, foldingRanges, formatLineEdits, scanDecls, semanticTokens, unusedUsings, type Decl, type DeclKind } from './demoAnalysis';
 import { IDENT, applyChange, eolOf, lex, lineStarts, offsetAt, positionAt, rangeOf, splitLines, wordAt, type Pos, type Rng } from './demoText';
 
@@ -131,7 +132,11 @@ conn.onNotification<{ textDocument: { uri: string; version: number }; contentCha
 
 // ---------- diagnostics ----------
 const toDiag = (d: ReturnType<typeof diagnose>[number]): unknown => ({ range: d.range, severity: d.severity, code: d.code, source: 'demo', message: d.message, tags: d.tags });
-const reportFor = (d: Doc): unknown[] => diagnose(d.text, allDecls()).map(toDiag);
+const reportFor = (d: Doc): unknown[] => {
+  const decls = allDecls();
+  const extra = /\.xaml\.cs$/i.test(d.uri) ? generatedNameDiagnostics(d.text, new Set(decls.map((x) => x.name))) : [];
+  return [...diagnose(d.text, decls), ...extra].map(toDiag);
+};
 conn.onRequest<{ textDocument: { uri: string }; previousResultId?: string }, unknown>('textDocument/diagnostic', (p) => {
   const d = need(p.textDocument.uri);
   const resultId = `${d.rev}:${revCounter}`;

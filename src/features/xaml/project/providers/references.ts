@@ -122,6 +122,22 @@ export function findReferences(env: ProjEnv, sym: Sym, includeDecl: boolean): Lo
   return out;
 }
 
+/**
+ * Identifier uses of an x:Name in the partial-class files of the document's x:Class (token match, whole word — best effort: a local
+ * variable that happens to share the name is reported too). Powers Find References from XAML into the code-behind.
+ */
+export async function codeBehindOccurrences(env: ProjEnv, name: string, src: CsTextSource): Promise<Loc[]> {
+  const cls = env.p.classOf(env.doc);
+  const out: Loc[] = [];
+  if (!cls) return out;
+  for (const f of new Set(cls.parts.map((p) => p.file))) {
+    const text = await src.read(f);
+    if (!text || !text.includes(name)) continue;
+    for (const t of tokenize(text)) if (t.k === K_ID && t.t === name) out.push({ path: f, start: t.s, end: t.e });
+  }
+  return out;
+}
+
 function lineInfo(text: string, start: number): { line: number; preview: string } {
   let line = 1;
   for (let i = text.indexOf('\n'); i >= 0 && i < start; i = text.indexOf('\n', i + 1)) line++;

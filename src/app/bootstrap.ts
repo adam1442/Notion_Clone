@@ -3,6 +3,7 @@ import '@/features/explorer/register';
 import '@/features/git/register';
 import '@/features/terminal/register';
 import '@/features/run/register';
+import '@/features/debug/register';
 import '@/features/problems/register';
 import '@/features/nuget/register';
 import '@/features/search/register';

@@ -85,3 +85,61 @@ Prerequisites: .NET SDK 9 (and optionally 8), Git for Windows, PowerShell 7 (opt
 5. Introduce `int x = "a";` in a .cs file: red squiggle + Problems entry within a few seconds after the server is ready.
 6. Settings ▸ Tools ▸ Terminal: change font family/size/line height — open terminals update.
 7. Settings ▸ Editor ▸ Color Scheme: change “Class” color → editor updates immediately; Reset restores.
+
+## 15A / 15B debugger — 15A items below are still unverified; 15B items are at the end of this file
+The current 15A handoff does not launch netcoredbg. None of the following is verified; these are acceptance tests for the next implementation, not claims of success.
+- [ ] Install/locate MIT netcoredbg; test configured path, portable tools, PATH and common folders, invalid executable, 5-second version timeout, manual browse/save, Unicode installation path and release link. Confirm SDK/runtime and architecture warnings.
+- [ ] Console project with portable PDB: build Debug, set gutter breakpoint, launch; confirm initialized → setBreakpoints → configurationDone trace and stop on the correct line. Inspect Locals with a nested object and Persian text; step over/into/out, pause/continue and run to cursor. Test input with integrated terminal; record netcoredbg console/stdin behavior and PID.
+- [ ] ASP.NET project: breakpoint in a request handler, launch and make HTTP request; confirm output URL detection and browser action. WPF project: breakpoint in click handler, launch and click.
+- [ ] Attach to a running dotnet process and stop without unexpectedly terminating a process when detach is requested; check attach permissions and process list.
+- [ ] Stop and restart during build, startup, running and paused; close workspace and application; inspect Task Manager for orphan adapter/debuggee. Check transport kill is bounded and sends no LSP shutdown messages to DAP.
+- [ ] Project in a Persian Unicode path; check case-insensitive drive-letter and extended-length path mapping; breakpoint in a closed file survives reopening and editing, and late verification updates correctly.
+- [ ] Multiple target frameworks: explicit configuration framework and chooser; build errors abort launch. Test apphost and dotnet DLL launch against actual adapter argument semantics.
+- [ ] Conditional/hit-count/log breakpoint UI is not in 15A; do not assume support until 15B implements capability gating. Trace logging must warn that logs may contain sensitive data.
+
+### Continued 15A — first implementation awaiting Windows verification
+- [ ] Confirm initialize response followed immediately by initialized is accepted; verify launch uses configured dotnet executable and DLL first argument, then setBreakpoints/configurationDone. Save DAP trace with sensitive values removed.
+- [ ] Confirm stop while building, spawning, starting, running and paused never leaves netcoredbg or the debuggee behind; adapter disposal uses `lsp_dispose`, not LSP shutdown. Measure worst-case delay, including a hung adapter. Test normal adapter termination and crashes.
+- [ ] Confirm a breakpoint moved by line insertion persists in the correct workspace and maps to the adapter's adjusted line; test multiple editor groups, disabled breakpoints, closed files and breakpoint verification after module load.
+- [ ] Test stepping shortcuts and F8/Shift+F8 conflict resolution while paused vs idle; test restart and run-to-cursor on conditional/existing breakpoints. Check stack frame paging, lazy scopes, variable edit, source-less frames and Persian strings.
+- [ ] Test inherited `DOTNET_GC*` variables separately: current host does not remove inherited values. Check x86 project vs adapter bitness and missing SDK/runtime manually: automated warnings are not implemented.
+- [ ] Internal console input is not supported by this implementation; integratedTerminal only warns. Check actual netcoredbg output/stdin semantics before implementing reverse terminal support. Attach picker currently accepts PID from a basic tasklist prompt.
+
+## 15B debugger UX — on-device tests (none executed yet)
+Setup: a small console app with a nested object (`person.Address.City`), a `List<int>`, a Persian string, a loop, and a method that throws a handled and an unhandled exception.
+- [ ] **Hover**: pause on a breakpoint, hover `person.Address.City` → data tip with expandable children; Esc closes; pin keeps it; moving the mouse quickly never leaves a stale tip; hover inside a comment/string, on a type name or a method call shows nothing. Note whether hovering a property with a side-effecting getter runs it (expected: yes, netcoredbg).
+- [ ] **Power Save** on: no hover evaluation unless Ctrl held; no inline values.
+- [ ] **Watches**: add by typing, by right-click “Add to Watches”, by dragging from Variables; values refresh on every step and on frame switch; an invalid expression shows a red error; expand a list; restart the app → watches persist for the workspace and are empty-valued until paused.
+- [ ] **Evaluate** (Alt+F8): `count + 1`, a method call, a multi-line statement with the REPL checkbox; history survives restart; “Add to Watches”.
+- [ ] **Debug Console**: evaluate while paused, ↑/↓ history, Persian text renders RTL correctly, adapter messages appear inline, “Evaluation is available only while paused” while running.
+- [ ] **Numeric format** hex: integers show `0x…` (client-side) and copy returns decimal; switching the setting updates open trees.
+- [ ] **Conditional breakpoint** `i == 3` stops only at the 4th iteration; an invalid condition is reported (record the message). Hit-count and log-point fields must be *hidden*; if a future netcoredbg reports them, verify they work and update 15B-D3.
+- [ ] **Breakpoints window** (Ctrl+Shift+F8): enable/disable, multi-select remove, double-click navigates, Disable all / Enable all / Remove all (confirm), function breakpoint `Namespace.Class.Method` verifies and stops, mute breakpoints (nothing stops; unmute restores), rename the file in the Explorer → breakpoint follows.
+- [ ] **Exceptions**: enable “All Exceptions” and “User-Unhandled”; stop shows the banner in the editor under the line and in the Debugger tab with type, message, inner exception; “Copy exception details”. Try a filter condition. Record the `stopped` reason/description text.
+- [ ] **Attach**: start a console app outside the editor, Run ▸ Attach to Process: it is listed with “.NET only” on; attach, hit a breakpoint, Stop detaches and the process keeps running. Try an elevated process (clear Administrator message) and a non-.NET process (record the error). Measure list time.
+- [ ] **Run to Cursor** with no session starts debugging and stops at the caret; **Force Run to Cursor** skips other breakpoints and restores them afterwards; stepping into framework code shows the toast and steps out.
+- [ ] **Floating toolbar** and status-bar menu: resume/pause/step/stop; Detach label for attached sessions.
+- [ ] **Inline values** appear for locals near the stop and disappear on resume; scrolling updates them.
+- [ ] **Settings page**: Browse + Test shows the version; “Reset debugger settings”; toggling Display options applies without restart; restart-required ones apply to the next session; changing extra adapter args / launch env takes effect on the next start.
+- [ ] **Keymaps**: Rider, VS and VS Code schemes — no duplicate-binding warnings in Settings ▸ Keymap for the actions listed in DECISIONS “15B keymap resolutions”.
+- [ ] **Memory**: Debug window closed → no evaluation, no timers (check with a 30-minute idle debug session); `Log DAP traffic` stays bounded (~400 KB).
+
+## Agent 16 — XAML names in code-behind (generated-code sync + fallback) — all ⏭ verify on Windows
+Setup: `dotnet new wpf -n Wpf16`, open the folder, open `MainWindow.xaml.cs`. Keep Services ▸ Output ▸ **Project Load** open.
+- [ ] Fresh project (no build, no `obj`): within ~1 min the status bar shows “Generating XAML code…”, `obj/Debug/net*-windows/MainWindow.g.i.cs` appears, Project Load lists it as `OK`. `InitializeComponent()` shows no error.
+- [ ] Add `<Button x:Name="btnSave" Content="Save"/>` in `MainWindow.xaml`, save. Within seconds: `btnSave.Content = "x";` in the code-behind has **no error**, completion offers `btnSave`, `btnSave.` offers Content/IsEnabled/Click…. Before the server catches up the error is only a *hint* with “generated at build from XAML”.
+- [ ] Project Load report: after the run `Last generation` says strategy `a` (or `a2`/`b`), `serverPickedUp=true`. If `false`: copy the report into the bug (this is the CallTarget case, see XAML_CODEBEHIND.md) and confirm the fallback keeps working.
+- [ ] Rename `btnSave` → `btnStore` in XAML (F2, preview dialog lists code-behind uses); save; names in the code-behind update, no stale `btnSave` completion.
+- [ ] Names inside `<DataTemplate>`, `<ControlTemplate>`, `<Style>` setters, `<ItemsPanelTemplate>` are **not** offered in the code-behind and `CS0103` for them stays a normal error.
+- [ ] `Name="x"` (without `x:`) works; `x:FieldModifier="public"` is accepted.
+- [ ] Ctrl+click / F12 on `btnSave` in the code-behind jumps to the XAML element; Find References on the name in XAML lists code-behind uses.
+- [ ] A new event handler created from XAML (“Create event handler”) is not flagged / downgraded.
+- [ ] Edit only `Content="…"` and save: **no** regeneration (status bar stays quiet). Editing while typing never triggers a build.
+- [ ] Settings: `autoSync = off` → nothing automatic; `onOpen` → only the open check; Power Save Mode → nothing automatic, manual action still works.
+- [ ] Stale build: change a name on disk with the editor closed, open the project → open check regenerates; Project Load shows `missing-names` before.
+- [ ] `dotnet build` failing for unrelated reasons (add a syntax error in a .cs file): generation still succeeds (files appear) and no failure toast; with a broken csproj → failure toast with **Show log**.
+- [ ] Large solution (≥ 20 projects): the generation touches only the WPF project; time it; memory stays low (one MSBuild node, no build servers left: check Task Manager for stray `MSBuild.exe`/`VBCSCompiler.exe`).
+- [ ] Multi-targeting (`net8.0-windows;net8.0`): the `-windows` TFM is used.
+- [ ] Cancel from the status-bar menu kills the MSBuild process tree.
+- [ ] “Restore & Reload” button: restore runs, the server re-opens the project (Roslyn log shows `project/open`), diagnostics refresh.
+- [ ] Restart escalation: simulate an unresponsive server; at most one restart per 5 minutes and the toast appears.

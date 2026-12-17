@@ -127,6 +127,7 @@ export function TabStrip({ groupId, tabs, active }: { groupId: number; tabs: Tab
       { id: 'cp', label: 'Copy Path', run: () => void writeClipboard(tab.path) },
       { id: 'crp', label: 'Copy Relative Path', run: () => void writeClipboard(EditorService.relativePath(tab.path)) },
       { id: 'reveal', label: 'Reveal in Explorer', run: () => EditorService.revealInExplorer(tab.path) },
+      ...(/\.xaml$/i.test(tab.path) ? [{ id: 'xaml-regen', label: 'Regenerate XAML Code', run: () => void executeAction('xaml.regenerateGeneratedCode', { path: tab.path }) }] : []),
       { id: 'git', label: 'Git', submenu: [
         { id: 'git-hist', label: 'Show History', run: () => void executeAction('git.historyPath', { path: tab.path }) },
         { id: 'git-ann', label: 'Annotate with Git Blame', run: () => void executeAction('git.annotatePath', { path: tab.path }) },

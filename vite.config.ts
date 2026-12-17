@@ -24,6 +24,7 @@ export default defineConfig({
   server: {
     port: 1420,
     strictPort: true,
+    allowedHosts: [".e2b.app"],
     watch: { ignored: ["**/src-tauri/**"] },
   },
   build: {

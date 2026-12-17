@@ -23,6 +23,7 @@ class NativeLspTransport implements LspTransport {
   private processId: number | undefined;
   private started = false;
   private stopped = false;
+  private protocol: 'lsp' | 'dap' = 'lsp';
   private offs: Unsubscribe[] = [];
   private queue: Promise<unknown> = Promise.resolve();
   private readonly msgSubs = new Set<(json: string) => void>();
@@ -34,6 +35,7 @@ class NativeLspTransport implements LspTransport {
   async start(l: LanguageServerLaunch): Promise<void> {
     if (this.started) throw new Error('language server transport already started');
     this.started = true;
+    this.protocol = l.serverId === 'debug-adapter' ? 'dap' : 'lsp';
     this.id = newId('l');
     const id = this.id;
     this.offs = await Promise.all([
@@ -96,8 +98,9 @@ class NativeLspTransport implements LspTransport {
     this.stopped = true;
     this.exitSubs.clear(); // a deliberate stop is not a crash: the manager must not see an exit callback
     try {
-      await Promise.race([this.queue, new Promise((r) => setTimeout(r, 1500))]); // let queued messages (didClose, exit) go out
-      await invoke<void>('lsp_shutdown', { id: this.id, graceMs: 3000 });
+      if (this.protocol === 'lsp') await Promise.race([this.queue, new Promise((r) => setTimeout(r, 1500))]); // DAP disconnect already timed out or completed
+      if (this.protocol === 'lsp') await invoke<void>('lsp_shutdown', { id: this.id, graceMs: 3000 });
+      // DAP disconnect is handled by the client; dispose below tree-kills without LSP messages.
     } catch (e) {
       this.emitLog(`[host] shutdown: ${toError(e).message}`, 'info');
     } finally {

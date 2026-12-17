@@ -62,3 +62,6 @@ Providers: files (FileIndex + letter-bag masks, two-pass), classes/symbols (`Lsp
 1. Nothing scans the disk while the popup is closed (the type-index scan stops with the session signal; FileIndex is agent 4's).
 2. Providers are cancelled on query change/close; result arrays are bounded; no per-row React state; popups unmount on close.
 3. Fuzzy matching: see `fuzzy.ts` header and D85; measured numbers are in PROGRESS.md.
+
+## Debugger actions (15B)
+`debug.evaluate` (Rider Alt+F8 / VS Shift+F9), `debug.viewBreakpoints` (Ctrl+Shift+F8 / VS Ctrl+Alt+B), `debug.editBreakpoint` (Ctrl+Alt+Shift+F8), `debug.attach` (Ctrl+Alt+F5 / VS Ctrl+Alt+P), `debug.forceRunToCursor` (Ctrl+Alt+F9). VS Code scheme: unbound, available from Find Action and the Run menu. Rationale in DECISIONS.md “15B keymap resolutions”.

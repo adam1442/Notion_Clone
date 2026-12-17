@@ -156,6 +156,7 @@ export function buildMenu(nodes: ExpNode[]): MenuItem[] {
         ...editItems(nodes, node, dir),
         menuSeparator('f2'),
         { id: 'compare', label: 'Compare with…', run: () => dispatch('diff.compareWith', { path: f }, 'agent 6 (Git/Diff)') },
+        ...(/\.xaml$/i.test(f) ? [{ id: 'xaml-regen', label: 'Regenerate XAML Code', run: () => dispatch('xaml.regenerateGeneratedCode', { path: f }, 'xaml code-behind') }] : []),
         gitMenu(f),
         ...tail(f),
       ];

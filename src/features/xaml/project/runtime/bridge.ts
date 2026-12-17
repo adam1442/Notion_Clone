@@ -9,7 +9,7 @@ import type { ProjEnv } from '../core/project';
 import type { CreateHandlerArgs } from '../providers/completeEvents';
 import { envFor } from '../providers/envRegistry';
 import { definitions, symbolAt, type Loc } from '../providers/navigation';
-import { findReferences, planRename, renameable, validateName, type CsTextSource } from '../providers/references';
+import { codeBehindOccurrences, findReferences, planRename, renameable, validateName, type CsTextSource } from '../providers/references';
 import { createHandler, toWorkspaceEdit } from './edits';
 import type { WpfRuntime } from './service';
 import { showRenamePreview } from './ui';
@@ -58,7 +58,10 @@ export function installBridge(monaco: M, service: XamlLanguageService, catalog: 
     async provideReferences(model, pos, ctx) {
       const env = envOf(model);
       const sym = env ? symbolAt(env, model.getOffsetAt(pos)) : undefined;
-      return env && sym ? toLocations(findReferences(env, sym, ctx.includeDeclaration)) : null;
+      if (!env || !sym) return null;
+      const locs = findReferences(env, sym, ctx.includeDeclaration);
+      if (sym.kind === 'name') locs.push(...(await codeBehindOccurrences(env, sym.name, csSource(env)))); // best effort (token match)
+      return toLocations(locs);
     },
   }));
 

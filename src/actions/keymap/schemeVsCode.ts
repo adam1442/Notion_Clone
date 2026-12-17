@@ -61,6 +61,12 @@ export const VSCODE_KEYMAP: Record<string, string[]> = {
   'git.commitWindow': ['Ctrl+Alt+K'],
   'git.push': ['Ctrl+Alt+Shift+K'],
   'git.update': ['Ctrl+Alt+U'],
+  'debug.start': ['F5'],
+  'debug.continue': [],
+  'debug.toggleBreakpoint': ['F9'],
+  'debug.stepOver': ['F10'],
+  'debug.stepInto': ['F11'],
+  'debug.stepOut': ['Shift+F11'],
   'run.run': ['Ctrl+F5'],
   'run.stop': ['Shift+F5'],
 };

@@ -15,6 +15,7 @@ import { SearchHost } from '@/features/search/SearchHost';
 import { ErrorBoundary } from '@/ui/ErrorBoundary';
 import { installAppearance } from '@/features/settings/appearance';
 import { SettingsHost } from '@/features/settings/SettingsHost';
+import { DebugHost } from '@/features/debug/DebugHost';
 import { markOnce } from '@/features/resources/perf';
 import { useWorkspace } from '@/state/workspace.store';
 import { bootstrapAsync, bootstrapSync } from './bootstrap';
@@ -140,6 +141,7 @@ export default function App() {
       <GitHost />
       <SearchHost />
       <SettingsHost />
+      <DebugHost />
     </>
   );
 }

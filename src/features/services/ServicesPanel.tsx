@@ -1,4 +1,4 @@
-import { useEffect, useMemo, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useMemo, type ReactNode } from 'react';
 import { appLog } from '@/core/log';
 import { setVisibleInterval } from '@/core/async';
 import { useLayout } from '@/state/layout.store';
@@ -148,6 +148,8 @@ function useAppLogVersion(): number {
   return useSyncExternalStore(appLog.subscribe, appLog.version);
 }
 
+const ProjectLoadView = lazy(() => import('../xaml/codebehind/projectLoad/ProjectLoadView'));
+
 function Output() {
   const source = useServicesUi((s) => s.output);
   const setOutput = useServicesUi((s) => s.setOutput);
@@ -155,8 +157,10 @@ function Output() {
   const appVersion = useAppLogVersion();
   const [follow, setFollow] = useState(true);
   const version = source === 'lsp' ? lspVersion : appVersion;
+  const isLoad = source === 'projectLoad';
   const ring = useMemo(() => {
     const r = new LineRing(5000);
+    if (isLoad) return r;
     if (source === 'lsp') for (const l of lspLogStore.lines()) r.push(`[${new Date(l.t).toISOString().slice(11, 23)}] ${l.level.padEnd(6)} ${l.text}`);
     else for (const l of appLog.lines()) r.push(`[${new Date(l.t).toISOString().slice(11, 23)}] ${l.level.padEnd(5)} ${l.scope}: ${l.text}`);
     return r;
@@ -166,12 +170,12 @@ function Output() {
   return (
     <div className="kc-pane">
       <div className="kc-toolbar">
-        <span className="kc-seg">{tab('lsp', 'Language Server Log')}{tab('app', 'Application Log')}</span>
+        <span className="kc-seg">{tab('lsp', 'Language Server Log')}{tab('app', 'Application Log')}{tab('projectLoad', 'Project Load')}</span>
         <span className="kc-spacer" />
-        <IconButton icon="copy" title="Copy All" size="sm" onClick={() => void writeClipboard(ring.lines().join('\n'))} />
-        <IconButton icon="trash" title="Clear" size="sm" onClick={() => (source === 'lsp' ? lspLogStore.clear() : appLog.clear())} />
+        {!isLoad && <IconButton icon="copy" title="Copy All" size="sm" onClick={() => void writeClipboard(ring.lines().join('\n'))} />}
+        {!isLoad && <IconButton icon="trash" title="Clear" size="sm" onClick={() => (source === 'lsp' ? lspLogStore.clear() : appLog.clear())} />}
       </div>
-      <ConsoleView source={ring} version={version} follow={follow} onFollowChange={setFollow} severity={(l) => (/ error /i.test(l) ? 'error' : / warn /i.test(l) ? 'warning' : undefined)} emptyText="Nothing logged yet." />
+      {isLoad ? <Suspense fallback={null}><ProjectLoadView /></Suspense> : <ConsoleView source={ring} version={version} follow={follow} onFollowChange={setFollow} severity={(l) => (/ error /i.test(l) ? 'error' : / warn /i.test(l) ? 'warning' : undefined)} emptyText="Nothing logged yet." />}
     </div>
   );
 }

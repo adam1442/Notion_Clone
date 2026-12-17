@@ -127,3 +127,6 @@ No new crates in this pass.
 * No Rust changes were necessary in this pass. `pty.rs`, `lsp.rs`, `search.rs`, `lsp_install.rs` were re-read against the real crate APIs (portable-pty 0.9 `CommandBuilder`/`MasterPty`/`Child`, tokio `Child`, tauri 2 `State`/`AppHandle`/`async_runtime`). `cargo` is not installed in this sandbox, so nothing was compiled.
 * Things to look at first if `cargo build` fails on CI (most to least likely): (1) trait-bound / `Send` complaints around `Box<dyn Child + Send + Sync>` moved into the PTY waiter thread; (2) `PtySize` copy semantics in `pty_resize`; (3) `zip` 2.x feature name `deflate`; (4) `FromUtf8Error::as_bytes` in `lsp.rs`; (5) unused-import warnings (not errors - the crate has no `deny(warnings)`).
 * The frontend build runs inside `beforeBuildCommand`; an `npm run build` failure appears as `beforeBuildCommand ... failed` and the Rust part never starts (that is what happened on the first CI run).
+
+## Agent 16
+No Rust changes. Known gap that would need one: the generation MSBuild runs at normal process priority (`ProcessService.spawn` has no priority option; adding `BELOW_NORMAL_PRIORITY_CLASS` to the Windows spawn flags would be a one-line change in the spawn helper — not done, unverified without a toolchain).

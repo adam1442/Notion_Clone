@@ -76,11 +76,12 @@ export class DemoTransport implements LspTransport {
   private async scan(root: string): Promise<{ uri: string; text: string }[]> {
     const out: { uri: string; text: string }[] = [];
     const fs = this.fs as FileSystemService;
-    const walk = async (dir: string, depth: number): Promise<void> => {
+    const walk = async (dir: string, depth: number, inObj = false): Promise<void> => {
       if (depth > 8 || out.length >= 1000) return;
       for (const e of await fs.readDir(dir).catch(() => [])) {
-        if (e.kind === 'dir' && !SKIP.has(e.name)) await walk(e.path, depth + 1);
-        else if (e.kind === 'file' && e.name.endsWith('.cs')) {
+        // `obj/**/*.g.cs` (simulated markup-compile output) is indexed so XAML-generated members resolve; everything else in bin/obj stays out.
+        if (e.kind === 'dir' && (!SKIP.has(e.name) || e.name === 'obj' || (inObj && e.name !== 'bin'))) await walk(e.path, depth + 1, inObj || e.name === 'obj');
+        else if (e.kind === 'file' && e.name.endsWith('.cs') && (!inObj || /\.g(\.i)?\.cs$/i.test(e.name))) {
           const text = await this.readText(e.path);
           if (text !== null) out.push({ uri: toFileUri(e.path), text });
         }

@@ -1,0 +1,23 @@
+import { toolWindows } from '@/shell/toolWindows';
+import { statusBarWidgets } from '@/shell/statusBarWidgets';
+import { useLayout } from '@/state/layout.store';
+import { registerAction } from '@/actions/registry';
+import { registerSettings, registerSettingsPage } from '@/features/settings/registry';
+import { DEBUG_SETTINGS } from './settings';
+import { wireBreakpoints } from './breakpoints';
+import { installDebugEditor } from './editor';
+import { installEditorOverlays } from './editorOverlays';
+import { installDataTips } from './dataTip';
+import { wireWatches } from './watches';
+import { wireDebugSession } from './session';
+import { registerDebugActions } from './actions';
+import { DebugStatus } from './DebugStatus';
+
+registerSettings(DEBUG_SETTINGS);
+registerSettingsPage({ path: ['Build, Execution, Deployment', 'Debugger'], title: 'Debugger', keywords: ['netcoredbg', 'breakpoint', 'exception', 'hover', 'evaluate', 'attach', 'DAP'], load: () => import('./SettingsPanel'), showForm: true });
+wireBreakpoints(); wireDebugSession(); wireWatches(); installDebugEditor(); installEditorOverlays(); installDataTips();
+toolWindows.register({ id: 'debug', title: 'Debug', icon: 'bug', anchor: 'bottom', stripeGroup: 'bottom', defaultSize: 280, component: () => import('./DebugPanel') });
+toolWindows.register({ id: 'debugProtocolDemo', title: 'DAP Preview (Demo)', icon: 'bug', anchor: 'bottom', stripeGroup: 'bottom', defaultSize: 260, component: () => import('./DemoPanel') });
+statusBarWidgets.register({ id: 'debug.status', title: 'Debugger', align: 'left', priority: 30, component: DebugStatus });
+registerAction({ id: 'debug.protocolDemo', title: 'Open DAP Protocol Preview (Demo)', category: 'Run', run: () => useLayout.getState().showToolWindow('debugProtocolDemo') });
+registerDebugActions();

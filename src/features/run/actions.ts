@@ -1,4 +1,5 @@
 import { registerAction } from '@/actions/registry';
+import { useDebug } from '@/features/debug/state';
 import { platform } from '@/app/services';
 import { readText, writeText } from '@/platform/fsUtils';
 import { dirname, join, normalize, normalizeKey } from '@/platform/path';
@@ -17,6 +18,9 @@ const args = (a: unknown): ProjectArgs => (a && typeof a === 'object' ? (a as Pr
 export function registerRunActions(): void {
   registerAction({ id: 'run.run', title: 'Run', category: 'Run', icon: 'run', defaultKeys: ['Shift+F10'], run: () => void RunService.run() });
   registerAction({ id: 'run.stop', title: 'Stop', category: 'Run', icon: 'stop', defaultKeys: ['Ctrl+F2'], run: async () => {
+    const debug = await import('@/features/debug/session');
+    const debugState = await import('@/features/debug/state');
+    if (debugState.useDebug.getState().status !== 'idle') return debug.DebugSession.stop(true);
     const s = useRuns.getState();
     const cfg = selectedConfig();
     const live = s.sessions.filter((x) => (x.status === 'running' || x.status === 'building') && (!cfg || x.configId === cfg.id));
@@ -38,7 +42,6 @@ export function registerRunActions(): void {
       await RunService.run(cfg);
     },
   });
-  registerAction({ id: 'debug.project', title: 'Debug Project', category: 'Run', run: () => { notify({ kind: 'info', title: 'Debugger arrives with netcoredbg integration', timeoutMs: 3000 }); } });
 
   const build = (id: string, title: string, run: (p?: string) => Promise<unknown>, keys?: string[]): void => {
     registerAction({ id, title, category: 'Build', defaultKeys: keys, icon: 'build', run: async (ctx) => void (await run(args(ctx.args).projectPath)) });
@@ -50,8 +53,8 @@ export function registerRunActions(): void {
   build('build.rebuildProject', 'Rebuild Project', (p) => BuildService.buildProject('rebuild', p));
   build('build.cleanProject', 'Clean Project', (p) => BuildService.buildProject('clean', p));
   registerAction({ id: 'build.stop', title: 'Stop Build', category: 'Build', run: () => BuildService.stop() });
-  registerAction({ id: 'build.nextError', title: 'Next Build Error', category: 'Build', defaultKeys: ['F8'], run: () => BuildService.navigate(1) });
-  registerAction({ id: 'build.prevError', title: 'Previous Build Error', category: 'Build', defaultKeys: ['Shift+F8'], run: () => BuildService.navigate(-1) });
+  registerAction({ id: 'build.nextError', title: 'Next Build Error', category: 'Build', defaultKeys: ['F8'], enabled: () => useDebug.getState().status !== 'paused', run: () => BuildService.navigate(1) });
+  registerAction({ id: 'build.prevError', title: 'Previous Build Error', category: 'Build', defaultKeys: ['Shift+F8'], enabled: () => useDebug.getState().status !== 'paused', run: () => BuildService.navigate(-1) });
   registerAction({
     id: 'build.demo.toggleError', title: 'Browser Demo: Toggle Simulated Build Error', category: 'Build',
     run: () => {

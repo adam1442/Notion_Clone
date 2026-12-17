@@ -3,6 +3,7 @@ import { platformReady } from '@/app/services';
 import { EditorService } from '@/features/editor/service/EditorService';
 import { basename, dirname, extname, fromFileUri, isUnder, join, normalizeKey } from '@/platform/path';
 import { syncLegacyProjects } from '../project/legacySync';
+import { useBreakpoints } from '../debug/breakpoints';
 
 const exists = async (p: string): Promise<boolean> => !!(await (await platformReady).fs.stat(p));
 
@@ -56,6 +57,7 @@ export async function moveEntry(src: string, destDir: string): Promise<string> {
   if (!targetStat) {
     await fs.rename(src, target);
     retargetOpenTabs(src, target);
+    useBreakpoints.getState().renamePath(src, target);
     await syncLegacyProjects(src, target);
     return target;
   }
@@ -71,6 +73,7 @@ export async function renameEntry(src: string, newName: string): Promise<string>
   if (normalizeKey(target) !== normalizeKey(src) && (await exists(target))) throw new Error(`“${newName}” already exists`);
   await fs.rename(src, target);
   retargetOpenTabs(src, target);
+  useBreakpoints.getState().renamePath(src, target);
   await syncLegacyProjects(src, target);
   return target;
 }

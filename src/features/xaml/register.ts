@@ -7,6 +7,7 @@ import { XAML_DEFINITIONS } from './settings';
 import type { XamlHost } from './host';
 import { registerProjectFeatures } from './project/register';
 import { registerX3 } from './x3/register';
+import { registerCodeBehind } from './codebehind/register';
 
 /**
  * XAML language support (agent X1). Nothing heavy is loaded here: the first model whose language is `xaml` triggers the
@@ -20,6 +21,7 @@ const ensure = (): Promise<XamlHost> => (hostPromise ??= import('./host').then((
 
 registerProjectFeatures(ensure);
 registerX3(ensure);
+registerCodeBehind(ensure, () => hostPromise !== null);
 
 const watched = new WeakSet<object>();
 function consider(doc: Doc): void {

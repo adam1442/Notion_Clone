@@ -5,6 +5,7 @@ import { menuSeparator, showMenuBelow } from '@/ui/menuStore';
 import { UiIcon } from '@/ui/icons/UiIcon';
 import { EditConfigsDialog, useConfigDialog } from './EditConfigsDialog';
 import { mergedConfigs, selectedConfig, useRunConfigs, wireRunConfigs } from './configStore';
+import { useDebug } from '@/features/debug/state';
 import { isActiveStatus, RunService, useRuns } from './runService';
 
 /** Main-toolbar run widget: configuration ▾, ▶ Run, 🐞 Debug (disabled), ■ Stop, ⋮ more. Also hosts the Edit Configurations dialog. */
@@ -14,6 +15,7 @@ export function RunWidget() {
   const auto = useRunConfigs((s) => s.auto);
   const selectedId = useRunConfigs((s) => s.selectedId);
   const sessions = useRuns((s) => s.sessions);
+  const debugStatus = useDebug((s) => s.status);
   const all = mergedConfigs(user, auto);
   const current = all.find((c) => c.id === selectedId && !c.disabledReason) ?? all.find((c) => !c.disabledReason);
   const live = sessions.filter((s) => isActiveStatus(s.status));
@@ -39,8 +41,8 @@ export function RunWidget() {
         <UiIcon name="chevron-down" size={14} />
       </button>
       <IconButton icon="run" title={current ? `Run '${current.name}'` : 'Run'} shortcut={shortcutOf('run.run')} filled className="ibtn-run" disabled={!current} onClick={() => void executeAction('run.run', undefined, 'toolbar')} />
-      <IconButton icon="bug" title="Debugger arrives with netcoredbg integration" disabled />
-      <IconButton icon="stop" title="Stop" shortcut={shortcutOf('run.stop')} filled className="ibtn-stop" disabled={liveCurrent.length === 0 && live.length === 0} onClick={() => void executeAction('run.stop', undefined, 'toolbar')} />
+      <IconButton icon="bug" title="Debug" shortcut={shortcutOf('debug.start')} disabled={!current && debugStatus === 'idle'} onClick={() => void executeAction('debug.start', undefined, 'toolbar')} />
+      <IconButton icon="stop" title="Stop" shortcut={shortcutOf('run.stop')} filled className="ibtn-stop" disabled={liveCurrent.length === 0 && live.length === 0 && debugStatus === 'idle'} onClick={() => void executeAction('run.stop', undefined, 'toolbar')} />
       <IconButton
         icon="more-v"
         title="More Actions"

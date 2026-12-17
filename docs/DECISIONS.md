@@ -560,3 +560,101 @@ One table (`riderScheme.ts`) drives both semantic token types and lexical Monarc
 
 ## 10D-D3 — Spawn failure is not a cancellation (2026-12-17)
 `startTask` resolves with `error`; `BuildService` maps it to a failed build so the user sees the “Failed to start …” line in the Build window instead of “Build cancelled”.
+
+## 15A-D1 — Deliver protocol groundwork without enabling an unsafe debugger (2026-12-17)
+This is a **partial** implementation, not an operational debugger. DapClient uses the existing whole-message transport interface (native framing is Content-Length/UTF-8 in Rust), request correlation, capabilities, timeout/cancellation, events, and error replies to unsupported reverse requests. The standalone fake adapter is explicitly a browser/demo protocol fixture; it never runs .NET. Real debug actions stay disabled/placeholder because launch, lifecycle and breakpoint UI are not implemented. Settings are reserved, not operational. No Rust was modified and no vsdbg integration or download was added.
+
+## 15A-D2 — Handshake and verification boundary
+The DAP overview https://microsoft.github.io/debug-adapter-protocol/overview specifies initialize before launch/attach, then initialized before configuration, and allows launch/attach responses to wait for configurationDone. The helper subscribes before launch, does not wait for launch before configuration, and gates optional requests on capabilities. Samsung's README https://github.com/Samsung/netcoredbg confirms DAP support; it does **not** establish all launch argument names. Those remain unverified; do not assume `program`, dotnet-host arguments, terminal handling or attach behavior work on Windows without checking netcoredbg source/docs and a real trace. The fake adapter confirms only a scripted protocol path, not runtime compatibility.
+
+## 15A-D3 — Native transport caveat and memory limits
+`platform/tauri/lsp.ts` stop invokes `lsp_shutdown`; `src-tauri/src/lsp.rs` sends JSON-RPC `shutdown`/`exit` and can wait multiple grace periods. This is not a DAP disconnect and cannot guarantee a three-second adapter tree kill. Implement a protocol-neutral immediate disposal/kill or an explicitly DAP-aware stop before enabling real sessions; check child/debuggee cleanup. The framed start path does not call the LSP `serverEnv` memory-cap builder; Rust process defaults apply only to dotnet executables, not netcoredbg. Existing inherited OS environment can still contain DOTNET_GC* and cannot currently be cleared via this transport. Verify and address this before real integration. Discovery validates candidate executables but is not connected to UX; selection and status still need implementation. Search next to dotnet is not implemented.
+
+## 15A-D4 — Preview and build boundary
+The cleanup report was absent, so retain existing browser demos and add a clearly labeled simulated DAP preview, not a fake claim of real debugging. Vite allows the Arena `.e2b.app` preview host; the preview server binds explicitly to 0.0.0.0 only when invoked with `--host`. On this 2 GiB sandbox the unmodified initial production build and subsequent builds were killed during bundling; even the existing documented GOGC workaround did not succeed here. No build configuration was weakened or desktop single-file packaging changed to conceal this. Run the production build on a machine with sufficient memory before release.
+
+## 15A-D5 — Continued 15A: source-verified netcoredbg handshake and launch (2026-12-17)
+Supersedes the “no real session” portion of 15A-D1: a first implementation is now connected, but **not tested with a real Windows adapter**. The Samsung source `src/protocols/vscodeprotocol.cpp` (https://github.com/Samsung/netcoredbg/blob/master/src/protocols/vscodeprotocol.cpp) emits `initialized` immediately after the initialize response, possibly *before* launch, so `DapClient` remembers that event and the helper subscribes without missing it. `launch` is still sent before configurationDone. The same source accepts `program`, `args`, `env`, `cwd`, `stopAtEntry`, `justMyCode`, and `enableStepFiltering`; executable `program` is run as-is. For a DLL target the implementation sends the configured dotnet executable as program and the DLL as its first argument, instead of relying on the adapter's hardcoded `dotnet` PATH lookup. Attach uses numeric `processId`. These are source observations, not a Windows integration result.
+
+## 15A-D6 — Cleanup, ordering, and remaining safety limits
+For serverId `debug-adapter` the TS native wrapper skips LSP shutdown and invokes the existing `lsp_dispose` after a DAP disconnect (2.5-second request timeout); that Rust command kills the process tree. No Rust was changed. Wait for a pending spawn before disposal so stop during startup does not immediately orphan it. The host's queue and OS tree kill are not a proven hard three-second end-to-end bound; adapter crashes and detached debuggees still need Windows inspection. The debug launch passes an empty adapter environment and never calls the language-server memory-cap builder. Inherited `DOTNET_GC*` variables from the parent OS environment are not removed by the current contract; this remains an explicit limitation.
+
+## 15A-D7 — UI and deliberate limitations
+Breakpoints are persisted per workspace, synchronized per file, and shown in a dedicated glyph margin; execution location uses a line highlight and arrow. Git/diagnostic line-number and margin decorations remain intact, though combined glyph overlap must be checked on device. The DAP console uses the existing virtual ANSI ConsoleView; variables use a lazy but **not virtualized** recursive tree. Set Variable uses a prompt, not inline editing. The attach picker is a basic tasklist-backed PID prompt, not a polished process browser. `runInTerminal` is explicitly unsupported (advertised false and reverse requests receive errors); selecting integrated terminal warns instead of pretending stdin works. Multi-target selection is a prompt, not persisted beyond restart of the current session. Output browser detection is chunk-based. Conditional/hit/log UI, inline values and advanced features remain 15B work.
+
+Rider F8/Shift+F8 conflict with build error navigation: build navigation is disabled while paused, so step over/out take precedence. VS/VS Code F5 starts/continues, F9 toggles breakpoints, F10/F11/Shift+F11 step; Ctrl+Shift+F5 restarts debugger and Ctrl+F5 remains Run/Rerun. VS/VS Code retain their existing Shift+F5 Stop mapping. Browser preview is scripted and never executes .NET.
+
+# 15B decisions (2026-12-17)
+
+## 15B-D1 — Data tips are a React popup driven by editor mouse events, not `registerHoverProvider`
+Monaco hover widgets render markdown only: no expandable tree, no pinning, no “Add to Watches” buttons. The popup uses `onMouseMove` (150 ms debounce, evaluation cancelled on move, hidden after 350 ms unless the pointer is over it). It still follows the spec’s gating: paused only, `debug.hoverEvaluate`, Ctrl in Power Save, no strings/comments/keywords/calls. Evaluating only identifier/member/index chains keeps side effects away from *our* side, but netcoredbg may still run getters (see table).
+
+## 15B-D2 — Evaluate dialog uses a `<textarea>`
+A second Monaco instance costs ~10–15 MB heap on the target laptops, would not have the project’s C# context anyway, and the façade makes no cheap “light editor”. Ctrl+Enter, history and result tree need no highlighting.
+
+## 15B-D3 — Capability gating, with netcoredbg’s source-verified capabilities as the idle default
+UI fields (condition, hit count, log message, function breakpoints, exception conditions) are shown only when supported. Until a session reports capabilities, `NETCOREDBG_CAPS` (read from the adapter’s source) is used; the live set replaces it and is persisted. A breakpoint carrying a log message is **not sent** to an adapter without log points (sending it would stop execution — wrong, and silent). Client-side log-point emulation via conditions was rejected: it would have to run side-effecting expressions on every hit. Hit counts likewise cannot be emulated safely.
+
+## 15B-D4 — “Log and continue” vs “Suspend”
+DAP log points never stop; “log and stop” cannot be expressed with one breakpoint, so the choice is exclusive (a condition/hit count can still apply to a log point where supported).
+
+## 15B-D5 — Evaluation staleness via an epoch counter
+`useDebug.epoch` bumps on every stop, continue, frame switch, variable edit and format change. Every async evaluation records it and is discarded on mismatch; watches refresh on epoch change; hover caches are keyed by epoch. No polling anywhere.
+
+## 15B-D6 — Mute, run-to-cursor and force run share one planner
+`planSource()` builds the per-file set from the store each time (muted → empty, temp target appended, force → only the temp target). The store is never modified for these modes, so nothing is lost if the adapter dies mid-run.
+
+## 15B-D7 — Stopping an attached session detaches
+`disconnect{terminateDebuggee:false}` for attach sessions (Rider behaviour) — killing a production process by pressing Stop would be hostile. Restart is disabled for attached sessions.
+
+## 15B-D8 — `.npmrc` node heap 3072 → 1200 MB
+The container has 2 GiB RAM; the old cap let V8 grow until the kernel killed the build while inlining the 7 MB single-file bundle. With 1200 MB `npm run build` completes in ~25 s here. If a future bundle needs more, raise it again or use `GOGC=20 GOMAXPROCS=1`.
+
+## 15B adapter behaviour table (netcoredbg)
+| Behaviour | Status |
+|---|---|
+| Capabilities reported: conditional bps, function bps, setVariable, setExpression, exceptionInfo, exceptionFilterOptions, cancel, terminate | ✅ read from `vscodeprotocol.cpp` (master) |
+| Exception filters: `all`, `user-unhandled` (label equals id; UI shows friendly names) | ✅ source |
+| `supportsHitConditionalBreakpoints`, `supportsLogPoints`, `supportsEvaluateForHovers`, `supportsValueFormattingOptions`, data bps, gotoTargets, stepInTargets | ✅ source: **not reported** → UI hidden / client-side fallback / ❌ |
+| `evaluate` ignores `context` and `format`; implicit function calls are allowed | ✅ source |
+| Conditional breakpoint syntax and runtime behaviour (C# expression), unverified-until-load reporting | ⏭ device |
+| `exceptionInfo` after `stopped` with `reason: "exception"`: details.message / typeName / stackTrace shape | ⏭ device |
+| `setExceptionBreakpoints.filterOptions[].condition` semantics | ⏭ device |
+| `setFunctionBreakpoints` name syntax (`Namespace.Class.Method`, overloads, generics) | ⏭ device |
+| Output category used for debugger/log messages (`console` vs `stdout`) | ⏭ device |
+| Attach to elevated process error text; attach to non-.NET process | ⏭ device |
+| `cancel` of an in-flight `evaluate` | ⏭ device |
+| `setBreakpoints` for a not-yet-loaded module → later `breakpoint` events flip `verified` | ⏭ device (15A handles the event) |
+
+## 15B keymap resolutions
+Rider scheme: Evaluate Alt+F8, Breakpoints Ctrl+Shift+F8, Edit Breakpoint Ctrl+Alt+Shift+F8, Attach Ctrl+Alt+F5, Force Run to Cursor Ctrl+Alt+F9 (Run to Cursor stays Alt+F9, Stop stays Ctrl+F2 via `run.stop`). VS scheme: Evaluate (QuickWatch) Shift+F9 — Shift+F9 is “Debug” only in the Rider scheme, so no clash; Breakpoints Ctrl+Alt+B (Go to Implementation uses it only in Rider); Attach Ctrl+Alt+P. VS Code scheme: Evaluate / Breakpoints / Attach unbound (palette and menus) because the natural keys collide with problem navigation. Each action lists `keys.vs` / `keys.vscode` explicitly so Rider keys never leak into the other schemes.
+
+---
+
+# Agent 16 decisions — XAML x:Name ↔ code-behind
+
+## D16-1 — Which MSBuild targets generate the markup code (read from the dotnet/wpf `Microsoft.WinFX.targets`, main branch)
+* `MarkupCompilePass1` (condition: `@(Page)`/`@(ApplicationDefinition)` non-empty) runs the `MarkupCompilePass1` task; with `DesignTimeBuild=true` or `BuildingProject!=true` it sets `ContinueOnError` (“intellisense-only compile”) and adds the task's `GeneratedCodeFiles` to `@(Compile)`.
+* `MarkupCompilePass1DependsOn` is **not defined** in that file → `-t:MarkupCompilePass1` alone has no resolved `@(ReferencePath)`. Strategy **a** therefore runs `ResolveReferences;MarkupCompilePass1`.
+* For design-time builds the file prepends `DesignTimeMarkupCompilation` to `CoreCompileDependsOn` (when `DesignTimeBuild` or `BuildingInsideVisualStudio` is true); that target calls `MarkupCompilePass1` through `CallTarget`. Roslyn's BuildHost (`ProjectBuildManager`) uses `DesignTimeBuild, BuildingProject=false, BuildProjectReferences=false, ProvideCommandLineArgs, SkipCompilerExecution` → strategy **a2** reproduces that with `-t:Compile`.
+* Consequence/risk: `CallTarget` item changes are not visible to the calling target in the same build, so a design-time project load can create the files without compiling them in. Unverifiable here (no .NET SDK/Windows); mitigated by verification + escalation + the editor fallback and recorded in the report (`serverPickedUp`). ⏭ device.
+* The generated file name (`.g.i.cs` vs `.g.cs`) depends on the task's design-time mode; both are accepted everywhere.
+* `--disable-build-servers` is a `dotnet build/restore` option; for `dotnet msbuild` the equivalents `-nodeReuse:false`, `DOTNET_CLI_USE_MSBUILD_SERVER=0`, `MSBUILDDISABLENODEREUSE=1` are used instead.
+
+## D16-2 — Filtering at the diagnostics store, not only at the Monaco marker
+The hook (`registerDiagnosticTransform`) lives in `setDiagnostics`, so Problems, counters, Explorer decorations and editor markers agree. Raw items are kept (`getRawDiagnostics`) — that is how the layer “steps aside” (it never needs to be told the server learned the names) and how generation is verified. A throwing transform falls back to the raw list.
+
+## D16-3 — Downgrade to Hint, never delete
+Default mode `hint` keeps the original text plus “generated at build from XAML — regenerate to refresh”; a real typo in a *non-XAML* name stays an error. Matching needs the diagnostic code (message-only fallback only for the English CS0103 text), a quoted identifier from the XAML name set and, for CS1061/CS0117, the code-behind class as the first quoted type.
+
+## D16-4 — `stale` is informational
+The markup compiler may leave an identical generated file untouched, so “gen mtime < XAML mtime” cannot be a trigger on its own (it would rebuild on every launch). Triggers use *missing file / missing field* and the *signature* (names+types+modifiers+handlers) of the XAML. After a verified run the XAML mtime is remembered in memory.
+
+## D16-5 — Server awareness heuristic
+Completion/hover of the fallback hide when `inspection.ok && server ready && nothing suppressed in this file`. Monaco cannot see other providers' items, so duplicates are avoided by this state rather than by label comparison. Definition stays on (goes to XAML, the server's answer would land in `obj/`).
+
+## D16-6 — Lazy loading
+Only settings, actions, the status widget and the (cheap) diagnostics transform are eager. Name maps, providers, the generation service and triggers load when a `.xaml` / `.xaml.cs` document opens (or a `.cs` document once the XAML host exists). A C# file outside a WPF project never loads the XAML host.
+
+## D16-7 — Demo backends
+The browser preview has a simulated markup compile (`simMarkup.ts`, `dotnet msbuild -t:…MarkupCompilePass1|Compile` and `dotnet build` of UseWPF projects write `obj/Debug/<tfm>/*.g.i.cs`) and a demo-server rule (CS0103 for undeclared `<id>.Content`-style uses and `InitializeComponent` in `*.xaml.cs`; the demo scan now indexes `obj/**/*.g(.i).cs`). This lets the whole flow (inspection, generation, notification, verification, fallback) run in the preview; it proves our logic, not MSBuild's.

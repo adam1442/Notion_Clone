@@ -693,3 +693,101 @@ Legend as above. Evidence is limited to what a Linux sandbox without Windows, We
 * A first `cargo build` error in 09B Rust modules is possible (see above); fixes should be small.
 * Roslyn LS needs a .NET 9+ runtime; the auto-selection falls back to csharp-ls otherwise.
 * Package hash/signature of the downloaded Roslyn LS is not verified (HTTPS + zip CRC only).
+
+---
+
+# AGENT 15A — partial DAP groundwork (2026-12-17)
+
+* ✅ `npx tsc --noEmit` passes. DAP client includes sequence correlation, errors, events, capability updates, timeout/cancellation and explicit rejection of reverse requests. A scripted fake transport, handshake helper, Unicode/Windows path conversion, discovery helpers and reserved setting definitions were added.
+* ✅ Scripted Node check covered initialization/configuration order, fake breakpoint verification, threads, error response, pre-cancel and Unicode/extended/UNC path mapping. This is not a real debugger test.
+* 🟡 Browser contains a tool window **DAP Preview (Demo)**; it simulates a protocol exchange, not a debuggable process. Discovery and settings are not connected to a real session or first-run UI.
+* ❌ No working launch/attach, actual netcoredbg transport/session manager, build/target resolution, persistent or gutter breakpoints, stack/variables UI, stepping, debuggee output, integrated terminal, project/menu/toolbar activation, or lifecycle handling. The original debug placeholder remains deliberately disabled.
+* ❌ `npm run build` could not be verified: the initial project and later attempts were killed during Vite bundling in this 2 GiB sandbox, including with `GOGC=20 GOMAXPROCS=1`. Type checking succeeded; this is not a passing production build. npm reported 3 dependency advisories (1 moderate, 1 high, 1 critical); no dependency upgrades attempted.
+* ⏭ Windows, actual netcoredbg protocol and process tree cleanup have not been tested; see checklist. No Rust changes.
+
+## Handoff to 15B
+15A is **not complete**. Finish 15A's debugger core and Windows acceptance tests before layering 15B features. The native LSP stop implementation is not DAP-safe or bounded to 3 seconds; see 15A-D3. `configureSession` is only a generic handshake helper and has not been exercised against netcoredbg. Verify launch arguments and terminal semantics against that adapter; add proper session cancellation and cleanup, discover and show executable version, connect settings, implement the remaining UI and capability gates. The protocol demo is intentionally isolated from any real launch. Never integrate vsdbg.
+
+---
+
+# AGENT 15A continuation — first real-session implementation (2026-12-17)
+This section supersedes the earlier 15A status where contradictory; it does **not** claim the acceptance checklist has passed.
+
+* ✅ `npx tsc --noEmit` passes. A scripted check (`scripts/debug-check.ts`, bundle with esbuild and run with Node) passes fake handshake, breakpoint response, request error, cancellation and Unicode/extended/UNC paths. Samsung netcoredbg source was read for initialization, launch/attach fields, and capabilities.
+* 🟡 Real session code is wired: Debug build, target resolution (MSBuild query/fallback), netcoredbg discovery/selection, DAP launch/attach and disconnect, execution controls, persisted line breakpoints, gutter decorations/tracking, frames/scopes/lazy variables, variable editing via prompt, output, optional traffic trace, action/menu/keymap integration and status. It has **not** been executed against netcoredbg on Windows. The browser adapter remains explicitly simulated and cannot establish correctness of the real integration.
+* 🟡 Native transport is shared without Rust changes; the TS wrapper bypasses LSP shutdown for the debug-adapter and disposes the process tree. Stop/spawn concurrency is guarded, but crash and hard time-limit behavior remain unverified. Parent OS `DOTNET_GC*` inheritance remains possible.
+* ❌ 15A is not complete: `runInTerminal`/stdin, virtualized variables tree, inline setVariable, full process picker/filter, automatic x86/SDK/runtime warnings, Services debuggee accounting, remembered framework choice, and robust URL chunk handling are missing. Terminal mode warns rather than silently claiming support. See 15A-D7 for additional limitations.
+* ❌ Production `npm run build` remains unverified: it was killed while bundling both on the initial baseline and this continuation in the 2 GiB sandbox, including with the documented memory-reduction settings and a lower Go/Node memory limit. No single-file packaging changes were made. `npm ci` succeeded, with 3 pre-existing dependency advisories. No Windows or native Rust build was run.
+
+## Handoff to 15B
+Finish the missing 15A items and Windows acceptance checklist **before** treating this as a working Windows debugger or adding 15B polish. In particular validate actual break/step/attach behavior, clean process termination and console/stdin. `initialized` may arrive just after initialize, before launch; keep the remembered-event handling. Inspect trace privacy, gutter collisions and breakpoint movement. Do not integrate vsdbg.
+
+---
+
+# AGENT 15B — Debugger UX (2026-12-17)
+Built on the 15A core (DAP client, netcoredbg launch/attach, line breakpoints, stepping, frames, variables). **Nothing here has run against a real netcoredbg on Windows**, and the sandbox has no browser, so the new UI was compiled (`npx tsc --noEmit`, `npm run build`) but not visually exercised. What *was* executed: `scripts/expression-check.ts` (22 hover-extraction cases, all pass) and `scripts/debug-check.ts` (handshake order incl. function/exception setup, nested `evaluate`, arithmetic, hex `format`, error response, cancellation, Unicode paths). Legend: ✅ done and checked by script, 🟡 implemented, compiled, UI unexercised, ❌ not done (reason given), ⏭ needs on-device verification.
+
+**Verified adapter facts** (netcoredbg master `vscodeprotocol.cpp`, read this session): reports `supportsConditionalBreakpoints`, `supportsFunctionBreakpoints`, `supportsSetVariable`, `supportsSetExpression`, `supportsExceptionInfoRequest`, `supportsExceptionFilterOptions`, `supportsCancelRequest`, `supportsTerminateRequest`, exception filters `all` and `user-unhandled`. It does **not** report hit-count conditions, log points, hover evaluation or value formatting, and `evaluate` ignores `context` and `format`. The UI follows reported capabilities, so hit count and log points are hidden for netcoredbg (not faked); see 15B-D3.
+
+## P1
+* 🟡 **EvalService** (`evalService.ts`): contexts watch/hover/repl/clipboard, selected frame, per-channel cancellation (`cancel` request when the adapter supports it), stale results dropped by epoch, results carry `variablesReference` and expand through the shared lazy cache. Hover falls back to `watch` without `supportsEvaluateForHovers`.
+* 🟡 **Watches** tab: add by typing / drag from Variables / editor “Add to Watches”, inline edit, delete, move up/down, auto re-evaluate on every stop and frame switch, red inline errors, per-workspace persistence, expandable results, copy value / expression / JSON.
+* 🟡 **Hover data tips** (`dataTip.ts`, `DataTipHost.tsx`): 150 ms debounce, cancel on move, only while paused, honors `debug.hoverEvaluate`, Ctrl required in Power Save, no evaluation in strings/comments/keywords/method calls, expandable tree, pin, Esc, Add to Watches, Show in Variables tree. Un-evaluable hovers stay silent (like Rider). Custom popup instead of `registerHoverProvider` (15B-D1).
+* 🟡 **Evaluate Expression** dialog (textarea, Ctrl+Enter, REPL-context checkbox, 30-entry persisted history, Add to Watches) — textarea justified in 15B-D2.
+* 🟡 **Debug Console** tab: REPL with ↑/↓ history, Shift+Enter, expandable results, adapter `console` output inline, Clear, soft-wrap toggle, `dir="auto"` for Persian, disabled input with explanation when not paused.
+* 🟡 **Value formatting**: setting `debug.numberFormat`; DAP `format` is sent only with `supportsValueFormattingOptions`; because netcoredbg lacks it, integers are converted for *display* client-side (copy keeps adapter text). Truncation length, show types. “Copy as JSON” is best-effort (depth ≤ 3, ≤ 200 values) and labelled so.
+* 🟡 **Advanced breakpoints**: condition (netcoredbg ✅ supported), hit count ❌ and log points ❌ (not supported by netcoredbg → hidden; shown automatically for adapters that report them; a log point on an adapter without support is *not sent* instead of silently stopping). Edit popup (gutter right-click, Run ▸ Edit Breakpoint), Breakpoints window (grouped tree, checkboxes, line/condition/hit/log columns, double-click navigates, Ctrl/Shift multi-select, enable/disable/remove all with confirmation, function breakpoints, exception section, details pane), mute (store untouched, empty sets sent), distinct gutter glyphs/tooltips for verified / pending / conditional / log / disabled / muted. Persisted per workspace (new `debug.bpstate:` key with migration from the 15A key). Renames through the Explorer re-path breakpoints; edits and external reloads are tracked by Monaco decorations.
+* 🟡 **Exception breakpoints**: filters from the adapter (`all`, `user-unhandled`), per-filter condition when `supportsExceptionFilterOptions`, defaults from `debug.defaultExceptionFilters` until the user configures them, banner in the Debugger tab and as a view zone under the stopped line (type, message, inner, stack, “Copy exception details”). `exceptionInfo` is used when reported.
+* 🟡 **Settings page** Build, Execution, Deployment ▸ Debugger with sections General / Stepping / Display / Console / Exceptions / Advanced; netcoredbg Browse / Test(Detect) with version; Reset debugger settings; settings read at use time (live) except those marked restart-required. Not offered because unsupported by the adapter: symbol path/options, separate step-into-properties toggle (step filtering *is* that switch), integrated terminal (still a warning, 15A limitation).
+
+## P2
+* 🟡 **Attach to Process** dialog (PowerShell `Win32_Process` + `tasklist /V`: name, PID, command line/title, user; filter; “.NET only” heuristic; refresh; remembers last choice; double-click attaches; elevation/access-denied errors get an explicit “Run the editor as Administrator” message). ⏭ device. Stop on an attached session **detaches** (the process keeps running).
+* 🟡 **Run to Cursor** works with no session (starts debugging with a temporary breakpoint); **Force Run to Cursor** suppresses all other breakpoints for that run. Stepping into code without source shows a toast and steps out. ❌ Smart Step Into (no `supportsStepInTargetsRequest`), ❌ Force Step Into (no runtime just-my-code switch in the protocol).
+* 🟡 Floating debug toolbar (setting `debug.showToolbar`, default on) — fixed-position strip, *not* embedded in the island header; status-bar widget with state · thread · location and a Stop/Detach/Resume menu; Copy Stack Trace; Export Variables as text; Disable/Enable All.
+
+## P3
+* 🟡 **Inline values** (`debug.inlineValues`): `after` decorations for locals in the visible part of the current method, ≤ 40 values, throttled 150 ms, off in Power Save. Method start is a brace/header heuristic, not a parser.
+* ❌ Data breakpoints, ❌ Set Next Statement, ❌ multi-session: netcoredbg reports none of `supportsDataBreakpoints` / `supportsGotoTargetsRequest`, and the 15A session layer is single-session.
+
+## Known bugs / limits
+* netcoredbg `evaluate` may run implicit function calls (property getters) — hover tips can therefore have side effects; disable `debug.hoverEvaluate` if that matters.
+* Esc-closing a breakpoint dialog while a text field is mid-edit discards that field (fields commit on blur/Enter to avoid re-sending the breakpoint per keystroke).
+* The Breakpoints tree is not virtualized (fine for hundreds). Attach list loading takes roughly 1–3 s on Windows (PowerShell cold start).
+* All 15A open items remain (integrated terminal/stdin, Windows acceptance, orphan-process checks). Hit-count/log-point UI is untested against any adapter that supports them except the scripted fixture.
+* Build: plain `npm run build` was OOM-killed in a 2 GiB container with `.npmrc` `max-old-space-size=3072`; it is now `1200` and the build passes there (15B-D8).
+
+## Handoff
+Run docs/WINDOWS_TEST_CHECKLIST.md “15B” first; the highest-risk unknowns are attach list parsing, logpoint/hit-count capability handling on newer netcoredbg builds, and exception stop reasons (`reason: "exception"` text).
+
+---
+
+# AGENT 16 — XAML x:Name elements in C# code-behind (generated-code sync + editor fallback) (2026-12-18)
+Legend: ✅ done and checked here · 🟡 implemented, compiled, not exercised (no browser/Windows in this sandbox) · ❌ not done · ⏭ verify on Windows. The project is **not** desktop-only (no CLEANUP_REPORT.md), so the demo backends were extended.
+
+**Checked here:** `npx tsc --noEmit` ✅, `npm run build` ✅ (NODE_OPTIONS=--max-old-space-size=1536), `scripts/xaml-project-checks.mjs` ✅ 79/79 (60 existing + **19 new** `codebehind` checks: root-scope extraction incl. template/style exclusion, `Name`/`x:Name`, `x:FieldModifier`, limits, signatures, all filter rules, CLR names). No .NET SDK/Windows here → nothing ran against real MSBuild, Roslyn LS or csharp-ls.
+
+## P0 Project Load diagnostics
+* 🟡 Services ▸ Output ▸ **Project Load** (`lsp.showProjectLoadInfo`): server (id/state/pid/start time), project facts (path, UseWPF, SDK, TFMs, x:Class XAML count), restore state (assets vs csproj), generated-file table per XAML (`ok / stale / missing / missing-names`, mtimes), LS evidence (log lines, `projectInitializationComplete`, “needs restore”, raw CS0103/CS1061/CS0117 counts), last generation incl. escalation steps and command output tail. Buttons: Restore & Reload, Generate XAML code, Restart Language Server, Copy report, Refresh. ⏭ device.
+
+## P1 Generated-code sync
+* ✅ strategies/targets researched from the dotnet/wpf targets file and Roslyn's BuildHost (D16-1); 🟡 implemented: restore-if-needed → a (`ResolveReferences;MarkupCompilePass1`) → a2 (`Compile`, SkipCompilerExecution) → b (`dotnet build --no-restore`), success decided by file inspection, low-memory flags, single-flight, cancellable, timeout setting.
+* 🟡 LS sync: `didChangeWatchedFiles` + diagnostics re-pull → verify → Roslyn project re-open → throttled restart (≤ 1/5 min, toast). ⏭ whether Roslyn actually compiles the files in (CallTarget caveat, D16-1).
+* 🟡 triggers: open / save-with-changed-signature / persistent false diagnostics; manual action in Code menu, `.xaml` tab menu, Explorer, editor context menu, status-bar menu; `lsp.restoreAndReload`. Power Save respected (auto only). Status-bar progress + failure toast with “Show log”.
+* ❌ low process priority (no platform API; Rust note in RUST_NOTES.md).
+
+## P2 Editor fallback
+* ✅ filter rules (self-checked); 🟡 wired through the diagnostics store (Problems + markers), status-bar indicator while active.
+* 🟡 name completion, member completion (properties/events from catalog/CsIndex, honest note), hover, go-to-definition into XAML; step-aside by `isServerAware`.
+* 🟡 Find References from an x:Name in XAML now includes code-behind identifier uses (token match, best effort). ✅ Rename x:Name → code-behind identifiers already existed (X2 `planRename`, preview dialog); unchanged.
+* ✅ handler stubs / unrelated codes never touched (check). Methods are not offered after `name.` (catalog has none).
+
+## P3
+* ✅ settings (Languages & Frameworks ▸ XAML ▸ Code-behind), actions, `docs/XAML_CODEBEHIND.md`, checklist (all ⏭), DECISIONS D16-1…7.
+* 🟡 browser demo: simulated markup compile + demo-server CS0103 rule so the flow can be seen in the preview (not exercised in a browser here).
+
+## Done / partial / missing / known bugs / notes
+* **Done:** everything above marked ✅ (pure logic, types, build).
+* **Partial:** all UI and service code is compiled but only the pure parts were executed; process spawning, LS notification and escalation are untested.
+* **Missing:** process priority; method members after `name.`; label “best-effort” is documentation-only (Monaco has no per-reference label); settings page ordering of the new top-level “Languages & Frameworks” was added to `TOP_LEVEL_ORDER` but not eyeballed.
+* **Known risks:** (1) design-time CallTarget item visibility may keep Roslyn from compiling generated files even after notification — the report then shows `serverPickedUp=false`, the fallback stays on; (2) the escalation restart in the demo preview will restart the demo worker once per 5 min if the heuristic cannot clear; (3) `StatusWidget` passes a DOM event to `showContextMenu` (typed via cast).
+* **Notes:** diagnostics store gained `registerDiagnosticTransform/getRawDiagnostics/reapplyDiagnostics`; services Output got a third source `projectLoad`.

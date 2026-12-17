@@ -43,8 +43,31 @@ function tally(items: Diagnostic[], counts: DiagnosticCounts, sign: 1 | -1): voi
   for (const d of items) counts[slot(d.severity)] += sign;
 }
 
-export function setDiagnostics(uri: string, items: Diagnostic[], version?: number): void {
-  const key = keyOfUri(uri);
+/** Post-processing of server diagnostics (e.g. the XAML code-behind layer downgrades names that only exist after the markup compile). */
+export type DiagnosticTransform = (path: string, items: Diagnostic[]) => Diagnostic[];
+const transforms = new Set<DiagnosticTransform>();
+const rawStore = new Map<string, { uri: string; items: Diagnostic[]; version?: number }>();
+
+export function registerDiagnosticTransform(fn: DiagnosticTransform): () => void {
+  transforms.add(fn);
+  return () => void transforms.delete(fn);
+}
+
+function transformed(uri: string, items: Diagnostic[]): Diagnostic[] {
+  if (transforms.size === 0 || items.length === 0) return items;
+  const path = pathOfUri(uri);
+  let out = items;
+  for (const t of transforms) {
+    try {
+      out = t(path, out);
+    } catch {
+      /* a faulty transform must never hide the server's diagnostics */
+    }
+  }
+  return out;
+}
+
+function commit(uri: string, key: string, items: Diagnostic[], version?: number): void {
   const s = useDiagnostics.getState();
   const prev = s.files[key];
   if (!prev && items.length === 0) return;
@@ -58,7 +81,24 @@ export function setDiagnostics(uri: string, items: Diagnostic[], version?: numbe
   changed.fire({ key, uri });
 }
 
+export function setDiagnostics(uri: string, items: Diagnostic[], version?: number): void {
+  const key = keyOfUri(uri);
+  if (items.length === 0) rawStore.delete(key);
+  else rawStore.set(key, { uri, items, version });
+  commit(uri, key, transformed(uri, items), version);
+}
+
+/** What the server actually sent (before transforms). */
+export const getRawDiagnostics = (uriOrPath: string): Diagnostic[] => rawStore.get(uriOrPath.startsWith('file:') ? keyOfUri(uriOrPath) : normalizeKey(uriOrPath))?.items ?? [];
+
+/** Re-runs the transforms over the raw diagnostics of one file (or of every file) — call after a transform's inputs changed. */
+export function reapplyDiagnostics(pathOrUri?: string): void {
+  const key = pathOrUri ? (pathOrUri.startsWith('file:') ? keyOfUri(pathOrUri) : normalizeKey(pathOrUri)) : null;
+  for (const [k, r] of rawStore) if (key === null || k === key) commit(r.uri, k, transformed(r.uri, r.items), r.version);
+}
+
 export function clearDiagnostics(): void {
+  rawStore.clear();
   useDiagnostics.setState((s) => ({ files: {}, counts: zero(), version: s.version + 1 }));
   changed.fire(null);
 }

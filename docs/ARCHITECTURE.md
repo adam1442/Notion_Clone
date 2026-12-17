@@ -164,3 +164,6 @@ See docs/XAML_PROJECT.md. Data flow: `fileIndex` (agent 4) → `runtime/service.
 ## XAML productivity (agent X3) — `src/features/xaml/x3/`
 See docs/XAML_PRODUCTIVITY.md (module map, refactoring catalog, formatter rules, action ids, settings). Entry points: `x3/register.ts` (eager: settings, actions, status widget, `wpfResources` tool window; called from `xaml/register.ts`), `x3/monaco/install.ts` (lazy, called by `xaml/host.ts` next to X2's bridge), dev routes `#/dev/xaml-format` / `#/dev/xaml-colors`, headless `node scripts/xaml-x3-checks.mjs`.
 **Next host:** the repo root is a Next.js shell (`src/app/page.tsx` redirects to `public/ide/index.html`); the IDE source is in `ide/` — see DECISIONS X3-D1.
+
+## XAML code-behind support (agent 16)
+`features/xaml/codebehind/` — see `docs/XAML_CODEBEHIND.md`. Diagnostics post-processing hook: `registerDiagnosticTransform` in `lsp/stores/diagnosticsStore.ts` (raw list via `getRawDiagnostics`).
