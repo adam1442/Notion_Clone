@@ -1,50 +1,77 @@
-name: Build Windows portable app
+name: Build Windows portable (x64)
 
+# Manual trigger only. Actions tab -> "Build Windows portable (x64)" -> Run workflow.
 on:
   workflow_dispatch:
-  push:
-    tags:
-      - 'v*'
+
+permissions:
+  contents: read
+
+env:
+  CARGO_INCREMENTAL: "0"
+  CARGO_TERM_COLOR: always
+  CARGO_NET_RETRY: "5"
 
 jobs:
-  build-windows-x64:
+  build:
     runs-on: windows-latest
+    timeout-minutes: 60
     steps:
-      - name: Check out source
-        uses: actions/checkout@v4
-      - name: Set up Node.js 20
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
         with:
           node-version: 20
           cache: npm
-      - name: Set up Rust stable
-        uses: dtolnay/rust-toolchain@stable
-      - name: Install JavaScript dependencies
-        run: npm ci
-      - name: Build portable Windows x64 executable
-        run: npx @tauri-apps/cli build --no-bundle --target x86_64-pc-windows-msvc
-      - name: Prepare portable files
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: "src-tauri -> target"
+
+      - name: Install JS dependencies
+        run: npm ci --no-audit --no-fund --prefer-offline
+
+      # beforeBuildCommand (npm run build) runs the Vite build; --no-bundle skips MSI/NSIS entirely.
+      - name: Build
+        run: npx tauri build --no-bundle --target x86_64-pc-windows-msvc
+
+      - name: Package portable ZIP
+        id: pack
         shell: pwsh
         run: |
-          $exe = "src-tauri/target/x86_64-pc-windows-msvc/release/csharp-gpu-paint-academy.exe"
-          $out = "portable-output"
-          New-Item -ItemType Directory -Force $out | Out-Null
-          Copy-Item $exe "$out/CSharp GPU paint Academy-v1.0.0-win64-portable.exe"
-          @'
-          CSharp GPU paint Academy v1.0.0 — Windows x64 portable
+          $ErrorActionPreference = 'Stop'
+          $release = Join-Path $env:GITHUB_WORKSPACE 'src-tauri/target/x86_64-pc-windows-msvc/release'
+          # [[bin]] name in src-tauri/Cargo.toml is "KekenikCode"; fall back to any exe if that ever changes.
+          $exe = Join-Path $release 'KekenikCode.exe'
+          if (-not (Test-Path $exe)) {
+            Write-Host "KekenikCode.exe not found in $release; contents:"
+            Get-ChildItem $release | Format-Table Name, Length
+            $candidate = Get-ChildItem $release -Filter *.exe -File | Where-Object { $_.Name -notmatch 'build[-_]script' } | Select-Object -First 1
+            if (-not $candidate) { throw "No executable produced in $release" }
+            $exe = $candidate.FullName
+          }
+          $name  = 'KekenikCode-portable-win10-x64'
+          $out   = Join-Path $env:GITHUB_WORKSPACE 'portable'
+          $stage = Join-Path $out $name
+          New-Item -ItemType Directory -Path $stage -Force | Out-Null
+          Copy-Item $exe (Join-Path $stage 'KekenikCode.exe')
+          Copy-Item (Join-Path $env:GITHUB_WORKSPACE 'packaging/README-portable.txt') $stage
+          foreach ($d in 'settings','webview','tools','logs','cache') {
+            New-Item -ItemType Directory -Path (Join-Path $stage "data/$d") -Force | Out-Null
+          }
+          $zip = Join-Path $out "$name.zip"
+          Compress-Archive -Path $stage -DestinationPath $zip -CompressionLevel Optimal -Force
+          "{0} -> {1:N1} MB (exe {2:N1} MB)" -f $zip, ((Get-Item $zip).Length / 1MB), ((Get-Item $exe).Length / 1MB) | Write-Host
+          "zip=$zip" >> $env:GITHUB_OUTPUT
 
-          Run the EXE directly. No installer, administrator rights, or registry writes are required.
-          To remove it, delete the downloaded EXE (or its containing folder).
-
-          If the app does not start, install the Evergreen WebView2 Runtime from Microsoft.
-
-          The first launch requires Microsoft WebView2 Runtime. The lesson site and C# sample archive are bundled; external source references open in your default browser only when clicked.
-          '@ | Set-Content -Encoding utf8 "$out/README.txt"
-          Compress-Archive -Path "$out/CSharp GPU paint Academy-v1.0.0-win64-portable.exe", "$out/README.txt" -DestinationPath "$out/CSharp GPU paint Academy-v1.0.0-win64-portable.zip"
-          Get-FileHash "$out/CSharp GPU paint Academy-v1.0.0-win64-portable.exe", "$out/CSharp GPU paint Academy-v1.0.0-win64-portable.zip" -Algorithm SHA256 | ForEach-Object { "$($_.Hash.ToLower())  $([IO.Path]::GetFileName($_.Path))" } | Set-Content -Encoding ascii "$out/SHA256SUMS.txt"
-      - name: Upload portable app
-        uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v4
         with:
-          name: CSharp-GPU-paint-Academy-v1.0.0-win64-portable
-          path: portable-output/*
+          name: KekenikCode-portable-win10-x64
+          path: ${{ steps.pack.outputs.zip }}
+          retention-days: 14
+          compression-level: 0
           if-no-files-found: error

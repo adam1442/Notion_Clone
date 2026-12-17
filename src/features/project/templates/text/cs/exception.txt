@@ -1,0 +1,19 @@
+$USINGS$
+$NS_OPEN$
+public class $CLASS$ : Exception
+{
+    public $CLASS$()
+    {
+    }
+
+    public $CLASS$(string message)
+        : base(message)
+    {
+    }
+
+    public $CLASS$(string message, Exception innerException)
+        : base(message, innerException)
+    {
+    }
+}
+$NS_CLOSE$

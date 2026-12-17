@@ -1,0 +1,66 @@
+// Feature registration: each future agent adds exactly one import line here.
+import '@/features/explorer/register';
+import '@/features/git/register';
+import '@/features/terminal/register';
+import '@/features/run/register';
+import '@/features/problems/register';
+import '@/features/nuget/register';
+import '@/features/search/register';
+import '@/features/notifications/register';
+import '@/features/statusbar/register';
+import '@/features/editor/register';
+import '@/features/lsp/register';
+import '@/features/xaml/register';
+import '@/features/tests/register';
+import '@/features/services/register'; // after lsp: overrides lsp.showLog with the Output viewer
+import '@/features/settings/register';
+import '@/features/resources/register';
+import '@/features/about/register';
+import '@/features/welcome/register';
+
+import { hydrateLayout } from '@/state/layout.store';
+import { hydrateSettings } from '@/state/settings.store';
+import { registerCoreActions } from './coreActions';
+import { registerSearchFeature, startSearchFeature } from '@/features/search/boot';
+import { startServices } from './services';
+import { useBoot } from './bootState';
+import { startPolish, startResources } from './startup';
+import { mark } from '@/features/resources/perf';
+import { getSetting } from '@/features/settings/api';
+
+let actionsRegistered = false;
+let started: Promise<void> | null = null;
+
+/** Synchronous part: registrations only. Safe to call during module init / first render. */
+export function bootstrapSync(): void {
+  if (actionsRegistered) return;
+  actionsRegistered = true;
+  registerCoreActions();
+  registerSearchFeature();
+}
+
+/** Async part: platform, demo data, persisted state. Never awaited by the first paint. */
+export function bootstrapAsync(): Promise<void> {
+  started ??= (async () => {
+    await startServices();
+    mark('platform-ready');
+    await Promise.all([hydrateSettings(), hydrateLayout()]);
+    mark('state-hydrated');
+    startPolish();
+    void startSearchFeature();
+    mark('shell-interactive');
+    if (getSetting<string>('startup.behavior') !== 'welcome') {
+      const { restoreLastWorkspace } = await import('@/features/project/workspaceOpen');
+      await restoreLastWorkspace();
+    }
+    useBoot.setState({ ready: true });
+    mark('bootstrap-done');
+    // Desktop only (dynamic import: never evaluated in the browser preview). Registers native listeners and
+    // finally tells Rust the first meaningful paint happened, which shows the hidden window.
+    if (window.__TAURI_INTERNALS__) {
+      void import('@/platform/tauri/shell').then((m) => m.installNativeShell()).catch((e) => console.error('[native-shell]', e));
+    }
+    void startResources();
+  })();
+  return started;
+}

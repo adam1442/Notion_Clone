@@ -1,11 +1,15 @@
-import "./theme-init";
-import { StrictMode } from "react";
-import { createRoot } from "react-dom/client";
-import "./index.css";
-import App from "./App";
+import { StrictMode } from 'react';
+import { createRoot } from 'react-dom/client';
+import { mark } from '@/features/resources/perf';
+import '@/styles/index.css';
+import '@/styles/polish.css';
+import '@/styles/native.css';
 
-createRoot(document.getElementById("root")!).render(
+mark('main');
+import App from './App';
+
+createRoot(document.getElementById('root') as HTMLElement).render(
   <StrictMode>
     <App />
-  </StrictMode>
+  </StrictMode>,
 );

@@ -1,0 +1,12 @@
+$USINGS$
+$NS_OPEN$
+[TestClass]
+public class $CLASS$
+{
+    [TestMethod]
+    public void TestMethod1()
+    {
+        $END$
+    }
+}
+$NS_CLOSE$

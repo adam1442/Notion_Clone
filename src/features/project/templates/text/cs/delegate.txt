@@ -1,0 +1,4 @@
+$USINGS$
+$NS_OPEN$
+public delegate void $CLASS$($END$);
+$NS_CLOSE$

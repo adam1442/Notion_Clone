@@ -1,0 +1,104 @@
+## .NET / Visual Studio / Rider .gitignore
+
+# User-specific files
+*.rsuser
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+
+# Build results
+[Dd]ebug/
+[Dd]ebugPublic/
+[Rr]elease/
+[Rr]eleases/
+x64/
+x86/
+[Ww][Ii][Nn]32/
+[Aa][Rr][Mm]/
+[Aa][Rr][Mm]64/
+bld/
+[Bb]in/
+[Oo]bj/
+[Ll]og/
+[Ll]ogs/
+
+# Visual Studio / VS Code / Rider
+.vs/
+.vscode/
+.idea/
+*.DotSettings.user
+_ReSharper*/
+*.[Rr]e[Ss]harper
+
+# Test results
+[Tt]est[Rr]esult*/
+[Bb]uild[Ll]og.*
+*.trx
+coverage*.json
+coverage*.xml
+*.coverage
+*.coveragexml
+TestResults/
+
+# Build artifacts
+*.dll
+*.exe
+*.pdb
+*.nupkg
+*.snupkg
+**/[Pp]ackages/*
+!**/[Pp]ackages/build/
+project.lock.json
+project.fragment.lock.json
+artifacts/
+*.log
+*.tmp
+*.cache
+*.pidb
+*.vspscc
+*.vssscc
+
+# ASP.NET
+wwwroot/lib/
+PublishScripts/
+PublishOutput/
+*.pubxml
+*.publishproj
+launchSettings.json.user
+appsettings.*.local.json
+secrets.json
+
+# Node
+node_modules/
+npm-debug.log*
+
+# NuGet
+*.nuget.props
+*.nuget.targets
+.nuget/
+
+# MAUI / Xamarin
+*.apk
+*.aab
+*.ipa
+
+# Docker
+.dockerignore.local
+
+# OS files
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Rider/JetBrains
+.idea.*/
+*.sln.iml
+
+# Windows Installer / misc
+*.msi
+*.msix
+*.msm
+*.msp
+*.bak
+*.orig

@@ -1,0 +1,19 @@
+using System.Windows;
+using Microsoft.Xaml.Behaviors;
+
+$NS_OPEN$
+// Requires the Microsoft.Xaml.Behaviors.Wpf NuGet package.
+public class $CLASS$ : Behavior<FrameworkElement>
+{
+    protected override void OnAttached()
+    {
+        base.OnAttached();
+        $END$
+    }
+
+    protected override void OnDetaching()
+    {
+        base.OnDetaching();
+    }
+}
+$NS_CLOSE$

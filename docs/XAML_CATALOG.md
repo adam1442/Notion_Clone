@@ -1,0 +1,58 @@
+# XAML catalog (agent X1)
+
+The XAML language service has no .NET reflection (a browser cannot load assemblies). Everything it knows about types is **data**:
+the built-in WPF catalog (`src/features/xaml/catalog/data/*.ts`, ≈ 270 types, authored in a compact DSL — see `catalog/dsl.ts`) plus any
+number of **extra catalogs** you drop into the workspace. The schema is `src/features/xaml/catalog/schema.ts`.
+
+## Where extra catalogs are read from
+1. `<workspace>/.kekenik/xaml-catalog/*.json` (always)
+2. every file/folder listed in the setting `xaml.catalog.extraPaths` (relative paths are resolved against the workspace root)
+
+Files are loaded when the first XAML file opens, when the workspace changes and on the action **XAML: Reload Extra Catalogs**.
+At most 50 files, 2 MB each. Invalid files are reported in one warning toast and skipped; nothing else is affected.
+Do not bundle third-party catalogs with the IDE — they live in the user's workspace.
+
+## File format
+```jsonc
+{
+  "name": "MaterialDesignThemes (excerpt)",
+  // prefix → URI pairs offered by xmlns completion
+  "xmlns": { "md": "http://materialdesigninxaml.net/winfx/xaml/themes" },
+  "types": [
+    {
+      "name": "Card",
+      "ns": "http://materialdesigninxaml.net/winfx/xaml/themes",   // the xmlns URI (or "clr-namespace:Foo.Bar" — assembly part is ignored)
+      "base": "ContentControl",          // a built-in type or another type of this file; omit for none
+      "kind": "control",                 // element|panel|control|shape|brush|transform|animation|template|resource|ext|enum|other
+      "contentProperty": "Content", "contentKind": "single",   // single | multiple | text
+      "doc": "A card surface with elevation.",
+      "props": {
+        "UniformCornerRadius": { "type": "double", "kind": "double", "doc": "Corner radius." },
+        "Elevation": { "type": "string", "values": ["Dp0", "Dp1", "Dp2"] },
+        "Hint": { "type": "string", "attached": true }          // attached property owned by this type
+      },
+      "events": { "Opened": { "args": "RoutedEventArgs" } }
+    },
+    {
+      "name": "ColorZoneExtension", "ns": "http://materialdesigninxaml.net/winfx/xaml/themes",
+      "kind": "ext", "isMarkupExtension": true, "positional": ["Mode"],
+      "props": { "Mode": { "type": "string", "values": ["Light", "Dark"] } }
+    }
+  ],
+  "enums": { "PackIconKind": ["Home", "Account"] },               // use as "enum": "PackIconKind" in a PropDef
+  "statics": { "Colors": ["Red"] },                               // members offered after {x:Static Colors.
+  "directives": { "http://example.com/ns": { "Flag": { "type": "bool", "kind": "bool" } } }
+}
+```
+`PropDef`: `type` (simple name; `T[]` = collection of `T`), `attached`, `enum`, `values`, `kind` (`brush|thickness|gridlength|double|bool|color|font|uri|string|int` — enables value validation/hints), `doc`.
+`CatalogType.strict` makes unknown members of that type a *warning* instead of a hint.
+
+## What it unlocks
+element and attribute completion (including `md:` prefixed names and attached properties `md:HintAssist.Hint`), value completion from `values`/`enum`,
+hover documentation, markup-extension parameters, and diagnostics: unknown members are never errors; invalid values are only reported for props with a `kind` or `enum`.
+A type whose `base` is not in any catalog disables schema warnings for that element (we cannot know its members).
+
+## Authoring tips
+* Accuracy beats volume: leave a property out rather than guess; unknown attributes only produce a *hint*.
+* Put `ns` exactly as written in `xmlns:` (a `;assembly=` suffix is ignored for `clr-namespace:` URIs).
+* Reload with the action after editing; open XAML files are re-validated automatically.

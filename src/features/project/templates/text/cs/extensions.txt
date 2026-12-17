@@ -1,0 +1,14 @@
+$USINGS$
+$NS_OPEN$
+public static class $CLASS$
+{
+#if NULLABLE
+    public static string? NullIfEmpty(this string? value)
+#else
+    public static string NullIfEmpty(this string value)
+#endif
+    {
+        return string.IsNullOrEmpty(value) ? null : value;$END$
+    }
+}
+$NS_CLOSE$

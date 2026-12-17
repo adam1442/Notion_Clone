@@ -1,0 +1,530 @@
+# DECISIONS (append-only)
+
+Each entry: decision → one-paragraph justification.
+
+## D1 — Next.js (App Router) hosts a client-only SPA instead of Vite
+The sandbox contract (build, `/api/health`, preview server) is Next.js-based, so the IDE is mounted from `src/app/page.tsx` through a `'use client'` wrapper (`IdeRoot`) that loads `App` with `dynamic(..., { ssr: false })`. All source files keep the layout requested in the brief (`src/app`, `src/platform`, `src/shell`, …); `src/main.tsx` is replaced by `src/app/IdeRoot.tsx`. The app never server-renders (it needs `window`, `localStorage`), so there is no hydration cost and the page is statically prerendered as an empty canvas-colored shell. For Tauri (agent 9) the frontend can be produced with `output: 'export'` (the `/api/health` route is a sandbox-only concern and can be excluded in that build). No code imports `next/*` outside `layout.tsx`, `page.tsx`, `IdeRoot.tsx`, so moving to Vite later is mechanical.
+
+## D2 — Plain CSS + variables; Tailwind removed from PostCSS
+The brief forbids Tailwind/CSS-in-JS. The template's Tailwind PostCSS plugin was disabled (`postcss.config.mjs` has no plugins) so its preflight cannot fight the hand-written Islands styles. The packages remain in `package.json` (we may not edit it by hand) but are unused.
+
+## D3 — Fonts are copied into `public/fonts` and declared with `@font-face`
+Only the latin subset of Inter and JetBrains Mono (400/500/700) and the arabic subset of Vazirmatn are shipped. Importing the fontsource CSS would register every subset (cyrillic, greek, vietnamese…); copying the three-five woff2 files keeps the bundle small and works identically under Tauri's asset protocol. `Vazirmatn Variable` is a fallback after Inter/JetBrains Mono so Persian glyphs are picked per-character, and its `unicode-range` includes ZWNJ/ZWJ.
+
+## D4 — Platform paths: absolute, forward-slash, upper-case drive letter
+One canonical string form in TypeScript; case-insensitivity is applied only via `normalizeKey()` (lower-case for Windows paths, NFC normalised) so Persian file names compare correctly regardless of Unicode composition. File URIs percent-encode every non-ASCII byte and keep the drive colon (`file:///C:/…`).
+
+## D5 — `getPlatform()` is async; `platformReady` / `platform()` bridge it to sync code
+Choosing Tauri vs web requires a dynamic import, so creation is async. The shell renders first with default state; stores hydrate after `platformReady` resolves. `platform()` (sync, throws before boot) is for event handlers; `platformReady` (promise) is for effects.
+
+## D6 — Tool windows mount only when visible, bodies are `React.lazy`
+Hidden tool windows cost zero DOM/JS on weak machines. One tool window is visible per anchor (Rider's "Dock Pinned" default). The lazy component is cached per id so re-opening is instant.
+
+## D7 — Left stripe hosts bottom-anchored windows in its lower group
+Matches Rider's new UI: bottom tool windows (Terminal, Run, Problems…) are reached from the lower part of the left stripe; the right stripe holds right-anchored windows.
+
+## D8 — Tooltips use `data-tooltip` attributes and one shared host
+A single `pointerover` listener + one tooltip element instead of a React component per control: no per-button state, no portal churn, 500 ms delay in one place.
+
+## D9 — ContextMenu is store-driven and imperative
+`showContextMenu(event, items)` writes to a tiny zustand store; `ContextMenuHost` (mounted once) renders recursive `MenuPanel`s. Any code (stores, services, non-React handlers) can open a menu; there is never more than one menu tree in the DOM. Keyboard events are stopped at the panel so global hotkeys never fire while a menu is open.
+
+## D10 — VirtualTree uses `aria-activedescendant` + a focusable container instead of per-row roving tabindex
+With windowing the focused row can be unmounted while scrolled away; a per-row `tabindex` would drop focus. The container keeps DOM focus, the focused row id is exposed through `aria-activedescendant`, giving the same screen-reader behaviour and keyboard model (Arrows/Home/End/PageUp/PageDown, Left/Right expand-collapse and parent jump, Enter, Space, Ctrl+A, Shift-range, Ctrl-toggle, type-ahead).
+
+## D11 — Hotkeys match `KeyboardEvent.code`, not `key`
+Shortcuts keep working when the OS layout is Persian/Arabic (where `key` is a Persian letter). Chords (`Ctrl+K Ctrl+C`) use a 1.5 s timeout. Plain keys / Shift-only combos are ignored while typing in inputs.
+
+## D12 — Persistence is debounced and non-blocking
+`persistStore` loads once after the platform is ready, then saves a JSON diff (debounced 300 ms). The first paint always uses defaults (no flash for theme thanks to a tiny inline script that reads `kekenik:settings`).
+
+## D13 — Icons: lucide for generic UI, hand-drawn SVG sprite for files/projects/symbols
+One hidden `<svg>` of `<symbol>`s (`SpriteSheet`) + `<use>`; zero per-icon component cost in trees with thousands of rows.
+
+
+## D14 — The sandbox builds with Vite (single-file); the Next host from D1 was dropped
+The delivered zip was a Next.js host, but this environment runs `vite build` and serves one `dist/index.html` (vite-plugin-singlefile). The foundation sources were ported unchanged (`src/main.tsx` replaces `IdeRoot/page/layout`, `/api/health` and the Postgres scaffolding were removed, the theme-boot script moved into `index.html`). Fonts moved to `src/assets/fonts` and are referenced via CSS `url()` so they inline; `tsconfig` lib/target raised to ES2022 (`replaceAll`). Consequence: all dynamic imports are inlined into one script, so Monaco is *evaluated* eagerly in the shipped file; the lazy architecture (dynamic `import()`, skeleton, separate chunks) is real and was measured with a temporary multi-chunk build.
+
+## D15 — Slim Monaco: generated core, one worker, Monarch-only languages
+Monaco 0.58 has no `edcore.main`. `monaco/core.ts` is generated from `esm/vs/editor/editor.main.js` minus: css/html/json/ts language features (their workers), the LSP client, command palette/help quick access, color picker, codelens, GPU actions, inline completions, section headers, drop-into-editor, structural diff and the stock go-to-line quick access (replaced by our popup). Imports use relative `node_modules` paths because the package `exports` only expose `.js`. Only `editor.worker` is registered via `?worker&inline` (blob, required by the single-file output); each extra worker would cost tens of MB. Languages come from the lazy stock Monarch definitions (`xml markdown yaml ini powershell bat shell sql html css javascript typescript dockerfile`) plus our own (`csharp razor json sln editorconfig gitignore`). `EditorService` is the only creator/disposer of models; Monaco is imported only in `monaco/loader.ts` (+ type-only imports).
+
+## D16 — Semantic token → theme recipe (verified against Monaco's `TokenTheme._match`)
+Monaco resolves a semantic token by matching the string `type.mod1.mod2…` (modifiers in **legend order**) against the theme `rules` with ordinary dot-prefix matching; a more specific rule without `foreground` inherits the parent's color, and unknown extra modifiers are ignored; there are no wildcards. Therefore (a) the legend is `SEMANTIC_LEGEND` with modifiers ordered `deprecated, static, abstract, async, readonly` so the styled ones come first, (b) themes generate for every non-keyword type the rules `T`, `T.static` (italic), `T.deprecated` (strikethrough), `T.deprecated.static`, (c) the editor option `'semanticHighlighting.enabled': true` is set (the theme flag alone is not enough in standalone; `StandaloneTheme.semanticHighlighting` defaults to false). Experiment: `method.static.deprecated`→italic+strike, `method.async.deprecated`→no strike (as predicted). Agent 3 must emit modifier bits using `semanticModifierBits`.
+
+## D17 — Default editor options for weak machines
+`minimap` off (extra canvas render), `smoothScrolling` off and `cursorSmoothCaretAnimation: 'off'` (animation frames), `renderWhitespace: 'selection'`, `occurrencesHighlight: 'singleFile'` (no cross-model work), `bracketPairColorization` on (cheap) but `guides.bracketPairs` off, `codeLens` off, `stickyScroll` on, `folding` on, **`automaticLayout: false`** (it polls; we use a `ResizeObserver` per group host and splitter-driven container resizes), `accessibilitySupport: 'off'` (skips screen-reader probing), `contextmenu: false` (our `ContextMenu` + registry in `monaco/editorMenu.ts`), `fixedOverflowWidgets: true` (widgets are not clipped by `contain: paint` islands), `scrollBeyondLastLine: true` (Rider-like), `maxTokenizationLineLength: 10000`, `colorDecorators: false`.
+
+## D18 — Model lifecycle
+Tabs ref-count documents: a closed tab schedules disposal after 10 s unless another tab/group uses it or it is dirty. At most `editor.maxLiveModels` (40) models stay loaded; the least-recently-used clean, non-visible ones are unloaded (their tab stays; activation reloads). View states live in an LRU of 100 (full Monaco view state, folding included) and a cheap `{line,column,scrollTop}` form is persisted with the session.
+
+## D19 — Large-file mode
+Thresholds are settings (2 MB / 20 MB). Large: no folding, bracket colorization, occurrences highlight, word suggestions, minimap, sticky scroll, links, semantic tokens (global option, see PROGRESS caveat) and a banner. Huge: also read-only, plaintext language and the “File is too large to edit” banner. Indentation detection is skipped for large files.
+
+## D20 — Persian / RTL
+`disableMonospaceOptimizations` is switched per editor from a cached per-model Arabic-script flag (setting Auto/Always/Never): the monospace fast path misplaces carets when Vazirmatn fallback glyphs have other advances. `unicodeHighlight` warnings are off (ZWNJ is legitimate). `wordSeparators` = Monaco defaults + `،؛؟«»٪٬٫`; the C# `wordPattern` treats every non-separator (incl. Persian letters, ZWNJ) as a word char. Bidi: the default is browser bidi with LTR lines; the optional “LTR (isolated)” mode sets `unicode-bidi: isolate` on token spans (`.view-line > span > span`) so punctuation next to Persian strings is not reordered across tokens (`plaintext` was rejected: it right-aligns/reorders whole code lines). ZWNJ/ZWJ/RLM/LRM markers are decorations (`box-shadow`, zero layout width) computed for visible lines only. Monaco's find widget cannot be extended with a “variants” toggle, so two actions are provided: *Normalize Arabic characters in selection* and *Find with Persian Variants* (seeds a regex `[کك]`, `[یيى]`, digit classes).
+
+## D21 — Encodings
+BOM → UTF-16-without-BOM heuristic → strict UTF-8 (`fatal`) → Windows-1256. Encoding/BOM/EOL are kept per document and written back unchanged. Single-byte code pages are encoded with a reverse table built once from `TextDecoder` (bytes 0–255); unmappable characters become `?` with a warning. Status bar: Reload in encoding / Save with encoding / Write BOM.
+
+## D22 — EditorConfig
+Own small resolver (glob → regex: `* ** ? [seq] {a,b} {n..m}`), walks up to `root = true`, caches parsed files per directory, invalidated by the FS watcher. `end_of_line` is only used for new/empty files (existing files keep their EOL, Rider behaviour).
+
+## D23 — Save, dirty tracking, external changes
+Dirty = `model.getAlternativeVersionId() !== savedVersion` (undo back to the saved state clears it). Trim/final-newline edits are normal undoable edits applied before encoding; writes are atomic. Own writes are ignored by comparing the stat mtime with the stored one. Clean + changed on disk → silent reload through a full-range edit (undo history kept); dirty → banner.
+
+## D24 — Groups
+A binary layout tree (max 4 leaves, ratio per split) in a zustand store; one Monaco instance per group. Tab/group state is persisted (`editor.session`) with debounce.
+
+## D25 — C# grammar scope
+Lexical heuristics only (no regex lookbehind in Monarch). They are deliberately conservative so Roslyn semantic tokens (agent 3) can override them with the same theme colors.
+
+## D26 — Settings storage
+Settings are overrides in `useSettings().values['editor.*']`; defaults/validation live in `editorSettings.ts` (`EDITOR_SETTING_DEFS` drives agent 8's UI).
+
+## D27 — Monarch end-of-line states use `@eos`, not `$`
+Monaco's Monarch loop is `while (pos < lineLength)` (a forced evaluation only happens for an empty line), so a rule such as `[/$/, '', '@pop']` never runs at the end of a non-empty line and the state would leak into the following lines. Every state that must end with the line (`///` doc comments, regular/interpolated strings, `.editorconfig` values) pops through an `@eos` guard on its last token (`eolPop` in `languages/csharp.ts`). The grammars were verified in Node by compiling them with Monaco's `compile()` and driving the compiled lexer with a small interpreter (strings, raw/interpolated/verbatim strings, attributes, doc comments, generics, Persian identifiers, state reset at EOL).
+
+
+## D28 — Lean LSP layer instead of `monaco-languageclient` / `monaco-vscode-api`
+Those packages replace Monaco's services with a VS Code service layer (tens of MB, slow start). We register Monaco providers directly (`adapters/`, one module per feature) from the server's capabilities; the only dependency added is `vscode-languageserver-types`, used **type-only** (zero bytes in the bundle).
+
+## D29 — Own JSON-RPC core (`rpc/jsonrpc.ts`, ~220 lines)
+`vscode-jsonrpc` targets Node streams and pulls polyfills in a browser bundle. Our transport contract already moves one message per call, so the core is small, runs unchanged in the demo Web Worker, and has a loopback self-test (request, error codes, null results, notifications, `$/cancelRequest` reaching the handler, timeout, 50 concurrent ids, dispose).
+
+## D30 — Incremental sync ordering
+Monaco's change list is relative to the pre-event text and non-overlapping; LSP applies changes sequentially, so we send them sorted by `rangeOffset` descending; ties, flushes (`setValue`) or >64 changes fall back to full text. `didChange` is never debounced. For the demo profile each change carries `kekenikValidation {length, hash}` (extra field, ignored by real servers because only the demo profile sends it) and the demo server logs/shows a loud error on mismatch. Verified with multi-cursor typing in Chromium (0 mismatches) and in `#/dev/lsp` against real Monaco models.
+
+## D31 — Rename / code actions are applied by us, not by Monaco
+Standalone Monaco's bulk-edit service rejects resource operations and edits to models that do not exist. `provideRenameEdits` therefore calls `applyWorkspaceEdit` (open tabs through undoable model edits, closed files through the FS, file rename through the tab system) and returns an empty Monaco edit; code actions carry a `kk.lsp.applyCodeAction` command that resolves lazily, applies the edit and runs `workspace/executeCommand`. Closed-file edits reload an existing background model (`reloadDoc`). Undo for multi-file edits is a toast action (best effort).
+
+## D32 — Navigation into other files
+Monaco's standalone code-editor service only handles the editor's current model; `registerEditorOpener` routes everything else through `EditorService.openFile` (tabs, groups). Peek/references need Monaco models for targets, so `ensureModels` opens them through the document service and releases them (10 s grace).
+
+## D33 — Pull diagnostics for Roslyn/demo, push for csharp-ls, one store
+`publishDiagnostics` and `textDocument/diagnostic` (+ `workspace/diagnostic` only when `analysisScope = fullSolution`, + `relatedDocuments`, `resultId`) all write into `DiagnosticsStore`; markers (`owner: lsp`, tags, related info, code descriptions) are derived from the store. Document pulls are debounced 250 ms after changes and re-run on `workspace/diagnostic/refresh`.
+
+## D34 — Defaults for weak machines
+Lazy start; analysis scope `openFiles`; `DOTNET_GCHeapHardLimit` from `lsp.memoryCapMb` (hex, 1536 MB default) + `DOTNET_gcServer=0`; code lens off; semantic/inlay refreshes throttled to 500 ms; semantic tokens skipped for large files (agent 2's `large` flag); symbol answers cached per model version for breadcrumbs.
+
+## D35 — Roslyn/csharp-ls strings are UNVERIFIED
+No .NET SDK or real server is available in the sandbox. All server-specific names (`solution/open`, `project/open`, `workspace/projectInitializationComplete`, `workspace/_roslyn_projectNeedsRestore`, `window/_roslyn_showToast`, the `csharp|…`/`dotnet|…` option keys, launch arguments) follow the vscode-csharp client from memory and live only in `profiles/roslyn.ts` / `profiles/csharpLs.ts` and the legend table in `semanticLegend.ts`.
+
+## D36 — Demo server size
+`demo/demoText.ts + demoAnalysis.ts + demoServer.worker.ts` = ~940 lines (target was < 900; lines are dense). `DemoTransport.ts` (host side, ~115 lines) is separate. It is a UI test harness: regexes, not a C# parser; every hover/completion/signature doc ends with “(demo server)”.
+
+## D37 — Monaco codelens contribution is not in the slim core (D15)
+The code lens provider is implemented and gated by `lsp.codeLens` (default off), but nothing renders until agent 2/8 add `contrib/codelens` to `monaco/core.ts`.
+
+## D38 — Next.js host: workers via `new Worker(new URL())`, fixture as generated TS
+`?worker&inline` and `?raw` are Vite-only. Monaco's `editor.worker` is bundled through `monaco/editorWorker.ts` (imports the node_modules entry) and the demo server through its own `.worker.ts`; both use `{ type: 'module' }`. `docs/fixtures/persian.cs` is mirrored into `src/demo/persianFixture.ts` (a JSON string export). Regenerate after editing the fixture: `node -e "const fs=require('fs');fs.writeFileSync('src/demo/persianFixture.ts','const persianFixture: string = '+JSON.stringify(fs.readFileSync('docs/fixtures/persian.cs','utf8'))+';\nexport default persianFixture;\n')"`.
+
+## D39 — Partial results, hierarchy, code-lens rendering
+`LspClient.requestPartial` owns the `partialResultToken` → `$/progress` routing (chunks never reach the work-done progress UI). Call/type hierarchy are exposed only through `LspService` (no Monaco UI exists for them; the UI is a tool-window concern). `contrib/codelens/browser/codelensController.js` was added to `monaco/core.ts` (~25 kB min); lenses still cost nothing while `lsp.codeLens` is off because the provider returns an empty list.
+
+## D40 — Undo of multi-file edits is a history, not a promise
+`applyWorkspaceEdit` keeps the last 10 applied edits with an idempotent `undoDetailed()`. Open tabs are only reverted when the model is still at the version we produced (otherwise the user's later typing would be lost); such steps are counted and reported as "skipped". Resource operations are reverted by inverse FS operations.
+
+
+## D41 — Code lens editor option follows `lsp.codeLens`
+`buildEditorOptions` used a hard-coded `codeLens: false`, which silently disabled the (correctly registered) LSP provider. It now reads `useSettings.getState().values['lsp.codeLens']` at option-build time; `MonacoHost` re-applies options whenever `values` changes, so toggling the setting is live. The provider additionally returns no lenses when the setting is off, and large-file mode forces the option off.
+
+## D42 — Sandbox port: Vite single-file again (workers `?worker&inline`)
+The delivered archive was the Next.js host; this sandbox builds with Vite. `src/main.tsx` + `index.html` (title, theme boot script) replace page/layout/IdeRoot; `db/` and `api/` were dropped; `new Worker(new URL())` became `?worker&inline` (needed by vite-plugin-singlefile); `tsconfig` target ES2022, `noUnused*` off, `vite/client` types; fonts restored in `src/assets/fonts`. Dependencies added: monaco-editor, zustand, lucide-react, vscode-languageserver-types.
+
+## D43 — XML through `DOMParser`
+Already in every browser/webview → zero bundle cost, a correct XML parser (entities, namespaces, BOM) instead of regexes. Lookups use lower-cased `localName` because MSBuild is case-insensitive and legacy files carry the 2003 xmlns. Verified in Node with `@xmldom/xmldom` (not a dependency) and in Chromium.
+
+## D44 — MSBuild-lite instead of MSBuild
+Never executing MSBuild keeps the editor safe and instant; unsupported constructs skip their group instead of guessing (see PROJECT_SYSTEM.md). TFMs are parsed structurally, so `net11.0`/`net99.1` need no table.
+
+## D45 — Namespace choices
+Keywords are escaped with `@` (valid C#, keeps the folder name readable) instead of `_`; `Properties` is skipped only at the project root (a nested `Properties` folder is legitimate domain naming); `.editorconfig` beats TFM/LangVersion for namespace style (as Rider/VS do).
+
+## D46 — Session data lives in the KeyValueStore, not in the repo
+`workspace:<fnv1a(normalized path)>` in app data: no `.vs/.idea` noise in git, works on read-only checkouts, and the key is stable across case differences on Windows.
+
+## D47 — Lazy tree controller outside React
+`explorerTree` (module singleton) owns nodes/loading; React only gets a version counter. Rows are memoized, only the windowed rows exist, directories are read on expand, compact-packages peeks are bounded (≤200 dirs/listing), listings cap at 5 000 rows.
+
+## D48 — One watcher, many consumers
+`workspaceWatcher` is the only FS watcher (bin/obj/.git/node_modules/.vs/.idea ignored, 150 ms batches). Explorer, FileIndex and project-model reload subscribe to it. Consequence: with “Show bin/obj” on, those folders do not update live.
+
+## D49 — Refactors are previewed, text-based, undoable
+Rename/move of .cs files/folders shows “Adjust namespaces / rename type” (type via LSP rename if the server is ready, else whole-word text replace; own namespace; `using`/qualified references). Never silent; Undo restores the edited files and moves the file back.
+
+
+## D50 — Terminal: DOM renderer by default, WebGL opt-in
+xterm.js uses its default DOM renderer. The WebGL addon is a separate lazily imported chunk, only loaded when `terminal.gpuAcceleration` is on (default off): integrated GPUs/old drivers handle WebGL contexts poorly and each context costs GPU memory; the DOM renderer is slower only for sustained huge output, which we bound anyway. Scrollback default 5 000 lines (memory is linear in it).
+
+## D51 — Terminal “detached buffer”
+Tool windows unmount when hidden, so xterm instances are kept in a module-level map (element moved between containers on re-open: colours and scrollback survive). When tab count > `terminal.detachThreshold` (4) the instances are disposed on hide: a plain-text snapshot (colours lost) is stored and PTY output meanwhile goes to a ≤512 KB per-tab pending buffer; both are replayed on re-attach. PTYs are never killed by hiding. Limitation: colours of old output are lost for detached tabs; link provider handles single buffer lines only (wrapped paths are not joined).
+
+## D52 — Simulated backends live in `platform/web`, not in features
+`FakeProcess` (dotnet) and `SimulatedShell` (PtyService) share `simDotnet.ts`. Features only use `ProcessService`/`PtyService`. `PtyHandle` gained optional `pid?: number` (Services window shows it; agent 9 fills it). `WebSystem.memory()` returns simulated `childBytes` keyed by PID string. A “Simulate error” toggle (Build window, web only) / `KC_BUILD_ERROR` marker produce the deliberate CS1002.
+
+## D53 — One TaskRunner for every process
+Bounded `LineRing` (20 000), strict-UTF-8-with-windows-1252 fallback decoder, lone-`\r` overwrite semantics, tree-kill cancel, and a registry (`useActiveTasks`) that the Services window reads. Nothing buffers unbounded output.
+
+## D54 — `dotnet run` + optional pre-build in the Build window
+`dotnet run` builds incrementally and applies launchSettings/env exactly like the CLI users know, so we never re-implement it. With *build before run* we build first (Build window, parsed diagnostics, editor markers; failure = no launch + focus Build) and pass `--no-build` to avoid a second build. With it off, plain `dotnet run` builds quietly and errors show in the Run console.
+
+## D55 — Low-memory build mode is ON by default
+`--disable-build-servers -nodeReuse:false -p:UseSharedCompilation=false -m:<cores-1>`. MSBuild node reuse, the Roslyn compiler server and Razor server otherwise stay resident (hundreds of MB) — unacceptable on the weak target hardware. Cost: slower repeat builds. Setting `build.lowMemoryMode`.
+
+## D56 — Parseable output: `-tl:off` + `MSBUILDTERMINALLOGGER=off`
+`dotnet run` does not accept `-tl`, so the env var is set for every command. `NoSummary` is omitted for `build` (the parser reads “Build succeeded/FAILED”, counts, elapsed) and used for restore/clean/test/publish.
+
+## D57 — Virtualized log view, not xterm, for Run/Build/Output
+An xterm per run costs a canvas/DOM + scrollback each; the custom view mounts only visible rows (fixed 18 px), supports ANSI SGR, links, URL chip and filtering on a plain ring buffer. Soft-wrap cannot use fixed-height windows → it shows the newest 1 000 matching lines (documented in UI). SGR state does not carry across lines.
+
+## D58 — Parser de-duplication and TFM suffix
+Same (severity, code, file, position, message, project) is one diagnostic; different `::TargetFramework=` values merge into `tfms` shown as “ (net8.0, net11.0)”. Diagnostics without a project suffix inherit the owner project from agent 4's `getProjectForFile`, else the last seen project.
+
+## D59 — TFMs are derived, never listed
+`supportedTfms(sdks)` = `net{M}.0` for M = highest SDK major … 6 (+ netstandard2.x). An SDK 11 gives `net11.0` automatically.
+
+## D60 — NuGet: text-preserving CPM edits, v3 API, labelled offline fallback
+`cpmEdit.ts` edits only the touched line (EOL/indent/comments/BOM kept). Install/update under CPM = `PackageVersion` in `Directory.Packages.props` + version-less `PackageReference`, then restore. Browse uses the v3 index; failures fall back to clearly labelled demo data (setting `nuget.offlineDemo`).
+
+## D61 — Problems merge: LSP wins
+Identical (path, start line/col, code) pairs collapse; the live LSP entry is kept because it follows edits; build entries stay until the next build. Build markers use owner `build` and are cleared at build start.
+
+## D62 — Services polling only while visible; `lsp.showLog` takes over
+Memory is polled every 5 s with `setVisibleInterval` only while the Services window is mounted; 60 samples per key. `lsp.showLog` is re-registered (services/register is imported after lsp) to open the Output viewer instead of the dev route.
+
+
+## Agent 6 — Git
+
+## D63 — git CLI, not isomorphic-git / libgit2-WASM
+The user's real git brings hooks, Git Credential Manager, LFS, submodules, sparse checkout and years of performance work; a JS/WASM git would add MBs of bundle and hundreds of MB of heap in the webview (unacceptable on weak hardware) and still lack credential helpers/hooks. Cost: a process per command — mitigated by the queue (D65), throttled refresh (D67) and `--no-optional-locks` polling.
+
+## D64 — `GitService` interface, `CliGitService` + `FakeGitService`
+One high-level async, cancellable interface (reads return typed models; mutations are a discriminated `GitOp` union through `exec`). `getService()` picks the CLI when `capabilities.nativeFs`, else the in-memory demo repository (clearly labelled “DEMO”). The UI never builds argv. Cancel = a `Cancellable` token that kills the process tree.
+
+## D65 — Runner: queue, flags, env, console ring
+Per-repo `RepoQueue` (reads parallel ≤ 3, writes exclusive). Every call: `git [--no-optional-locks for status/refs polling] -c core.quotepath=false -c color.ui=false -c gc.auto=0 -c i18n.logOutputEncoding=UTF-8 -c core.safecrlf=false …`, env `GIT_TERMINAL_PROMPT=0 GCM_INTERACTIVE=never LC_ALL=C LANG=C.UTF-8 GIT_PAGER=cat GIT_EDITOR=true`. Output is collected as bytes (binary-safe `show`), capped at 64 MB (100 MB for blobs), timeouts 60–120 s (network 15 min, clone 1 h). Command ring buffer = 500 entries (Console tab hides background `quiet` entries unless they failed).
+
+## D66 — Messages go through a file in `.git`, not stdin
+`ProcessHandle` has `write` but no stdin close, so `-F -` could hang. Commit/tag messages are written (UTF-8, no BOM) to `.git/KEKENIK_MSG` and passed with `-F`. This also removes every quoting problem for Persian/multi-line text.
+
+## D67 — Refresh policy (no timers by default)
+Refresh on window focus, tab visibility, debounced (400 ms) FS events and after our own operations. FS events inside `.git/objects|logs|lfs`, `*.lock` and the `git.ignoredFolders` (bin, obj, node_modules, .vs) are dropped; only `.git/HEAD|index|refs|MERGE_HEAD…` count. A new status cancels the previous one (kill). Status mode `auto` switches to `-uno` (with a notice) when a status took > 2 s. Display cap 10 000 (+ banner). Auto-fetch uses `setVisibleInterval` and is off by default.
+
+## D68 — Commit semantics (file level)
+Checked files are `git add -A -- paths`; if other staged paths exist that were not selected, the commit uses `--only -- paths` so they stay staged; during a merge/rebase everything is committed (git forbids partial commits). Amend/sign-off/`--no-verify` (from “Run Git hooks”) are flags. Hunk-level staging is **not** implemented (🟡 in PROGRESS).
+
+## D69 — `status --porcelain=v2 -z` and `for-each-ref`
+Stable, machine-oriented formats (paths verbatim, rename pairs, unmerged `u` records, branch headers). `branch -vv` parsing exists (`parseBranchVv`) but the UI uses `for-each-ref` because tracking info (`%(upstream:track)`) and gone/ahead/behind are exact there.
+
+## D70 — Graph: duplicate-lane convergence, canvas per visible row
+Lane assignment is a pure incremental class (`GraphLayout.append`) so “load more” continues the state. A commit's first parent always keeps its lane; if another lane already waits for that commit, both lanes stay open and converge when the parent row arrives (keeps the main line on the left in merges, octopus and criss-cross — checked in `#/dev/git`). Drawing: one `<canvas>` per *visible* row (the list is virtualized, ≈ 30 canvases, bezier segments), because a single big canvas would need the list's scroll window; cost is negligible. The graph is hidden while path/text/user/date filters are active (history simplification makes parent links meaningless). Log uses `--topo-order`.
+
+## D71 — Log paging
+500 commits per page via `--max-count/--skip`; the last row mounts a sentinel that loads the next page when it scrolls into view (plus a “Load more…” row). A new filter or refresh cancels the in-flight log process.
+
+## D72 — Diff viewer = overlay + embeddable `DiffView`
+`EditorService.openDiff(left, right, opts)` opens a full-window overlay (z 800, below dialogs 900) instead of a tab (no change to the tab model owned by agent 2). `DiffView` is reused inline by the Log details pane, Compare dialog, Stash show and Commit preview. The working-tree side is the real document (`openDoc`/`releaseDoc`, Ctrl+S → `saveDoc`) so encoding/EOL/BOM handling stays agent 2's; historical blobs are decoded with `decodeBytes` (BOM sniff, strict UTF-8, Windows-1256 fallback).
+
+## D73 — Gutter, blame, conflicts as one editor contribution
+Own Myers line diff (`lineDiff`, bounded: edit distance > 1 200 ⇒ one replaced hunk). HEAD blobs cached by (root, HEAD oid, path), ≤ 40; blame cached by (root, HEAD oid, path), ≤ 20; files > 30 000 lines are skipped. Gutter uses `linesDecorationsClassName`; blame is a DOM overlay in the line-decoration column (`lineDecorationsWidth` is widened only while annotating) and only renders visible lines; inline blame is off by default. Conflict blocks (`<<<<<<<`/`|||||||`/`=======`/`>>>>>>>`) get decorations + a view zone with Accept Current | Incoming | Both | Compare.
+
+## D74 — Commit message = `<textarea>`
+A Monaco instance costs ~10+ MB and a worker round-trip per keystroke; the box needs only multi-line text, a column guide, history and Persian (`dir="auto"`). The guide is a CSS line at `maxCol × 7.55 px` (approximation tuned to the mono font; not exact for other fonts). Soft limit: the counter turns amber past the right margin.
+
+## D75 — Conflicts
+Commit window shows a red “Conflicts” group; double-click/“Resolve…” opens the Resolve dialog (Accept Yours / Accept Theirs = `checkout --ours/--theirs` + `git add`, roles swapped automatically during a rebase; Merge… opens a Yours | Result | Theirs three-pane dialog on temporary Monaco models; Apply writes UTF-8 and stages). No auto-merge/per-hunk arrows (🟡).
+
+## D76 — FakeGitService details
+≈ 61 deterministic commits (4 branches, 2 merges, 3 tags, remotes with ahead/behind, a stash). The working tree is *virtual* statuses over the demo files (modified/staged/added/renamed/deleted) plus three files written to the in-memory FS (`Services/MergeConflictDemo.cs` with markers, a Persian-named untracked note, `scratch notes.txt`). The demo starts mid-merge to exercise the conflict UI (Abort Merge clears it). Commit/checkout/merge/rebase/cherry-pick/revert/reset/stash/tag/push/pull mutate the fake state; `init` creates an empty fake repo; `clone` only simulates progress and reports that nothing is created.
+
+## D77 — Authentication
+Background commands cannot prompt. `looksLikeAuthFailure(stderr)` → error toast with **Retry in Terminal**: opens a terminal at the repo and types the same command so Git Credential Manager can prompt. We never ask for passwords.
+
+## D78 — Shortcut collision
+`terminal.new` already owns `Ctrl+Shift+Backquote`. `git.branches` is bound to `Alt+Backquote` and `Ctrl+Shift+Backquote` (spec). If the hotkey layer resolves duplicates in favour of the terminal, `Alt+`` and the VCS widget still work. Other keys: Ctrl+K commit window, Ctrl+T update, Ctrl+Shift+K push, Ctrl+Alt+N new branch, Ctrl+Alt+Z rollback.
+
+## D79 — Files outside `features/git` that were touched (all additive)
+`shell/toolbarWidgets.tsx` (VcsWidget re-export), `app/App.tsx` (GitHost, `#/dev/git`), `editor/service/EditorService.ts` (`openDiff`), `editor/service/diffStore.ts`, `editor/ui/{DiffView,DiffOverlay,diff.css}`, `editor/ui/TabStrip.tsx` (status colour + Git submenu), `editor/monaco/editorMenu.ts` (Git submenu), `ui/icons/UiIcon.tsx` (refresh, undo, git-merge, tag, download, upload, history, arrows, archive, star).
+
+## D80 — Verification strategy without a browser
+35 pure checks (`#/dev/git`, also run in Node via esbuild) on captured outputs (Persian paths, spaces, renames, unmerged, ahead/behind, `-z`); a Node harness (`docs/fixtures/git-smoke/`, shimmed `platform()` over `child_process`) drives `CliGitService` against a real git 2.39 repo (init, Persian commit/branch names, partial commit, merge, conflict + resolve, stash, tags, blame, `log -L`, `--follow`) and the `FakeGitService`. React UI was type-checked and built but **not exercised in a browser** in this session.
+
+
+---
+
+# Agent 7 decisions (search, navigation, actions, keymaps, menus)
+
+## D81 — Capture-phase global dispatcher; Monaco defaults are also unbound
+The hotkey router listens on `window` in the capture phase and `stopPropagation()`s handled keys, so a registered action always beats a Monaco default (Ctrl+D, Ctrl+Y …) with no per-editor wiring. Because a user may later *unbind* such an action, `actions/monacoKeymap.ts` additionally adds `-command` keybinding rules for the few Monaco defaults that clash (per scheme) so nothing leaks through. Cut/Copy/Paste/Select All/Undo/Redo are *display-only* (`NATIVE_ACTIONS`): the browser/Monaco keep handling them, the menu shows the scheme's label.
+
+## D82 — Keymap = scheme tables + legacy `defaultKeys` fallback + diff overrides
+`actions/keymap/scheme{Rider,Vs,VsCode}.ts` map action id → bindings (`[]` = explicitly unbound). Actions not in a table fall back to `keys[scheme]`, then to the legacy `defaultKeys` (agents 1–6 wrote Rider-flavoured keys). In non-Rider schemes the fallback is dropped when it clashes with (or is a chord prefix of) a scheme-defined key, so e.g. Git's `Ctrl+K` never shadows VS/VS Code `Ctrl+K …` chords. User changes are stored as `{added, removed}` per action per scheme under `keymap.overrides`, so upgrading a scheme table never clobbers them. Normalisation (`keys.ts`) also fixes the old `Alt+ArrowRight` / `Alt+Backquote` spellings used by other agents, which previously never matched.
+
+## D83 — Matching on `event.code` first, `event.key` as fallback
+Shortcuts must work on a Persian OS layout where `key` is a Persian letter. `eventToKey` uses the physical `code` (KeyN → N, Digit1 → 1, Slash → /…) and falls back to `key` only if no code mapping exists. AltGr (AltGraph modifier state) and IME composition are ignored so typing is never hijacked. Meta is ignored outside macOS.
+
+## D84 — Double Shift is a binding (`DoubleShift`), not a hard-coded action
+The detector (two clean Shift key-ups within 350 ms, no other key or modifier in between, `code`-based) triggers whichever action owns the `DoubleShift` binding in the active scheme — Search Everywhere in Rider, nothing in VS Code. That keeps it rebindable and layout independent.
+
+## D85 — Fuzzy scorer: fzy-style DP behind a bitmask + greedy reject, two passes for files
+Per candidate: (1) a 32-bit letter-bag mask test (precomputed once per FileIndex snapshot in idle-sized chunks, 800 KB for 100 k files) rejects most candidates in ~1 ns; (2) a no-allocation greedy subsequence check; (3) only survivors run the DP (typed arrays, ≤ 32×256 cells, camel-hump/initials, contiguous runs, word + path-segment bonuses, case bonus for uppercase query letters). Files are ranked in two passes: file name first (+200 bonus), whole path only if fewer than 30 name hits or the query contains `/`. Smartcase is a *bonus* (uppercase query letters prefer uppercase/hump positions) rather than a hard filter, so `prg` still finds `Program.cs` and `PrCs` ranks hump matches first. `*` wildcards are dropped (fuzzy is already subsequence). Top-K is a bounded insertion list (K=100). Persian folding (ك→ک, ي/ى→ی, ە/ۀ→ه, أإٱ→ا, digits → ASCII; ZWNJ/tatweel/harakat skipped) is applied per character with a 0x700-entry lookup table, identically to the query.
+
+## D86 — Preview pane is a `<pre>` with line numbers, not Monaco
+A second Monaco editor costs several MB, a model, and worker traffic per hover/selection; a `<pre>` of ~25 lines costs ~2 KB of DOM and renders instantly, which matters on the weak target hardware. Lines come from the open model when there is one, otherwise from a 6-file LRU of read files. Syntax colouring is intentionally absent.
+
+## D87 — Popups mount on open and unmount on close; one popup at a time
+`SearchHost` renders the single open popup from `popupStore` (lazy chunks). Closing aborts the provider `AbortController`s *and* the session signal that stops the lazy type-index scan, so nothing scans the disk while the popup is closed (the FileIndex of agent 4 aside). Context keys `popupOpen` / `searchEverywhereOpen` are maintained by `openPopup`/`closePopup`; while a popup is open only `search.*`/`nav.*` shortcuts stay reachable.
+
+## D88 — Providers return their complete current list per batch
+`SearchProvider.search(query, signal, onBatch)` calls `onBatch(allResultsSoFar)` (bounded: files 100, symbols 60, actions 200, text 500) instead of deltas. Merging is therefore an assignment per provider, UI updates are throttled to ~60 fps, and there is no per-row React state. The All tab shows ≤ 6 rows per provider in the order Classes, Files, Symbols, Actions, Text.
+
+## D89 — Local declaration index as LSP fallback
+`providers/typeIndex.ts` scans `.cs` files (regex for class/struct/interface/enum/record + coarse member heuristics) 25 files per tick, only while a Search Everywhere session is open, cached per file by `mtimeMs`, hard-capped at 250 k entries and 512 KB per file. It supplements — not replaces — `workspace/symbol` when the server is ready.
+
+## D90 — Find in Files: Persian variants and regex are folded into a regex *pattern*; limits via `SearchQuery.maxFileSize`
+The platform `SearchQuery` has no 'Persian' flag, so variant folding is expressed as character classes (`[کك]`, `[1۱١]`, ZWNJ optional) and the query is sent with `isRegex: true` — valid for JS and for the Rust `regex` crate. `SearchQuery.maxFileSize?` (bytes, default 2 MB) is a new *optional* field for agent 9; MemorySearch implements it, skips NUL-containing files, uses Unicode-aware `\b` replacements for whole-word, and returns UTF-16 columns (verified with astral emoji + Persian). Open-files / modified-files scopes search Monaco models in memory so unsaved text is found.
+
+## D91 — Replace in Files: re-verify, then WorkspaceEdit
+`planReplace` re-runs a sticky regex at the recorded column of every selected match and skips stale hits (counted, never guessed); `$1`/`$&`/`$<n>` expansion is only applied in regex mode. The confirmation dialog is the dry-run (counts + first 8 before/after). Edits go through agent 3's `applyWorkspaceEdit` (open models via pushEditOperations, closed files via FS with encoding/BOM/EOL preserved) and the standard Undo toast. Multi-line matches are not supported (line-based search).
+
+## D92 — Main menu is generated from `ActionDescriptor.menu` + `contributeMenu`
+`actions/menuModel.ts` builds the tree (top level fixed: File, Edit, View, Navigate, Code, Refactor, Build, Run, Tools, Git, Window, Help), orders by `order`, inserts separators when `group` changes, drops entries whose action is not registered (so other agents' ids can be listed without hard dependencies), resolves shortcut labels from the active scheme, and treats `editorFocus` as `hasEditor` (the editor is never focused while a menu is open). Dynamic submenus (Open Recent, Tool Windows) use `build()` providers. Other agents' actions are contributed from `features/search/register.ts` (table) so their files stay untouched.
+
+## D93 — Navigation history rules
+Back/Forward stacks (100 each) record: cursor jumps > 10 lines inside a file (position stable for 400 ms is the origin), file switches, and explicit `nav.recordJump()` calls before go-to-declaration/usages/search results. Navigating via Back/Forward sets a 600 ms guard so the resulting cursor events are not recorded. Last Edit Location keeps the newest edit per file (100). Recent Files = MRU of activated tabs (persisted, 50) + edited MRU.
+
+## D94 — Refactor This / Generate / Context Actions
+Refactor This lists `Rename…` plus LSP code actions of kind `refactor*`; Generate lists `source*`/`refactor.generate*` actions plus four built-in text templates (constructor, properties from fields, Equals/GetHashCode, ToString) built from documentSymbols + the declaration text and inserted before the class' closing brace. Alt+Enter uses Monaco's own quick-fix controller (`editor.action.quickFix`), which already talks to agent 3's code-action provider. Refactor menu entries (Extract Method, Introduce Variable, Inline, Move Type) pick the first LSP refactoring whose title matches, otherwise say it is unavailable.
+
+## D95 — Verification without a browser
+The sandbox has no usable Chromium (missing system libraries, no root). Logic was verified in Node (esbuild bundles): fuzzy self-checks + 100 k benchmark, key normalisation, keymap resolution/overrides/conflicts/chords, menu model, pattern builder, local type scanner, MemorySearch (Persian, UTF-16 columns, masks, size cap). React components were smoke-rendered in jsdom where noted in PROGRESS.md; nothing was clicked in a real browser.
+
+## D96 — Layered settings keep `useSettings.values` as the *effective* map
+Agents 2–7 read `useSettings.getState().values[key] ?? default`. Instead of rewriting them, the store now keeps `appValues`, `workspaceValues` and a transient `overlay` and derives `values` = app < workspace < overlay. Zero changes in readers, selector-based hooks keep working, and workspace overrides/Power Save are free.
+
+## D97 — One registry, per-agent adapters (not a rewrite of their definitions)
+`SettingDefinition` is the new contract; the five existing lists are converted by `adaptLegacy` with an explicit category map (`EXACT` + key prefixes) and registered from each feature's `register.ts`. The legacy lists stay the source of truth for their defaults/typed getters, so there is a single default per key.
+
+## D98 — Power Save is an overlay, not a settings write
+Turning it on writes only `system.powerSave`; `POWER_SAVE_OVERLAY` sits on top of the user's values. Switching off restores the user's own choices exactly, nothing is persisted twice, and the dialog can say “overridden by Power Save”. Occurrence highlight and hover delay have no setting, so they are applied with `updateOptions` on all editors (and on newly opened docs). FS-watcher breadth needs a native option (documented, not implemented).
+
+## D99 — Adaptive memory polling
+`ResourceMonitor` samples every 30 s, every 5 s only while someone `retain()`s it (memory popup), never while `document.hidden`; history is 120 samples. Rationale: `SystemService.memory()` is an IPC call on desktop; a constant 5 s poll costs wake-ups on weak/laptop hardware. The LS cap warning is evaluated on each sample and rate-limited to once per 10 min.
+
+## D100 — Free Memory = models + registered droppers + gc() + measurement on totals
+Disposes clean/unpinned/non-visible models (frame-spread), runs `registerCacheDropper` callbacks (extension point for Git/search/diff caches — none registered yet, see PROGRESS), calls `gc()` if exposed, and reports the larger of measured delta and the estimate. The delta is taken on app+children because `performance.memory` is Chromium-only; in the preview the simulated children shrink so the figure is visible.
+
+## D101 — Idle disposal reuses agent 2's model lifecycle
+`disposeDoc` + `openDoc` already recreate a model with preserved view state; idle disposal is only a policy (visible interval, 10 min default) over `listDocs()`. Hidden tool windows were already unmounted; every timer uses visible-interval helpers.
+
+## D102 — Bundle script runs a separate multi-chunk build
+The shipped artifact is a single inlined file (template contract), so chunk sizes cannot be read from `dist`. `scripts/check-bundle.mjs` builds the same sources with `scripts/vite.report.config.mjs` into `.bundle-report/`, follows the entry chunk's static imports to compute “initial JS”, and only warns (exit 0). Initial JS measured: ~334 KB gzip (budget 350 KB); Monaco core stays a dynamic chunk.
+
+## D103 — New Solution pipeline
+`dotnet new slnx|sln` (falls back to `dotnet new sln --format slnx` if the `slnx` template is missing) → `dotnet new <tpl> -n -o -f` → patch `Nullable`/`ImplicitUsings` in the project file (those are not CLI options for most templates) → `dotnet sln add` → optional `git init` with a `.gitignore` we write ourselves (no dependency on the `gitignore` template or on agent 6's UI). Frameworks come from `DotnetService.supportedTfms()`; uninstalled SDK majors are listed with a hint and block creation.
+
+## D104 — Welcome replaces toolbar + islands; gated by `useBoot.ready`
+Rider's Welcome is a plain window. It is shown only after persisted state and the last workspace were restored (no flash), and hidden whenever a workspace is open. Closing the project brings it back.
+
+## D105 — Notifications
+Max 3 balloons (older ones stay in the center), per-group toggles (`notifications.group.<id>`), `doNotShowAgain` keys persisted in `notifications.suppressed`, history grouped by `group`. Balloon suppression still records history.
+
+## D106 — Error boundaries
+Around the editor island, every tool window body, the toolbar, welcome, dialogs, and each custom settings page. “Reload this panel” resets the boundary (the lazy component remounts); “Copy details” includes the last 20 log lines. Global `error`/`unhandledrejection` → log ring + one toast per 15 s.
+
+## D107 — Session size cap at the store boundary
+`withSessionCap` wraps `KeyValueStore` so no feature changes: `workspace:<hash>` records are indexed (`sessions.index`) and the least recently written are evicted above 2 MB. `workspace:last` is exempt. Flush-on-hide is a registry (`registerFlush`) used by settings, persistStore, editor and project sessions.
+
+## D108 — Custom terminal profiles / template overrides via store keys
+`terminal.customProfiles` is merged in `loadShells()`; template text overrides (`templates.overrides`) are consulted by `templateText()` before the bundled text. Both were the smallest hook that makes the Settings pages real without touching agent 4/5 UIs.
+
+## D109 — CSS `zoom` for interface zoom
+Works in WebView2/Chromium without layout code. Risk: pointer coordinates inside Monaco on old Chromium; fallback is `webview.set_zoom` (agent 9).
+
+## D110 — Verification without a browser
+No Chromium in the sandbox. `scripts/smoke-ui.mjs` loads the real app through Vite SSR into jsdom: Welcome, Settings (tree, search, stage/Apply, deep links, every custom page without error boundary), Power Save overlay, Free Memory, New Solution → `.slnx` workspace opened in the simulated backend. Layout, painting, focus rings, drag-and-drop and timing budgets are **not** verified.
+
+## D111 — Removed dead code
+`src/utils/cn.ts` was unused → deleted with `clsx` and `tailwind-merge` (`npm uninstall`).
+
+
+
+## D112 — Keymap clash resolution (Agent 10A)
+The tables bound `app.settings` while `settings.open` (the real action) had `defaultKeys: Ctrl+Alt+S`; all three schemes now key `settings.open`. `view.toggleTheme` lost its default key (it duplicated Rider's Refactor This). VS: Refactor This = `Ctrl+Shift+R` (Quick Actions keeps `Ctrl+.`), Zoom Out = `Ctrl+Alt+-` (`Ctrl+-` stays Navigate Back). Tool windows: the Agent 4 placeholder `structure` registration was removed (the registry is last-wins, so it was already shadowed); Structure = Alt+7 like Rider, TODO has no Alt+N, Services keeps Alt+8. Regression guard: `scripts/audit.mjs` asserts zero conflicts per scheme and unique Alt+N.
+
+## D113 — Persian letters in legacy Arabic code pages
+Windows-1256 / ISO-8859-6 lack ی (U+06CC); ک exists in 1256 only. `encodeText` substitutes ی→ي, ک→ك, ۀ→ه for those pages **before** falling back to `?`, returns `substituted`, and Save shows an info toast. Genuinely unrepresentable characters still become `?` with the existing warning. `EncodeResult.substituted` is optional/additive.
+
+## D114 — Editor color scheme
+Setting `editor.colorScheme` (`auto` | `darcula`) plus user overrides in the KeyValueStore key `editor.colorOverrides` (palette keys such as `keyword`, `string`, `type`, or Monaco color ids containing a dot). Values must be `#rrggbb[aa]`; invalid entries are ignored and listed in a toast. `themes.ts` owns a tiny zustand store (`useThemeOverrides`) whose `version` makes `MonacoHost` re-run `defineThemes` + `setTheme`. Darcula is dark-based and wins over the IDE light theme when selected.
+
+## D115 — Legacy csproj sync lives at the Explorer file-op choke points
+`renameEntry`, `moveEntry` (non-merge branch; merge recurses) and `deleteEntries` call `syncLegacyProjects(from, to|null)`. Only `style === 'legacy'` projects containing the path are touched; the edit is textual (EOL/indent preserved), re-points `Include` (files and folders), updates `<DependentUpon>` for same-directory renames, removes elements on delete, reloads the model and shows a toast with Undo. SDK-style projects need nothing (globbing). Deliberately not hooked to the refactor dialog separately — it also goes through `renameEntry`.
+
+## D116 — Unit-test discovery and filtering
+Discovery = `dotnet test <target> --list-tests` (names are the indented lines under “The following Tests are available:”). Per-test run = `--filter` of `FullyQualifiedName=<name>` joined with `|`; parameterised names (`Name(x: 1)`) fall back to `FullyQualifiedName~Name`. Results are stored per test name so partial runs merge instead of replacing. The simulated dotnet understands `--list-tests` and the same filter dialect. Logic lives in `features/tests/testsService.ts` (the panel is UI only).
+
+## D117 — Cache droppers
+`features/resources/droppers.ts` holds droppers for lazily loaded features and imports each module on demand (so Free Memory never loads a chunk just to clear it); features that are already resident may still call `registerCacheDropper` (the terminal module does). Hidden terminals are trimmed by assigning the xterm `scrollback` option to `memory.hiddenScrollback` and restoring it immediately (this trims the buffer), and their WebGL renderer is disposed; the idle sweep also runs the terminal dropper. A released WebGL renderer is not re-attached (DOM renderer fallback).
+
+## D118 — Open With
+Submenu: Text Editor, Windows-1256, UTF-16 LE (opens, then `EditorService.reload(path, enc)`), System Default Application (`SystemService.openExternal(file:///…)`, ⏭ in the browser), Show in OS File Manager. No additional editors exist, so no “Hex”/“Image” entries.
+
+## D119 — Git remotes dialog
+A small dialog (`git/dialogs/RemotesDialog.tsx`) over the existing `remotes()` + `remoteAdd/remoteRemove` ops through `runOp`, reachable from the Branches popup and action `git.manageRemotes`. `FakeGitService` now keeps a per-repository remote list. No Platform signature changed.
+
+
+## D120 — Central settings readable through the tool-settings reader; Persian “normalization” toggle = variant matching default
+`dotnet/toolSettings.getSetting` keeps its strict behaviour for unknown keys (programming error → throw) but now resolves keys of the central registry (validated and clamped the same way) instead of throwing; the terminal reads `memory.*` from the central API directly. Reason: the `memory.hiddenScrollback` startup rejection (a minute-interval sweep). The ❌ “Persian Arabic-variant normalization toggle” had no consumer and no spec; the only variant-folding behaviour with a natural default is search, so `search.persianVariants` (default on) seeds the Find ی toggle and the Search Everywhere Text tab. Editing text (“Normalize Arabic characters in selection”) stays an explicit action — silently rewriting user text would be data loss.
+
+## D121 — Show Members is lazy, per expand, bounded
+Member lists are not cached: each expand of a `.cs` file calls `documentSymbols` (cheap on the server, keeps the list consistent after edits without a save hook). Cap 400 nodes/file. Nested files keep their nesting (no mixed children). The symbol source is replaceable (`explorerTree.memberSource`) so the tree can be tested without a language server.
+
+## D122 — “Project Files” find scope
+Resolved at run time from the active file's owning project (`projectService.getProjectForFile`), falling back to the workspace root. “Solution” remains the workspace root (a solution's projects normally live under it; searching outside the workspace would need an explicit directory scope, which exists).
+
+## D123 — Patches are generated in TypeScript
+Create Patch builds a standard unified diff from HEAD blobs (`GitService.readFile`) and the working files instead of shelling out to `git diff`, so it works with the fake service in the preview and needs no new `GitOp`/Rust. Accepted by `git apply`. Binary and conflicted files are skipped and counted in the notification. No new dependency.
+
+## D124 — Settings that gained a consumer
+`explorer.confirmDelete` (default on), `explorer.hiddenNames` (default = the old built-in list; an override replaces the list), `system.fileReload` (`reload` keeps the old behaviour). “Confirm leaving with unsaved changes” (`system.confirmExit`) already existed. No key-bindings were added for the new actions (Create Patch/Copy Patch/Compare with Clipboard): a documented gap in Rider/VS/VS Code schemes — they are reachable from the Git menu and Search Everywhere.
+
+
+# Agent X1 — XAML language core
+
+## X1-D1 — Language id `xaml`; `.axaml` stays `xml`
+`languageRegistry.ts`: `.xaml → xaml` (new `LANGUAGES` entry, icon `a.xaml` already existed), `.axaml → xml`. Avalonia gets no intelligence, so a plain XML grammar is the honest answer; the status bar (`xaml/StatusNote.tsx`) shows “Avalonia: limited support” for `.axaml`. A `.xaml` file whose root is Avalonia/MAUI/WinUI (`using:` xmlns) stays language `xaml` but runs in **generic mode** (`catalogFor`): Monarch + tag matching + folding + symbols + well-formedness errors, no catalog completion/hover/semantic tokens/schema diagnostics. The status bar names the dialect.
+
+## X1-D2 — Laziness
+`xaml/register.ts` (eager, tiny) registers settings, a status widget and listens to `docEvents.opened` + `model.onDidChangeLanguage`; the first `xaml` model runs `import('./host')` which loads the service, the catalog data (6 more dynamic imports) and registers the Monaco providers. The **Monarch grammar is the only XAML code that is always loaded with Monaco** (4 KB minified) because languages must be registered with Monaco before a model exists. Caveat: the preview build uses `vite-plugin-singlefile`, so every dynamic chunk is inlined into `dist/index.html` — laziness is *execution-time* only there. Sizes were measured with esbuild (see PROGRESS).
+
+## X1-D3 — Monaco-free core + thin adapter
+`service/*` and `parser/*` and `catalog/*` import nothing from Monaco, the stores or React → they run in node (`scripts/xaml-checks.mjs`, 196 checks) and are reusable by X2/X3. `monacoAdapter.ts` converts offsets ↔ positions with the model, `host.ts` owns per-model controllers (markers owner `xaml` **and** `DiagnosticsStore.set(fileUri, items)` so Problems/Explorer decorations work).
+
+## X1-D4 — Colors of the three new semantic types (both themes stay coherent)
+Added to `SEMANTIC_TOKEN_TYPES` **at the end** (existing indices unchanged for the LSP adapter): `xamlPrefix → palette.iface`, `xamlMarkupExtension → palette.method`, `xamlAttachedProperty → palette.number`. Monarch tokens get the same colors (`tag.prefix`, `type.markup`, `attribute.name.attached`; directives and xmlns use `preproc`; `attribute.name.property` uses `prop`). Because the colors come from existing palette entries, Islands Dark/Light and Darcula need no new hex values. No new `Palette` fields were added.
+
+## X1-D5 — Parser recovery rules
+Single pass, no dependency. An unterminated start tag (EOF, or interrupted by the next `<`) becomes a leaf flagged `startTagUnterminated` and is **not** pushed — following siblings stay siblings and later end tags stay matched (one error instead of a cascade). A mismatched end tag pops to the nearest same-named ancestor (skipped elements are flagged `unclosed`, one diagnostic each); an end tag matching nothing is reported and ignored. `<` followed by a non-name character is “stray” text. `parseMs` excludes the LineIndex build. Offsets are UTF-16 into the text given (Monaco `getValue()` uses the model EOL so `getOffsetAt` agrees).
+
+## X1-D6 — “Incremental” = cached per version + debounced
+Full reparse costs ≈ 6–9 ms warm (≈ 20–30 ms for the first, cold parse) for 5 000 dense lines (≈ 315 KB), far less than the Monaco work around it, so no tree reuse. `parse(text, version, key)` keeps a bounded LRU (8 documents). Typing → 150 ms debounce → parse into the cache → diagnostics at 300 ms (1 s in Power Save). Providers always call `parse` with the live version, so a cache hit is free and a miss is a synchronous parse. **Main thread, no worker**: XAML files are small; a worker would add a second copy of the text and a message round-trip to every completion/hover.
+
+## X1-D7 — Catalog authoring DSL + schema additions
+~270 types are authored in a line-oriented DSL (`catalog/dsl.ts`) compiled at load. Reason: hand-writing 270 JSON objects with ~1500 properties is 5× bigger and error-prone. Schema additions on top of the requested interface: `CatalogType.positional` (markup-extension positional parameter names), `strict`, and `CatalogFile { xmlns, enums, statics, directives }`. Property `type` `T[]` means “collection of T” (drives child completion). Enums: 90 names + all 140 colors + cursors; statics for `{x:Static}`.
+
+## X1-D8 — Diagnostics policy (false positives are worse than misses)
+Errors only for XML well-formedness and unbound prefixes. Schema *warnings* require: a catalog type with a **complete** base chain, and a catalog property with a `kind` or `enum`. Unknown names are hints (`xaml.diagnostics.unknownSymbols`). Enums whose converters accept aliases/short forms (`Key`, `ModifierKeys`, `MouseAction`, `FontWeight`, `FontStretch`) are never validated; `Auto`/`NaN` are valid doubles; enum comparison is case-insensitive (WPF's converters are). Markup-extension values are never validated. Name scopes = root, `Style`, and every `FrameworkTemplate`. Cap 200 markers. Diagnostics are skipped in large-file mode, above `xaml.maxFileSizeKB`, and when `xaml.enabled` is off (then the status bar says “highlighting only”).
+
+## X1-D9 — Auto-close via content-change, not onTypeFormatting
+`onTypeFormattingEdits` only runs when the user setting `formatOnType` is on and cannot position the caret. `watchAutoClose` listens to single-character `>` / `/` insertions on the focused editor and applies `executeEdits` with an explicit selection (caret stays between `<Name>|</Name>`; after `</` the name and `>` are inserted). It never fires on undo/redo/paste/flush. Setting: `xaml.autoCloseTags`.
+
+## X1-D10 — Breadcrumbs / Structure for XAML
+`EditorService.registerLanguageSymbolSource(lang, src)` was added; `getSymbolSource()` returns a router when any language source exists (model language → that source, else the LSP source). Smallest change that lets XAML coexist with the Roslyn-backed source without editing agent 3's file. Monaco's own outline/Go-to-symbol also gets a `DocumentSymbolProvider`.
+
+## X1-D11 — Interface mapping (prompt → code)
+“DiagnosticsStore” = `features/lsp/stores/diagnosticsStore.ts` (`DiagnosticsStore.set(uri, items)` with LSP `Diagnostic`); “languageRegistry.ts” = `editor/languages/languageRegistry.ts`; “model created/language changed” = `docEvents.opened` + `model.onDidChangeLanguage`; “agent 4's file index” = `features/project/fileIndex.ts` (`fileIndex.files()/absolute()`); “large-file mode” = `DocState.large !== 'normal'`; “Power Save” = `isPowerSave()`; settings are registered with `registerSettings` under Editor ▸ XAML; semantic tokens use `SEMANTIC_LEGEND`. The prompt's `completionContext(doc, offset)` = `service/context.ts`; `catalogFor(rootNs)` takes the root *element* (needs its xmlns scope).
+
+## X1-D12 — Extra catalogs
+`<workspace>/.kekenik/xaml-catalog/*.json` + `xaml.catalog.extraPaths`; format in docs/XAML_CATALOG.md; reload on workspace change or action `xaml.reloadCatalogs`. Loading is best-effort (50 files, 2 MB each, errors → one toast).
+
+## X1-D13 — Headless verification
+`node scripts/xaml-checks.mjs` bundles the self-checks with esbuild (already a Vite dependency) and runs them, plus Monaco's own `compile()` on the Monarch grammar. The same suite runs in the browser on `#/dev/xaml`.
+
+---
+# Agent X2 — Project-aware WPF intelligence
+
+## X2-D1 — A tokenizer-based C# declaration index instead of the C# language server
+The real server (Roslyn/csharp-ls) is absent in the preview, costs hundreds of MB on desktop and starts slowly. XAML needs a small, predictable subset (types, members, attributes, usings, base lists, a few body facts), so `csindex/` tokenizes (literals/comments/preprocessor aware, never throws) and parses declarations only. Optional enrichment from agent 3's `SymbolStore` is **not** done (🟡: hover shows index data only).
+
+## X2-D2 — Open vs. closed types
+Diagnostics that claim absence ("property not found") are only produced when the whole chain is closed: every base resolved in the index or in `builtins.ts` with a complete member list. Unknown base classes (`ViewModelBase` from a library, `Window`, …) make a type *open*. Unresolved `I…` interfaces on classes are ignored because they cannot add bindable members. Binding diagnostics default to *hint* for the same reason.
+
+## X2-D3 — CommunityToolkit.Mvvm emulation lives in the index
+`[ObservableProperty]` on fields (`_name`, `m_name`, `name` → `Name`) and `[RelayCommand]` on methods (`Async` stripped → `IAsyncRelayCommand[<T>]` / `IRelayCommand[<T>]`, `CancellationToken` ignored) add members with `source: 'generated'` (shown as “(generated)”; go-to-definition lands on the field/method). `OnXChanging/OnXChanged` partial hooks are generated as private methods. Partial properties stay declared. A DependencyProperty registration plus its CLR wrapper collapse to the wrapper.
+
+## X2-D4 — Index scheduling: idle slices, not a worker
+Parsing is ≈ 1 ms per typical file; a worker would duplicate texts and add message round trips. The loop reads a file, parses, and yields to `requestIdleCallback` whenever 8 ms elapsed. 3 000 synthetic files (30 members each) index in well under 20 s in node (checked); in the browser it is spread over idle time. Open models overlay disk; closed XAML trees are dropped (`trim`).
+
+## X2-D5 — Hooks, not edits to X1's algorithms
+X1's `completionContributors` was kept as is. Added: `service/hooks.ts` (hover/diagnose/symbols + `docKeys`), `CompletionEntry.additionalEdits` and `.command` (both mapped in `monacoAdapter.ts`). X1's built-in “unknown element/attribute” hints are filtered for project types by the diagnose hook. X1's 196 checks still pass.
+
+## X2-D6 — Resource scope = WPF's own rules, load order included
+`StaticResource` uses load order: an entry of the live file that ends after the usage is a *forward reference* (also across `Window.Resources` placed after the content). Merged-dictionary precedence: own entries > later merged > earlier merged; cycles are cut; external `;component` assemblies mark the scope *incomplete*, which downgrades “not found” to a hint. Dictionaries that exist in the project but are not merged are offered as “(project-wide)” and named in the warning.
+
+## X2-D7 — DataContext: nearest signal wins
+Inside one document the nearest `DataContext`/`d:DataContext`/`DataType`/item-template signal beats a stronger signal further out (e.g. a nested `DataTemplate DataType` over the root `d:DesignInstance`); code-behind is the last resort. `ControlTemplate`/`Style` ⇒ unknown on purpose.
+
+## X2-D8 — Rename always previews; undo is the existing WorkspaceEdit history
+F2 on `x:Name`, `x:Key`, handler names resolves a plan (XAML + C# identifiers/strings) and shows a dialog (checkboxes per occurrence; C# string literals are only pre-selected on resource-lookup lines). Accepted items become one `WorkspaceEdit` applied by agent 3's `applyWorkspaceEdit` (single undo per model + “Undo” toast); Monaco receives an empty edit, as in agent 3's rename adapter. The dialog is mounted by the status-bar widget component (no shell change). C# type/property renames stay with the C# server (post-rename “Update XAML bindings” was **not** built, ❌ stretch).
+
+## X2-D9 — Interface mapping (prompt → code)
+“FileIndexService” = `features/project/fileIndex.ts`; “ProjectModel.kind === 'wpf' or UseWPF” = `ProjectModel.kind` / `properties.UseWPF`; “agent 3's applyWorkspaceEdit” = `features/lsp/applyWorkspaceEdit.ts`; “agent 2's encoding helpers” = `editor/io/encoding.ts` (`decodeBytes`; writing goes through `applyWorkspaceEdit`, which already preserves encoding/BOM/EOL); “agent 7's Structure API” = `EditorService.registerLanguageSymbolSource('xaml')` (X1-D10), enriched through `serviceHooks.symbols`; “Power Save” = `isPowerSave()`.
+
+## X2-D10 — Heap limit of the single-file build
+The container's V8 heap limit is ≈ 950 MB and the single-file build (3 800 modules incl. Monaco) peaks near it: after X2 `vite build` died with “heap out of memory” in the chunk-rendering phase. `package.json`/`vite.config.ts` must not be edited, so `.npmrc` sets `node-options=--max-old-space-size=3072` (npm ≥ 9 passes it to every script). A `.gitignore` (`node_modules`, `dist`) was added as well.
+
+## X2-D11 — Demo workspace
+`src/demo/wpfSample.ts` adds `src/WpfDemo` (UseWPF, toolkit view model, models, converter, `App.xaml` with merged dictionaries, `MainWindow` (file-scoped namespace) and `CustomerView` (block-scoped namespace), Persian strings and member names). It is listed in the `.slnx`; the `.sln` fixture was left untouched (the legacy-sync self-tests depend on it).
+
+## Agent X3
+- **X3-D1 Host:** the platform project is a Next.js + PostgreSQL scaffold while the IDE is a Vite/React/Monaco app that depends on `import.meta.glob`, Vite chunking and `vite-plugin-singlefile`. Porting it to the Next bundler would have risked every earlier agent's work. The IDE lives unchanged in `ide/` (own `package.json`, `node_modules`), is built with `vite build`, and its single-file output is committed as `public/ide/index.html`; `src/app/page.tsx` redirects to it. `tsconfig.json` excludes `ide/` and `public/`. Cost: a manual rebuild step; benefit: zero behavioural change to X1/X2/earlier agents.
+- **X3-D2 Pure core, thin Monaco shell:** formatter, colors and refactorings are Monaco-free and run in node (45 checks). Monaco providers (`monaco/providers.ts`) only translate offsets ↔ positions. Reason: weak hardware, no browser in the sandbox — the logic had to be verifiable without a UI.
+- **X3-D3 Uniform action model:** one `RefactorAction { available, plan(ctx, io) }` registry feeds the code-action provider, Refactor This, the context menu, the menu actions and the checks. Actions return offset `Change[]` (multi-file capable) which are applied through X2's `toWorkspaceEdit` + agent 3's `applyWorkspaceEdit` (single undo step, Undo toast). Prompts are injected (`RefIO`) so checks script them.
+- **X3-D4 Formatter safety:** inline-mode (verbatim) for whitespace-significant content instead of trying to understand `xml:space` semantics per type; canonical-tree comparison as a mandatory post-condition (abort + toast). Formatting never guesses on malformed input.
+- **X3-D5 Attribute order is configurable and documented as potentially order-sensitive** (Slider Minimum/Maximum/Value): profiles `default | alphabetical | off`.
+- **X3-D6 Snippets:** C# snippets are merged into the existing `snippets.json` (so Live Templates shows and edits them, user overrides by prefix keep working); XAML snippets live in `x3/snippets/xamlSnippets.json` because they need context gating and are not C# live templates. Bodies use fully qualified names so they compile in any namespace/usings context.
+- **X3-D7 Templates:** flavor selection through template flags (`#if TOOLKIT/PRISM/REACTIVEUI`) computed from `packageRefs`; View+ViewModel pair uses `$CLASS$View/$CLASS$ViewModel` (type the base name). Generic.xaml and App.xaml edits happen in `postCreate` with re-parse safety instead of in the generic template renderer.
+- **X3-D8 Colors completion:** no second color completion provider; X1 already emits `color`-kind entries. Avoids duplicate items.
+- **X3-D9 Resource usage counts** come from a regex scan of `{StaticResource|DynamicResource K}` in indexed XAML texts (one pass per index version); labelled “may be referenced dynamically”.
+- **X3-D10 Stretch (P3) dropped** to keep the build green and the verified P1/P2 surface honest.
+
+## Agent 10B (completion run 3)
+- **10B-D1 No CSS containment on `.island`.** `contain: layout paint` re-anchors `position: fixed` descendants, which breaks Monaco's `fixedOverflowWidgets` (and any future fixed overlay rendered inside an island). We keep `overflow: hidden` + radius for clipping. The optional `data-containment` rule on `.tw-body` stays but excludes bodies that contain a Monaco editor. Rejected alternative: dropping `fixedOverflowWidgets` — then suggest/hover would be clipped by the island.
+- **10B-D2 Menus always above anchored popups.** New token `--z-menu-top: 1050` for `.menu`; `.popup` stays at `--z-menu` (1000); tooltips 1100; dialogs 900 (a popup that launches a dialog must close first — `Popup` already closes on outside pointerdown).
+- **10B-D3 Terminal split model.** A tab is a *group* of terminals (`TermTab.group`; panes = tabs with the same group, max 4, side-by-side only). The strip shows one tab per group (leader = first pane). No new Platform API: each pane is its own `pty_create`. Rejected: a recursive split tree (more state, no requirement).
+- **10B-D4 LSP providers ignore models the server does not know** (`sync.isOpen(model)`), so diff/compare/in-memory models never produce requests. Rename keeps its own handling.
+- **10B-D5 Keys:** `terminal.split` = `Ctrl+Shift+5` (VS Code's key, free in all schemes), `git.createPatch` = `Ctrl+Alt+Shift+P`, `git.compareClipboard` = `Ctrl+Alt+Shift+C` (no Rider/VS defaults exist for these).
+- **10B-D6 Hunk staging deferred** (not enough budget to do it safely; see REMAINING §1) rather than a file-level imitation.
+
+## D125 — Monaco's global hover-delegate factory is re-pinned after every diff editor (10C)
+`setHoverDelegateFactory` is process-global and each `StandaloneCodeEditor` constructor overwrites it with the instantiation service it received; diff-editor inner editors receive a *child* service that is disposed with the diff. `Lazy` caches thrown errors, so the first tooltip/suggest widget after a diff view dies permanently. Deep-importing Monaco internals was rejected (untyped, fragile across versions); creating and disposing a plain editor (global service, never disposed) is public API, ~1 ms and only happens when a diff view opens. Code: `editor/monaco/hoverPin.ts`.
+
+## D126 — Hunk staging builds the *patch from the selected hunks applied to the index text* (10C)
+Hunk headers copied verbatim would carry wrong new-side offsets once earlier hunks are skipped. `applyHunks` produces the partial text and `buildPatch(base → partial)` renumbers everything; `git apply --recount` is kept as belt and braces. The patch is written to `.git/KEKENIK_PATCH` (like the commit message file) instead of stdin, so no ProcessService change is needed and Persian paths/content are byte-exact. Unstaging single hunks and line-level staging stay out of scope (REMAINING §1).
+
+---
+# AGENT 09A - Tauri foundation decisions
+
+- **D-09A-1 Window built in code from config.** `tauri.conf.json` holds the window (`create:false`, 1360x860, min 960x600, undecorated, shadow, hidden, `#17181a`); `window.rs` calls `WebviewWindowBuilder::from_config(...)` because only the builder can set `data_directory` (WebView2 profile inside `data/webview`).
+- **D-09A-2 Readiness handshake.** The window is hidden until the frontend calls `app_ready` (after listeners exist and two rAFs / 150 ms). Rust also flushes queued CLI paths there, so no startup argument is lost. An 8 s watchdog shows the window if the frontend never answers.
+- **D-09A-3 Release profile** (`opt-level=2, lto=false, codegen-units=16, panic=abort, strip, no debug, no incremental`). Target machines are weak and CI minutes matter: `lto=false` + 16 CGUs cut link/compile time by several minutes at a few % runtime cost; `opt-level=2` (not 3) shrinks code and compile time with negligible loss because the app is IO/WebView bound; `panic=abort` removes unwinding tables (smaller exe) - a panic hook writes the message to the log first; `strip` + no debuginfo keep the exe small; `incremental=false` because CI builds from scratch and incremental data bloats the cache.
+- **D-09A-4 CI scope.** No installer/MSI/NSIS, signing, GitHub Release, tests, lint, clippy or fmt in the workflow: they add minutes without helping to obtain the portable exe, which is the deliverable. They can be added as separate workflows.
+- **D-09A-5 Job Object.** `KILL_ON_JOB_CLOSE`; the app assigns itself (covers every descendant, including WebView2) and each spawned child explicitly. Closing the handle is left to the OS, so crashes and Task-Manager kills also clean up. `taskkill /T /F` is used for user-initiated tree kills.
+- **D-09A-6 No Recycle Bin.** The `trash` crate pulls a large `windows` feature set (compile time/RAM). `toTrash` is accepted and ignored; deletion is permanent (documented in README-portable.txt).
+- **D-09A-7 Binary file IO bypasses JSON.** `fs_read_bytes` returns `ipc::Response` (ArrayBuffer); `fs_write_bytes` receives the raw body with `path` (URI-encoded) and `atomic` headers. Atomic write = temp file in the same directory + fsync + rename, refuses read-only targets, copies permissions, retries rename on sharing violations.
+- **D-09A-8 Errors** are strings `CODE: operation path: os error` (CODE = ENOENT/EEXIST/ENOTDIR/EISDIR/ENOTEMPTY/EINVAL/EPERM); the TS clients rebuild `FsError` from them. Symlinks/junctions are reported as the kind of their target (only dangling links are `symlink`) so the Explorer can expand them.
+- **D-09A-9 Watching.** notify 8, recursive, one debounce thread per watcher (120 ms quiet / 500 ms max), per-path coalescing (created+deleted vanishes, rename pairs become `renamed`), directory-timestamp noise dropped, defaults ignore `node_modules`, `bin`, `obj`, `.vs`, `.git/objects`, `.git/lfs` plus the caller's globs (`**/x/**` is reduced to the segment `x`; globs with `*` are skipped). Max 16 watchers.
+- **D-09A-10 Events.** One shared coalescer (`events.rs`): 24 ms window, 64 KB slices, queue depth 32 (back-pressure), base64. The TS side keeps ONE `listen()` per event name (`EventRouter`) and routes by resource id; it unlistens when the last route disappears. The frontend chooses resource ids so routes exist before the resource starts (no lost first output); output that arrives before the first subscriber is replayed (4 MB cap).
+- **D-09A-11 Store.** One JSON file per key, injective Windows-safe names (upper-case `X` -> `^x`, other bytes -> `%XX`, reserved device names prefixed), 8 MB cap, in-memory cache, corrupt files renamed `*.corrupt-*`.
+- **D-09A-12 Window state is native**, in `data/settings/native-window-state.json` (physical px, restored before show, clamped to existing monitors, debounced 400 ms). The frontend `window.state` key from `app/windowState.ts` is still written but not used for geometry.
+- **D-09A-13 Native file drop vs HTML5 DnD.** On Windows, Tauri's drag-drop handler (needed for real paths) disables in-page HTML5 drag & drop (tab reordering, Explorer moves). Setting `advanced.nativeFileDrop` (default on, restart) lets users pick; Rust reads it from the persisted settings before creating the webview. Drops: Welcome -> open anything; workspace open -> files open as tabs, a folder/solution switches workspace.
+- **D-09A-14 `__TAURI_INTERNALS__`** (double underscores) is the real v2 global and what the existing `getPlatform()` checks; the brief's `TAURI_INTERNALS` is the same thing.
+- **D-09A-15 CSP.** Exactly the brief's CSP. vite-plugin-singlefile inlines JS/CSS, so Tauri's automatic hash injection is relied on for `script-src`; `style-src` is excluded from modification (`dangerousDisableAssetCspModification`) so `'unsafe-inline'` keeps working for Monaco/xterm runtime `<style>` tags. NuGet goes through native HTTP, so no remote hosts in `connect-src`.
+- **D-09A-16 Title bar.** Existing toolbar reused (drag regions, 46x40 caption buttons, #E81123 close). Tauri's drag script already toggles maximize on double-click, so the toolbar's own `onDoubleClick` is disabled under Tauri (two toggles would cancel). The Welcome screen had no toolbar, so a slim `NativeTitleBar` is rendered there (Tauri only).
+- **D-09A-17 Executable name.** `[[bin]] name = "KekenikCode"` + `mainBinaryName` => `KekenikCode.exe` regardless of the cargo package name.
+- **D-09A-18 Search/PTY/LSP** stay on the web demos (`demo.pty/lsp/search` from `createWebPlatform()` on its own unseeded in-memory FS): search therefore does NOT see the real disk yet (09B).
+
+
+# AGENT 09B - native PTY, LSP host, search
+
+- **D-09B-1 portable-pty 0.9** for ConPTY: the smallest maintained dependency that wraps CreatePseudoConsole/ResizePseudoConsole and spawns the child attached to it. Its API is blocking, so each session uses two plain threads (reader, waiter) instead of async wrappers; the reader feeds the shared coalescer through `block_on(stream.send())`, which keeps the bounded-queue back-pressure (full queue -> reader blocks -> ConPTY blocks the shell).
+- **D-09B-2 One exit event, after the data.** waiter: `wait()` -> 250 ms drain grace -> drop the master (closes the pseudo console, which is what gives the reader EOF on Windows) on a helper thread -> flush the coalescer -> remove from registries -> emit `pty://exit` + `pty://state`. `pty_dispose` suppresses all of it.
+- **D-09B-3 Ordering is a client duty.** Tauri runs async commands concurrently, so the TS clients keep exactly one `pty_write` / `lsp_send` in flight per session (coalescing keystrokes per tick). Rust takes a per-session mutex, so frames are never interleaved.
+- **D-09B-4 LSP events batch.** One `lsp://message` per stdout read carrying `messages: string[]`; stderr uses the byte coalescer. Frame errors are `lsp://error` events, never fatal.
+- **D-09B-5 Framing is a pure module** (`lsp_frame.rs`) with a hard header limit (8 KB) and body limit (64 MB). Oversized bodies are skipped while streaming (never buffered).
+- **D-09B-6 Host-side shutdown** mirrors the client: the frontend `LspClient.shutdown()` already sends `shutdown`+`exit`; the host detects a sent `exit` and only waits; otherwise it performs the handshake itself. Restart/back-off stays in `LanguageServerManager` (existing, tested) - a crashed host session is simply replaced by a new `lsp_start`.
+- **D-09B-7 Roslyn from nuget.org.** `Microsoft.CodeAnalysis.LanguageServer.win-x64` is published on nuget.org (v5.0.0-1.25277.114 at the time of writing, net9.0, `rollForward: Major`). Version = last entry of the flat-container index (pinned fallback when offline); only `content/LanguageServer/win-x64/**` minus `*.pdb|*.xml` is extracted (~157 MB packed -> much less unpacked). Valid install = marker file `.kekenik-installed` + dll; never re-downloaded. csharp-ls is the fallback for machines with only .NET < 9 and is installed with `dotnet tool install --tool-path`.
+- **D-09B-8 Search engine** = `ignore` (walk + .gitignore, no parent/global ignore files, `require_git(false)`), `regex` (no look-around: whole-word is verified after the match), `globset` (`literal_separator`, slash-less globs match any path segment like `platform/glob.ts`). One blocking worker per search; at most 8 concurrent. Default skips: `.git`, and with `respectGitignore`: `bin obj node_modules .vs .idea`, root `packages/` next to a `.sln`, `data/cache`. `.vscode` is searched (it holds useful settings).
+- **D-09B-9 Context menus.** A bubble-phase `contextmenu` listener on `window` (so React/Monaco handlers run first and menus they open stay untouched) suppresses the WebView2 menu everywhere except inputs, textareas, selects, contenteditable, xterm's textarea and `.kk-native-menu`. Shift+right-click opens the inspector only in dev builds.
+- **D-09B-10 Tauri platform no longer builds the web platform.** The browser preview is unchanged (`getPlatform()` still picks it); only the demo LSP transport is imported for the explicit `demo` server choice.

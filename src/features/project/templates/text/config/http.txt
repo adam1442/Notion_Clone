@@ -1,0 +1,6 @@
+@host = http://localhost:5000
+
+### $FILE$
+GET {{host}}/
+Accept: application/json
+$END$

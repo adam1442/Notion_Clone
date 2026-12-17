@@ -1,0 +1,1135 @@
+[
+ {
+  "id": "cs.class",
+  "title": "Class",
+  "category": "C#",
+  "icon": "class",
+  "fileNameDefault": "Class1",
+  "extension": ".cs",
+  "nameKind": "type",
+  "files": [
+   {
+    "name": "$FILE$.cs",
+    "text": "cs/class.txt",
+    "main": true
+   }
+  ]
+ },
+ {
+  "id": "cs.interface",
+  "title": "Interface",
+  "category": "C#",
+  "icon": "interface",
+  "fileNameDefault": "IInterface1",
+  "extension": ".cs",
+  "nameKind": "type",
+  "files": [
+   {
+    "name": "$FILE$.cs",
+    "text": "cs/interface.txt",
+    "main": true
+   }
+  ]
+ },
+ {
+  "id": "cs.struct",
+  "title": "Struct",
+  "category": "C#",
+  "icon": "struct",
+  "fileNameDefault": "Struct1",
+  "extension": ".cs",
+  "nameKind": "type",
+  "files": [
+   {
+    "name": "$FILE$.cs",
+    "text": "cs/struct.txt",
+    "main": true
+   }
+  ]
+ },
+ {
+  "id": "cs.record",
+  "title": "Record",
+  "category": "C#",
+  "icon": "record",
+  "fileNameDefault": "Record1",
+  "extension": ".cs",
+  "nameKind": "type",
+  "files": [
+   {
+    "name": "$FILE$.cs",
+    "text": "cs/record.txt",
+    "main": true
+   }
+  ]
+ },
+ {
+  "id": "cs.recordStruct",
+  "title": "Record Struct",
+  "category": "C#",
+  "icon": "record",
+  "fileNameDefault": "RecordStruct1",
+  "extension": ".cs",
+  "nameKind": "type",
+  "files": [
+   {
+    "name": "$FILE$.cs",
+    "text": "cs/record-struct.txt",
+    "main": true
+   }
+  ]
+ },
+ {
+  "id": "cs.enum",
+  "title": "Enum",
+  "category": "C#",
+  "icon": "enum",
+  "fileNameDefault": "Enum1",
+  "extension": ".cs",
+  "nameKind": "type",
+  "files": [
+   {
+    "name": "$FILE$.cs",
+    "text": "cs/enum.txt",
+    "main": true
+   }
+  ]
+ },
+ {
+  "id": "cs.staticClass",
+  "title": "Static Class",
+  "category": "C#",
+  "icon": "class",
+  "fileNameDefault": "StaticClass1",
+  "extension": ".cs",
+  "nameKind": "type",
+  "files": [
+   {
+    "name": "$FILE$.cs",
+    "text": "cs/static-class.txt",
+    "main": true
+   }
+  ]
+ },
+ {
+  "id": "cs.abstractClass",
+  "title": "Abstract Class",
+  "category": "C#",
+  "icon": "class",
+  "fileNameDefault": "AbstractClass1",
+  "extension": ".cs",
+  "nameKind": "type",
+  "files": [
+   {
+    "name": "$FILE$.cs",
+    "text": "cs/abstract-class.txt",
+    "main": true
+   }
+  ]
+ },
+ {
+  "id": "cs.attribute",
+  "title": "Attribute",
+  "category": "C#",
+  "icon": "class",
+  "fileNameDefault": "MyAttribute",
+  "extension": ".cs",
+  "nameKind": "type",
+  "files": [
+   {
+    "name": "$FILE$.cs",
+    "text": "cs/attribute.txt",
+    "main": true
+   }
+  ],
+  "usings": [
+   "System"
+  ]
+ },
+ {
+  "id": "cs.exception",
+  "title": "Exception",
+  "category": "C#",
+  "icon": "class",
+  "fileNameDefault": "MyException",
+  "extension": ".cs",
+  "nameKind": "type",
+  "files": [
+   {
+    "name": "$FILE$.cs",
+    "text": "cs/exception.txt",
+    "main": true
+   }
+  ],
+  "usings": [
+   "System"
+  ]
+ },
+ {
+  "id": "cs.extensions",
+  "title": "Extension Methods Class",
+  "category": "C#",
+  "icon": "class",
+  "fileNameDefault": "StringExtensions",
+  "extension": ".cs",
+  "nameKind": "type",
+  "files": [
+   {
+    "name": "$FILE$.cs",
+    "text": "cs/extensions.txt",
+    "main": true
+   }
+  ]
+ },
+ {
+  "id": "cs.delegate",
+  "title": "Delegate",
+  "category": "C#",
+  "icon": "method",
+  "fileNameDefault": "MyDelegate",
+  "extension": ".cs",
+  "nameKind": "type",
+  "files": [
+   {
+    "name": "$FILE$.cs",
+    "text": "cs/delegate.txt",
+    "main": true
+   }
+  ]
+ },
+ {
+  "id": "cs.empty",
+  "title": "Empty C# File",
+  "category": "C#",
+  "icon": "cs",
+  "fileNameDefault": "File1",
+  "extension": ".cs",
+  "nameKind": "file",
+  "files": [
+   {
+    "name": "$FILE$.cs",
+    "text": "cs/empty.txt",
+    "main": true
+   }
+  ]
+ },
+ {
+  "id": "cs.test",
+  "title": "Unit Test Class",
+  "category": "C#",
+  "icon": "class",
+  "fileNameDefault": "UnitTest1",
+  "extension": ".cs",
+  "nameKind": "type",
+  "files": [
+   {
+    "name": "$FILE$.cs",
+    "text": "cs/test-{framework}.txt",
+    "main": true
+   }
+  ],
+  "when": {
+   "kinds": [
+    "test"
+   ]
+  },
+  "description": "xUnit / NUnit / MSTest is chosen from the project's package references"
+ },
+ {
+  "id": "cs.globalUsings",
+  "title": "GlobalUsings.cs",
+  "category": "C#",
+  "icon": "cs",
+  "fileNameDefault": "GlobalUsings",
+  "extension": ".cs",
+  "nameKind": "file",
+  "files": [
+   {
+    "name": "$FILE$.cs",
+    "text": "cs/global-usings.txt",
+    "main": true
+   }
+  ],
+  "fixedName": true
+ },
+ {
+  "id": "web.apiController",
+  "title": "API Controller",
+  "category": "ASP.NET Core",
+  "icon": "class",
+  "fileNameDefault": "ValuesController",
+  "extension": ".cs",
+  "nameKind": "type",
+  "files": [
+   {
+    "name": "$FILE$.cs",
+    "text": "web/api-controller.txt",
+    "main": true
+   }
+  ],
+  "when": {
+   "kinds": [
+    "web"
+   ]
+  },
+  "usings": [
+   "Microsoft.AspNetCore.Mvc"
+  ]
+ },
+ {
+  "id": "web.mvcController",
+  "title": "MVC Controller",
+  "category": "ASP.NET Core",
+  "icon": "class",
+  "fileNameDefault": "HomeController",
+  "extension": ".cs",
+  "nameKind": "type",
+  "files": [
+   {
+    "name": "$FILE$.cs",
+    "text": "web/mvc-controller.txt",
+    "main": true
+   }
+  ],
+  "when": {
+   "kinds": [
+    "web"
+   ]
+  },
+  "usings": [
+   "Microsoft.AspNetCore.Mvc"
+  ]
+ },
+ {
+  "id": "web.minimalEndpoints",
+  "title": "Minimal API Endpoints",
+  "category": "ASP.NET Core",
+  "icon": "class",
+  "fileNameDefault": "Endpoints",
+  "extension": ".cs",
+  "nameKind": "type",
+  "files": [
+   {
+    "name": "$FILE$.cs",
+    "text": "web/minimal-endpoints.txt",
+    "main": true
+   }
+  ],
+  "when": {
+   "kinds": [
+    "web"
+   ]
+  },
+  "usings": [
+   "Microsoft.AspNetCore.Builder",
+   "Microsoft.AspNetCore.Routing"
+  ]
+ },
+ {
+  "id": "web.middleware",
+  "title": "Middleware",
+  "category": "ASP.NET Core",
+  "icon": "class",
+  "fileNameDefault": "RequestLoggingMiddleware",
+  "extension": ".cs",
+  "nameKind": "type",
+  "files": [
+   {
+    "name": "$FILE$.cs",
+    "text": "web/middleware.txt",
+    "main": true
+   }
+  ],
+  "when": {
+   "kinds": [
+    "web"
+   ]
+  },
+  "usings": [
+   "Microsoft.AspNetCore.Http",
+   "System.Threading.Tasks"
+  ]
+ },
+ {
+  "id": "web.hub",
+  "title": "SignalR Hub",
+  "category": "ASP.NET Core",
+  "icon": "class",
+  "fileNameDefault": "ChatHub",
+  "extension": ".cs",
+  "nameKind": "type",
+  "files": [
+   {
+    "name": "$FILE$.cs",
+    "text": "web/hub.txt",
+    "main": true
+   }
+  ],
+  "when": {
+   "kinds": [
+    "web"
+   ]
+  },
+  "usings": [
+   "Microsoft.AspNetCore.SignalR",
+   "System.Threading.Tasks"
+  ]
+ },
+ {
+  "id": "web.razorPage",
+  "title": "Razor Page",
+  "category": "ASP.NET Core",
+  "icon": "cshtml",
+  "fileNameDefault": "Index",
+  "extension": ".cshtml",
+  "nameKind": "type",
+  "files": [
+   {
+    "name": "$FILE$.cshtml",
+    "text": "web/razor-page.cshtml.txt",
+    "main": true
+   },
+   {
+    "name": "$FILE$.cshtml.cs",
+    "text": "web/razor-page.cshtml.cs.txt"
+   }
+  ],
+  "when": {
+   "kinds": [
+    "web"
+   ]
+  },
+  "usings": [
+   "Microsoft.AspNetCore.Mvc.RazorPages"
+  ]
+ },
+ {
+  "id": "web.view",
+  "title": "Razor View",
+  "category": "ASP.NET Core",
+  "icon": "cshtml",
+  "fileNameDefault": "Index",
+  "extension": ".cshtml",
+  "nameKind": "file",
+  "files": [
+   {
+    "name": "$FILE$.cshtml",
+    "text": "web/view.cshtml.txt",
+    "main": true
+   }
+  ],
+  "when": {
+   "kinds": [
+    "web"
+   ]
+  }
+ },
+ {
+  "id": "web.razorComponent",
+  "title": "Razor Component",
+  "category": "ASP.NET Core",
+  "icon": "razor",
+  "fileNameDefault": "Component1",
+  "extension": ".razor",
+  "nameKind": "type",
+  "files": [
+   {
+    "name": "$FILE$.razor",
+    "text": "web/razor-component.razor.txt",
+    "main": true
+   },
+   {
+    "name": "$FILE$.razor.cs",
+    "text": "web/razor-component.razor.cs.txt",
+    "if": "codeBehind"
+   },
+   {
+    "name": "$FILE$.razor.css",
+    "text": "web/razor-component.razor.css.txt",
+    "if": "cssIsolation"
+   }
+  ],
+  "when": {
+   "kinds": [
+    "web",
+    "blazor"
+   ]
+  },
+  "options": [
+   {
+    "id": "codeBehind",
+    "label": "Code-behind (.razor.cs)",
+    "default": false
+   },
+   {
+    "id": "cssIsolation",
+    "label": "Isolated CSS (.razor.css)",
+    "default": false
+   }
+  ]
+ },
+ {
+  "id": "web.imports",
+  "title": "_Imports.razor",
+  "category": "ASP.NET Core",
+  "icon": "razor",
+  "fileNameDefault": "_Imports",
+  "extension": ".razor",
+  "nameKind": "file",
+  "files": [
+   {
+    "name": "_Imports.razor",
+    "text": "web/imports.razor.txt",
+    "main": true
+   }
+  ],
+  "when": {
+   "kinds": [
+    "web",
+    "blazor"
+   ]
+  },
+  "fixedName": true
+ },
+ {
+  "id": "web.appsettingsDev",
+  "title": "appsettings.Development.json",
+  "category": "ASP.NET Core",
+  "icon": "json",
+  "fileNameDefault": "appsettings.Development",
+  "extension": ".json",
+  "nameKind": "file",
+  "files": [
+   {
+    "name": "appsettings.Development.json",
+    "text": "web/appsettings.Development.json.txt",
+    "main": true
+   }
+  ],
+  "when": {
+   "kinds": [
+    "web",
+    "blazor",
+    "worker"
+   ]
+  },
+  "fixedName": true
+ },
+ {
+  "id": "wpf.window",
+  "title": "Window (WPF)",
+  "category": "WPF / WinForms",
+  "icon": "xaml",
+  "fileNameDefault": "MainWindow",
+  "extension": ".xaml",
+  "nameKind": "type",
+  "files": [
+   {
+    "name": "$FILE$.xaml",
+    "text": "wpf/window.xaml.txt",
+    "main": true
+   },
+   {
+    "name": "$FILE$.xaml.cs",
+    "text": "wpf/window.xaml.cs.txt"
+   }
+  ],
+  "when": {
+   "kinds": [
+    "wpf"
+   ]
+  },
+  "usings": [
+   "System.Windows"
+  ]
+ },
+ {
+  "id": "wpf.userControl",
+  "title": "User Control (WPF)",
+  "category": "WPF / WinForms",
+  "icon": "xaml",
+  "fileNameDefault": "UserControl1",
+  "extension": ".xaml",
+  "nameKind": "type",
+  "files": [
+   {
+    "name": "$FILE$.xaml",
+    "text": "wpf/usercontrol.xaml.txt",
+    "main": true
+   },
+   {
+    "name": "$FILE$.xaml.cs",
+    "text": "wpf/usercontrol.xaml.cs.txt"
+   }
+  ],
+  "when": {
+   "kinds": [
+    "wpf"
+   ]
+  },
+  "usings": [
+   "System.Windows.Controls"
+  ]
+ },
+ {
+  "id": "wpf.page",
+  "title": "Page (WPF)",
+  "category": "WPF / WinForms",
+  "icon": "xaml",
+  "fileNameDefault": "Page1",
+  "extension": ".xaml",
+  "nameKind": "type",
+  "files": [
+   {
+    "name": "$FILE$.xaml",
+    "text": "wpf/page.xaml.txt",
+    "main": true
+   },
+   {
+    "name": "$FILE$.xaml.cs",
+    "text": "wpf/page.xaml.cs.txt"
+   }
+  ],
+  "when": {
+   "kinds": [
+    "wpf"
+   ]
+  },
+  "usings": [
+   "System.Windows.Controls"
+  ]
+ },
+ {
+  "id": "wpf.resourceDictionary",
+  "title": "Resource Dictionary (WPF)",
+  "category": "WPF / WinForms",
+  "icon": "xaml",
+  "fileNameDefault": "Dictionary1",
+  "extension": ".xaml",
+  "nameKind": "type",
+  "files": [
+   {
+    "name": "$FILE$.xaml",
+    "text": "wpf/resourcedictionary.xaml.txt",
+    "main": true
+   }
+  ],
+  "when": {
+   "kinds": [
+    "wpf"
+   ]
+  }
+ },
+ {
+  "id": "wpf.viewModel",
+  "title": "ViewModel (WPF)",
+  "category": "WPF / WinForms",
+  "icon": "class",
+  "fileNameDefault": "MainViewModel",
+  "extension": ".cs",
+  "nameKind": "type",
+  "files": [
+   {
+    "name": "$FILE$.cs",
+    "text": "wpf/viewmodel.cs.txt",
+    "main": true
+   }
+  ],
+  "when": {
+   "kinds": [
+    "wpf"
+   ]
+  },
+  "description": "Detects CommunityToolkit.Mvvm / Prism / ReactiveUI from the package references; plain INotifyPropertyChanged otherwise."
+ },
+ {
+  "id": "wpf.viewPair",
+  "title": "View + ViewModel (WPF)",
+  "category": "WPF / WinForms",
+  "icon": "xaml",
+  "fileNameDefault": "Main",
+  "extension": ".xaml",
+  "nameKind": "type",
+  "files": [
+   {
+    "name": "$FILE$View.xaml",
+    "text": "wpf/view-pair.xaml.txt",
+    "main": true
+   },
+   {
+    "name": "$FILE$View.xaml.cs",
+    "text": "wpf/view-pair.xaml.cs.txt"
+   },
+   {
+    "name": "$FILE$ViewModel.cs",
+    "text": "wpf/viewmodel-pair.cs.txt"
+   }
+  ],
+  "when": {
+   "kinds": [
+    "wpf"
+   ]
+  },
+  "description": "UserControl + view-model with a d:DataContext design-time line. Type the base name (Customers → CustomersView / CustomersViewModel)."
+ },
+ {
+  "id": "wpf.windowVm",
+  "title": "Window with ViewModel (WPF)",
+  "category": "WPF / WinForms",
+  "icon": "xaml",
+  "fileNameDefault": "MainWindow",
+  "extension": ".xaml",
+  "nameKind": "type",
+  "files": [
+   {
+    "name": "$FILE$.xaml",
+    "text": "wpf/window-vm.xaml.txt",
+    "main": true
+   },
+   {
+    "name": "$FILE$.xaml.cs",
+    "text": "wpf/window-vm.xaml.cs.txt"
+   },
+   {
+    "name": "$FILE$ViewModel.cs",
+    "text": "wpf/viewmodel-pair.cs.txt"
+   }
+  ],
+  "when": {
+   "kinds": [
+    "wpf"
+   ]
+  }
+ },
+ {
+  "id": "wpf.valueConverter",
+  "title": "Value Converter (WPF)",
+  "category": "WPF / WinForms",
+  "icon": "class",
+  "fileNameDefault": "BoolToVisibilityConverter",
+  "extension": ".cs",
+  "nameKind": "type",
+  "files": [
+   {
+    "name": "$FILE$.cs",
+    "text": "wpf/converter.cs.txt",
+    "main": true
+   }
+  ],
+  "when": {
+   "kinds": [
+    "wpf"
+   ]
+  },
+  "description": "IValueConverter skeleton with [ValueConversion]."
+ },
+ {
+  "id": "wpf.multiValueConverter",
+  "title": "Multi-Value Converter (WPF)",
+  "category": "WPF / WinForms",
+  "icon": "class",
+  "fileNameDefault": "MultiConverter",
+  "extension": ".cs",
+  "nameKind": "type",
+  "files": [
+   {
+    "name": "$FILE$.cs",
+    "text": "wpf/multiconverter.cs.txt",
+    "main": true
+   }
+  ],
+  "when": {
+   "kinds": [
+    "wpf"
+   ]
+  },
+  "description": "IMultiValueConverter skeleton."
+ },
+ {
+  "id": "wpf.behavior",
+  "title": "Behavior (WPF)",
+  "category": "WPF / WinForms",
+  "icon": "class",
+  "fileNameDefault": "MyBehavior",
+  "extension": ".cs",
+  "nameKind": "type",
+  "files": [
+   {
+    "name": "$FILE$.cs",
+    "text": "wpf/behavior.cs.txt",
+    "main": true
+   }
+  ],
+  "when": {
+   "kinds": [
+    "wpf"
+   ]
+  },
+  "description": "Microsoft.Xaml.Behaviors Behavior<FrameworkElement>."
+ },
+ {
+  "id": "wpf.customControl",
+  "title": "Custom Control (WPF)",
+  "category": "WPF / WinForms",
+  "icon": "class",
+  "fileNameDefault": "CustomControl1",
+  "extension": ".cs",
+  "nameKind": "type",
+  "files": [
+   {
+    "name": "$FILE$.cs",
+    "text": "wpf/customcontrol.cs.txt",
+    "main": true
+   }
+  ],
+  "when": {
+   "kinds": [
+    "wpf"
+   ]
+  },
+  "description": "Control class with DefaultStyleKey override; creates or merges Themes/Generic.xaml."
+ },
+ {
+  "id": "wpf.attachedProperty",
+  "title": "Attached Property class (WPF)",
+  "category": "WPF / WinForms",
+  "icon": "class",
+  "fileNameDefault": "MyAttached",
+  "extension": ".cs",
+  "nameKind": "type",
+  "files": [
+   {
+    "name": "$FILE$.cs",
+    "text": "wpf/attachedproperty.cs.txt",
+    "main": true
+   }
+  ],
+  "when": {
+   "kinds": [
+    "wpf"
+   ]
+  },
+  "description": "Static class with an attached dependency property."
+ },
+ {
+  "id": "wpf.dictColors",
+  "title": "Resource Dictionary — Colors",
+  "category": "WPF / WinForms",
+  "icon": "xaml",
+  "fileNameDefault": "Colors",
+  "extension": ".xaml",
+  "nameKind": "type",
+  "files": [
+   {
+    "name": "$FILE$.xaml",
+    "text": "wpf/dict-colors.xaml.txt",
+    "main": true
+   }
+  ],
+  "when": {
+   "kinds": [
+    "wpf"
+   ]
+  },
+  "description": "Offers to add the dictionary to the merged dictionaries of App.xaml."
+ },
+ {
+  "id": "wpf.dictStyles",
+  "title": "Resource Dictionary — Styles",
+  "category": "WPF / WinForms",
+  "icon": "xaml",
+  "fileNameDefault": "Styles",
+  "extension": ".xaml",
+  "nameKind": "type",
+  "files": [
+   {
+    "name": "$FILE$.xaml",
+    "text": "wpf/dict-styles.xaml.txt",
+    "main": true
+   }
+  ],
+  "when": {
+   "kinds": [
+    "wpf"
+   ]
+  },
+  "description": "Offers to add the dictionary to the merged dictionaries of App.xaml."
+ },
+ {
+  "id": "wpf.dictConverters",
+  "title": "Resource Dictionary — Converters",
+  "category": "WPF / WinForms",
+  "icon": "xaml",
+  "fileNameDefault": "Converters",
+  "extension": ".xaml",
+  "nameKind": "type",
+  "files": [
+   {
+    "name": "$FILE$.xaml",
+    "text": "wpf/dict-converters.xaml.txt",
+    "main": true
+   }
+  ],
+  "when": {
+   "kinds": [
+    "wpf"
+   ]
+  },
+  "description": "Offers to add the dictionary to the merged dictionaries of App.xaml."
+ },
+ {
+  "id": "winforms.form",
+  "title": "Form (WinForms)",
+  "category": "WPF / WinForms",
+  "icon": "class",
+  "fileNameDefault": "Form1",
+  "extension": ".cs",
+  "nameKind": "type",
+  "files": [
+   {
+    "name": "$FILE$.cs",
+    "text": "wpf/form.txt",
+    "main": true
+   }
+  ],
+  "when": {
+   "kinds": [
+    "winforms"
+   ]
+  },
+  "usings": [
+   "System.Drawing",
+   "System.Windows.Forms"
+  ]
+ },
+ {
+  "id": "config.editorconfig",
+  "title": ".editorconfig",
+  "category": "Config",
+  "icon": "editorconfig",
+  "fileNameDefault": ".editorconfig",
+  "extension": "",
+  "nameKind": "file",
+  "files": [
+   {
+    "name": ".editorconfig",
+    "text": "config/editorconfig.txt",
+    "main": true
+   }
+  ],
+  "fixedName": true
+ },
+ {
+  "id": "config.gitignore",
+  "title": ".gitignore",
+  "category": "Config",
+  "icon": "gitignore",
+  "fileNameDefault": ".gitignore",
+  "extension": "",
+  "nameKind": "file",
+  "files": [
+   {
+    "name": ".gitignore",
+    "text": "config/gitignore.txt",
+    "main": true
+   }
+  ],
+  "fixedName": true
+ },
+ {
+  "id": "config.buildProps",
+  "title": "Directory.Build.props",
+  "category": "Config",
+  "icon": "props",
+  "fileNameDefault": "Directory.Build.props",
+  "extension": "",
+  "nameKind": "file",
+  "files": [
+   {
+    "name": "Directory.Build.props",
+    "text": "config/directory-build-props.txt",
+    "main": true
+   }
+  ],
+  "fixedName": true
+ },
+ {
+  "id": "config.packagesProps",
+  "title": "Directory.Packages.props",
+  "category": "Config",
+  "icon": "props",
+  "fileNameDefault": "Directory.Packages.props",
+  "extension": "",
+  "nameKind": "file",
+  "files": [
+   {
+    "name": "Directory.Packages.props",
+    "text": "config/directory-packages-props.txt",
+    "main": true
+   }
+  ],
+  "fixedName": true
+ },
+ {
+  "id": "config.globalJson",
+  "title": "global.json",
+  "category": "Config",
+  "icon": "json",
+  "fileNameDefault": "global.json",
+  "extension": "",
+  "nameKind": "file",
+  "files": [
+   {
+    "name": "global.json",
+    "text": "config/global-json.txt",
+    "main": true
+   }
+  ],
+  "fixedName": true
+ },
+ {
+  "id": "config.nugetConfig",
+  "title": "nuget.config",
+  "category": "Config",
+  "icon": "config",
+  "fileNameDefault": "nuget.config",
+  "extension": "",
+  "nameKind": "file",
+  "files": [
+   {
+    "name": "nuget.config",
+    "text": "config/nuget-config.txt",
+    "main": true
+   }
+  ],
+  "fixedName": true
+ },
+ {
+  "id": "config.launchSettings",
+  "title": "launchSettings.json",
+  "category": "Config",
+  "icon": "json",
+  "fileNameDefault": "launchSettings.json",
+  "extension": "",
+  "nameKind": "file",
+  "files": [
+   {
+    "name": "launchSettings.json",
+    "text": "config/launch-settings.txt",
+    "main": true
+   }
+  ],
+  "when": {
+   "requiresProject": true
+  },
+  "fixedName": true,
+  "subdir": "Properties"
+ },
+ {
+  "id": "config.dockerfile",
+  "title": "Dockerfile",
+  "category": "Config",
+  "icon": "text",
+  "fileNameDefault": "Dockerfile",
+  "extension": "",
+  "nameKind": "file",
+  "files": [
+   {
+    "name": "Dockerfile",
+    "text": "config/dockerfile.txt",
+    "main": true
+   }
+  ],
+  "fixedName": true
+ },
+ {
+  "id": "config.readme",
+  "title": "README.md",
+  "category": "Config",
+  "icon": "md",
+  "fileNameDefault": "README",
+  "extension": ".md",
+  "nameKind": "file",
+  "files": [
+   {
+    "name": "$FILE$.md",
+    "text": "config/readme.txt",
+    "main": true
+   }
+  ]
+ },
+ {
+  "id": "config.http",
+  "title": "HTTP Request File",
+  "category": "Config",
+  "icon": "web",
+  "fileNameDefault": "requests",
+  "extension": ".http",
+  "nameKind": "file",
+  "files": [
+   {
+    "name": "$FILE$.http",
+    "text": "config/http.txt",
+    "main": true
+   }
+  ]
+ },
+ {
+  "id": "config.json",
+  "title": "JSON File",
+  "category": "Config",
+  "icon": "json",
+  "fileNameDefault": "data",
+  "extension": ".json",
+  "nameKind": "file",
+  "files": [
+   {
+    "name": "$FILE$.json",
+    "text": "config/json.txt",
+    "main": true
+   }
+  ]
+ },
+ {
+  "id": "config.xml",
+  "title": "XML File",
+  "category": "Config",
+  "icon": "xml",
+  "fileNameDefault": "data",
+  "extension": ".xml",
+  "nameKind": "file",
+  "files": [
+   {
+    "name": "$FILE$.xml",
+    "text": "config/xml.txt",
+    "main": true
+   }
+  ]
+ },
+ {
+  "id": "config.text",
+  "title": "Text File",
+  "category": "Config",
+  "icon": "text",
+  "fileNameDefault": "notes",
+  "extension": ".txt",
+  "nameKind": "file",
+  "files": [
+   {
+    "name": "$FILE$.txt",
+    "text": "config/text.txt",
+    "main": true
+   }
+  ]
+ },
+ {
+  "id": "general.folder",
+  "title": "Folder",
+  "category": "General",
+  "icon": "folder",
+  "fileNameDefault": "NewFolder",
+  "extension": "",
+  "nameKind": "folder",
+  "files": []
+ }
+]

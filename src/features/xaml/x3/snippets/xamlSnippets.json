@@ -1,0 +1,412 @@
+[
+ {
+  "prefix": "window",
+  "name": "Window",
+  "description": "Window with Grid root",
+  "kind": "root",
+  "body": [
+   "<Window x:Class=\"${1:App}.${2:MainWindow}\"",
+   "\t\txmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/presentation\"",
+   "\t\txmlns:x=\"http://schemas.microsoft.com/winfx/2006/xaml\"",
+   "\t\txmlns:d=\"http://schemas.microsoft.com/expression/blend/2008\"",
+   "\t\txmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\"",
+   "\t\tmc:Ignorable=\"d\"",
+   "\t\tTitle=\"${3:MainWindow}\" Height=\"${4:450}\" Width=\"${5:800}\">",
+   "\t<Grid>",
+   "\t\t$0",
+   "\t</Grid>",
+   "</Window>"
+  ]
+ },
+ {
+  "prefix": "usercontrol",
+  "name": "UserControl",
+  "description": "UserControl with Grid root",
+  "kind": "root",
+  "body": [
+   "<UserControl x:Class=\"${1:App}.${2:MyControl}\"",
+   "\t\txmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/presentation\"",
+   "\t\txmlns:x=\"http://schemas.microsoft.com/winfx/2006/xaml\"",
+   "\t\txmlns:d=\"http://schemas.microsoft.com/expression/blend/2008\"",
+   "\t\txmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\"",
+   "\t\tmc:Ignorable=\"d\"",
+   "\t\td:DesignHeight=\"${3:450}\" d:DesignWidth=\"${4:800}\">",
+   "\t<Grid>",
+   "\t\t$0",
+   "\t</Grid>",
+   "</UserControl>"
+  ]
+ },
+ {
+  "prefix": "page",
+  "name": "Page",
+  "description": "Page with Grid root",
+  "kind": "root",
+  "body": [
+   "<Page x:Class=\"${1:App}.${2:Page1}\"",
+   "\t\txmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/presentation\"",
+   "\t\txmlns:x=\"http://schemas.microsoft.com/winfx/2006/xaml\"",
+   "\t\txmlns:d=\"http://schemas.microsoft.com/expression/blend/2008\"",
+   "\t\txmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\"",
+   "\t\tmc:Ignorable=\"d\"",
+   "\t\tTitle=\"${3:Page1}\" d:DesignHeight=\"${4:450}\" d:DesignWidth=\"${5:800}\">",
+   "\t<Grid>",
+   "\t\t$0",
+   "\t</Grid>",
+   "</Page>"
+  ]
+ },
+ {
+  "prefix": "resourcedictionary",
+  "name": "ResourceDictionary",
+  "description": "Resource dictionary root",
+  "kind": "root",
+  "body": [
+   "<ResourceDictionary xmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/presentation\"",
+   "\t\t\t\t\txmlns:x=\"http://schemas.microsoft.com/winfx/2006/xaml\">",
+   "\t$0",
+   "</ResourceDictionary>"
+  ]
+ },
+ {
+  "prefix": "grid",
+  "name": "Grid",
+  "description": "Grid",
+  "kind": "element",
+  "body": [
+   "<Grid>",
+   "\t$0",
+   "</Grid>"
+  ]
+ },
+ {
+  "prefix": "grid2x2",
+  "name": "Grid 2×2",
+  "description": "Grid with two rows and two columns",
+  "kind": "element",
+  "body": [
+   "<Grid>",
+   "\t<Grid.RowDefinitions>",
+   "\t\t<RowDefinition Height=\"${1:Auto}\" />",
+   "\t\t<RowDefinition Height=\"${2:*}\" />",
+   "\t</Grid.RowDefinitions>",
+   "\t<Grid.ColumnDefinitions>",
+   "\t\t<ColumnDefinition Width=\"${3:Auto}\" />",
+   "\t\t<ColumnDefinition Width=\"${4:*}\" />",
+   "\t</Grid.ColumnDefinitions>",
+   "\t$0",
+   "</Grid>"
+  ]
+ },
+ {
+  "prefix": "gridrc",
+  "name": "Grid rows/columns",
+  "description": "Grid with Row/ColumnDefinitions to fill in",
+  "kind": "element",
+  "body": [
+   "<Grid>",
+   "\t<Grid.RowDefinitions>",
+   "\t\t<RowDefinition Height=\"${1:Auto}\" />",
+   "\t\t<RowDefinition Height=\"${2:*}\" />",
+   "\t\t<RowDefinition Height=\"${3:Auto}\" />",
+   "\t</Grid.RowDefinitions>",
+   "\t<Grid.ColumnDefinitions>",
+   "\t\t<ColumnDefinition Width=\"${4:*}\" />",
+   "\t</Grid.ColumnDefinitions>",
+   "\t$0",
+   "</Grid>"
+  ]
+ },
+ {
+  "prefix": "stackpanel",
+  "name": "StackPanel",
+  "description": "StackPanel",
+  "kind": "element",
+  "body": [
+   "<StackPanel Orientation=\"${1|Vertical,Horizontal|}\">",
+   "\t$0",
+   "</StackPanel>"
+  ]
+ },
+ {
+  "prefix": "dockpanel",
+  "name": "DockPanel",
+  "description": "DockPanel",
+  "kind": "element",
+  "body": [
+   "<DockPanel LastChildFill=\"${1|True,False|}\">",
+   "\t$0",
+   "</DockPanel>"
+  ]
+ },
+ {
+  "prefix": "style",
+  "name": "Style",
+  "description": "Style with a setter",
+  "kind": "element",
+  "body": [
+   "<Style x:Key=\"${1:StyleKey}\" TargetType=\"${2:Button}\">",
+   "\t<Setter Property=\"${3:Background}\" Value=\"${4:Red}\" />",
+   "\t$0",
+   "</Style>"
+  ]
+ },
+ {
+  "prefix": "styletrigger",
+  "name": "Style with trigger",
+  "description": "Style with a property trigger",
+  "kind": "element",
+  "body": [
+   "<Style x:Key=\"${1:StyleKey}\" TargetType=\"${2:Button}\">",
+   "\t<Setter Property=\"${3:Background}\" Value=\"${4:White}\" />",
+   "\t<Style.Triggers>",
+   "\t\t<Trigger Property=\"${5:IsMouseOver}\" Value=\"${6:True}\">",
+   "\t\t\t<Setter Property=\"${3:Background}\" Value=\"${7:LightBlue}\" />",
+   "\t\t</Trigger>",
+   "\t</Style.Triggers>",
+   "</Style>"
+  ]
+ },
+ {
+  "prefix": "datatrigger",
+  "name": "DataTrigger",
+  "description": "DataTrigger",
+  "kind": "element",
+  "body": [
+   "<DataTrigger Binding=\"{Binding ${1:Path}}\" Value=\"${2:True}\">",
+   "\t<Setter Property=\"${3:Visibility}\" Value=\"${4:Collapsed}\" />",
+   "</DataTrigger>"
+  ]
+ },
+ {
+  "prefix": "controltemplate",
+  "name": "ControlTemplate",
+  "description": "ControlTemplate with ContentPresenter and triggers",
+  "kind": "element",
+  "body": [
+   "<ControlTemplate TargetType=\"${1:Button}\">",
+   "\t<Border x:Name=\"${2:border}\" Background=\"{TemplateBinding Background}\" BorderBrush=\"{TemplateBinding BorderBrush}\" BorderThickness=\"{TemplateBinding BorderThickness}\" Padding=\"{TemplateBinding Padding}\">",
+   "\t\t<ContentPresenter HorizontalAlignment=\"{TemplateBinding HorizontalContentAlignment}\" VerticalAlignment=\"{TemplateBinding VerticalContentAlignment}\" />",
+   "\t</Border>",
+   "\t<ControlTemplate.Triggers>",
+   "\t\t<Trigger Property=\"IsMouseOver\" Value=\"True\">",
+   "\t\t\t<Setter TargetName=\"${2:border}\" Property=\"Background\" Value=\"${3:LightGray}\" />",
+   "\t\t</Trigger>",
+   "\t\t<Trigger Property=\"IsEnabled\" Value=\"False\">",
+   "\t\t\t<Setter Property=\"Opacity\" Value=\"0.5\" />",
+   "\t\t</Trigger>",
+   "\t</ControlTemplate.Triggers>",
+   "</ControlTemplate>"
+  ]
+ },
+ {
+  "prefix": "datatemplate",
+  "name": "DataTemplate",
+  "description": "DataTemplate",
+  "kind": "element",
+  "body": [
+   "<DataTemplate DataType=\"{x:Type ${1:local:Item}}\">",
+   "\t$0",
+   "</DataTemplate>"
+  ]
+ },
+ {
+  "prefix": "itemstemplate",
+  "name": "Items control template",
+  "description": "ItemsControl with ItemsPanelTemplate and ItemTemplate",
+  "kind": "element",
+  "body": [
+   "<${1|ItemsControl,ListBox,ListView|} ItemsSource=\"{Binding ${2:Items}}\">",
+   "\t<${1}.ItemsPanel>",
+   "\t\t<ItemsPanelTemplate>",
+   "\t\t\t<StackPanel />",
+   "\t\t</ItemsPanelTemplate>",
+   "\t</${1}.ItemsPanel>",
+   "\t<${1}.ItemTemplate>",
+   "\t\t<DataTemplate>",
+   "\t\t\t$0",
+   "\t\t</DataTemplate>",
+   "\t</${1}.ItemTemplate>",
+   "</${1}>"
+  ]
+ },
+ {
+  "prefix": "gridviewcolumn",
+  "name": "GridViewColumn",
+  "description": "GridViewColumn with display binding",
+  "kind": "element",
+  "body": [
+   "<GridViewColumn Header=\"${1:Header}\" DisplayMemberBinding=\"{Binding ${2:Path}}\" Width=\"${3:120}\" />"
+  ]
+ },
+ {
+  "prefix": "datagrid",
+  "name": "DataGrid",
+  "description": "DataGrid with typed columns",
+  "kind": "element",
+  "body": [
+   "<DataGrid ItemsSource=\"{Binding ${1:Items}}\" AutoGenerateColumns=\"False\" IsReadOnly=\"${2|True,False|}\">",
+   "\t<DataGrid.Columns>",
+   "\t\t<DataGridTextColumn Header=\"${3:Name}\" Binding=\"{Binding ${4:Name}}\" Width=\"*\" />",
+   "\t\t<DataGridCheckBoxColumn Header=\"${5:Active}\" Binding=\"{Binding ${6:IsActive}}\" />",
+   "\t\t<DataGridTemplateColumn Header=\"${7:Actions}\">",
+   "\t\t\t<DataGridTemplateColumn.CellTemplate>",
+   "\t\t\t\t<DataTemplate>",
+   "\t\t\t\t\t$0",
+   "\t\t\t\t</DataTemplate>",
+   "\t\t\t</DataGridTemplateColumn.CellTemplate>",
+   "\t\t</DataGridTemplateColumn>",
+   "\t</DataGrid.Columns>",
+   "</DataGrid>"
+  ]
+ },
+ {
+  "prefix": "binding",
+  "name": "Binding element",
+  "description": "Binding as an element",
+  "kind": "element",
+  "body": [
+   "<Binding Path=\"${1:Path}\" Mode=\"${2|OneWay,TwoWay,OneTime,OneWayToSource|}\" />"
+  ]
+ },
+ {
+  "prefix": "bindingtwoway",
+  "name": "Binding TwoWay",
+  "description": "Two-way binding that updates on property change",
+  "kind": "element",
+  "body": [
+   "<Binding Path=\"${1:Path}\" Mode=\"TwoWay\" UpdateSourceTrigger=\"PropertyChanged\" />"
+  ]
+ },
+ {
+  "prefix": "multibinding",
+  "name": "MultiBinding",
+  "description": "MultiBinding with converter",
+  "kind": "element",
+  "body": [
+   "<MultiBinding Converter=\"{StaticResource ${1:Converter}}\">",
+   "\t<Binding Path=\"${2:First}\" />",
+   "\t<Binding Path=\"${3:Second}\" />",
+   "</MultiBinding>"
+  ]
+ },
+ {
+  "prefix": "relativesource",
+  "name": "RelativeSource",
+  "description": "RelativeSource FindAncestor",
+  "kind": "element",
+  "body": [
+   "<RelativeSource Mode=\"FindAncestor\" AncestorType=\"{x:Type ${1:Window}}\" />"
+  ]
+ },
+ {
+  "prefix": "eventtrigger",
+  "name": "EventTrigger + Storyboard",
+  "description": "EventTrigger with a fade-in DoubleAnimation",
+  "kind": "element",
+  "body": [
+   "<EventTrigger RoutedEvent=\"${1:Loaded}\">",
+   "\t<BeginStoryboard>",
+   "\t\t<Storyboard>",
+   "\t\t\t<DoubleAnimation Storyboard.TargetProperty=\"Opacity\" From=\"0\" To=\"1\" Duration=\"0:0:${2:0.3}\" />",
+   "\t\t</Storyboard>",
+   "\t</BeginStoryboard>",
+   "</EventTrigger>"
+  ]
+ },
+ {
+  "prefix": "visualstate",
+  "name": "VisualStateManager",
+  "description": "VisualStateGroup with two states",
+  "kind": "element",
+  "body": [
+   "<VisualStateManager.VisualStateGroups>",
+   "\t<VisualStateGroup x:Name=\"${1:CommonStates}\">",
+   "\t\t<VisualState x:Name=\"${2:Normal}\" />",
+   "\t\t<VisualState x:Name=\"${3:MouseOver}\">",
+   "\t\t\t<Storyboard>",
+   "\t\t\t\t$0",
+   "\t\t\t</Storyboard>",
+   "\t\t</VisualState>",
+   "\t</VisualStateGroup>",
+   "</VisualStateManager.VisualStateGroups>"
+  ]
+ },
+ {
+  "prefix": "commandbinding",
+  "name": "CommandBinding",
+  "description": "CommandBinding",
+  "kind": "element",
+  "body": [
+   "<CommandBinding Command=\"${1:ApplicationCommands.Save}\" Executed=\"${2:Save_Executed}\" CanExecute=\"${3:Save_CanExecute}\" />"
+  ]
+ },
+ {
+  "prefix": "keybinding",
+  "name": "KeyBinding",
+  "description": "KeyBinding",
+  "kind": "element",
+  "body": [
+   "<KeyBinding Key=\"${1:S}\" Modifiers=\"${2:Ctrl}\" Command=\"{Binding ${3:SaveCommand}}\" />"
+  ]
+ },
+ {
+  "prefix": "validationtemplate",
+  "name": "Validation.ErrorTemplate",
+  "description": "Validation error template",
+  "kind": "element",
+  "body": [
+   "<Validation.ErrorTemplate>",
+   "\t<ControlTemplate>",
+   "\t\t<DockPanel LastChildFill=\"True\">",
+   "\t\t\t<TextBlock DockPanel.Dock=\"Right\" Foreground=\"Red\" Margin=\"4,0\" Text=\"!\" ToolTip=\"{Binding ElementName=${1:adorned}, Path=AdornedElement.(Validation.Errors)[0].ErrorContent}\" />",
+   "\t\t\t<AdornedElementPlaceholder x:Name=\"${1:adorned}\" />",
+   "\t\t</DockPanel>",
+   "\t</ControlTemplate>",
+   "</Validation.ErrorTemplate>"
+  ]
+ },
+ {
+  "prefix": "contextmenu",
+  "name": "ContextMenu",
+  "description": "ContextMenu with items",
+  "kind": "element",
+  "body": [
+   "<ContextMenu>",
+   "\t<MenuItem Header=\"${1:Item}\" Command=\"{Binding ${2:ItemCommand}}\" />",
+   "\t<Separator />",
+   "\t<MenuItem Header=\"${3:Other}\" />",
+   "</ContextMenu>"
+  ]
+ },
+ {
+  "prefix": "menu",
+  "name": "Menu",
+  "description": "Menu bar",
+  "kind": "element",
+  "body": [
+   "<Menu>",
+   "\t<MenuItem Header=\"_${1:File}\">",
+   "\t\t<MenuItem Header=\"_${2:Open}\" Command=\"{Binding ${3:OpenCommand}}\" />",
+   "\t\t<Separator />",
+   "\t\t<MenuItem Header=\"E_xit\" />",
+   "\t</MenuItem>",
+   "</Menu>"
+  ]
+ },
+ {
+  "prefix": "tabcontrol",
+  "name": "TabControl",
+  "description": "TabControl with two tabs",
+  "kind": "element",
+  "body": [
+   "<TabControl>",
+   "\t<TabItem Header=\"${1:First}\">",
+   "\t\t$0",
+   "\t</TabItem>",
+   "\t<TabItem Header=\"${2:Second}\">",
+   "\t</TabItem>",
+   "</TabControl>"
+  ]
+ }
+]

@@ -1,25 +1,60 @@
 [package]
-name = "csharp-gpu-paint-academy"
-version = "1.0.0"
-description = "CSharp GPU paint Academy"
-authors = ["Arena.ai"]
+name = "kekenik-code"
+version = "0.1.0"
+description = "Kekenik Code - portable C#/.NET development environment"
 edition = "2021"
+rust-version = "1.80"
+default-run = "KekenikCode"
 
 [lib]
-name = "csharp_gpu_paint_academy_lib"
-crate-type = ["staticlib", "cdylib", "rlib"]
+name = "kekenik_code_lib"
+crate-type = ["rlib"]
+
+[[bin]]
+name = "KekenikCode"
+path = "src/main.rs"
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
-tauri = { version = "2", features = [] }
+# `devtools` keeps the inspector compiled in for release builds; it is only reachable when the
+# "Enable DevTools" advanced setting is on (see window.rs).
+tauri = { version = "2", features = ["devtools"] }
 tauri-plugin-dialog = "2"
+tauri-plugin-single-instance = "2"
 tauri-plugin-opener = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["process", "io-util", "sync", "time", "macros", "rt"] }
+base64 = "0.22"
+notify = { version = "8", default-features = false }
+sysinfo = { version = "0.40", default-features = false, features = ["system"] }
+ureq = "2"
+log = { version = "0.4", features = ["std"] }
+# --- AGENT 09B ---
+portable-pty = "0.9"                       # ConPTY (native terminal)
+regex = "1"                                # native text search
+ignore = "0.4"                             # directory walk + .gitignore
+globset = "0.4"                            # include / exclude globs
+zip = { version = "2", default-features = false, features = ["deflate"] }   # language-server package extraction
 
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = [
+  "Win32_Foundation",
+  "Win32_Security",
+  "Win32_System_JobObjects",
+  "Win32_System_Threading",
+  "Win32_System_Registry",
+  "Win32_UI_WindowsAndMessaging",
+] }
+
+# See docs/DECISIONS.md (D-09A-3) for the reasoning behind every value below.
 [profile.release]
-codegen-units = 1
-lto = true
-opt-level = "s"
+opt-level = 2
+lto = false
+codegen-units = 16
 panic = "abort"
 strip = true
+debug = false
+incremental = false

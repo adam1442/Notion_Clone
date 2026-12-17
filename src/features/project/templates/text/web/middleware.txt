@@ -1,0 +1,18 @@
+$USINGS$
+$NS_OPEN$
+public class $CLASS$
+{
+    private readonly RequestDelegate _next;
+
+    public $CLASS$(RequestDelegate next)
+    {
+        _next = next;
+    }
+
+    public async Task InvokeAsync(HttpContext context)
+    {
+        $END$
+        await _next(context);
+    }
+}
+$NS_CLOSE$

@@ -1,0 +1,8 @@
+$USINGS$
+$NS_OPEN$
+[AttributeUsage(AttributeTargets.All, AllowMultiple = false)]
+public sealed class $CLASS$ : Attribute
+{
+    $END$
+}
+$NS_CLOSE$

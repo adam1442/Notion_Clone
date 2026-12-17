@@ -1,0 +1,10 @@
+$USINGS$
+$NS_OPEN$
+public class $CLASS$ : Controller
+{
+    public IActionResult Index()
+    {
+        return View();$END$
+    }
+}
+$NS_CLOSE$

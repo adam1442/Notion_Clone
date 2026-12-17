@@ -1,0 +1,8 @@
+@page
+@model $NAMESPACE$.$CLASS$Model
+@{
+    ViewData["Title"] = "$CLASS$";
+}
+
+<h1>@ViewData["Title"]</h1>
+$END$

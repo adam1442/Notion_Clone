@@ -1,0 +1,11 @@
+$USINGS$
+$NS_OPEN$
+public static class $CLASS$
+{
+    public static IEndpointRouteBuilder Map$CLASS$(this IEndpointRouteBuilder app)
+    {
+        app.MapGet("/", () => "Hello World!");$END$
+        return app;
+    }
+}
+$NS_CLOSE$

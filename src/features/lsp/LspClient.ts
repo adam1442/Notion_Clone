@@ -1,0 +1,288 @@
+import type { CancellationToken } from '@/core/async';
+import { Emitter } from '@/core/events';
+import { createLogger } from '@/core/log';
+import { fromFileUri, toFileUri } from '@/platform/path';
+import type { LspTransport } from '@/platform/types';
+import { notify } from '@/state/notifications.store';
+import { EditorService } from '@/features/editor/service/EditorService';
+import { applyWorkspaceEdit } from './applyWorkspaceEdit';
+import { buildClientCapabilities } from './clientCapabilities';
+import type { ProfileContext, ServerProfile } from './profiles/types';
+import { JsonRpcConnection, RpcError, ErrorCodes } from './rpc/jsonrpc';
+import { lspLogStore } from './stores/logStore';
+import type { Diagnostic, Registration, ServerCapabilities, WorkspaceEdit } from './types';
+
+const log = createLogger('lsp.client');
+
+export interface ProgressItem {
+  token: string | number;
+  title: string;
+  message?: string;
+  percentage?: number;
+}
+export type RefreshKind = 'semanticTokens' | 'inlayHint' | 'diagnostic' | 'codeLens';
+
+/** method → does the static capability object claim support? */
+const STATIC: Record<string, (c: ServerCapabilities) => unknown> = {
+  'textDocument/completion': (c) => c.completionProvider,
+  'completionItem/resolve': (c) => c.completionProvider?.resolveProvider,
+  'textDocument/hover': (c) => c.hoverProvider,
+  'textDocument/signatureHelp': (c) => c.signatureHelpProvider,
+  'textDocument/declaration': (c) => c.declarationProvider,
+  'textDocument/definition': (c) => c.definitionProvider,
+  'textDocument/typeDefinition': (c) => c.typeDefinitionProvider,
+  'textDocument/implementation': (c) => c.implementationProvider,
+  'textDocument/references': (c) => c.referencesProvider,
+  'textDocument/documentHighlight': (c) => c.documentHighlightProvider,
+  'textDocument/documentSymbol': (c) => c.documentSymbolProvider,
+  'textDocument/codeAction': (c) => c.codeActionProvider,
+  'codeAction/resolve': (c) => typeof c.codeActionProvider === 'object' && c.codeActionProvider.resolveProvider,
+  'textDocument/codeLens': (c) => c.codeLensProvider,
+  'textDocument/documentLink': (c) => c.documentLinkProvider,
+  'textDocument/formatting': (c) => c.documentFormattingProvider,
+  'textDocument/rangeFormatting': (c) => c.documentRangeFormattingProvider,
+  'textDocument/onTypeFormatting': (c) => c.documentOnTypeFormattingProvider,
+  'textDocument/rename': (c) => c.renameProvider,
+  'textDocument/prepareRename': (c) => typeof c.renameProvider === 'object' && c.renameProvider.prepareProvider,
+  'textDocument/foldingRange': (c) => c.foldingRangeProvider,
+  'textDocument/selectionRange': (c) => c.selectionRangeProvider,
+  'textDocument/linkedEditingRange': (c) => c.linkedEditingRangeProvider,
+  'workspace/symbol': (c) => c.workspaceSymbolProvider,
+  'workspace/executeCommand': (c) => c.executeCommandProvider,
+  'textDocument/semanticTokens/full': (c) => c.semanticTokensProvider?.full,
+  'textDocument/semanticTokens/full/delta': (c) => { const f = c.semanticTokensProvider?.full; return typeof f === 'object' && f.delta; },
+  'textDocument/semanticTokens/range': (c) => c.semanticTokensProvider?.range,
+  'textDocument/inlayHint': (c) => c.inlayHintProvider,
+  'inlayHint/resolve': (c) => typeof c.inlayHintProvider === 'object' && c.inlayHintProvider.resolveProvider,
+  'textDocument/diagnostic': (c) => c.diagnosticProvider,
+  'workspace/diagnostic': (c) => c.diagnosticProvider?.workspaceDiagnostics,
+  'textDocument/prepareCallHierarchy': (c) => c.callHierarchyProvider,
+  'textDocument/prepareTypeHierarchy': (c) => c.typeHierarchyProvider,
+};
+const DYNAMIC_ALIAS: Record<string, string> = {
+  'completionItem/resolve': 'textDocument/completion',
+  'codeAction/resolve': 'textDocument/codeAction',
+  'inlayHint/resolve': 'textDocument/inlayHint',
+  'textDocument/prepareRename': 'textDocument/rename',
+};
+
+/** Standards-compliant LSP client: lifecycle, server→client requests, dynamic capabilities, progress. */
+export class LspClient {
+  readonly conn: JsonRpcConnection;
+  capabilities: ServerCapabilities = {};
+  serverInfo?: { name: string; version?: string };
+  readonly onDiagnostics = new Emitter<{ uri: string; version?: number; diagnostics: Diagnostic[] }>();
+  readonly onRefresh = new Emitter<RefreshKind>();
+  readonly onProgress = new Emitter<ProgressItem[]>();
+  readonly onCapabilitiesChanged = new Emitter<void>();
+  readonly onReady = new Emitter<void>();
+  readonly progress = new Map<string | number, ProgressItem>();
+  private readonly registrations = new Map<string, Registration>();
+  private ready = false;
+  private closed = false;
+  /** `partialResultToken` → handler for `$/progress` chunks of an in-flight request. */
+  private readonly partials = new Map<string | number, (value: unknown) => void>();
+  private partialSeq = 0;
+
+  constructor(
+    readonly transport: LspTransport,
+    readonly profile: ServerProfile,
+    readonly ctx: ProfileContext,
+  ) {
+    this.conn = new JsonRpcConnection(transport);
+    this.installHandlers();
+    profile.registerHandlers?.(this, ctx);
+  }
+
+  // ---------- public API ----------
+  request<R>(method: string, params: unknown, token?: CancellationToken, timeoutMs?: number): Promise<R> {
+    return this.conn.sendRequest<R>(method, params, token, timeoutMs);
+  }
+  /**
+   * Request whose result may stream: the server reports chunks through `$/progress` with our `partialResultToken`
+   * (workspace/diagnostic, references, symbols, …). `onPartial` runs for each chunk; the final result is returned as usual.
+   */
+  async requestPartial<R, P>(method: string, params: object, onPartial: (chunk: P) => void, token?: CancellationToken, timeoutMs?: number): Promise<R> {
+    const partialResultToken = `kk-partial-${++this.partialSeq}`;
+    this.partials.set(partialResultToken, (v) => {
+      try {
+        onPartial(v as P);
+      } catch (err) {
+        log.warn(`partial result handler for ${method} failed`, err);
+      }
+    });
+    try {
+      return await this.conn.sendRequest<R>(method, { ...params, partialResultToken }, token, timeoutMs);
+    } finally {
+      this.partials.delete(partialResultToken);
+    }
+  }
+  notify(method: string, params?: unknown): void {
+    this.conn.sendNotification(method, params);
+  }
+  onNotification<P>(method: string, h: (p: P) => void): void {
+    this.conn.onNotification(method, h);
+  }
+  onRequest<P, R>(method: string, h: (p: P, t: CancellationToken) => R | Promise<R>): void {
+    this.conn.onRequest(method, h);
+  }
+
+  get isReady(): boolean {
+    return this.ready;
+  }
+  signalReady(): void {
+    if (this.ready) return;
+    this.ready = true;
+    this.onReady.fire();
+  }
+
+  /** Static capability OR a dynamic registration for `method`. */
+  supports(method: string): boolean {
+    const dyn = DYNAMIC_ALIAS[method] ?? method;
+    for (const r of this.registrations.values()) if (r.method === dyn || method.startsWith(`${r.method}/`)) return true;
+    const pick = STATIC[method];
+    return pick ? !!pick(this.capabilities) : false;
+  }
+
+  /** Dynamic registration options win over the static capability. */
+  options<T>(method: string, fromStatic: (c: ServerCapabilities) => T | undefined): T | undefined {
+    const dyn = DYNAMIC_ALIAS[method] ?? method;
+    for (const r of this.registrations.values()) if (r.method === dyn && r.registerOptions) return r.registerOptions as T;
+    return fromStatic(this.capabilities);
+  }
+
+  syncKind(): number {
+    const s = this.capabilities.textDocumentSync;
+    return typeof s === 'number' ? s : (s?.change ?? 1);
+  }
+  wantsSaveText(): boolean {
+    const s = this.capabilities.textDocumentSync;
+    return typeof s === 'object' && typeof s.save === 'object' ? !!s.save.includeText : false;
+  }
+  progressSummary(): string | undefined {
+    const items = Array.from(this.progress.values());
+    const it = items[items.length - 1];
+    if (!it) return undefined;
+    return `${it.title}${it.message ? `: ${it.message}` : ''}${it.percentage !== undefined ? ` (${it.percentage}%)` : ''}`;
+  }
+
+  async initialize(): Promise<void> {
+    const ws = this.ctx.workspace;
+    const rootUri = toFileUri(ws.root);
+    const res = await this.conn.sendRequest<{ capabilities: ServerCapabilities; serverInfo?: { name: string; version?: string } }>(
+      'initialize',
+      {
+        processId: null,
+        clientInfo: { name: 'Kekenik Code', version: '0.3.0' },
+        locale: 'en',
+        rootPath: null,
+        rootUri,
+        capabilities: buildClientCapabilities(this.profile.semanticTokenTypes),
+        initializationOptions: this.profile.initializationOptions(this.ctx),
+        trace: 'off',
+        workspaceFolders: [{ uri: rootUri, name: ws.name || 'workspace' }],
+      },
+      undefined,
+      120_000,
+    );
+    this.capabilities = res.capabilities ?? {};
+    this.serverInfo = res.serverInfo;
+    this.notify('initialized', {});
+  }
+
+  /** `shutdown` + `exit`; the caller stops the transport afterwards. */
+  async shutdown(): Promise<void> {
+    if (this.closed) return;
+    this.closed = true;
+    try {
+      await this.conn.sendRequest('shutdown', null, undefined, 4000);
+      this.notify('exit');
+    } catch (e) {
+      log.debug('shutdown failed', e);
+    } finally {
+      this.dispose();
+    }
+  }
+  dispose(): void {
+    this.closed = true;
+    this.conn.dispose('Language server stopped');
+    [this.onDiagnostics, this.onRefresh, this.onProgress, this.onCapabilitiesChanged, this.onReady].forEach((e) => e.dispose());
+  }
+
+  // ---------- server → client ----------
+  private installHandlers(): void {
+    const c = this.conn;
+    c.onRequest('window/workDoneProgress/create', () => null);
+    c.onRequest<{ registrations: Registration[] }, null>('client/registerCapability', (p) => {
+      for (const r of p.registrations ?? []) this.registrations.set(r.id, r);
+      this.onCapabilitiesChanged.fire();
+      return null;
+    });
+    c.onRequest<{ unregisterations: { id: string }[] }, null>('client/unregisterCapability', (p) => {
+      for (const r of p.unregisterations ?? []) this.registrations.delete(r.id);
+      this.onCapabilitiesChanged.fire();
+      return null;
+    });
+    c.onRequest<{ items: { section?: string }[] }, unknown[]>('workspace/configuration', (p) => (p.items ?? []).map((i) => this.profile.settings(i.section ?? '', this.ctx) ?? null));
+    c.onRequest('workspace/workspaceFolders', () => [{ uri: toFileUri(this.ctx.workspace.root), name: this.ctx.workspace.name || 'workspace' }]);
+    c.onRequest<{ label?: string; edit: WorkspaceEdit }, { applied: boolean; failureReason?: string }>('workspace/applyEdit', async (p) => {
+      const r = await applyWorkspaceEdit(p.edit, { label: p.label });
+      return { applied: r.applied, failureReason: r.failureReason };
+    });
+    const refresh = (kind: RefreshKind) => (): null => {
+      this.onRefresh.fire(kind);
+      return null;
+    };
+    c.onRequest('workspace/semanticTokens/refresh', refresh('semanticTokens'));
+    c.onRequest('workspace/inlayHint/refresh', refresh('inlayHint'));
+    c.onRequest('workspace/diagnostic/refresh', refresh('diagnostic'));
+    c.onRequest('workspace/codeLens/refresh', refresh('codeLens'));
+    c.onRequest<{ type: number; message: string; actions?: { title: string }[] }, { title: string } | null>('window/showMessageRequest', (p) =>
+      new Promise((resolve) => {
+        const kind = p.type === 1 ? 'error' : p.type === 2 ? 'warning' : 'info';
+        const t = setTimeout(() => resolve(null), 20_000);
+        notify({
+          kind, title: p.message, timeoutMs: 20_000,
+          actions: (p.actions ?? []).map((a) => ({ label: a.title, run: () => { clearTimeout(t); resolve(a); } })),
+        });
+      }),
+    );
+    c.onRequest<{ uri: string; selection?: { start: { line: number; character: number } } }, { success: boolean }>('window/showDocument', async (p) => {
+      try {
+        await EditorService.openFile(fromFileUri(p.uri), { line: (p.selection?.start.line ?? 0) + 1, column: (p.selection?.start.character ?? 0) + 1 });
+        return { success: true };
+      } catch {
+        return { success: false };
+      }
+    });
+    c.onNotification<{ type: number; message: string }>('window/showMessage', (p) => {
+      lspLogStore.append('info', `[showMessage] ${p.message}`);
+      if (p.type <= 3) notify({ kind: p.type === 1 ? 'error' : p.type === 2 ? 'warning' : 'info', title: this.profile.displayName, message: p.message, timeoutMs: p.type === 1 ? 8000 : 5000 });
+    });
+    c.onNotification<{ type: number; message: string }>('window/logMessage', (p) => lspLogStore.append(p.type === 1 ? 'error' : p.type === 2 ? 'warn' : p.type === 3 ? 'info' : 'log', p.message));
+    c.onNotification<{ uri: string; version?: number; diagnostics: Diagnostic[] }>('textDocument/publishDiagnostics', (p) => this.onDiagnostics.fire(p));
+    c.onNotification<{ token: string | number; value: unknown }>('$/progress', (p) => {
+      const partial = this.partials.get(p.token);
+      if (partial) partial(p.value);
+      else this.handleProgress(p);
+    });
+    c.onNotification('telemetry/event', () => undefined);
+    c.onNotification('$/logTrace', () => undefined);
+    c.onNotification('$/setTrace', () => undefined);
+    c.onUnhandledNotification.event((n) => lspLogStore.append('trace', `unhandled notification ${n.method}`));
+    // Anything else is answered with MethodNotFound by the connection.
+    void RpcError;
+    void ErrorCodes;
+  }
+
+  private handleProgress(p: { token: string | number; value: unknown }): void {
+    const v = p.value as { kind?: string; title?: string; message?: string; percentage?: number } | null | undefined;
+    if (!v) return;
+    if (v.kind === 'begin') this.progress.set(p.token, { token: p.token, title: v.title ?? 'Working', message: v.message, percentage: v.percentage });
+    else if (v.kind === 'report') {
+      const cur = this.progress.get(p.token);
+      if (cur) this.progress.set(p.token, { ...cur, message: v.message ?? cur.message, percentage: v.percentage ?? cur.percentage });
+    } else if (v.kind === 'end') this.progress.delete(p.token);
+    this.onProgress.fire(Array.from(this.progress.values()));
+  }
+}

@@ -1,0 +1,29 @@
+:root,
+[data-theme='dark'] {
+  color-scheme: dark;
+  --accent: #3574f0;
+  --accent-fg: #ffffff;
+  --accent-soft: #2e436e;
+  --bg-canvas: #17181a;
+  --bg-editor: #1e1f22;
+  --bg-tool: #2b2d30;
+  --bg-toolbar: #17181a;
+  --bg-menu: #2b2d30;
+  --bg-input: #1e1f22;
+  --border: #393b40;
+  --text: #dfe1e5;
+  --text-2: #868a91;
+  --text-disabled: #5a5d63;
+  --hover: #2e3035;
+  --pressed: #393b40;
+  --selection: #2e436e;
+  --selection-inactive: #393b40;
+  --error: #f75464;
+  --warn: #e1a33d;
+  --ok: #5fad65;
+  --stripe-active: #3574f0;
+  --tab-active: #393b40;
+  --tooltip-bg: #3c3f41;
+  --scrollbar: #4e5157;
+  --menu-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+}

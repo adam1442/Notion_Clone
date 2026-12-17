@@ -1,0 +1,14 @@
+using System.Windows;
+
+$NS_OPEN$
+public partial class $CLASS$ : Window
+{
+    public $CLASS$()
+    {
+        InitializeComponent();
+#if !PRISM
+        DataContext = new $CLASS$ViewModel();
+#endif
+    }
+}
+$NS_CLOSE$

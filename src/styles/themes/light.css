@@ -1,0 +1,28 @@
+[data-theme='light'] {
+  color-scheme: light;
+  --accent: #3574f0;
+  --accent-fg: #ffffff;
+  --accent-soft: #d4e2ff;
+  --bg-canvas: #ebecf0;
+  --bg-editor: #ffffff;
+  --bg-tool: #f7f8fa;
+  --bg-toolbar: #ebecf0;
+  --bg-menu: #ffffff;
+  --bg-input: #ffffff;
+  --border: #d3d5db;
+  --text: #27282e;
+  --text-2: #6c707e;
+  --text-disabled: #a8adbd;
+  --hover: #dfe1e5;
+  --pressed: #d3d5db;
+  --selection: #d4e2ff;
+  --selection-inactive: #dfe1e5;
+  --error: #db3b4b;
+  --warn: #c98512;
+  --ok: #369650;
+  --stripe-active: #3574f0;
+  --tab-active: #dfe1e5;
+  --tooltip-bg: #ffffff;
+  --scrollbar: #c3c6cf;
+  --menu-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
+}

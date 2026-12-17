@@ -1,0 +1,15 @@
+using System.Windows;
+using System.Windows.Controls;
+
+// ThemeInfo: the assembly needs [assembly: ThemeInfo(ResourceDictionaryLocation.None, ResourceDictionaryLocation.SourceAssembly)]
+// (SDK-style WPF projects generate it automatically). The default style lives in Themes/Generic.xaml.
+$NS_OPEN$
+public class $CLASS$ : Control
+{
+    static $CLASS$()
+    {
+        DefaultStyleKeyProperty.OverrideMetadata(typeof($CLASS$), new FrameworkPropertyMetadata(typeof($CLASS$)));
+    }
+    $END$
+}
+$NS_CLOSE$

@@ -1,0 +1,6 @@
+$USINGS$
+$NS_OPEN$
+public partial class $CLASS$
+{
+}
+$NS_CLOSE$

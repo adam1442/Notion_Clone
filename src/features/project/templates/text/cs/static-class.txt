@@ -1,0 +1,7 @@
+$USINGS$
+$NS_OPEN$
+public static class $CLASS$
+{
+    $END$
+}
+$NS_CLOSE$

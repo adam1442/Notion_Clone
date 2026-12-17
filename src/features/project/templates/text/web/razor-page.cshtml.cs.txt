@@ -1,0 +1,9 @@
+$USINGS$
+$NS_OPEN$
+public class $CLASS$Model : PageModel
+{
+    public void OnGet()
+    {
+    }
+}
+$NS_CLOSE$

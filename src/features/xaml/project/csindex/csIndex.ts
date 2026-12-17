@@ -1,0 +1,185 @@
+import { parseCs } from './parser';
+import type { CsFileInfo, CsType, TypeInfo } from './types';
+
+const GENERATED = /\.g(?:\.i)?\.cs$/i;
+const defaultKey = (p: string): string => p.replace(/\\/g, '/').toLowerCase();
+
+export interface CsIndexStats {
+  files: number;
+  types: number;
+  members: number;
+  namespaces: number;
+}
+
+/**
+ * Incremental per-project declaration index. `setFile` re-parses one file; partial types are re-merged lazily and only for the
+ * names a changed file declared (old or new), so a keystroke in a view model touches a handful of types, not the project.
+ */
+export class CsIndex {
+  private readonly files = new Map<string, CsFileInfo>();
+  private readonly parts = new Map<string, CsType[]>();
+  private readonly merged = new Map<string, TypeInfo>();
+  private readonly byName = new Map<string, Set<string>>();
+  private readonly byNs = new Map<string, Set<string>>();
+  private readonly nsCount = new Map<string, number>();
+  private readonly globals = new Map<string, number>();
+  private readonly dirty = new Set<string>();
+  version = 0;
+
+  constructor(private readonly keyOf: (p: string) => string = defaultKey) {}
+
+  /** Returns false when the stamp (mtime or model version) and size are unchanged. */
+  setFile(path: string, text: string, stamp: string): boolean {
+    const key = this.keyOf(path);
+    const old = this.files.get(key);
+    if (old && old.stamp === stamp && old.size === text.length) return false;
+    const info = parseCs(path, text, stamp);
+    if (old) this.drop(old);
+    this.files.set(key, info);
+    for (const t of info.types) {
+      const list = this.parts.get(t.fullName);
+      if (list) list.push(t);
+      else this.parts.set(t.fullName, [t]);
+      this.dirty.add(t.fullName);
+      this.count(this.nsCount, t.ns, 1);
+    }
+    for (const u of info.usings) if (u.isGlobal && !u.isStatic && !u.alias) this.count(this.globals, u.ns, 1);
+    this.version++;
+    return true;
+  }
+
+  removeFile(path: string): void {
+    const key = this.keyOf(path);
+    const old = this.files.get(key);
+    if (!old) return;
+    this.drop(old);
+    this.files.delete(key);
+    this.version++;
+  }
+
+  clear(): void {
+    this.files.clear();
+    this.parts.clear();
+    this.merged.clear();
+    this.byName.clear();
+    this.byNs.clear();
+    this.nsCount.clear();
+    this.globals.clear();
+    this.dirty.clear();
+    this.version++;
+  }
+
+  private count(m: Map<string, number>, k: string, d: number): void {
+    const n = (m.get(k) ?? 0) + d;
+    if (n <= 0) m.delete(k);
+    else m.set(k, n);
+  }
+
+  private drop(info: CsFileInfo): void {
+    for (const t of info.types) {
+      const list = this.parts.get(t.fullName);
+      if (list) {
+        const next = list.filter((p) => p !== t);
+        if (next.length) this.parts.set(t.fullName, next);
+        else this.parts.delete(t.fullName);
+      }
+      this.dirty.add(t.fullName);
+      this.count(this.nsCount, t.ns, -1);
+    }
+    for (const u of info.usings) if (u.isGlobal && !u.isStatic && !u.alias) this.count(this.globals, u.ns, -1);
+  }
+
+  private flush(): void {
+    if (!this.dirty.size) return;
+    for (const full of this.dirty) {
+      const old = this.merged.get(full);
+      if (old) {
+        this.byName.get(old.name)?.delete(full);
+        this.byNs.get(old.ns)?.delete(full);
+        this.merged.delete(full);
+      }
+      const parts = this.parts.get(full);
+      if (!parts?.length) continue;
+      const m = merge(full, parts);
+      this.merged.set(full, m);
+      let s = this.byName.get(m.name);
+      if (!s) this.byName.set(m.name, (s = new Set()));
+      s.add(full);
+      let n = this.byNs.get(m.ns);
+      if (!n) this.byNs.set(m.ns, (n = new Set()));
+      n.add(full);
+    }
+    this.dirty.clear();
+  }
+
+  hasFile(path: string): boolean {
+    return this.files.has(this.keyOf(path));
+  }
+
+  fileInfo(path: string): CsFileInfo | undefined {
+    return this.files.get(this.keyOf(path));
+  }
+
+  allFiles(): IterableIterator<CsFileInfo> {
+    return this.files.values();
+  }
+
+  getType(fullName: string): TypeInfo | undefined {
+    this.flush();
+    return this.merged.get(fullName);
+  }
+
+  typesByName(simple: string): TypeInfo[] {
+    this.flush();
+    const s = this.byName.get(simple);
+    return s ? Array.from(s, (f) => this.merged.get(f) as TypeInfo) : [];
+  }
+
+  typesIn(ns: string): TypeInfo[] {
+    this.flush();
+    const s = this.byNs.get(ns);
+    return s ? Array.from(s, (f) => this.merged.get(f) as TypeInfo) : [];
+  }
+
+  allTypes(): IterableIterator<TypeInfo> {
+    this.flush();
+    return this.merged.values();
+  }
+
+  allNamespaces(): string[] {
+    const out = new Set<string>();
+    for (const f of this.files.values()) for (const n of f.namespaces) out.add(n);
+    for (const k of this.nsCount.keys()) if (k) out.add(k);
+    return Array.from(out).sort();
+  }
+
+  globalUsings(): string[] {
+    return Array.from(this.globals.keys());
+  }
+
+  stats(): CsIndexStats {
+    this.flush();
+    let members = 0;
+    for (const t of this.merged.values()) members += t.members.length;
+    return { files: this.files.size, types: this.merged.size, members, namespaces: this.allNamespaces().length };
+  }
+}
+
+function merge(fullName: string, parts: CsType[]): TypeInfo {
+  const hand = parts.filter((p) => !GENERATED.test(p.file));
+  const primary = hand.find((p) => p.bodyStart >= 0) ?? hand[0] ?? parts[0];
+  const bases: string[] = [];
+  const attrs: CsType['attrs'] = [];
+  const members: CsType['members'] = [];
+  for (const p of parts) {
+    for (const b of p.bases) if (!bases.includes(b)) bases.push(b);
+    attrs.push(...p.attrs);
+    members.push(...p.members);
+  }
+  const generics = parts.find((p) => p.generics.length)?.generics ?? [];
+  return {
+    fullName, name: primary.name, ns: primary.ns, kind: primary.kind, generics, parts, members, bases, attrs,
+    isPartial: parts.some((p) => p.isPartial), isAbstract: parts.some((p) => p.isAbstract), isStatic: parts.some((p) => p.isStatic),
+    access: primary.access, doc: parts.find((p) => p.doc)?.doc ?? '', primary,
+  };
+}

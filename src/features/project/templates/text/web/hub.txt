@@ -1,0 +1,10 @@
+$USINGS$
+$NS_OPEN$
+public class $CLASS$ : Hub
+{
+    public async Task SendMessage(string user, string message)
+    {
+        await Clients.All.SendAsync("ReceiveMessage", user, message);$END$
+    }
+}
+$NS_CLOSE$

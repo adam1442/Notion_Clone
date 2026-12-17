@@ -1,0 +1,10 @@
+$USINGS$
+$NS_OPEN$
+public partial class $CLASS$ : UserControl
+{
+    public $CLASS$()
+    {
+        InitializeComponent();
+    }
+}
+$NS_CLOSE$

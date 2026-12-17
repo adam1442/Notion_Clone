@@ -1,0 +1,25 @@
+/* Agent 8: accessibility, containment, error boundary, memory popup, notification center. */
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.input:focus-visible { outline-offset: -2px; }
+[data-compact='true'] { --row-h: 22px; }
+[data-power-save='true'] *, [data-reduce-motion='true'] *, [data-reduce-motion='true'] *::before, [data-reduce-motion='true'] *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; } }
+[data-containment='true'] .st-row, [data-containment='true'] .notif, [data-containment='true'] .wl-item { content-visibility: auto; contain-intrinsic-size: auto 44px; }
+/* Not for bodies hosting Monaco: containment would re-anchor its fixed overflow widgets. */
+[data-containment='true'] .tw-body:not(:has(.monaco-editor)) { contain: layout paint; }
+.dialog-footer .btn { min-width: 72px; }
+.err-boundary { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; justify-content: center; padding: 18px; height: 100%; color: var(--text); background: var(--bg-tool); }
+.err-boundary .err-title { font-weight: 600; font-size: 14px; }
+.err-boundary .err-sub { color: var(--text-2); font-size: var(--fs-small); max-width: 520px; word-break: break-word; }
+.err-boundary .err-actions { display: flex; gap: 8px; margin-top: 6px; }
+.mem-popup { padding: 0; }
+.mem-body { width: 280px; padding: 12px; display: grid; gap: 8px; }
+.mem-title { font-weight: 600; }
+.mem-spark { width: 100%; height: 40px; background: var(--bg-input); border-radius: var(--r-control); }
+.mem-empty { display: grid; place-items: center; color: var(--text-2); font-size: var(--fs-small); }
+.mem-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.mem-actions .btn { white-space: normal; height: auto; min-height: 28px; }
+.notif-center { display: flex; flex-direction: column; gap: 6px; padding: 6px 8px; overflow: auto; height: 100%; }
+.notif-toolbar { display: flex; justify-content: flex-end; }
+.notif-group { margin: 6px 0 2px; font-size: 11px; text-transform: uppercase; color: var(--text-2); }
+.toast-host { max-height: 100%; }

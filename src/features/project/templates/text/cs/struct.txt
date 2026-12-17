@@ -1,0 +1,7 @@
+$USINGS$
+$NS_OPEN$
+public struct $CLASS$
+{
+    $END$
+}
+$NS_CLOSE$

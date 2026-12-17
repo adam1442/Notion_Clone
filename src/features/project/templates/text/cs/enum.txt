@@ -1,0 +1,7 @@
+$USINGS$
+$NS_OPEN$
+public enum $CLASS$
+{
+    $END$
+}
+$NS_CLOSE$

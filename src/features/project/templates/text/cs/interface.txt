@@ -1,0 +1,7 @@
+$USINGS$
+$NS_OPEN$
+public interface $CLASS$
+{
+    $END$
+}
+$NS_CLOSE$

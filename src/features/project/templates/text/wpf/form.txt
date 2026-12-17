@@ -1,0 +1,11 @@
+$USINGS$
+$NS_OPEN$
+public class $CLASS$ : Form
+{
+    public $CLASS$()
+    {
+        Text = "$CLASS$";
+        ClientSize = new Size(800, 450);$END$
+    }
+}
+$NS_CLOSE$

@@ -1,0 +1,24 @@
+/* Theme-independent design tokens. Colors live in themes/*.css */
+:root {
+  --font-ui: 'Inter Variable', 'Vazirmatn Variable', 'Segoe UI', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', 'Vazirmatn Variable', Consolas, 'Courier New', monospace;
+  --fs-ui: 13px;
+  --fs-small: 12px;
+
+  --r-island: 10px;
+  --r-control: 6px;
+  --r-tab: 8px;
+  --gap-island: 5px;
+
+  --h-toolbar: 40px;
+  --h-statusbar: 26px;
+  --w-stripe: 40px;
+  --row-h: 24px;
+
+  --motion-fast: 80ms;
+  --z-menu: 1000;
+  --z-menu-top: 1050; /* context menus must paint above anchored popups (.popup) that opened them */
+  --z-dialog: 900;
+  --z-tooltip: 1100;
+  --z-toast: 950;
+}

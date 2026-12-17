@@ -1,0 +1,78 @@
+import { Emitter } from '@/core/events';
+import { createLogger } from '@/core/log';
+import { toDisposable } from '@/core/disposable';
+import type { Disposable } from '@/platform/types';
+import { notify } from '@/state/notifications.store';
+import { contextKeys } from './contextKeys';
+import type { ActionContext, ActionDescriptor } from './types';
+import { useActionUsage } from './usageStore';
+
+const log = createLogger('actions');
+const actions = new Map<string, ActionDescriptor>();
+const changed = new Emitter<void>();
+let shortcutResolver: (id: string) => string | undefined = (id) => actions.get(id)?.defaultKeys?.[0];
+
+export const onDidChangeActions = changed.event;
+
+export function registerAction(a: ActionDescriptor): Disposable {
+  actions.set(a.id, a);
+  changed.fire();
+  return toDisposable(() => {
+    if (actions.get(a.id) === a) actions.delete(a.id);
+    changed.fire();
+  });
+}
+
+export function getAction(id: string): ActionDescriptor | undefined {
+  return actions.get(id);
+}
+
+export function listActions(): ActionDescriptor[] {
+  return Array.from(actions.values());
+}
+
+/** The keymap module installs the real resolver (active scheme + user overrides). */
+export function setShortcutResolver(fn: (id: string) => string | undefined): void {
+  shortcutResolver = fn;
+}
+
+/** First keybinding of an action in the active scheme, for tooltips and menus. */
+export function shortcutOf(id: string): string | undefined {
+  return shortcutResolver(id);
+}
+
+export function isActionEnabled(a: ActionDescriptor, ctx: ActionContext = { source: 'api' }): boolean {
+  if (!contextKeys.evaluate(a.when)) return false;
+  try {
+    return a.enabled ? a.enabled(ctx) : true;
+  } catch {
+    return false;
+  }
+}
+
+export function isActionChecked(a: ActionDescriptor, ctx: ActionContext = { source: 'api' }): boolean {
+  try {
+    return a.checked ? a.checked(ctx) : false;
+  } catch {
+    return false;
+  }
+}
+
+export async function executeAction(id: string, args?: unknown, source: ActionContext['source'] = 'api'): Promise<boolean> {
+  const a = actions.get(id);
+  if (!a) {
+    log.warn(`unknown action ${id}`);
+    return false;
+  }
+  const ctx: ActionContext = { source, args };
+  if (!isActionEnabled(a, ctx)) return false;
+  if (source !== 'api') useActionUsage.getState().record(id);
+  try {
+    await a.run(ctx, args);
+    return true;
+  } catch (err) {
+    log.error(`action ${id} failed`, err);
+    notify({ kind: 'error', title: `${a.title} failed`, message: err instanceof Error ? err.message : String(err) });
+    return false;
+  }
+}

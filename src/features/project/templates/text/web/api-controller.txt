@@ -1,0 +1,13 @@
+$USINGS$
+$NS_OPEN$
+[ApiController]
+[Route("api/[controller]")]
+public class $CLASS$ : ControllerBase
+{
+    [HttpGet]
+    public IActionResult Get()
+    {
+        return Ok($END$);
+    }
+}
+$NS_CLOSE$

@@ -1,0 +1,11 @@
+using System.Windows.Controls;
+
+$NS_OPEN$
+public partial class $CLASS$View : UserControl
+{
+    public $CLASS$View()
+    {
+        InitializeComponent();
+    }
+}
+$NS_CLOSE$

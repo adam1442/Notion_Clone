@@ -1,0 +1,86 @@
+#if TOOLKIT
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+
+$NS_OPEN$
+public partial class $CLASS$ViewModel : ObservableObject
+{
+    [ObservableProperty]
+    private string _title = "$CLASS$ViewModel";
+
+    [RelayCommand]
+    private void Execute()
+    {
+        $END$
+    }
+}
+$NS_CLOSE$
+#else
+#if PRISM
+using Prism.Commands;
+using Prism.Mvvm;
+
+$NS_OPEN$
+public class $CLASS$ViewModel : BindableBase
+{
+    private string _title = "$CLASS$ViewModel";
+
+    public string Title
+    {
+        get => _title;
+        set => SetProperty(ref _title, value);
+    }
+
+    public DelegateCommand ExecuteCommand => new(() =>
+    {
+        $END$
+    });
+}
+$NS_CLOSE$
+#else
+#if REACTIVEUI
+using ReactiveUI;
+
+$NS_OPEN$
+public class $CLASS$ViewModel : ReactiveObject
+{
+    private string _title = "$CLASS$ViewModel";
+
+    public string Title
+    {
+        get => _title;
+        set => this.RaiseAndSetIfChanged(ref _title, value);
+    }
+    $END$
+}
+$NS_CLOSE$
+#else
+using System.ComponentModel;
+using System.Runtime.CompilerServices;
+
+$NS_OPEN$
+public class $CLASS$ViewModel : INotifyPropertyChanged
+{
+    private string _title = "$CLASS$ViewModel";
+
+    public event PropertyChangedEventHandler? PropertyChanged;
+
+    public string Title
+    {
+        get => _title;
+        set => SetProperty(ref _title, value);
+    }
+
+    protected bool SetProperty<T>(ref T field, T value, [CallerMemberName] string? propertyName = null)
+    {
+        if (EqualityComparer<T>.Default.Equals(field, value)) return false;
+        field = value;
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
+        return true;
+    }
+    $END$
+}
+$NS_CLOSE$
+#endif
+#endif
+#endif

@@ -1,0 +1,78 @@
+/* ---------- Shell ---------- */
+.app { display: flex; flex-direction: column; height: 100%; background: var(--bg-canvas); }
+.boot { height: 100%; background: var(--bg-canvas); }
+.main-row { flex: 1; min-height: 0; display: flex; }
+
+/* ---------- Main toolbar ---------- */
+.toolbar { height: var(--h-toolbar); flex: none; display: flex; align-items: center; gap: 2px; padding: 0 0 0 8px; background: var(--bg-toolbar); }
+.toolbar-drag { flex: 1; align-self: stretch; min-width: 24px; }
+.widget {
+  display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 8px; border: 0;
+  background: transparent; color: var(--text); border-radius: var(--r-control); transition: background var(--motion-fast);
+}
+.widget:hover { background: var(--hover); }
+.widget-label { max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.badge { width: 22px; height: 22px; border-radius: 6px; display: grid; place-items: center; font-size: 10.5px; font-weight: 700; color: #fff; }
+.run-widget { display: flex; align-items: center; gap: 2px; margin-right: 4px; }
+.winctl-group { display: flex; align-self: stretch; margin-left: 6px; }
+.winctl { width: 46px; border: 0; background: transparent; color: var(--text); display: grid; place-items: center; transition: background var(--motion-fast); }
+.winctl:hover { background: var(--hover); }
+.winctl-close:hover { background: #e81123; color: #fff; }
+
+/* ---------- Stripes ---------- */
+.stripe { width: var(--w-stripe); flex: none; display: flex; flex-direction: column; align-items: center; padding: 2px 0 6px; }
+.stripe-group { display: flex; flex-direction: column; gap: 2px; }
+.stripe-bottom { margin-top: auto; }
+
+/* ---------- Islands ---------- */
+.islands { flex: 1; min-width: 0; display: flex; flex-direction: column; padding: 0 var(--gap-island) var(--gap-island); }
+.islands-top { flex: 1; min-height: 0; display: flex; }
+.island-slot { flex: none; min-width: 0; min-height: 0; display: flex; }
+.island-grow { flex: 1; }
+.island {
+  flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column;
+  background: var(--bg-tool); border-radius: var(--r-island); overflow: hidden;
+  /* No `contain: layout/paint` here: it makes the island the containing block of `position: fixed`
+     descendants, which shifts Monaco's fixed overflow widgets (suggest, hover, signature help). */
+}
+.editor-island { background: var(--bg-editor); }
+.editor-empty { margin: auto; display: flex; flex-direction: column; gap: 10px; }
+.hint-row { display: flex; gap: 16px; }
+.hint-label { width: 200px; text-align: right; color: var(--text-2); }
+.hint-keys { color: var(--text); }
+
+/* ---------- Tool windows ---------- */
+.tw-header { height: 36px; flex: none; display: flex; align-items: center; gap: 2px; padding: 0 8px 0 12px; }
+.tw-title { font-weight: 600; }
+.tw-title-btn { display: inline-flex; align-items: center; gap: 4px; padding: 3px 6px 3px 4px; margin-left: -4px; background: none; border: 0; border-radius: var(--r-control); }
+.tw-title-btn:hover { background: var(--hover); }
+.tw-spacer { flex: 1; }
+.tw-body { flex: 1; min-height: 0; overflow: auto; }
+.tw-placeholder { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; color: var(--text-2); }
+.tw-placeholder-title { color: var(--text); font-weight: 600; }
+.tw-placeholder-sub { font-size: var(--fs-small); }
+.notif-list { list-style: none; margin: 0; padding: 4px 8px; }
+.notif { display: flex; gap: 8px; padding: 6px 4px; }
+.notif[data-kind='error'] svg { color: var(--error); }
+.notif[data-kind='warning'] svg { color: var(--warn); }
+.notif[data-kind='success'] svg { color: var(--ok); }
+
+/* ---------- Status bar ---------- */
+.statusbar { height: var(--h-statusbar); flex: none; display: flex; align-items: center; gap: 2px; padding: 0 10px; font-size: var(--fs-small); background: var(--bg-canvas); }
+.status-crumbs { display: flex; align-items: center; color: var(--text-2); margin-right: 8px; white-space: nowrap; }
+.crumb-sep { margin: 0 6px; }
+.status-item { display: inline-flex; align-items: center; gap: 5px; height: 20px; padding: 0 6px; border-radius: 4px; color: var(--text); white-space: nowrap; }
+.status-btn { background: none; border: 0; }
+.status-btn:hover { background: var(--hover); }
+.dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); }
+.dot-idle { background: var(--text-2); }
+
+/* ---------- Dev UI page ---------- */
+.dev { height: 100%; overflow: auto; padding: 16px 24px 48px; background: var(--bg-editor); user-select: text; }
+.dev h1 { font-size: 20px; margin-bottom: 12px; }
+.dev h1 a { font-size: 13px; margin-left: 12px; color: var(--accent); }
+.dev h2 { font-size: 14px; margin: 18px 0 8px; color: var(--text-2); }
+.dev-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.dev-box { border: 1px solid var(--border); border-radius: var(--r-control); background: var(--bg-tool); overflow: hidden; }
+.dev-target { padding: 14px 20px; }
+.dev-mono { font-family: var(--font-mono); font-size: 12px; margin: 4px 0; word-break: break-all; }

@@ -1,0 +1,30 @@
+/* Desktop (Tauri) shell polish. Everything here is inert in the browser preview unless noted. */
+
+/* Windows 10 caption buttons: 46x40 hit areas (height = toolbar), Segoe-style glyph weight */
+.winctl { min-width: 46px; height: 100%; }
+.winctl-close:active { background: #f1707a; color: #000; }
+
+/* App mark + title in the title bar */
+.app-mark { display: inline-grid; place-items: center; width: 28px; height: 28px; flex: none; margin-right: 2px; }
+.app-mark svg { pointer-events: none; }
+.toolbar-title { font-size: 12px; opacity: 0.8; padding: 0 8px; white-space: nowrap; }
+.toolbar-slim { padding-left: 8px; }
+
+/* Chrome is not selectable (html/body already `user-select: none`); content areas explicitly are. */
+input, textarea, select, [contenteditable='true'], pre, code, samp,
+.monaco-editor, .monaco-editor *, .xterm, .xterm *,
+.kc-console, .kc-console *, .git-console, .git-console *, .git-console-body, .kk-diff, .kk-diff *, .kk-dialog-text,
+[data-selectable], [data-selectable] * { user-select: text; }
+
+/* Windows UI font: Segoe UI Variable when present, Inter otherwise (bundled) */
+html[data-native='true'] { --font-ui: 'Segoe UI Variable Text', 'Segoe UI Variable', 'Inter Variable', 'Vazirmatn Variable', 'Segoe UI', system-ui, sans-serif; }
+
+/* Native file-drop hint */
+.kk-drop-overlay {
+  position: fixed; inset: 8px; z-index: 9999; pointer-events: none; display: grid; place-items: center;
+  border: 2px dashed var(--accent); border-radius: 10px; background: color-mix(in srgb, var(--accent) 12%, transparent);
+  font-size: 15px; font-weight: 600; color: var(--text);
+}
+
+/* No rubber-band / overscroll effects in the desktop shell */
+html[data-native='true'], html[data-native='true'] body { overscroll-behavior: none; }

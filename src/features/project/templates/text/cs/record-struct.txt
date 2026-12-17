@@ -1,0 +1,4 @@
+$USINGS$
+$NS_OPEN$
+public readonly record struct $CLASS$($END$);
+$NS_CLOSE$

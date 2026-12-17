@@ -1,0 +1,621 @@
+[
+ {
+  "prefix": "prop",
+  "name": "Auto property",
+  "description": "public T Name { get; set; }",
+  "body": [
+   "public ${1:int} ${2:MyProperty} { get; set; }$0"
+  ]
+ },
+ {
+  "prefix": "propfull",
+  "name": "Property with backing field",
+  "description": "Full property",
+  "body": [
+   "private ${1:int} ${2:_myProperty};",
+   "",
+   "public ${1:int} ${3:MyProperty}",
+   "{",
+   "\tget => ${2:_myProperty};",
+   "\tset => ${2:_myProperty} = value;",
+   "}$0"
+  ]
+ },
+ {
+  "prefix": "ctor",
+  "name": "Constructor",
+  "description": "Constructor of the enclosing type",
+  "body": [
+   "public ${TM_FILENAME_BASE}(${1})",
+   "{",
+   "\t$0",
+   "}"
+  ]
+ },
+ {
+  "prefix": "cw",
+  "name": "Console.WriteLine",
+  "description": "Console.WriteLine(...)",
+  "body": [
+   "Console.WriteLine($0);"
+  ]
+ },
+ {
+  "prefix": "cwl",
+  "name": "Console.WriteLine",
+  "description": "Console.WriteLine(...)",
+  "body": [
+   "Console.WriteLine($0);"
+  ]
+ },
+ {
+  "prefix": "svm",
+  "name": "Main method",
+  "description": "static void Main",
+  "body": [
+   "public static void Main(string[] args)",
+   "{",
+   "\t$0",
+   "}"
+  ]
+ },
+ {
+  "prefix": "foreach",
+  "name": "foreach loop",
+  "description": "foreach (var x in xs)",
+  "body": [
+   "foreach (var ${1:item} in ${2:collection})",
+   "{",
+   "\t$0",
+   "}"
+  ]
+ },
+ {
+  "prefix": "for",
+  "name": "for loop",
+  "description": "for (int i = 0; ...)",
+  "body": [
+   "for (int ${1:i} = 0; ${1:i} < ${2:length}; ${1:i}++)",
+   "{",
+   "\t$0",
+   "}"
+  ]
+ },
+ {
+  "prefix": "while",
+  "name": "while loop",
+  "description": "while (cond)",
+  "body": [
+   "while (${1:condition})",
+   "{",
+   "\t$0",
+   "}"
+  ]
+ },
+ {
+  "prefix": "if",
+  "name": "if statement",
+  "description": "if (cond)",
+  "body": [
+   "if (${1:condition})",
+   "{",
+   "\t$0",
+   "}"
+  ]
+ },
+ {
+  "prefix": "else",
+  "name": "else block",
+  "description": "else { }",
+  "body": [
+   "else",
+   "{",
+   "\t$0",
+   "}"
+  ]
+ },
+ {
+  "prefix": "try",
+  "name": "try/catch",
+  "description": "try { } catch { }",
+  "body": [
+   "try",
+   "{",
+   "\t$0",
+   "}",
+   "catch (${1:Exception} ${2:ex})",
+   "{",
+   "\tthrow;",
+   "}"
+  ]
+ },
+ {
+  "prefix": "tryf",
+  "name": "try/finally",
+  "description": "try { } finally { }",
+  "body": [
+   "try",
+   "{",
+   "\t$0",
+   "}",
+   "finally",
+   "{",
+   "\t",
+   "}"
+  ]
+ },
+ {
+  "prefix": "switch",
+  "name": "switch statement",
+  "description": "switch (x) { case ... }",
+  "body": [
+   "switch (${1:expression})",
+   "{",
+   "\tcase ${2:value}:",
+   "\t\t$0",
+   "\t\tbreak;",
+   "\tdefault:",
+   "\t\tbreak;",
+   "}"
+  ]
+ },
+ {
+  "prefix": "using",
+  "name": "using block",
+  "description": "using (resource) { }",
+  "body": [
+   "using (${1:resource})",
+   "{",
+   "\t$0",
+   "}"
+  ]
+ },
+ {
+  "prefix": "lock",
+  "name": "lock statement",
+  "description": "lock (obj) { }",
+  "body": [
+   "lock (${1:_lock})",
+   "{",
+   "\t$0",
+   "}"
+  ]
+ },
+ {
+  "prefix": "class",
+  "name": "Class",
+  "description": "public class",
+  "body": [
+   "public class ${1:${TM_FILENAME_BASE}}",
+   "{",
+   "\t$0",
+   "}"
+  ]
+ },
+ {
+  "prefix": "record",
+  "name": "Record",
+  "description": "public record",
+  "body": [
+   "public record ${1:${TM_FILENAME_BASE}}(${2:string Name});$0"
+  ]
+ },
+ {
+  "prefix": "interface",
+  "name": "Interface",
+  "description": "public interface",
+  "body": [
+   "public interface ${1:I${TM_FILENAME_BASE}}",
+   "{",
+   "\t$0",
+   "}"
+  ]
+ },
+ {
+  "prefix": "enum",
+  "name": "Enum",
+  "description": "public enum",
+  "body": [
+   "public enum ${1:${TM_FILENAME_BASE}}",
+   "{",
+   "\t${2:Value},",
+   "\t$0",
+   "}"
+  ]
+ },
+ {
+  "prefix": "async",
+  "name": "Async method",
+  "description": "public async Task Method()",
+  "body": [
+   "public async Task${1:<${2:int}>} ${3:MethodAsync}(${4})",
+   "{",
+   "\t$0",
+   "}"
+  ]
+ },
+ {
+  "prefix": "testm",
+  "name": "xUnit test method",
+  "description": "[Fact] public void Test()",
+  "body": [
+   "[Fact]",
+   "public void ${1:MethodName}_${2:Scenario}_${3:ExpectedResult}()",
+   "{",
+   "\t// Arrange",
+   "\t$0",
+   "",
+   "\t// Act",
+   "",
+   "\t// Assert",
+   "}"
+  ]
+ },
+ {
+  "prefix": "testmn",
+  "name": "NUnit test method",
+  "description": "[Test] public void Test()",
+  "body": [
+   "[Test]",
+   "public void ${1:MethodName}_${2:Scenario}_${3:ExpectedResult}()",
+   "{",
+   "\t// Arrange",
+   "\t$0",
+   "",
+   "\t// Act",
+   "",
+   "\t// Assert",
+   "}"
+  ]
+ },
+ {
+  "prefix": "testmm",
+  "name": "MSTest test method",
+  "description": "[TestMethod] public void Test()",
+  "body": [
+   "[TestMethod]",
+   "public void ${1:MethodName}_${2:Scenario}_${3:ExpectedResult}()",
+   "{",
+   "\t// Arrange",
+   "\t$0",
+   "",
+   "\t// Act",
+   "",
+   "\t// Assert",
+   "}"
+  ]
+ },
+ {
+  "prefix": "region",
+  "name": "#region",
+  "description": "#region ... #endregion",
+  "body": [
+   "#region ${1:Name}",
+   "$0",
+   "#endregion"
+  ]
+ },
+ {
+  "prefix": "summary",
+  "name": "XML doc summary",
+  "description": "/// <summary>",
+  "body": [
+   "/// <summary>",
+   "/// $0",
+   "/// </summary>"
+  ]
+ },
+ {
+  "prefix": "todo",
+  "name": "TODO comment",
+  "description": "// TODO:",
+  "body": [
+   "// TODO: $0"
+  ]
+ },
+ {
+  "prefix": "propn",
+  "name": "INPC property",
+  "description": "Property with backing field raising PropertyChanged",
+  "body": [
+   "private ${1:string} ${2:_name};",
+   "",
+   "public ${1:string} ${3:Name}",
+   "{",
+   "\tget => ${2:_name};",
+   "\tset",
+   "\t{",
+   "\t\tif (System.Collections.Generic.EqualityComparer<${1:string}>.Default.Equals(${2:_name}, value)) return;",
+   "\t\t${2:_name} = value;",
+   "\t\tOnPropertyChanged();",
+   "\t}",
+   "}$0"
+  ]
+ },
+ {
+  "prefix": "inpc",
+  "name": "INotifyPropertyChanged class",
+  "description": "Class implementing INotifyPropertyChanged with SetProperty<T>",
+  "body": [
+   "public class ${1:${TM_FILENAME_BASE}} : System.ComponentModel.INotifyPropertyChanged",
+   "{",
+   "\tpublic event System.ComponentModel.PropertyChangedEventHandler? PropertyChanged;",
+   "",
+   "\tprotected void OnPropertyChanged([System.Runtime.CompilerServices.CallerMemberName] string? propertyName = null)",
+   "\t\t=> PropertyChanged?.Invoke(this, new System.ComponentModel.PropertyChangedEventArgs(propertyName));",
+   "",
+   "\tprotected bool SetProperty<T>(ref T field, T value, [System.Runtime.CompilerServices.CallerMemberName] string? propertyName = null)",
+   "\t{",
+   "\t\tif (System.Collections.Generic.EqualityComparer<T>.Default.Equals(field, value)) return false;",
+   "\t\tfield = value;",
+   "\t\tOnPropertyChanged(propertyName);",
+   "\t\treturn true;",
+   "\t}",
+   "\t$0",
+   "}"
+  ]
+ },
+ {
+  "prefix": "propdp",
+  "name": "Dependency property",
+  "description": "Dependency property with CLR wrapper and changed callback",
+  "body": [
+   "public static readonly System.Windows.DependencyProperty ${1:MyProperty}Property =",
+   "\tSystem.Windows.DependencyProperty.Register(",
+   "\t\tnameof(${1:MyProperty}),",
+   "\t\ttypeof(${2:string}),",
+   "\t\ttypeof(${3:${TM_FILENAME_BASE}}),",
+   "\t\tnew System.Windows.PropertyMetadata(default(${2:string}), On${1:MyProperty}Changed));",
+   "",
+   "public ${2:string} ${1:MyProperty}",
+   "{",
+   "\tget => (${2:string})GetValue(${1:MyProperty}Property);",
+   "\tset => SetValue(${1:MyProperty}Property, value);",
+   "}",
+   "",
+   "private static void On${1:MyProperty}Changed(System.Windows.DependencyObject d, System.Windows.DependencyPropertyChangedEventArgs e)",
+   "{",
+   "\tvar control = (${3:${TM_FILENAME_BASE}})d;",
+   "\t$0",
+   "}"
+  ]
+ },
+ {
+  "prefix": "propa",
+  "name": "Attached property",
+  "description": "Attached dependency property with getter/setter",
+  "body": [
+   "public static readonly System.Windows.DependencyProperty ${1:MyProperty}Property =",
+   "\tSystem.Windows.DependencyProperty.RegisterAttached(",
+   "\t\t\"${1:MyProperty}\",",
+   "\t\ttypeof(${2:bool}),",
+   "\t\ttypeof(${3:${TM_FILENAME_BASE}}),",
+   "\t\tnew System.Windows.PropertyMetadata(default(${2:bool})));",
+   "",
+   "public static ${2:bool} Get${1:MyProperty}(System.Windows.DependencyObject obj) => (${2:bool})obj.GetValue(${1:MyProperty}Property);",
+   "",
+   "public static void Set${1:MyProperty}(System.Windows.DependencyObject obj, ${2:bool} value) => obj.SetValue(${1:MyProperty}Property, value);$0"
+  ]
+ },
+ {
+  "prefix": "routedevent",
+  "name": "Routed event",
+  "description": "Routed event with CLR event wrapper",
+  "body": [
+   "public static readonly System.Windows.RoutedEvent ${1:My}Event =",
+   "\tSystem.Windows.EventManager.RegisterRoutedEvent(",
+   "\t\tnameof(${1:My}),",
+   "\t\tSystem.Windows.RoutingStrategy.Bubble,",
+   "\t\ttypeof(System.Windows.RoutedEventHandler),",
+   "\t\ttypeof(${2:${TM_FILENAME_BASE}}));",
+   "",
+   "public event System.Windows.RoutedEventHandler ${1:My}",
+   "{",
+   "\tadd => AddHandler(${1:My}Event, value);",
+   "\tremove => RemoveHandler(${1:My}Event, value);",
+   "}",
+   "",
+   "protected virtual void On${1:My}() => RaiseEvent(new System.Windows.RoutedEventArgs(${1:My}Event, this));$0"
+  ]
+ },
+ {
+  "prefix": "relaycommand",
+  "name": "RelayCommand class",
+  "description": "Minimal ICommand implementation",
+  "body": [
+   "public class ${1:RelayCommand} : System.Windows.Input.ICommand",
+   "{",
+   "\tprivate readonly System.Action<object?> _execute;",
+   "\tprivate readonly System.Func<object?, bool>? _canExecute;",
+   "",
+   "\tpublic ${1:RelayCommand}(System.Action<object?> execute, System.Func<object?, bool>? canExecute = null)",
+   "\t{",
+   "\t\t_execute = execute ?? throw new System.ArgumentNullException(nameof(execute));",
+   "\t\t_canExecute = canExecute;",
+   "\t}",
+   "",
+   "\tpublic event System.EventHandler? CanExecuteChanged",
+   "\t{",
+   "\t\tadd => System.Windows.Input.CommandManager.RequerySuggested += value;",
+   "\t\tremove => System.Windows.Input.CommandManager.RequerySuggested -= value;",
+   "\t}",
+   "",
+   "\tpublic bool CanExecute(object? parameter) => _canExecute?.Invoke(parameter) ?? true;",
+   "",
+   "\tpublic void Execute(object? parameter) => _execute(parameter);",
+   "}"
+  ]
+ },
+ {
+  "prefix": "vm",
+  "name": "ViewModelBase",
+  "description": "View-model base class with SetProperty",
+  "body": [
+   "public abstract class ${1:ViewModelBase} : System.ComponentModel.INotifyPropertyChanged",
+   "{",
+   "\tpublic event System.ComponentModel.PropertyChangedEventHandler? PropertyChanged;",
+   "",
+   "\tprotected virtual void OnPropertyChanged([System.Runtime.CompilerServices.CallerMemberName] string? propertyName = null)",
+   "\t\t=> PropertyChanged?.Invoke(this, new System.ComponentModel.PropertyChangedEventArgs(propertyName));",
+   "",
+   "\tprotected bool SetProperty<T>(ref T field, T value, [System.Runtime.CompilerServices.CallerMemberName] string? propertyName = null)",
+   "\t{",
+   "\t\tif (System.Collections.Generic.EqualityComparer<T>.Default.Equals(field, value)) return false;",
+   "\t\tfield = value;",
+   "\t\tOnPropertyChanged(propertyName);",
+   "\t\treturn true;",
+   "\t}",
+   "}$0"
+  ]
+ },
+ {
+  "prefix": "obsprop",
+  "name": "[ObservableProperty] field",
+  "description": "CommunityToolkit.Mvvm observable property",
+  "body": [
+   "[CommunityToolkit.Mvvm.ComponentModel.ObservableProperty]",
+   "private ${1:string} ${2:_name};$0"
+  ]
+ },
+ {
+  "prefix": "obscmd",
+  "name": "[RelayCommand] method",
+  "description": "CommunityToolkit.Mvvm relay command",
+  "body": [
+   "[CommunityToolkit.Mvvm.Input.RelayCommand]",
+   "private ${1:void} ${2:Execute}()",
+   "{",
+   "\t$0",
+   "}"
+  ]
+ },
+ {
+  "prefix": "converter",
+  "name": "IValueConverter",
+  "description": "Value converter skeleton",
+  "body": [
+   "[System.Windows.Data.ValueConversion(typeof(${1:bool}), typeof(${2:System.Windows.Visibility})) ]",
+   "public class ${3:${TM_FILENAME_BASE}} : System.Windows.Data.IValueConverter",
+   "{",
+   "\tpublic object Convert(object value, System.Type targetType, object parameter, System.Globalization.CultureInfo culture)",
+   "\t{",
+   "\t\t$0throw new System.NotImplementedException();",
+   "\t}",
+   "",
+   "\tpublic object ConvertBack(object value, System.Type targetType, object parameter, System.Globalization.CultureInfo culture)",
+   "\t{",
+   "\t\tthrow new System.NotImplementedException();",
+   "\t}",
+   "}"
+  ]
+ },
+ {
+  "prefix": "multiconverter",
+  "name": "IMultiValueConverter",
+  "description": "Multi-value converter skeleton",
+  "body": [
+   "public class ${1:${TM_FILENAME_BASE}} : System.Windows.Data.IMultiValueConverter",
+   "{",
+   "\tpublic object Convert(object[] values, System.Type targetType, object parameter, System.Globalization.CultureInfo culture)",
+   "\t{",
+   "\t\t$0throw new System.NotImplementedException();",
+   "\t}",
+   "",
+   "\tpublic object[] ConvertBack(object value, System.Type[] targetTypes, object parameter, System.Globalization.CultureInfo culture)",
+   "\t{",
+   "\t\tthrow new System.NotImplementedException();",
+   "\t}",
+   "}"
+  ]
+ },
+ {
+  "prefix": "behavior",
+  "name": "Behavior<T>",
+  "description": "Microsoft.Xaml.Behaviors behavior",
+  "body": [
+   "public class ${1:${TM_FILENAME_BASE}} : Microsoft.Xaml.Behaviors.Behavior<${2:System.Windows.FrameworkElement}>",
+   "{",
+   "\tprotected override void OnAttached()",
+   "\t{",
+   "\t\tbase.OnAttached();",
+   "\t\t$0",
+   "\t}",
+   "",
+   "\tprotected override void OnDetaching()",
+   "\t{",
+   "\t\tbase.OnDetaching();",
+   "\t}",
+   "}"
+  ]
+ },
+ {
+  "prefix": "attachedbehavior",
+  "name": "Attached behavior",
+  "description": "Attached-property based behavior",
+  "body": [
+   "public static class ${1:${TM_FILENAME_BASE}}",
+   "{",
+   "\tpublic static readonly System.Windows.DependencyProperty ${2:IsEnabled}Property =",
+   "\t\tSystem.Windows.DependencyProperty.RegisterAttached(",
+   "\t\t\t\"${2:IsEnabled}\", typeof(bool), typeof(${1:${TM_FILENAME_BASE}}),",
+   "\t\t\tnew System.Windows.PropertyMetadata(false, OnChanged));",
+   "",
+   "\tpublic static bool Get${2:IsEnabled}(System.Windows.DependencyObject d) => (bool)d.GetValue(${2:IsEnabled}Property);",
+   "",
+   "\tpublic static void Set${2:IsEnabled}(System.Windows.DependencyObject d, bool value) => d.SetValue(${2:IsEnabled}Property, value);",
+   "",
+   "\tprivate static void OnChanged(System.Windows.DependencyObject d, System.Windows.DependencyPropertyChangedEventArgs e)",
+   "\t{",
+   "\t\tif (d is not ${3:System.Windows.FrameworkElement} element) return;",
+   "\t\tif ((bool)e.NewValue)",
+   "\t\t{",
+   "\t\t\t$0",
+   "\t\t}",
+   "\t\telse",
+   "\t\t{",
+   "\t\t}",
+   "\t}",
+   "}"
+  ]
+ },
+ {
+  "prefix": "valrule",
+  "name": "ValidationRule",
+  "description": "WPF ValidationRule",
+  "body": [
+   "public class ${1:${TM_FILENAME_BASE}} : System.Windows.Controls.ValidationRule",
+   "{",
+   "\tpublic override System.Windows.Controls.ValidationResult Validate(object value, System.Globalization.CultureInfo cultureInfo)",
+   "\t{",
+   "\t\t$0return System.Windows.Controls.ValidationResult.ValidResult;",
+   "\t}",
+   "}"
+  ]
+ },
+ {
+  "prefix": "dispatcher",
+  "name": "Dispatcher.Invoke",
+  "description": "Run code on the UI thread",
+  "body": [
+   "System.Windows.Application.Current.Dispatcher.Invoke(() =>",
+   "{",
+   "\t$0",
+   "});"
+  ]
+ },
+ {
+  "prefix": "ctrlprop",
+  "name": "Control property (CLR + DP)",
+  "description": "Dependency property declared inside a custom control",
+  "body": [
+   "public static readonly System.Windows.DependencyProperty ${1:Value}Property =",
+   "\tSystem.Windows.DependencyProperty.Register(nameof(${1:Value}), typeof(${2:double}), typeof(${3:${TM_FILENAME_BASE}}), new System.Windows.FrameworkPropertyMetadata(default(${2:double}), System.Windows.FrameworkPropertyMetadataOptions.AffectsRender));",
+   "",
+   "public ${2:double} ${1:Value}",
+   "{",
+   "\tget => (${2:double})GetValue(${1:Value}Property);",
+   "\tset => SetValue(${1:Value}Property, value);",
+   "}$0"
+  ]
+ }
+]

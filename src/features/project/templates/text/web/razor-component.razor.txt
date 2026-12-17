@@ -1,0 +1,12 @@
+#if NAMESPACE_DIRECTIVE
+@namespace $NAMESPACE$
+
+#endif
+<h3>$CLASS$</h3>
+$END$
+
+#if CODE_BLOCK
+@code {
+
+}
+#endif
