@@ -2,6 +2,7 @@ import type * as M from 'monaco-editor';
 import { docEvents, listDocs, type Doc } from '@/features/editor/service/documents';
 import { getMonaco } from '@/features/editor/monaco/loader';
 import { normalizeKey } from '@/platform/path';
+import { markerPipeline } from '@/features/diagnostics/markerPipeline';
 import type { BuildDiagnostic } from './msbuildParser';
 
 /** Editor markers for build issues (owner `build`) so they show even without a language server. Cleared on the next build. */
@@ -27,7 +28,7 @@ function apply(doc: Doc): void {
   const monaco = getMonaco();
   if (!monaco) return;
   const list = byFile.get(normalizeKey(doc.path)) ?? [];
-  monaco.editor.setModelMarkers(doc.model, OWNER, list.map((d) => toMarker(monaco, d)));
+  markerPipeline.publish(OWNER, doc.model, list.map((d) => toMarker(monaco, d)), list);
 }
 
 export function setBuildMarkers(diags: readonly BuildDiagnostic[]): void {

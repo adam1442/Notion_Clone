@@ -4,6 +4,7 @@ import { debounce } from '@/core/async';
 import { docEvents, type Doc, useDocs } from '@/features/editor/service/documents';
 import { EditorService } from '@/features/editor/service/EditorService';
 import { loadMonaco } from '@/features/editor/monaco/loader';
+import { markerPipeline } from '@/features/diagnostics/markerPipeline';
 import { DiagnosticsStore } from '@/features/lsp/stores/diagnosticsStore';
 import type { Diagnostic } from '@/features/lsp/types';
 import { fileIndex } from '@/features/project/fileIndex';
@@ -103,7 +104,7 @@ export async function startXaml(): Promise<XamlHost> {
     if (model.isDisposed()) return;
     const uri = toFileUri(c.doc.path);
     if (!featuresOn(model)) {
-      monaco.editor.setModelMarkers(model, 'xaml', []);
+      markerPipeline.clearOwner('xaml', model);
       DiagnosticsStore.set(uri, []);
       const big = model.getValueLength() > getXamlSettings().maxFileSizeKB * 1024;
       setXamlNote(c.doc.path, big ? `XAML: highlighting only (> ${getXamlSettings().maxFileSizeKB} KB)` : '');
@@ -111,7 +112,7 @@ export async function startXaml(): Promise<XamlHost> {
     }
     const doc = service.parse(model.getValue(), model.getVersionId(), model.uri.toString());
     const diags: XamlDiagnostic[] = service.diagnose(doc);
-    monaco.editor.setModelMarkers(model, 'xaml', diags.map((d) => toMarker(monaco, model, d)));
+    markerPipeline.publish('xaml', model, diags.map((d) => toMarker(monaco, model, d)), diags);
     const items: Diagnostic[] = diags.map((d) => {
       const a = doc.lineIndex.positionAt(d.range.start);
       const b = doc.lineIndex.positionAt(d.range.end);
@@ -139,7 +140,7 @@ export async function startXaml(): Promise<XamlHost> {
     c.timers.forEach(clearTimeout);
     c.disposables.forEach((d) => d.dispose());
     service.forget(c.doc.model.uri.toString());
-    if (!c.doc.model.isDisposed()) monaco.editor.setModelMarkers(c.doc.model, 'xaml', []);
+    if (!c.doc.model.isDisposed()) markerPipeline.clearOwner('xaml', c.doc.model);
     DiagnosticsStore.set(toFileUri(c.doc.path), []);
     setXamlNote(c.doc.path, '');
   };

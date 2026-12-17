@@ -1,0 +1,26 @@
+.dx-ctl { margin-top: 2px; }
+.dx-color { flex-wrap: wrap; }
+.dx-hex { width: 92px; font-family: var(--font-mono); font-size: 12px; }
+.dx-alpha { display: inline-flex; align-items: center; gap: 4px; }
+.dx-alpha input[type='range'] { width: 90px; }
+.dx-preview { position: sticky; top: 0; z-index: 2; background: var(--bg-panel, var(--bg)); border: 1px solid var(--border); border-radius: var(--r-control); margin-bottom: 12px; overflow: hidden; }
+.dx-preview-bar { display: flex; gap: 6px; align-items: center; padding: 4px 8px; border-bottom: 1px solid var(--border); font-size: var(--fs-small); color: var(--text-2); }
+.dx-preview-bar .btn[data-active='true'] { background: var(--selection); }
+.dx-preview-host { height: 232px; }
+.dx-card { border: 1px solid var(--border); border-radius: var(--r-control); margin-bottom: 8px; }
+.dx-card > summary { cursor: pointer; padding: 6px 10px; display: flex; gap: 8px; align-items: center; font-weight: 600; }
+.dx-card[open] > summary { border-bottom: 1px solid var(--border); }
+.dx-card-body { padding: 4px 8px 8px; }
+.dx-swatch { display: inline-block; width: 28px; height: 10px; border-radius: 2px; }
+.dx-tabs { display: inline-flex; gap: 4px; margin: 4px 0 8px; }
+.dx-tabs .btn[data-active='true'] { background: var(--selection); }
+.dx-spacer { flex: 1; }
+.dx-diff { font-family: var(--font-mono); font-size: 12px; background: var(--bg-input); border: 1px solid var(--border); border-radius: var(--r-control); padding: 6px 8px; max-height: 240px; overflow: auto; white-space: pre; }
+.dx-add { color: var(--success, #6aab73); }
+.dx-del { color: var(--error); }
+.dx-warn { border: 1px solid var(--warn); background: color-mix(in srgb, var(--warn) 14%, transparent); border-radius: var(--r-control); padding: 6px 8px; font-size: var(--fs-small); margin: 6px 0; }
+.dx-table-wrap { max-height: 340px; overflow: auto; border: 1px solid var(--border); border-radius: var(--r-control); }
+.dx-table-wrap .st-table th { position: sticky; top: 0; background: var(--bg-panel, var(--bg)); }
+.dx-code { font-family: var(--font-mono); }
+.dx-chip { display: inline-block; font-size: 10px; padding: 0 5px; border-radius: 8px; background: var(--selection); margin-left: 4px; }
+.dx-codes-edit { width: 100%; min-height: 60px; }

@@ -150,3 +150,21 @@ Setup: `dotnet new wpf -n Wpf16`, open the folder, open `MainWindow.xaml.cs`. Ke
 - [ ] Edit another file / reopen: no repeated generation while MainWindow.xaml is unchanged; after fixing and saving the XAML, generation runs and the fields appear (CS0103 gone).
 - [ ] Open workspace A, then B: language-server log has no `Unexpected value kind: Null` stack.
 - [ ] Debug: F8 steps over while paused; F8 jumps to the next build error when not debugging.
+
+## 17 — Diagnostics appearance & inspection settings
+- [ ] Settings ▸ Editor ▸ Inspections & Diagnostics ▸ Display: the live preview (C# / XAML tabs) shows all six categories and updates instantly while changing settings.
+- [ ] Untouched settings: editor looks exactly as before (native squiggles, faded unused code, struck-through deprecated).
+- [ ] Turn **Warning ▸ Show in editor** off → warning squiggles/hover/lightbulb vanish in a real C# file (and reappear when on) without restarting the server.
+- [ ] Error underline = dotted + custom color/thickness 2 → real editor and preview agree; Islands Light colors are independent of Islands Dark (switch theme, colors follow).
+- [ ] Deprecated: strikethrough on/off + strikethrough color; with underline + different strike color both are visible.
+- [ ] “Fade unused code” off / opacity 0.3 works; “Show squiggles” master off hides all squiggles.
+- [ ] Severity by Code: set **CS8618** to *Hint* → squiggle becomes dots; *Hidden* → gone; Reset restores. Workspace scope: override persists only for that workspace.
+- [ ] Groups: hide **Nullable reference warnings** → CS86xx disappear; per-code override still wins over the group.
+- [ ] Lightbulb on a diagnostic: “Configure ‘CSxxxx’ …” entries appear after the server's quick fixes; “Write severity to .editorconfig…” opens the dialog with a diff + warning.
+- [ ] .editorconfig write: file keeps CRLF/BOM/formatting; toast “Restart language server” → after restart the real severity changed (build output too).
+- [ ] Highlighting level: status-bar widget “⛔ n ⚠ n 💡 n” counts only visible categories; All / Errors only / Syntax only per file (also tab context menu ▸ Highlighting Level); other files unaffected.
+- [ ] Gutter glyphs for errors; overview ruler marks off for warnings; minimap marks (with minimap on).
+- [ ] Inline messages (error lens): off by default; current line / all lines; max 200 visible, no lag while scrolling; disabled in Power Save Mode.
+- [ ] Sources: toggle build / XAML / C# off → their markers vanish; “Problems window uses editor filters” on → Problems follows; off → raw list.
+- [ ] Presets: apply each built-in preset, save a custom one, export JSON, reset all, import JSON.
+- [ ] Explorer red/yellow file decorations follow the filters (warnings hidden → no yellow underline).

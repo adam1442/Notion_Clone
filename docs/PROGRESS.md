@@ -807,3 +807,23 @@ Legend: ✅ done and checked here · 🟡 implemented, compiled, not exercised (
 * **Missing:** process priority; method members after `name.`; label “best-effort” is documentation-only (Monaco has no per-reference label); settings page ordering of the new top-level “Languages & Frameworks” was added to `TOP_LEVEL_ORDER` but not eyeballed.
 * **Known risks:** (1) design-time CallTarget item visibility may keep Roslyn from compiling generated files even after notification — the report then shows `serverPickedUp=false`, the fallback stays on; (2) the escalation restart in the demo preview will restart the demo worker once per 5 min if the heuristic cannot clear; (3) `StatusWidget` passes a DOM event to `showContextMenu` (typed via cast).
 * **Notes:** diagnostics store gained `registerDiagnosticTransform/getRawDiagnostics/reapplyDiagnostics`; services Output got a third source `projectLoad`.
+
+## Agent 17 — Diagnostics appearance & inspection settings
+Environment: no `docs/CLEANUP_REPORT.md` (browser preview possible), but no headless browser could run in the build sandbox (missing system libraries) → UI/Monaco behavior is **compiled and type-checked, pure logic executed with a script, not exercised in a browser** (⏭ verify in preview / on device).
+* ✅ **Single marker pipeline** (`markerPipeline.ts`): LSP adapter, XAML host and build markers migrated; `grep setModelMarkers` finds exactly one call site. Stages: source, per-code override, group, severity/tag visibility, per-file highlighting level, de-dup + cap. Debounced, incremental, lazy for detached models. Pure stages executed in a script (✅ override/group/tag stripping/level).
+* ✅ Appearance engine: one `<style id="kk-diagnostics-appearance">`, per-category underline style/color/thickness/offset, strikethrough (+ color), text color, background, box, opacity, italic/bold; per-theme colors (dark/light, “Theme default” links); native look generates nothing (CSS generation executed in a script). ⏭ visual check in a real editor.
+* ✅ Monaco options: squiggles master (`renderValidationDecorations`), showUnused, showDeprecated, lightbulb, hover delay/sticky, quickSuggestions / parameterHints (only when touched). ⏭ verify.
+* ✅ Settings pages (Display with live preview, Sources & Filters, Severity by Code & Groups, Gutter/Ruler/Inline, Presets) registered declaratively (search keywords, per-row reset, modified dot). ⏭ verify layout in the dialog.
+* ✅ Overrides table (codes seen from the store + manual add, scope App/Workspace, reset) and groups (Nullable, Unused, Obsolete, Style, Analyzers, XAML, Build; editable code lists; hide/force severity; app/workspace). 🟡 Nullable list is curated from memory of the CS86xx/CS87xx range, not verified against the Roslyn docs.
+* ✅ Presets (6 built-in, custom, JSON export/import, reset all).
+* ✅ Highlighting level: status-bar widget with counts (post-pipeline), action `editor.setHighlightingLevel`, tab context menu. 🟡 counts in the Problems status item still follow the Problems view (raw by default).
+* ✅ Gutter glyphs, hint overview/minimap marks, overview/minimap theme colors, inline messages (off by default, visible lines, ≤200, throttled, off in Power Save). ⏭ verify in editor.
+* ✅ .editorconfig writer (pure, CRLF/BOM aware, diff preview, strong warning, LSP restart offer) — executed in a script for LF/CRLF/new file/existing entry. ⏭ verify real server reload on Windows.
+* ✅ Lightbulb “Configure ‘CSxxxx’…” via an extra CodeActionProvider. ⏭ verify ordering after server fixes.
+* ✅ Problems window option “uses editor filters” + “show hints”; Explorer decorations use the filtered view.
+* 🟡 Git conflict source: toggle + owner `git` exist in the pipeline, but the conflict code publishes decorations (no markers) so there is nothing to filter yet.
+* ❌ P3: per-file-pattern rules, suppress-in-file/pragma helpers, “Why is this shown?” popover.
+* ❌ “Syntax only” keeps no syntax errors (client cannot tell them apart) — documented.
+* ✅ `npx tsc --noEmit` and `npm run build` pass. No Rust changes, CI untouched.
+
+**Done:** pipeline, engine, pages, presets, groups/overrides, .editorconfig, highlighting level, docs. **Partial:** Problems status counter, git source. **Missing:** P3 items. **Known risks:** (1) Monaco class names are version-specific (0.58, documented in DIAGNOSTICS_APPEARANCE.md) — re-check on upgrade; (2) a customised underline for hints uses the full marker range (Monaco's native hint is two characters); (3) the panels apply immediately, “Cancel” in the Settings dialog does not revert them. **Notes:** see docs/DIAGNOSTICS_APPEARANCE.md and DECISIONS D17-1…8.

@@ -3,7 +3,8 @@ import { platformReady } from '@/app/services';
 import { throttle } from '@/core/async';
 import { EditorService } from '@/features/editor/service/EditorService';
 import { useGroups } from '@/features/editor/service/groupsStore';
-import { worstSeverityForPath, useDiagnostics } from '@/features/lsp/stores/diagnosticsStore';
+import { useDiagnostics } from '@/features/lsp/stores/diagnosticsStore';
+import { useDiagView, worstFilteredSeverityForPath } from '@/features/diagnostics/view';
 import { dirname } from '@/platform/path';
 import { toolWindows } from '@/shell/toolWindows';
 import { useLayout } from '@/state/layout.store';
@@ -82,7 +83,7 @@ registerDecorationProvider({
   id: 'diagnostics',
   decorate: (path) => {
     try {
-      const s = worstSeverityForPath(path);
+      const s = worstFilteredSeverityForPath(path);
       return s === 1 ? { color: 'error', underline: 'error' } : s === 2 ? { underline: 'warning' } : undefined;
     } catch {
       return undefined;
@@ -90,7 +91,8 @@ registerDecorationProvider({
   },
   onDidChange: (cb) => {
     const t = throttle(cb, 600);
-    return useDiagnostics.subscribe(() => t());
+    const off = [useDiagnostics.subscribe(() => t()), useDiagView.subscribe(() => t())];
+    return () => off.forEach((o) => o());
   },
 });
 

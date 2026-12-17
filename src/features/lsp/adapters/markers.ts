@@ -1,6 +1,7 @@
 import type * as M from 'monaco-editor';
 import { CancellationTokenSource, debounce } from '@/core/async';
 import { fromFileUri } from '@/platform/path';
+import { markerPipeline } from '@/features/diagnostics/markerPipeline';
 import { getDiagnostics, setDiagnostics, subscribeDiagnostics, clearDiagnostics } from '../stores/diagnosticsStore';
 import type { Diagnostic, DocumentDiagnosticReport, WorkspaceDiagnosticReport } from '../types';
 import { guard, monacoUriOf, wireUri, fromLspRangeIn } from './convert';
@@ -31,7 +32,10 @@ export function toMarker(monaco: typeof M, model: M.editor.ITextModel, d: Diagno
 /** Push diagnostics → store → Monaco markers; pull diagnostics (textDocument/diagnostic, workspace/diagnostic) → store. */
 export const diagnosticsAdapter: Adapter = (ctx) => {
   const { monaco, client, sync } = ctx;
-  const apply = (model: M.editor.ITextModel): void => monaco.editor.setModelMarkers(model, OWNER, getDiagnostics(wireUri(model)).map((d) => toMarker(monaco, model, d)));
+  const apply = (model: M.editor.ITextModel): void => {
+    const diags = getDiagnostics(wireUri(model));
+    markerPipeline.publish(OWNER, model, diags.map((d) => toMarker(monaco, model, d)), diags);
+  };
   const offStore = subscribeDiagnostics('*', (uri) => {
     if (uri === null) return monaco.editor.getModels().forEach(apply);
     const m = monaco.editor.getModel(monacoUriOf(monaco, uri));
@@ -47,7 +51,7 @@ export const diagnosticsAdapter: Adapter = (ctx) => {
       offPush();
       offOpen();
       pull.dispose();
-      monaco.editor.getModels().forEach((m) => monaco.editor.setModelMarkers(m, OWNER, []));
+      monaco.editor.getModels().forEach((m) => markerPipeline.clearOwner(OWNER, m));
       clearDiagnostics();
     },
   };

@@ -15,6 +15,7 @@ import '@/features/xaml/register';
 import '@/features/tests/register';
 import '@/features/services/register'; // after lsp: overrides lsp.showLog with the Output viewer
 import '@/features/settings/register';
+import '@/features/diagnostics/register';
 import '@/features/resources/register';
 import '@/features/about/register';
 import '@/features/welcome/register';

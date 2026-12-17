@@ -670,3 +670,27 @@ Only settings, actions, the status widget and the (cheap) diagnostics transform 
 
 ## D16-7 — Demo backends
 The browser preview has a simulated markup compile (`simMarkup.ts`, `dotnet msbuild -t:…MarkupCompilePass1|Compile` and `dotnet build` of UseWPF projects write `obj/Debug/<tfm>/*.g.i.cs`) and a demo-server rule (CS0103 for undeclared `<id>.Content`-style uses and `InitializeComponent` in `*.xaml.cs`; the demo scan now indexes `obj/**/*.g(.i).cs`). This lets the whole flow (inspection, generation, notification, verification, fallback) run in the preview; it proves our logic, not MSBuild's.
+
+## D17-1 — Marker pipeline is the only path to Monaco markers
+Producers publish untouched markers (`markerPipeline.publish(owner, model, markers, origins)`); the pipeline keeps its own raw copy per model and projects it (source → per-code → group → visibility → level → de-dup/cap). Rationale: toggling a setting must be instant and reversible without re-querying servers; the `DiagnosticsStore` stays the raw truth for the Problems window. We take a `model` (not a URI) because `setModelMarkers` needs it and producers already hold it. Debounce 100 ms, only attached models are projected (others lazily on attach) — no polling.
+
+## D17-2 — Per-code override wins over group rules
+The brief lists the stages as 2 = per-code, 3 = group but also says “group rules apply before per-code overrides (per-code wins)”. Implemented as: if a code has an override, it is used and the group rule is skipped; otherwise the first matching group applies (group order = precedence, so IDE0051 is “Unused code”, not “Code style”).
+
+## D17-3 — Redraw customised squiggles through an inline decoration layer
+Monaco's `squiggly-error|warning|info|hint` are empty overlay divs, so `text-decoration` cannot be applied to them. Instead of re-implementing markers, customised categories disable the native SVG (CSS `!important`) and a per-editor layer adds `inlineClassName: kk-dx-<cat>` on the marker ranges (read from `getModelMarkers`, i.e. exactly what the pipeline published). Categories with the native look generate nothing and have zero overhead. Unnecessary/Deprecated use Monaco's own inline classes (CSS only).
+
+## D17-4 — Overview/minimap marks via theme colors, gutter glyphs via own decorations
+Overview ruler and minimap marks are canvas-drawn from theme colors, so they are merged into `defineThemes` (`appearance/themeColors.ts`, empty by default). Monaco draws no glyph for markers, so gutter glyphs are our own decorations (and `glyphMargin` is switched on only while a glyph category is enabled).
+
+## D17-5 — Settings storage: sparse JSON blobs + declarative scalars
+Per-category styles are one sparse custom setting (`diagnostics.styles`, deviations only) so “modified”, reset and export are exact and defaults can change safely; scalars are normal definitions. Overrides/groups/sources/level are workspace-capable; blob settings are merged per key across app + workspace layers (workspace wins) in `config.ts` because the store's own layering replaces whole values. No schema bump was necessary (new keys, defaults == previous look); the key prefix `diagnostics.` is versioned implicitly by the validators in `resolveStyles`.
+
+## D17-6 — Instant-apply panels
+The new pages write directly to the settings store (like the Keymap page) so the live preview and the real editors update instantly; they do not use the dialog's staged draft. Cancel therefore does not revert them (each row has its own reset; “Reset all” is on Presets).
+
+## D17-7 — Highlighting level is memory-light and session-only
+Stored per Monaco model URI in a zustand map containing only deviations from the default level. “Syntax only” hides all diagnostics (Roslyn syntax errors are not distinguishable client-side).
+
+## D17-8 — .editorconfig writer is pure + preview
+`editorconfig.ts` is a pure text transformer (CRLF/LF, BOM kept by the dialog, unrelated lines untouched) with an LCS diff preview; the dialog states that this changes real compiler behavior and offers an LSP restart (existing `lsp.restart`), because Roslyn re-reads .editorconfig only through its file watcher.

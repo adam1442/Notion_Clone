@@ -1,4 +1,5 @@
 import type * as Monaco from 'monaco-editor';
+import { diagnosticThemeColors } from '@/features/diagnostics/appearance/themeColors';
 import { create } from 'zustand';
 import { useSettings } from '@/state/settings.store';
 import { SEMANTIC_TOKEN_TYPES } from './semanticLegend';
@@ -182,7 +183,7 @@ export function defineThemes(monaco: typeof Monaco): void {
     const p = withOverrides(base);
     const kind: SchemeKind = name === THEME_ISLANDS_DARK ? 'dark' : name === THEME_ISLANDS_LIGHT ? 'light' : 'darcula';
     // The Rider-style scheme (per-token colors, user editable) goes last so it wins over the generic palette rules.
-    monaco.editor.defineTheme(name, { base: p.base, inherit: true, rules: [...rules(p), ...schemeRules(kind)], colors: p.colors });
+    monaco.editor.defineTheme(name, { base: p.base, inherit: true, rules: [...rules(p), ...schemeRules(kind)], colors: { ...p.colors, ...diagnosticThemeColors() } });
   }
 }
 

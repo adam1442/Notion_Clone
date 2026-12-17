@@ -1,4 +1,5 @@
 import { executeAction } from '@/actions/registry';
+import { highlightMenuItems } from '@/features/diagnostics/highlightMenu';
 import { decorationFor, useDecorationVersion } from '@/features/explorer/decorations';
 import { memo, useEffect, useMemo, useRef, useState, type DragEvent, type MouseEvent as ReactMouseEvent } from 'react';
 import { basename, dirname } from '@/platform/path';
@@ -134,6 +135,7 @@ export function TabStrip({ groupId, tabs, active }: { groupId: number; tabs: Tab
         { id: 'git-cmp', label: 'Compare with Branch or Revision…', run: () => void executeAction('diff.compareWith', { path: tab.path }) },
         { id: 'git-rb', label: 'Roll Back…', run: () => void executeAction('git.rollbackPath', { path: tab.path }) },
       ] },
+      { id: 'hl', label: 'Highlighting Level', submenu: highlightMenuItems(tab.path) },
       { id: 'rename', label: 'Rename…', run: () => EditorService.requestRename(tab.path) },
       menuSeparator('s4'),
       { id: 'reopen', label: 'Reopen Closed Tab', shortcut: 'Ctrl+Shift+T', disabled: !hasClosed, run: () => void EditorService.reopenClosedTab() },
