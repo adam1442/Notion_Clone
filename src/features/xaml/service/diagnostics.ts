@@ -97,6 +97,7 @@ export function diagnoseDocument(cat: Catalog, doc: XamlDocument, s: XamlSetting
     }
     // ---- attributes
     for (const a of el.attributes) checkAttribute(cat, s, out, el, info, a, unknown, names, keys, infos);
+    if (!el.isPropertyElement) checkNameClash(cat, out, el, info);
   }
 
   // ---- grid indexes
@@ -158,6 +159,24 @@ function checkAttribute(
     if (a.name.full === 'Name' && ai.kind === 'property' && a.value.trim() && !a.value.startsWith('{')) registerName(cat, out, el, a, names, infos, sevOf(s.duplicateNames));
     checkValue(cat, s, out, ai.prop.def, a);
   }
+}
+
+/**
+ * `Name` and `x:Name` on one element: both set the same property, WPF's markup compiler stops with MC3024
+ * ("'Grid.Name' property has already been set and can be set only once") and writes no `*.g.cs` for the file.
+ */
+function checkNameClash(cat: Catalog, out: Out, el: XamlElement, info: ElementInfo): void {
+  let xName: XamlAttribute | undefined;
+  let plain: XamlAttribute | undefined;
+  for (const a of el.attributes) {
+    if (a.isNamespaceDecl || a.name.local !== 'Name') continue;
+    if (!a.name.prefix) plain = a;
+    else {
+      const ai = resolveAttribute(cat, info, a);
+      if (ai.kind === 'directive' && ai.nsId === 'xaml') xName = a;
+    }
+  }
+  if (xName && plain) out.add(plain.fullRange, `'Name' and 'x:Name' are both set on <${el.name.local}>. WPF's markup compiler rejects this (MC3024: the Name property can be set only once), so no code-behind fields or InitializeComponent are generated for this file. Remove one of them.`, 'xaml.nameAndXName', 'error');
 }
 
 function checkValue(cat: Catalog, s: XamlSettings, out: Out, def: Parameters<typeof validateValue>[1], a: XamlAttribute): void {

@@ -48,7 +48,7 @@ export function registerX3(ensureHost: () => Promise<unknown>): void {
     id: 'xaml.format', title: 'XAML: Reformat Code', category: 'Code', aliases: ['format', 'xaml', 'styler'],
     run: () => void withEditor(async () => EditorService.activeEditor?.getAction('editor.action.formatDocument')?.run()),
   });
-  R('xaml.wrapWith', 'XAML: Wrap with…', choose('Wrap with', ['xaml.wrapWithGrid', 'xaml.wrapWithStackPanel', 'xaml.wrapWithBorder', 'xaml.wrapWithScrollViewer', 'xaml.wrapWithViewbox']), 40, { rider: ['Ctrl+Alt+T'], vs: ['Ctrl+K Ctrl+S'], vscode: ['Ctrl+Alt+T'] });
+  R('xaml.wrapWith', 'XAML: Wrap with…', choose('Wrap with', ['xaml.wrapWithGrid', 'xaml.wrapWithStackPanel', 'xaml.wrapWithBorder', 'xaml.wrapWithScrollViewer', 'xaml.wrapWithViewbox']), 40, { rider: ['Ctrl+Alt+T'], vs: ['Ctrl+K Ctrl+S'], vscode: ['Ctrl+Alt+W'] });
   R('xaml.unwrap', 'XAML: Unwrap Container', direct('xaml.unwrap'), 41);
   R('xaml.convertAttributeToElement', 'XAML: Convert Attribute ↔ Property Element', choose('Convert', ['xaml.convertAttributeToElement', 'xaml.convertElementToAttribute']), 42);
   R('xaml.extractResource', 'XAML: Extract to Resource…', direct('xaml.extractResource'), 43);

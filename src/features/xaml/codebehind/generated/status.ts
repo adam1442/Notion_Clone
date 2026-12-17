@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { normalizeKey } from '@/platform/path';
+import type { MsbuildIssue } from './msbuildDiag';
 
 export type GenPhase = 'idle' | 'restoring' | 'generating' | 'notifying' | 'verifying' | 'failed';
 
@@ -13,6 +14,10 @@ export interface GenSummary {
   escalation: string[];
   message: string;
   durationMs: number;
+  /** Markup-compiler / MSBuild problems found in the command output (root cause of a failed generation). */
+  issues?: MsbuildIssue[];
+  /** The failure comes from the XAML itself: automatic retries are pointless until the file changes. */
+  blockedByXaml?: boolean;
 }
 
 interface GenState {

@@ -53,8 +53,8 @@ export function registerRunActions(): void {
   build('build.rebuildProject', 'Rebuild Project', (p) => BuildService.buildProject('rebuild', p));
   build('build.cleanProject', 'Clean Project', (p) => BuildService.buildProject('clean', p));
   registerAction({ id: 'build.stop', title: 'Stop Build', category: 'Build', run: () => BuildService.stop() });
-  registerAction({ id: 'build.nextError', title: 'Next Build Error', category: 'Build', defaultKeys: ['F8'], enabled: () => useDebug.getState().status !== 'paused', run: () => BuildService.navigate(1) });
-  registerAction({ id: 'build.prevError', title: 'Previous Build Error', category: 'Build', defaultKeys: ['Shift+F8'], enabled: () => useDebug.getState().status !== 'paused', run: () => BuildService.navigate(-1) });
+  registerAction({ id: 'build.nextError', title: 'Next Build Error', category: 'Build', defaultKeys: ['F8'], when: '!debugPaused', enabled: () => useDebug.getState().status !== 'paused', run: () => BuildService.navigate(1) });
+  registerAction({ id: 'build.prevError', title: 'Previous Build Error', category: 'Build', defaultKeys: ['Shift+F8'], when: '!debugPaused', enabled: () => useDebug.getState().status !== 'paused', run: () => BuildService.navigate(-1) });
   registerAction({
     id: 'build.demo.toggleError', title: 'Browser Demo: Toggle Simulated Build Error', category: 'Build',
     run: () => {

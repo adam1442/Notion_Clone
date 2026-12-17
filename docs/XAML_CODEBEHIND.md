@@ -49,3 +49,6 @@ Active only for C# files with a paired XAML; off with `xaml.codebehind.fallback 
 * Generation runs at normal process priority (no platform API for “below normal” without Rust changes).
 * Member completion has no methods (catalog has properties/events only).
 * Names declared in XAML that the catalog/CsIndex cannot resolve are `unknown`: they are completed/hover-ed but get no member list and no CLR type.
+
+## Typical blocker: MC3024 (Name + x:Name)
+`Name` and `x:Name` on the same element both set the `Name` property; the markup compiler stops (`MC3024`) and writes **no** generated file for that XAML, so all its fields are unknown to the language server. The editor flags it (`xaml.nameAndXName`, quick fix), and the generator reports the MSBuild line instead of trying heavier strategies. Automatic retries wait until a XAML file changes (D10E-2).

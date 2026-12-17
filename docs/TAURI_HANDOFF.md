@@ -185,3 +185,6 @@ No remote scripts anywhere. **The shipped `dist/index.html` is a single inlined 
 
 ## Agent 10D update
 No new Rust commands. Things the desktop build must keep working (all verified only by code reading — retest on Windows): `dialog_pick_file` with the filters `sln, slnx, slnf, csproj, fsproj, vbproj` and an `All files (*)` filter (Welcome ▸ Open); `process_spawn` stdout/stderr events routed through `NativeProcess.onStdout/onStderr` (must be called on the handle — `this.out`); `process_which dotnet`.
+
+## Agent 10E update
+No new Rust commands. (1) `src-tauri/src/lsp_frame.rs` must not add `params:null`; the TypeScript peer no longer sends it, but a defensive strip of `"params":null` in outgoing frames is cheap if the framing layer already parses JSON. (2) `DotnetService.exec` output lines for `dotnet msbuild`/`build` must be passed through **unmodified** (no ANSI, one diagnostic per line): the XAML root-cause detection parses `file(line,col): error|warning MC####: …`. Desktop retest only.

@@ -20,7 +20,9 @@ import { getCodeBehindSettings } from '../settings';
 import { restoreCommand, strategies, type GenTarget, type StrategyId } from './commands';
 import { inspectGenerated, markVerified, type GeneratedInspection } from './inspect';
 import { hasServer, notifyFilesChanged, refreshDiagnostics, reopenProjects, restartServer, waitFor } from './lsNotify';
+import { formatIssue, isMarkupBlocker, mergeIssues, parseMsbuildIssues, type MsbuildIssue } from './msbuildDiag';
 import { genStatus, type GenSummary } from './status';
+import { EditorService } from '@/features/editor/service/EditorService';
 
 const log = createLogger('xaml.generated');
 
@@ -102,7 +104,10 @@ interface Job {
   cts: CancellationTokenSource;
   rerun: boolean;
 }
+const shellQuote = (a: string): string => (/[\s"]/.test(a) ? `"${a.replace(/"/g, '\\"')}"` : a);
 const jobs = new Map<string, Job>();
+/** Projects whose last generation failed because of the XAML itself, keyed by a signature of the XAML files (path + mtime). */
+const blocked = new Map<string, { sig: string; sum: GenSummary }>();
 
 export const isGenerating = (): boolean => jobs.size > 0;
 export function cancelGeneration(): void {
@@ -154,6 +159,14 @@ async function run(c: ProjectCtx, o: RegenOptions & { forceReload?: boolean }, c
     genStatus.phase('idle');
     return summary({ ok: true, verified: true, message: 'No XAML files with x:Class in this project.' });
   }
+  const sig = before.xamls.map((x) => `${x.xaml}:${x.xamlMtime}`).join('|');
+  const prior = blocked.get(c.key);
+  if (prior && prior.sig === sig && o.reason !== 'manual' && o.reason !== 'restore') {
+    // Same XAML as the run that failed on it: the markup compiler would fail the same way (and cost 10+ s on a weak machine).
+    genStatus.phase('idle');
+    return prior.sum;
+  }
+  blocked.delete(c.key);
   if (before.assets.state !== 'ok' || o.reason === 'restore') {
     genStatus.phase('restoring', 'Restoring packages for XAML code generation…', c.key);
     const r = await runCmd(restoreCommand(target.csproj, flags), 'dotnet restore (XAML code)', cwd, timeoutMs, cts);
@@ -164,22 +177,35 @@ async function run(c: ProjectCtx, o: RegenOptions & { forceReload?: boolean }, c
 
   let used: StrategyId | undefined;
   let after: GeneratedInspection = before;
+  let issues: MsbuildIssue[] = [];
   for (const st of strategies(target, flags)) {
     if (cts.token.isCancellationRequested) return finish(c, o, summary({ message: 'Cancelled.' }), output, true);
     genStatus.phase('generating', `Generating XAML code… (${st.label})`, c.key);
     const r = await runCmd(st.command, `XAML code: ${st.label}`, cwd, timeoutMs, cts);
-    output.push(`$ dotnet ${st.command.args.join(' ')}`, ...r.lines.slice(-80));
+    output.push(`$ dotnet ${st.command.args.map(shellQuote).join(' ')}`, ...r.lines.slice(-80));
     after = await inspectGenerated(c.rt, c.p);
+    issues = mergeIssues(issues, parseMsbuildIssues(r.lines));
     log.info(`strategy ${st.id}: exit ${r.code}${r.timedOut ? ' (timeout)' : ''}, namesOk=${after.namesOk}`);
     if (after.namesOk) {
       used = st.id;
       break;
     }
     escalation.push(`strategy ${st.id} (${st.label}) did not produce files with all names (exit ${r.code ?? 'none'}${r.timedOut ? ', timeout' : ''})`);
+    if (issues.some(isMarkupBlocker)) {
+      escalation.push('stopped: the markup compiler reports an error in the XAML itself — a heavier build would fail the same way');
+      break;
+    }
   }
   if (!used) {
-    const msg = after.files.length ? 'Generated files exist but do not contain every x:Name — see the log.' : 'The markup compiler produced no files (restore/build problem?) — see the log.';
-    return finish(c, o, summary({ message: msg }), output, false);
+    const blocker = issues.find(isMarkupBlocker);
+    if (blocker) {
+      const sum = summary({ message: `${formatIssue(blocker)} — fix the XAML; no fields or InitializeComponent can be generated until then.`, issues, blockedByXaml: true });
+      blocked.set(c.key, { sig, sum });
+      return finish(c, o, sum, output, false);
+    }
+    const firstErr = issues.find((i) => i.severity === 'error');
+    const base = after.files.length ? 'Generated files exist but do not contain every x:Name — see the log.' : 'The markup compiler produced no files (restore/build problem?) — see the log.';
+    return finish(c, o, summary({ message: firstErr ? `${base} First error: ${formatIssue(firstErr)}` : base, issues }), output, false);
   }
   for (const x of after.xamls) markVerified(x.xaml, x.xamlMtime);
   genStatus.inspection(c.key, true);
@@ -229,7 +255,11 @@ function finish(c: ProjectCtx, o: RegenOptions, sum: GenSummary, output: string[
     if (!cancelled) setTimeout(() => useGenStatusIdle(), 15_000);
   }
   const manual = o.reason === 'manual' || o.reason === 'restore';
-  const showLog = [{ label: 'Show log', run: () => void executeAction('lsp.showProjectLoadInfo') }];
+  const blocker = sum.issues?.find(isMarkupBlocker);
+  const showLog = [
+    ...(blocker ? [{ label: `Go to ${blocker.code}`, run: () => void EditorService.openFile(blocker.file.replace(/\\/g, '/'), { line: blocker.line, column: blocker.column }) }] : []),
+    { label: 'Show log', run: () => void executeAction('lsp.showProjectLoadInfo') },
+  ];
   if (!sum.ok && !cancelled) notify({ kind: 'error', title: 'XAML code generation failed', message: sum.message, actions: showLog, timeoutMs: 0, group: 'project' });
   else if (sum.ok && sum.serverPickedUp === false) notify({ kind: 'warning', title: 'XAML code generated', message: sum.message, actions: showLog, timeoutMs: 10_000, group: 'lsp' });
   else if (sum.ok && manual && hasServer()) notify({ kind: 'success', title: 'XAML code regenerated', message: sum.strategy ? `Strategy ${sum.strategy}${sum.serverPickedUp ? ' — the language server picked it up.' : '.'}` : sum.message, timeoutMs: 4000, group: 'project' });

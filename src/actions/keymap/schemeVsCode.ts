@@ -57,7 +57,7 @@ export const VSCODE_KEYMAP: Record<string, string[]> = {
   'terminal.new': ['Ctrl+Alt+Shift+Backquote'],
   'terminal.split': ['Ctrl+Shift+5'],
   'git.compareClipboard': ['Ctrl+Alt+Shift+C'],
-  'git.createPatch': ['Ctrl+Alt+Shift+P'],
+  'git.createPatch': [],
   'git.commitWindow': ['Ctrl+Alt+K'],
   'git.push': ['Ctrl+Alt+Shift+K'],
   'git.update': ['Ctrl+Alt+U'],

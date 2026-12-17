@@ -1,7 +1,7 @@
 import { readText, writeText } from '../fsUtils';
 import type { FileSystemService } from '../types';
 import { simState } from './simRegistry';
-import { isWpfProject, simGenerateMarkup, simRestoreAssets } from './simMarkup';
+import { isWpfProject, simGenerateMarkup, simRestoreAssets, type NameClash } from './simMarkup';
 
 /**
  * Canned `dotnet` CLI for the browser preview (SIMULATED — the real CLI arrives with the native ProcessService).
@@ -22,6 +22,8 @@ const join = (a: string, b: string): string => `${a.replace(/\/+$/, '')}/${b}`;
 const dirOf = (p: string): string => p.slice(0, p.lastIndexOf('/'));
 const baseOf = (p: string): string => p.slice(p.lastIndexOf('/') + 1);
 const stemOf = (p: string): string => baseOf(p).replace(/\.[^.]+$/, '');
+const clashLine = (c: NameClash, proj: string, sev: 'error' | 'warning'): string =>
+  `${win(c.file)}(${c.line},${c.column}): ${sev} MC3024: '${c.type}.Name' property has already been set and can be set only once. Line ${c.line} Position ${c.column}. [${win(proj)}]\r\n`;
 const eolLines = (...l: string[]): string => l.join('\r\n') + '\r\n';
 const SKIP = new Set(['bin', 'obj', '.git', 'node_modules', '.vs']);
 
@@ -350,7 +352,7 @@ export async function runSimDotnet(args: string[], cwd: string, fs: FileSystemSe
       }
       for (const p of t) {
         if (!isWpfProject(p.text) || !args.some((a) => /MarkupCompilePass1|-t:Compile|-target:Compile/i.test(a))) continue;
-        const files = await simGenerateMarkup(fs, p.dir, p.tfm);
+        const files = await simGenerateMarkup(fs, p.dir, p.tfm, (c) => io.out(clashLine(c, p.path, 'warning')));
         for (const f of files) io.out(`  [simulated markup compile] ${f}\r\n`);
       }
       return 0;
@@ -363,8 +365,10 @@ export async function runSimDotnet(args: string[], cwd: string, fs: FileSystemSe
         return 1;
       }
       const r = await emitBuild(fs, t, io, { summary: true });
-      if (r.ok) for (const p of t) if (isWpfProject(p.text)) await simGenerateMarkup(fs, p.dir, p.tfm);
-      return io.cancelled() ? null : r.ok ? 0 : 1;
+      let clashed = false;
+      if (r.ok) for (const p of t) if (isWpfProject(p.text)) await simGenerateMarkup(fs, p.dir, p.tfm, (c) => { clashed = true; io.out(clashLine(c, p.path, 'error')); });
+      if (clashed) io.out('\r\nBuild FAILED.\r\n    0 Warning(s)\r\n    1 Error(s)\r\n');
+      return io.cancelled() ? null : r.ok && !clashed ? 0 : 1;
     }
     case 'run':
       return simRun(fs, args, cwd, io);

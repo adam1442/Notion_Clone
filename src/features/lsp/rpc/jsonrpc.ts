@@ -67,6 +67,12 @@ interface Message {
   error?: { code: number; message: string; data?: unknown };
 }
 
+/**
+ * `params` is optional in JSON-RPC/LSP, but `"params": null` is not valid: Roslyn's StreamJsonRpc (System.Text.Json) throws
+ * "Unexpected value kind: Null" for it and the whole language server process dies (seen on `shutdown`/`exit`). Omit it instead.
+ */
+const paramsField = (params: unknown): { params?: unknown } => (params === undefined || params === null ? {} : { params });
+
 /** Minimal JSON-RPC 2.0 peer (requests, notifications, cancellation, timeouts). One message per transport call. */
 export class JsonRpcConnection {
   readonly onTraffic = new Emitter<TrafficEntry>();
@@ -115,13 +121,13 @@ export class JsonRpcConnection {
       if (token) p.off = token.onCancellationRequested(() => cancel(ErrorCodes.RequestCancelled, 'Cancelled'));
       if (timeoutMs > 0) p.timer = setTimeout(() => cancel(ErrorCodes.Timeout, `Request ${method} timed out after ${timeoutMs} ms`), timeoutMs);
       this.pending.set(id, p);
-      this.write({ jsonrpc: '2.0', id, method, params: params ?? null }, 'request');
+      this.write({ jsonrpc: '2.0', id, method, ...paramsField(params) }, 'request');
     });
   }
 
   sendNotification(method: string, params?: unknown): void {
     if (this.disposed) return;
-    this.write({ jsonrpc: '2.0', method, params: params ?? null }, 'notification');
+    this.write({ jsonrpc: '2.0', method, ...paramsField(params) }, 'notification');
   }
 
   dispose(reason = 'Connection closed'): void {

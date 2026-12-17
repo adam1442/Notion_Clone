@@ -144,6 +144,8 @@ export function runServiceChecks(report: Report): { catalogTypes: number } {
     ['invalid bool', win('<Button IsEnabled="yes"/></Window>'), ['xaml.invalidValue'], []],
     ['invalid GridLength', win('<Grid><Grid.RowDefinitions><RowDefinition Height="x"/><RowDefinition Height="2*"/></Grid.RowDefinitions></Grid></Window>'), ['xaml.invalidValue'], []],
     ['markup values are not validated', win('<Button Width="{Binding W}" IsEnabled="{x:Null}"/></Window>'), [], ['xaml.invalidValue']],
+    ['Name + x:Name on one element (MC3024)', win('<Grid x:Name="root" Name="root"><Button x:Name="a"/></Grid></Window>'), ['xaml.nameAndXName'], ['xaml.duplicateName']],
+    ['Name on one element, x:Name on another is fine', win('<Grid x:Name="root"><Button Name="a"/></Grid></Window>'), [], ['xaml.nameAndXName']],
     ['duplicate x:Name', win('<Button x:Name="a"/><Button x:Name="a"/></Window>'), ['xaml.duplicateName'], []],
     ['same x:Name in different templates is fine', win('<Window.Resources><ControlTemplate x:Key="a" TargetType="Button"><Border x:Name="Bd"/></ControlTemplate><ControlTemplate x:Key="b" TargetType="Button"><Border x:Name="Bd"/></ControlTemplate></Window.Resources></Window>'), [], ['xaml.duplicateName']],
     ['duplicate x:Key', win('<Window.Resources><SolidColorBrush x:Key="k"/><SolidColorBrush x:Key="k"/></Window.Resources></Window>'), ['xaml.duplicateKey'], []],

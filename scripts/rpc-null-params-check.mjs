@@ -1,0 +1,17 @@
+import { build } from 'esbuild';
+import { pathToFileURL } from 'node:url';
+import path from 'node:path';
+const root = '/home/user/sandbox';
+const out = path.join(root, 'node_modules/.cache/rpc-check.mjs');
+await build({ stdin: { contents: `export { JsonRpcConnection } from './src/features/lsp/rpc/jsonrpc';`, resolveDir: root, loader: 'ts' }, bundle: true, format: 'esm', platform: 'node', outfile: out, alias: { '@': path.join(root, 'src') }, logLevel: 'error' });
+const { JsonRpcConnection } = await import(pathToFileURL(out).href);
+const sent = [];
+const c = new JsonRpcConnection({ send: (j) => sent.push(j), onMessage: () => () => {} });
+c.sendRequest('shutdown', null, undefined, 0).catch(() => {});
+c.sendNotification('exit');
+c.sendNotification('initialized', {});
+c.sendRequest('x', { a: 1 }, undefined, 0).catch(() => {});
+console.log(sent.join('\n'));
+const bad = sent.some((j) => 'params' in JSON.parse(j) && JSON.parse(j).params === null);
+console.log(bad ? 'FAIL: null params' : 'OK: no null params');
+process.exit(bad ? 1 : 0);

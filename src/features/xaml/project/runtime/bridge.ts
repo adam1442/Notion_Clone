@@ -92,6 +92,17 @@ export function installBridge(monaco: M, service: XamlLanguageService, catalog: 
   out.push(L.registerCodeActionProvider('xaml', {
     provideCodeActions(model, _range, ctx) {
       const actions: Monaco.languages.CodeAction[] = [];
+      for (const mk of ctx.markers) {
+        const c0 = typeof mk.code === 'string' ? mk.code : mk.code?.value;
+        if (c0 !== 'xaml.nameAndXName') continue;
+        // delete the redundant `Name="…"` attribute together with the whitespace before it
+        const end = { lineNumber: mk.endLineNumber, column: mk.endColumn };
+        let start = model.getOffsetAt({ lineNumber: mk.startLineNumber, column: mk.startColumn });
+        const text = model.getValue();
+        while (start > 0 && /\s/.test(text[start - 1])) start--;
+        const range = new monaco.Range(model.getPositionAt(start).lineNumber, model.getPositionAt(start).column, end.lineNumber, end.column);
+        actions.push({ title: "Remove the redundant 'Name' attribute (keep x:Name)", kind: 'quickfix', diagnostics: [mk], isPreferred: true, edit: { edits: [{ resource: model.uri, textEdit: { range, text: '' }, versionId: model.getVersionId() }] } });
+      }
       const env = envOf(model);
       if (!env) return { actions, dispose() {} };
       for (const mk of ctx.markers) {

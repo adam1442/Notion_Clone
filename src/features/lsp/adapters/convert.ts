@@ -61,7 +61,12 @@ export async function guard<T, F = null>(work: Promise<T>, fallback: F, what = '
   try {
     return await work;
   } catch (e) {
-    if (!isCancellation(e)) log.warn(`${what} failed`, e);
+    if (!isCancellation(e)) {
+      // Roslyn answers these while a solution is still loading / for files outside every project: expected, retried on the next edit/refresh.
+      const msg = e instanceof Error ? e.message : String(e);
+      if (/Document is null|Failed to get (language|document)/i.test(msg)) log.debug(`${what}: server does not know the document yet`);
+      else log.warn(`${what} failed`, e);
+    }
     return fallback;
   }
 }

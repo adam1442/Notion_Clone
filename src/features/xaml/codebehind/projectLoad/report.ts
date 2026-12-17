@@ -5,6 +5,7 @@ import { getServerStatus } from '@/features/lsp/stores/statusStore';
 import { codeOf } from '../filter';
 import { inspectGenerated, type GeneratedInspection } from '../generated/inspect';
 import { isWpfModel, resolveProject } from '../generated/service';
+import { formatIssue } from '../generated/msbuildDiag';
 import { genStatus, useGenStatus, type GenSummary } from '../generated/status';
 import { getCodeBehindSettings, type CodeBehindSettings } from '../settings';
 
@@ -105,6 +106,11 @@ export function formatReport(r: ProjectLoadReport): string {
   L.push('', '== Last generation');
   if (!r.last) L.push('  none in this session');
   else L.push(`  ${iso(r.last.at)} reason=${r.last.reason} ok=${r.last.ok} strategy=${r.last.strategy ?? '—'} verified=${r.last.verified} serverPickedUp=${r.last.serverPickedUp ?? 'n/a'} (${Math.round(r.last.durationMs / 100) / 10} s)`, `  ${r.last.message}`, ...r.last.escalation.map((x) => `  - ${x}`));
+  if (r.last?.issues?.length) {
+    L.push('', '== Markup compiler / MSBuild problems (root cause)');
+    for (const i of r.last.issues.slice(0, 12)) L.push(`  ${i.severity.toUpperCase().padEnd(7)} ${formatIssue(i)}`);
+    if (r.last.blockedByXaml) L.push('  → Generation is blocked by the XAML above (not by the IDE or the language server). Fix it and save; the IDE retries automatically.');
+  }
   if (r.output.length) L.push('', '== Last command output (tail)', ...r.output.slice(-40).map((x) => `  ${x}`));
   L.push('', '== Settings', `  autoSync=${r.settings.autoSync} timeout=${r.settings.timeoutSeconds}s restartIfNeeded=${r.settings.restartServerIfNeeded} fallback=${r.settings.fallback} suppress=${r.settings.suppress}`);
   return L.join('\n');

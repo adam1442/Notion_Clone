@@ -5,6 +5,7 @@ import { loadBuiltinCatalog } from '../../catalog/index';
 import { clrNameOf } from '../clr';
 import { applyFilter, classify, quotedIdentifiers, GENERATED_HINT, type FilterContext } from '../filter';
 import { extractNames, signatureOf } from '../names';
+import { formatIssue, isMarkupBlocker, mergeIssues, parseMsbuildIssues } from '../generated/msbuildDiag';
 import type { ResolvedElementType } from '../types';
 
 const G = 'codebehind';
@@ -82,4 +83,20 @@ export async function runCodeBehindChecks(report: Report): Promise<void> {
     'System.Windows.Controls.Button', 'System.Windows.Shapes.Rectangle', 'System.Windows.Window', 'System.Windows.Media.SolidColorBrush', 'System.Windows.Controls.TextBlock',
     'System.Windows.Controls.Primitives.ToggleButton', 'System.Windows.Media.Animation.Storyboard', 'System.Windows.Documents.Run', 'System.Windows.Style',
   ]));
+
+  // ---- MSBuild output parsing (Project Load root cause, Agent 10E)
+  const out = [
+    'D:\\Projects\\App\\src\\App.Wpf\\MainWindow.xaml(9,26): warning MC3024: \'System.Windows.Controls.Grid.Name\' property has already been set and can be set only once. Line 9 Position 26. [D:\\Projects\\App\\src\\App.Wpf\\App.Wpf.csproj]',
+    'D:\\Projects\\App\\src\\App.Wpf\\MainWindow.xaml(9,26): error MC3024: \'System.Windows.Controls.Grid.Name\' property has already been set and can be set only once. Line 9 Position 26. [D:\\Projects\\App\\src\\App.Wpf\\App.Wpf.csproj]',
+    'D:\\Projects\\App\\src\\App.Wpf\\Foo.cs(3,5,3,9): error CS0103: The name \'x\' does not exist in the current context [D:\\Projects\\App\\src\\App.Wpf\\App.Wpf.csproj]',
+    'Build FAILED.',
+  ];
+  const issues = parseMsbuildIssues(out);
+  report(G, 'msbuild output: lines parsed, same position/code deduplicated', eq(issues.map((i) => `${i.code}@${i.line},${i.column}:${i.severity}`), ['MC3024@9,26:warning', 'CS0103@3,5:error']));
+  const spaced = parseMsbuildIssues(["D:\\Projects\\CSharp\\Kekenik Anim\\PaintApp\\src\\PaintApp.Wpf\\MainWindow.xaml(9,26): warning MC3024: 'System.Windows.Controls.Grid.Name' property has already been set and can be set only once. Line 9 Position 26. [D:\\Projects\\CSharp\\Kekenik Anim\\PaintApp\\src\\PaintApp.Wpf\\PaintApp.Wpf.csproj]"]);
+  report(G, 'msbuild output: paths with spaces (real Windows log line)', eq([spaced.length, spaced[0]?.file, spaced[0]?.code, isMarkupBlocker(spaced[0])], [1, 'D:\\Projects\\CSharp\\Kekenik Anim\\PaintApp\\src\\PaintApp.Wpf\\MainWindow.xaml', 'MC3024', true]));
+  report(G, 'msbuild output: project suffix stripped, file kept', eq([issues[0].file.endsWith('MainWindow.xaml'), issues[0].message.endsWith('Line 9 Position 26.')], [true, true]));
+  report(G, 'markup blocker = MC#### in a .xaml file only', eq(issues.map(isMarkupBlocker), [true, false]));
+  report(G, 'merged issues list errors first', eq(mergeIssues(issues).map((i) => i.severity), ['error', 'warning']));
+  report(G, 'formatIssue is short and clickable', eq(formatIssue(issues[0]), "MainWindow.xaml(9,26) MC3024: 'System.Windows.Controls.Grid.Name' property has already been set and can be set only once. Line 9 Position 26."));
 }

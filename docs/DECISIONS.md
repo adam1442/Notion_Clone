@@ -552,6 +552,18 @@ Applied by `features/lsp/provisioning/serverEnv.ts` to both profiles; layers: ba
 | `KEKENIK_LS_MEMORY_CAP_MB` | cap | Informational only (status display); not read by .NET. |
 
 
+## 10E-D1 — Never send `"params": null` (2026-12-18)
+JSON-RPC allows omitting `params`; `null` is invalid for StreamJsonRpc/System.Text.Json (Roslyn) and kills the server process. `JsonRpcConnection` omits the field for `null`/`undefined`. Other servers (csharp-ls, OmniSharp, the demo worker) accept the omission. No Platform signature changed.
+
+## 10E-D2 — XAML-caused generation failures are not retried automatically (2026-12-18)
+If any MSBuild output line is `*.xaml(l,c): … MC####`, the generator stops after the current strategy and remembers (project → signature of XAML path+mtime). Auto triggers skip while the signature is unchanged; manual actions always run. Rationale: weak hardware; a heavier strategy cannot fix malformed markup; the previous behaviour spent ~10 s CPU per trigger and re-toasted each time.
+
+## 10E-D3 — `Name` + `x:Name` on one element is an error (2026-12-18)
+WPF fails the markup compile (MC3024), so it is severity `error` regardless of the “Duplicate names” setting, reported on the plain `Name` attribute, with a quick fix removing it (x:Name is kept because it is the only form valid for non-FrameworkElement objects).
+
+## 10E-D4 — Debug keys disambiguated by context, not by `enabled` (2026-12-18)
+`findConflicts()` only understands `when`. F8/Shift+F8 keep both meanings (Rider) using `debugPaused`. VS Code scheme: `xaml.wrapWith` Ctrl+Alt+W; `git.createPatch` has no default key there (Ctrl+Alt+Shift+P is Search Everywhere).
+
 ## 10D-D1 — Pull diagnostics per identifier (2026-12-17)
 Roslyn registers `textDocument/diagnostic` once per source identifier and returns only that source for a request. The client pulls every registered identifier (except enc/HotReload/Xaml/WorkspaceDocumentsAndProject/TaskList), keeps the results per (document, identifier) and publishes the merged list. Alternatives (single request without identifier) return nothing unless `fullSolution` is configured.
 

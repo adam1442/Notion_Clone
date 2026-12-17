@@ -143,3 +143,10 @@ Setup: `dotnet new wpf -n Wpf16`, open the folder, open `MainWindow.xaml.cs`. Ke
 - [ ] Cancel from the status-bar menu kills the MSBuild process tree.
 - [ ] “Restore & Reload” button: restore runs, the server re-opens the project (Roslyn log shows `project/open`), diagnostics refresh.
 - [ ] Restart escalation: simulate an unresponsive server; at most one restart per 5 minutes and the toast appears.
+
+## 10E
+- [ ] Project with `<Grid x:Name="Root" Name="Root">`: red squiggle “'Name' and 'x:Name' are both set…”; lightbulb ▸ “Remove the redundant 'Name' attribute”.
+- [ ] Code ▸ Generate XAML code on that project: toast “XAML code generation failed — MainWindow.xaml(l,c) MC3024 …” with a “Go to MC3024” button; Project Load shows the “Markup compiler / MSBuild problems (root cause)” section; only ONE strategy ran (Output shows no `dotnet build`).
+- [ ] Edit another file / reopen: no repeated generation while MainWindow.xaml is unchanged; after fixing and saving the XAML, generation runs and the fields appear (CS0103 gone).
+- [ ] Open workspace A, then B: language-server log has no `Unexpected value kind: Null` stack.
+- [ ] Debug: F8 steps over while paused; F8 jumps to the next build error when not debugging.

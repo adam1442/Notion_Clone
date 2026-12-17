@@ -23,11 +23,42 @@ export async function simRestoreAssets(fs: FileSystemService, dir: string): Prom
   await writeText(fs, `${dir}/obj/project.assets.json`, '{ "version": 3, "simulated": true }\n');
 }
 
-/** Returns the generated file paths (relative to the project dir). */
-export async function simGenerateMarkup(fs: FileSystemService, dir: string, tfm: string): Promise<string[]> {
+export interface NameClash {
+  file: string;
+  line: number;
+  column: number;
+  /** e.g. `System.Windows.Controls.Grid` */
+  type: string;
+}
+
+/** First element that sets both `Name` and `x:Name` — the real markup compiler stops with MC3024 there. */
+export function findNameClash(file: string, text: string): NameClash | null {
+  for (const m of text.matchAll(/<([A-Za-z][\w:.]*)\s[^<>]*>/g)) {
+    const tag = m[0];
+    if (!/\sx:Name\s*=/.test(tag)) continue;
+    const plain = /\sName\s*=/.exec(tag);
+    if (!plain) continue;
+    const at = (m.index ?? 0) + plain.index + 1;
+    const before = text.slice(0, at);
+    const line = before.split('\n').length;
+    return { file, line, column: at - (before.lastIndexOf('\n') + 1) + 1, type: `System.Windows.Controls.${m[1].replace(/^.*:/, '')}` };
+  }
+  return null;
+}
+
+/**
+ * Returns the generated file paths (relative to the project dir). A XAML file with a Name/x:Name clash is reported through
+ * `onClash` and produces no output (like MC3024 on Windows).
+ */
+export async function simGenerateMarkup(fs: FileSystemService, dir: string, tfm: string, onClash?: (c: NameClash) => void): Promise<string[]> {
   const written: string[] = [];
   for (const x of await walkXaml(fs, dir)) {
     const text = await readText(fs, x).catch(() => '');
+    const clash = findNameClash(x, text);
+    if (clash) {
+      onClash?.(clash);
+      continue;
+    }
     const cls = /\bx:Class="([^"]+)"/.exec(text)?.[1];
     if (!cls) continue;
     const dot = cls.lastIndexOf('.');

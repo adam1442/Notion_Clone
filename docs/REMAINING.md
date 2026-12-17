@@ -26,3 +26,9 @@ See docs/TAURI_HANDOFF.md ▸ “10A additions”, “10B additions”, “10C a
 - If Roslyn still shows no squiggles: open Output ▸ Language Server, look for `textDocument/diagnostic` errors; try Settings ▸ Language Servers ▸ Analysis scope = fullSolution. Requests that time out after 60 s while the solution loads are re-requested only on the ready event.
 - Rider “Light” exact values (only the dark file was supplied); XAML-specific Rider colors beyond the shared token table.
 - `documentSymbol` is still requested for non-C# files by some UI (Structure/breadcrumb sources) — the server answers “Failed to get language” (harmless warning).
+
+## After Agent 10E (2026-12-18)
+- Windows retest (see WINDOWS_TEST_CHECKLIST ▸ “10E”): fix `MainWindow.xaml` line with both `Name` and `x:Name` → save → Project Load shows `ok` for MainWindow and CS0103 disappears; closing a workspace no longer prints the StreamJsonRpc stack in the LS log.
+- If MC3024-like errors appear that are **not** in `.xaml` files (e.g. in `.baml`/targets output) they are not treated as XAML blockers; extend `isMarkupBlocker` when seen.
+- Quick fix “keep Name, remove x:Name” is not offered (x:Name kept by D10E-3).
+- Everything listed above under 1–4 is unchanged.

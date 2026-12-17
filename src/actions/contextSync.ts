@@ -3,9 +3,10 @@ import { useWorkspace } from '@/state/workspace.store';
 import { useLanguageServerStatus } from '@/features/lsp/stores/statusStore';
 import { useGit } from '@/features/git/controller';
 import { EditorService } from '@/features/editor/service/EditorService';
+import { useDebug } from '@/features/debug/state';
 import { contextKeys } from './contextKeys';
 
-/** Keeps the documented context keys current: hasWorkspace, hasSolution, languageServerReady, inGitRepo, debuggingActive, hasEditor, editorReadonly, toolWindowFocus:<id>, explorerFocus, terminalFocus. */
+/** Keeps the documented context keys current: hasWorkspace, hasSolution, languageServerReady, inGitRepo, debuggingActive, debugPaused, hasEditor, editorReadonly, toolWindowFocus:<id>, explorerFocus, terminalFocus. */
 export function installContextKeySync(): () => void {
   const offs: Array<() => void> = [];
   const ws = (): void => {
@@ -19,7 +20,13 @@ export function installContextKeySync(): () => void {
   offs.push(useLanguageServerStatus.subscribe((s) => contextKeys.set('languageServerReady', s.state === 'ready')));
   contextKeys.set('inGitRepo', useGit.getState().root !== null);
   offs.push(useGit.subscribe((s) => contextKeys.set('inGitRepo', s.root !== null)));
-  contextKeys.set('debuggingActive', false);
+  const dbg = (): void => {
+    const st = useDebug.getState().status;
+    contextKeys.set('debuggingActive', st !== 'idle');
+    contextKeys.set('debugPaused', st === 'paused');
+  };
+  dbg();
+  offs.push(useDebug.subscribe(dbg));
   contextKeys.set('popupOpen', false);
   contextKeys.set('searchEverywhereOpen', false);
   contextKeys.set('hasEditor', EditorService.activePath !== null);
