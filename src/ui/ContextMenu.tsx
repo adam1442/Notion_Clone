@@ -1,5 +1,5 @@
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
-import { closeContextMenu, useMenuStore, type MenuItem } from './contextMenu';
+import { closeContextMenu, useMenuStore, type MenuItem } from './menuStore';
 import { UiIcon } from './icons/UiIcon';
 import { FileIcon } from './icons/FileIcon';
 import type { SymbolId } from './icons/sprite';

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, type Ref } from 'react';
 import { EditorService } from '@/features/editor/service/EditorService';
 import { join } from '@/platform/path';
 import { FileIcon } from '@/ui/icons/FileIcon';
-import { showContextMenu, menuSeparator, type MenuItem } from '@/ui/contextMenu';
+import { showContextMenu, menuSeparator, type MenuItem } from '@/ui/menuStore';
 import { VirtualTree, type TreeRowContext, type VirtualTreeHandle } from '@/ui/VirtualTree';
 import { currentRoot } from '../controller';
 import { openChangeDiff } from '../diffSources';

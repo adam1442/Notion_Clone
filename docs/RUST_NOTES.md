@@ -120,3 +120,10 @@ No new crates in this pass.
 3. `cmd.exe /K chcp 65001 >nul`: portable-pty builds the Windows command line from separate arguments; `>nul` has no space/quote so it is not quoted. If the shell prints `The system cannot find the file nul` or similar, switch to a single quoted argument or turn `terminal.forceUtf8` off.
 4. PowerShell 5.1 `-NoExit -Command <script>` runs after the profile is loaded. PSReadLine behaviour with ConPTY was not tested.
 5. Roslyn LS: package layout verified (`content/LanguageServer/win-x64/Microsoft.CodeAnalysis.LanguageServer.dll`, net9.0), version listing verified on nuget.org; **starting it and the protocol** are unverified.
+
+
+# AGENT 09B-3 review notes
+
+* No Rust changes were necessary in this pass. `pty.rs`, `lsp.rs`, `search.rs`, `lsp_install.rs` were re-read against the real crate APIs (portable-pty 0.9 `CommandBuilder`/`MasterPty`/`Child`, tokio `Child`, tauri 2 `State`/`AppHandle`/`async_runtime`). `cargo` is not installed in this sandbox, so nothing was compiled.
+* Things to look at first if `cargo build` fails on CI (most to least likely): (1) trait-bound / `Send` complaints around `Box<dyn Child + Send + Sync>` moved into the PTY waiter thread; (2) `PtySize` copy semantics in `pty_resize`; (3) `zip` 2.x feature name `deflate`; (4) `FromUtf8Error::as_bytes` in `lsp.rs`; (5) unused-import warnings (not errors - the crate has no `deny(warnings)`).
+* The frontend build runs inside `beforeBuildCommand`; an `npm run build` failure appears as `beforeBuildCommand ... failed` and the Rust part never starts (that is what happened on the first CI run).

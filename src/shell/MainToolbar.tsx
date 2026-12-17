@@ -1,5 +1,5 @@
 import { IconButton } from '@/ui/IconButton';
-import { showContextMenu, showMenuBelow } from '@/ui/contextMenu';
+import { showContextMenu, showMenuBelow } from '@/ui/menuStore';
 import { executeAction } from '@/actions/registry';
 import { getKeybindingLabel, useKeymap } from '@/actions/keymap/keymap';
 import { useNav } from '@/features/search/navHistory';

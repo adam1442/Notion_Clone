@@ -1,6 +1,6 @@
 import { getKeybindingLabel } from '@/actions/keymap/keymap';
 import { notify } from '@/state/notifications.store';
-import { markKeyboardInvocation, menuSeparator, showContextMenu, type MenuItem } from './contextMenu';
+import { markKeyboardInvocation, menuSeparator, showContextMenu, type MenuItem } from './menuStore';
 import { readClipboard, writeClipboard } from './clipboard';
 
 /**

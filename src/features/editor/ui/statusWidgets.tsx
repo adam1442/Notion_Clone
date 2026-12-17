@@ -1,5 +1,5 @@
 import { StatusText } from '@/shell/StatusBar';
-import { showMenuBelow, menuSeparator, type MenuItem } from '@/ui/contextMenu';
+import { showMenuBelow, menuSeparator, type MenuItem } from '@/ui/menuStore';
 import { notify } from '@/state/notifications.store';
 import { encodingLabel, ENCODINGS } from '../io/encoding';
 import { LANGUAGES, languageInfo } from '../languages/languageRegistry';

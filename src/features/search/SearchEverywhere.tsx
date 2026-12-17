@@ -4,6 +4,8 @@ import { Check } from 'lucide-react';
 import { VirtualList, type VirtualListHandle } from '@/ui/VirtualList';
 import { FileIcon } from '@/ui/icons/FileIcon';
 import { UiIcon } from '@/ui/icons/UiIcon';
+import { showContextMenu } from '@/ui/menuStore';
+import { searchResultMenu } from './resultMenu';
 import type { SymbolId } from '@/ui/icons/sprite';
 import { useFileIndexState } from '@/features/project/fileIndex';
 import { Hl } from './Highlight';
@@ -77,7 +79,7 @@ export default function SearchEverywhere({ tab: initialTab, initial }: { tab: Se
       const r = results[i];
       if (!r) return null;
       return (
-        <div className={`se-row${r.disabled ? ' dim' : ''}`} onMouseDown={(e) => { e.preventDefault(); run(r); }}>
+        <div className={`se-row${r.disabled ? ' dim' : ''}`} onMouseDown={(e) => { e.preventDefault(); if (e.button === 0) run(r); }} onContextMenu={(e) => { setActive(i); showContextMenu(e, searchResultMenu(r, run)); }}>
           <ResultIcon r={r} />
           <span className="se-title" dir="auto"><Hl text={r.title} ranges={r.titleRanges} /></span>
           {r.detail ? <span className="se-detail" dir="auto"><Hl text={r.detail} ranges={r.detailRanges} /></span> : null}

@@ -4,7 +4,7 @@ import { Dialog } from '@/ui/Dialog';
 import { IconButton } from '@/ui/IconButton';
 import { Input } from '@/ui/Input';
 import { Select } from '@/ui/Select';
-import { showMenuBelow } from '@/ui/contextMenu';
+import { showMenuBelow } from '@/ui/menuStore';
 import { useProjects } from '@/features/project/projectStore';
 import { DotnetService, useDotnetInfo } from '../dotnet/service';
 import { allConfigs, describeConfig, newConfigId, useRunConfigs, type RunConfig, type RunConfigType } from './configStore';

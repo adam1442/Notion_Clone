@@ -643,3 +643,40 @@ Starting point: the AGENT 09A ZIP (verified, see "Verification of 09A" below). T
 * ConPTY on very old Windows 10 builds (< 1809) is unsupported by Windows itself.
 * Closing the pseudo console on old builds can block until the reader drains; this is done on a helper thread so it cannot stall the app.
 * In this 2 GB sandbox the production build is OOM-killed unless esbuild's Go runtime is limited: `GOGC=20 GOMAXPROCS=1 npm run build` (pre-existing, also reproduces on the unmodified 09A ZIP). Normal machines/CI are unaffected.
+
+
+---
+
+# AGENT 09B-3 - review of the 09B / 09B-2 work, CI fixes, remaining polish
+
+Legend as above. Evidence is limited to what a Linux sandbox without Windows, WebView2 or the Tauri system libraries can show.
+
+## Fixed in this pass
+* ✅ **CI error `"ContextMenuHost" is not exported by "src/ui/contextMenu.ts"`**: `contextMenu.ts` and `ContextMenu.tsx` differed only by case; Windows resolved the wrong one. Store renamed to `src/ui/menuStore.ts` (all imports updated), `npx tsc --noEmit` clean, `npm run build` OK. New guard `scripts/check-case-collisions.mjs` (run by the workflow before the build). Evidence: the script reports no collisions; it would have flagged the old pair (D-09B3-1).
+* ✅ **Missing `icons/icon.icns`**: removed from `tauri.conf.json` (Windows needs only `icon.ico`, D-09B3-2).
+* ✅ Search Everywhere: right-click no longer executes the row; rows have a context menu (D-09B3-3).
+
+## Review result of the earlier 09B work (read end to end, nothing re-implemented)
+* ✅ Present and registered: `pty.rs`, `lsp.rs`, `lsp_frame.rs`, `lsp_install.rs`, `search.rs`, `search_core.rs` (+ `commands.rs` handler/state, `lib.rs` exit sweep), TS clients `platform/tauri/{pty,lsp,search}.ts`, `features/lsp/provisioning/*` (single constants file with verification status), `ServerInstallPanel` in Settings, first-run "Install ... now?" prompt, memory-cap env (`serverEnv.ts`), `terminal.forceUtf8`, `shell.ts` native-menu guard, `ContextMenu` (icons, shortcuts, chevrons, mnemonics, type-ahead, edge flipping, scrolling chevrons, Esc/Left, focus return, blur close, Shift+F10/menu key), input Cut/Copy/Paste/Select All menu, `#/dev/menus`, every site of the TAURI_HANDOFF Appendix C audit list opens a menu.
+* ✅ `src/platform/tauri/index.ts` constructs only native services; capabilities `nativeFs/nativePty/nativeLsp = true`; the demo platform is not constructed under Tauri (D-09B-10).
+* ✅ Rust glue re-read for borrow/Send/async errors against the real tauri/tokio/portable-pty API (`State<'_, Arc<T>>`, `AppHandle`, `async_runtime::{spawn, spawn_blocking, block_on}`, tokio `Child`, `JoinHandle: Unpin + abort()`); no problem found.
+* 🟡 **Rust has still never been compiled against the real `tauri` crate by an agent** (no toolchain/Tauri libraries/RAM here). The first CI run that gets past the frontend build is the first real `cargo build` of the 09B modules. If it fails, send the failing step log (see docs/BUILD.md).
+* ⏭ Everything that needs a real Windows run (ConPTY behaviour, Roslyn LS start/protocol, csharp-ls install, file watching, job-object cleanup, WebView2 clipboard permission, DPI rendering of menus) - see docs/WINDOWS_TEST_CHECKLIST.md.
+
+## Status table (09B scope)
+| item | state |
+|---|---|
+| PTY (Rust + TS) | ✅ code, ⏭ ConPTY run (checklist §4) |
+| LSP host + framing (Rust + TS) | ✅ code + unit tests (framing, multi-byte), ⏭ real server protocol (checklist §3) |
+| Provisioning csharp-ls | ✅ by design, ⏭ run |
+| Provisioning Roslyn LS (nuget.org win-x64 package; ids in `provisioning/constants.ts`) | 🟡 feed/layout verified against the live feed in 09B-2, start unverified; manual folder selection available |
+| Native search | ✅ code + unit tests, ⏭ large-repo run (checklist §7) |
+| End-to-end wiring / capabilities | ✅ code, ⏭ run |
+| Context-menu polish + native menu suppression | ✅ in code and in the preview; ⏭ WebView2 clipboard behaviour and 125-200 % DPI |
+| Docs (README-portable LSP section, RUST_NOTES, BUILD, checklist, DECISIONS env table) | ✅ |
+| Windows CI green with Rust 09B modules | ⏭ unknown until the next Action run |
+
+## Known risks / bugs
+* A first `cargo build` error in 09B Rust modules is possible (see above); fixes should be small.
+* Roslyn LS needs a .NET 9+ runtime; the auto-selection falls back to csharp-ls otherwise.
+* Package hash/signature of the downloaded Roslyn LS is not verified (HTTPS + zip CRC only).

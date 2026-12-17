@@ -6,7 +6,7 @@ import { findLinks, type LogLink } from './logLinks';
 import { openLogLink } from './openLink';
 import '../dotnet/tools.css';
 import { writeClipboard } from '@/ui/clipboard';
-import { menuSeparator, showContextMenu } from '@/ui/contextMenu';
+import { menuSeparator, showContextMenu } from '@/ui/menuStore';
 
 const ROW = 18;
 const WRAP_MAX_LINES = 1000;

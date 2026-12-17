@@ -1,7 +1,7 @@
 import { useMemo, useRef, type DragEvent, type MouseEvent as ReactMouseEvent } from 'react';
 import { useLayout } from '@/state/layout.store';
 import { IconButton } from '@/ui/IconButton';
-import { menuSeparator, showContextMenu, type MenuItem } from '@/ui/contextMenu';
+import { menuSeparator, showContextMenu, type MenuItem } from '@/ui/menuStore';
 import { useToolWindowRegistry, type ToolWindowDescriptor } from './toolWindows';
 
 function ordered(list: ToolWindowDescriptor[], order: string[] | undefined): ToolWindowDescriptor[] {

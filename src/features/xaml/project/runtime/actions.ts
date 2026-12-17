@@ -1,5 +1,5 @@
 import { EditorService } from '@/features/editor/service/EditorService';
-import { showContextMenu, type MenuItem } from '@/ui/contextMenu';
+import { showContextMenu, type MenuItem } from '@/ui/menuStore';
 import { notify } from '@/state/notifications.store';
 import { extname } from '@/platform/path';
 import { parseXaml } from '../../parser/parse';

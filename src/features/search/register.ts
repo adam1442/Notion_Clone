@@ -13,7 +13,7 @@ import { notify } from '@/state/notifications.store';
 import { useSettings } from '@/state/settings.store';
 import { useRecentWorkspaces } from '@/state/recentWorkspaces.store';
 import { useWorkspace } from '@/state/workspace.store';
-import { menuSeparator, type MenuItem } from '@/ui/contextMenu';
+import { menuSeparator, type MenuItem } from '@/ui/menuStore';
 import { registerEditorCommands } from './editorCommands';
 import { nav } from './navHistory';
 import { openPopup, usePopup } from './popupStore';

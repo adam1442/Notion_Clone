@@ -528,3 +528,25 @@ Hunk headers copied verbatim would carry wrong new-side offsets once earlier hun
 - **D-09B-8 Search engine** = `ignore` (walk + .gitignore, no parent/global ignore files, `require_git(false)`), `regex` (no look-around: whole-word is verified after the match), `globset` (`literal_separator`, slash-less globs match any path segment like `platform/glob.ts`). One blocking worker per search; at most 8 concurrent. Default skips: `.git`, and with `respectGitignore`: `bin obj node_modules .vs .idea`, root `packages/` next to a `.sln`, `data/cache`. `.vscode` is searched (it holds useful settings).
 - **D-09B-9 Context menus.** A bubble-phase `contextmenu` listener on `window` (so React/Monaco handlers run first and menus they open stay untouched) suppresses the WebView2 menu everywhere except inputs, textareas, selects, contenteditable, xterm's textarea and `.kk-native-menu`. Shift+right-click opens the inspector only in dev builds.
 - **D-09B-10 Tauri platform no longer builds the web platform.** The browser preview is unchanged (`getPlatform()` still picks it); only the demo LSP transport is imported for the explicit `demo` server choice.
+
+
+# AGENT 09B-3 - build fixes, final review, remaining polish
+
+- **D-09B3-1 No two modules whose names differ only by letter case.** `src/ui/contextMenu.ts` (store + imperative API) and `src/ui/ContextMenu.tsx` (the React host) coexisted. Linux resolves `@/ui/ContextMenu` to the `.tsx`; Windows (case-insensitive) matched `contextMenu.ts` first and the CI build failed with `"ContextMenuHost" is not exported by "src/ui/contextMenu.ts"`. The store was renamed to `src/ui/menuStore.ts` (all imports updated; `ContextMenu.tsx` keeps the component). `scripts/check-case-collisions.mjs` runs in the workflow before the build so this class of error is reported in one line.
+- **D-09B3-2 `icon.icns` removed from `tauri.conf.json`.** The file never existed (Windows-only target, `bundle.active=false`); the Windows resource compiler only needs `icons/icon.ico`. An `.icns` can be added back when a macOS build exists.
+- **D-09B3-3 Search Everywhere rows have a context menu** (`features/search/resultMenu.ts`: Open/Run, Copy File Name, Copy Path, Reveal in File Manager, Copy Name). The row used `onMouseDown` for activation, which also fired for the right button, so a right-click would have executed the result; it is now restricted to `button === 0`.
+
+## Language-server environment variables (D-09B2-3, documented here because the code comments point to it)
+Applied by `features/lsp/provisioning/serverEnv.ts` to both profiles; layers: base -> memory (only when `lsp.memoryCapMb > 0`) -> user overrides (`lsp.extraEnv`, `NAME=value` per line, `NAME=` removes). The hexadecimal values are what the .NET runtime expects for `DOTNET_*` GC settings (no `0x` prefix).
+
+| variable | value | justification |
+|---|---|---|
+| `DOTNET_GCHeapHardLimit` | cap MB in hex (default 1536 MB = `60000000`) | The only setting that makes the runtime refuse to grow past a budget: the GC collects harder and finally throws OutOfMemory inside the server instead of paging the whole laptop. Too small a value (< ~600 MB for big solutions) makes Roslyn unstable, hence the generous default and the setting. |
+| `DOTNET_GCConserveMemory` | `7` | 0-9 trade-off: more compacting of fragmented gen2 blocks for a smaller working set, at some CPU cost. 7 is aggressive but not the maximum. |
+| `DOTNET_gcServer` | `0` | Workstation GC. Server GC creates a heap and thread per core and keeps much more memory; always wrong on an old 4 GB laptop. |
+| `DOTNET_GCgen0MaxBudget` | `600000` (6 MB) | A small gen0 budget keeps the young generation in cache and the working set low; cost: more, cheap gen0 collections. Not applied without a cap (unlimited = user wants speed). |
+| `DOTNET_TieredPGO` | `0` | PGO instruments hot methods first (extra JIT work and memory) to optimise later; for a language server the steady-state gain is small compared to the memory it costs on a weak CPU. |
+| `DOTNET_TC_QuickJitForLoops` | `1` | Keeps quick JIT (with on-stack replacement) for methods that contain loops, so start-up is fast and no fully optimised code is produced for cold paths. |
+| `DOTNET_NOLOGO`, `DOTNET_CLI_TELEMETRY_OPTOUT`, `DOTNET_SKIP_FIRST_TIME_EXPERIENCE` | `1` | No banners / telemetry / first-run extraction in a portable, offline-friendly tool (csharp-ls spawns MSBuild/`dotnet` helpers). |
+| `MSBUILDDISABLENODEREUSE` | `1` | MSBuild would leave worker nodes (`dotnet.exe`) alive after design-time builds; with this set nothing outlives the server and the "no orphan processes" check passes. |
+| `KEKENIK_LS_MEMORY_CAP_MB` | cap | Informational only (status display); not read by .NET. |

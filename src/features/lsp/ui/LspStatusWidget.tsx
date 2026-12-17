@@ -1,5 +1,5 @@
 import { StatusText } from '@/shell/StatusBar';
-import { menuSeparator, showMenuBelow, type MenuItem } from '@/ui/contextMenu';
+import { menuSeparator, showMenuBelow, type MenuItem } from '@/ui/menuStore';
 import { LanguageServerManager } from '../LanguageServerManager';
 import { useLanguageServerStatus, type ServerState } from '../stores/statusStore';
 import type { MouseEvent as ReactMouseEvent } from 'react';

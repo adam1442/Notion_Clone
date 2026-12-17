@@ -4,7 +4,7 @@ import { useWorkspace } from '@/state/workspace.store';
 import { notify } from '@/state/notifications.store';
 import { Dialog } from '@/ui/Dialog';
 import { IconButton } from '@/ui/IconButton';
-import { showMenuBelow } from '@/ui/contextMenu';
+import { showMenuBelow } from '@/ui/menuStore';
 import { ErrorBoundary } from '@/ui/ErrorBoundary';
 import { confirmDialog } from '@/features/project/dialogs';
 import { coerce, exportSettings, importSettings, resetAllSettings, resetCategory, resetSetting, setSetting } from './api';

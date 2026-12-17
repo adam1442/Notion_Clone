@@ -2,7 +2,7 @@ import { lazy, Suspense, useState, type ComponentType, type LazyExoticComponent 
 import { DEFAULT_SIZES, useLayout } from '@/state/layout.store';
 import { IconButton } from '@/ui/IconButton';
 import { UiIcon } from '@/ui/icons/UiIcon';
-import { menuSeparator, showContextMenu, showMenuBelow, type MenuItem } from '@/ui/contextMenu';
+import { menuSeparator, showContextMenu, showMenuBelow, type MenuItem } from '@/ui/menuStore';
 import { ErrorBoundary } from '@/ui/ErrorBoundary';
 import { ToolWindowContext } from './ToolWindowContext';
 import { useToolWindowRegistry, type Anchor, type ToolWindowDescriptor } from './toolWindows';

@@ -1,6 +1,6 @@
 import type * as Monaco from 'monaco-editor';
 import { registerEditorMenuContributor } from '@/features/editor/monaco/editorMenu';
-import { menuSeparator, type MenuItem } from '@/ui/contextMenu';
+import { menuSeparator, type MenuItem } from '@/ui/menuStore';
 import { availableActions } from '../refactor/registry';
 import { installX3Providers } from './providers';
 import { buildCtx, runRefactor, setRunEnv, type RunEnv } from './runner';

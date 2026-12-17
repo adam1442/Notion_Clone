@@ -1,6 +1,6 @@
 /** Context-menu models for Explorer nodes. Commands owned by other agents go through dispatch(actionId). */
-import type { MenuItem } from '@/ui/contextMenu';
-import { menuSeparator } from '@/ui/contextMenu';
+import type { MenuItem } from '@/ui/menuStore';
+import { menuSeparator } from '@/ui/menuStore';
 import { platform } from '@/app/services';
 import { EditorService } from '../editor/service/EditorService';
 import { useExplorer } from './explorerStore';

@@ -7,7 +7,7 @@ import { IconButton } from '@/ui/IconButton';
 import { Input } from '@/ui/Input';
 import { Tabs, type TabItem } from '@/ui/Tabs';
 import { UiIcon } from '@/ui/icons/UiIcon';
-import { menuSeparator, showContextMenu, showMenuBelow } from '@/ui/contextMenu';
+import { menuSeparator, showContextMenu, showMenuBelow } from '@/ui/menuStore';
 import { getSetting } from '../dotnet/toolSettings';
 import { terminals, loadShells, useTerminals, groupOf, MAX_PANES } from './terminalStore';
 import { applyOptionsToAll, applyThemeToAll, copySelection, createLive, disposeAllLive, disposeLive, getLive, openLive, pasteInto, type LiveTerminal } from './xtermView';

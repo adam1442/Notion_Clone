@@ -4,7 +4,7 @@ import { create } from 'zustand';
 import { platform } from '@/app/services';
 import { Popup } from '@/ui/Popup';
 import { UiIcon, type UiIconName } from '@/ui/icons/UiIcon';
-import { showContextMenu, type MenuItem, menuSeparator } from '@/ui/contextMenu';
+import { showContextMenu, type MenuItem, menuSeparator } from '@/ui/menuStore';
 import {
   checkoutAndRebase, checkoutBranch, checkoutRevision, compareWithCurrent, currentBranchName, deleteBranch, diffWithWorkingTree, mergeIntoCurrent, newBranch,
   newTag, pushBranch, rebaseCurrentOnto, renameBranch,

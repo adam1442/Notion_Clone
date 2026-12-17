@@ -7,7 +7,7 @@ import { Hl } from '../Highlight';
 import { useFind, type FGroup, type FMatch } from './findStore';
 import type { FindOptions } from './pattern';
 import { writeClipboard } from '@/ui/clipboard';
-import { menuSeparator, showContextMenu, type MenuItem } from '@/ui/contextMenu';
+import { menuSeparator, showContextMenu, type MenuItem } from '@/ui/menuStore';
 import { EditorService } from '@/features/editor/service/EditorService';
 
 export const SCOPES: Array<{ id: FindOptions['scope']; label: string }> = [

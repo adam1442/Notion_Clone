@@ -3,7 +3,7 @@ import { fromFileUri, toFileUri } from '@/platform/path';
 import { notify } from '@/state/notifications.store';
 import { Button } from '@/ui/Button';
 import { Checkbox } from '@/ui/Checkbox';
-import { menuSeparator, showContextMenu, type MenuItem } from '@/ui/contextMenu';
+import { menuSeparator, showContextMenu, type MenuItem } from '@/ui/menuStore';
 import { Dialog } from '@/ui/Dialog';
 import { FileIcon } from '@/ui/icons/FileIcon';
 import type { SymbolId } from '@/ui/icons/sprite';

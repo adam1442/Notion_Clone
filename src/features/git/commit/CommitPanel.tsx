@@ -4,7 +4,7 @@ import type { DiffSide } from '@/features/editor/service/diffStore';
 import { Button } from '@/ui/Button';
 import { Checkbox } from '@/ui/Checkbox';
 import { IconButton } from '@/ui/IconButton';
-import { showMenuBelow } from '@/ui/contextMenu';
+import { showMenuBelow } from '@/ui/menuStore';
 import type { VirtualTreeHandle } from '@/ui/VirtualTree';
 import { getService, refreshAll, selectRoot, useGit } from '../controller';
 import { Select } from '@/ui/Select';

@@ -1,7 +1,7 @@
 import { executeAction } from '@/actions/registry';
 import type { editor, IDisposable } from 'monaco-editor';
 import { notify } from '@/state/notifications.store';
-import { menuSeparator, type MenuItem } from '@/ui/contextMenu';
+import { menuSeparator, type MenuItem } from '@/ui/menuStore';
 import { EditorService } from '../service/EditorService';
 import { writeClipboard, readClipboard } from '@/ui/clipboard';
 import { actionItem } from '@/ui/menuHelpers';

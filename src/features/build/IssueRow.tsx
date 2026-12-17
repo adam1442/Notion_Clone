@@ -1,6 +1,6 @@
 import { memo } from 'react';
 import { writeClipboard } from '@/ui/clipboard';
-import { menuSeparator, showContextMenu } from '@/ui/contextMenu';
+import { menuSeparator, showContextMenu } from '@/ui/menuStore';
 import { UiIcon } from '@/ui/icons/UiIcon';
 import type { DiagSeverity } from './msbuildParser';
 import '../dotnet/tools.css';

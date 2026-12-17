@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { create } from 'zustand';
 import { Dialog } from '@/ui/Dialog';
-import { showMenuBelow } from '@/ui/contextMenu';
+import { showMenuBelow } from '@/ui/menuStore';
 import type { RenameItem, RenamePlan } from '../providers/references';
 import { useWpfStats } from './stats';
 

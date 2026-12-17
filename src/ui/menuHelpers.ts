@@ -1,5 +1,5 @@
 import { executeAction, getAction, isActionEnabled, shortcutOf } from '@/actions/registry';
-import type { MenuItem } from './contextMenu';
+import type { MenuItem } from './menuStore';
 import type { UiIconName } from './icons/UiIcon';
 
 /**

@@ -5,7 +5,7 @@ import { buildMenu as buildExplorerMenu } from '@/features/explorer/menus';
 import type { ExpNode } from '@/features/explorer/nodes';
 import { branchMenu } from '@/features/git/ui/BranchesPopup';
 import { Button } from '@/ui/Button';
-import { menuSeparator, showMenuBelow, type MenuItem } from '@/ui/contextMenu';
+import { menuSeparator, showMenuBelow, type MenuItem } from '@/ui/menuStore';
 import { buildEditMenu } from '@/ui/menuInput';
 
 /**

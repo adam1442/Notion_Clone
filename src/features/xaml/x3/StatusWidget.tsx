@@ -1,7 +1,7 @@
 import { executeAction } from '@/actions/registry';
 import { useGroups } from '@/features/editor/service/groupsStore';
 import { getSetting, setSetting } from '@/features/settings/api';
-import { showMenuBelow, menuSeparator, type MenuItem } from '@/ui/contextMenu';
+import { showMenuBelow, menuSeparator, type MenuItem } from '@/ui/menuStore';
 
 const flag = (key: string, def: boolean): boolean => {
   try {

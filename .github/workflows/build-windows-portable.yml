@@ -35,6 +35,11 @@ jobs:
       - name: Install JS dependencies
         run: npm ci --no-audit --no-fund --prefer-offline
 
+      # Windows file systems are case-insensitive: two modules that differ only by letter case resolve to the
+      # wrong file there (this broke `@/ui/ContextMenu`). Fail early with a clear message.
+      - name: Check module name collisions
+        run: node scripts/check-case-collisions.mjs
+
       # beforeBuildCommand (npm run build) runs the Vite build; --no-bundle skips MSI/NSIS entirely.
       - name: Build
         run: npx tauri build --no-bundle --target x86_64-pc-windows-msvc

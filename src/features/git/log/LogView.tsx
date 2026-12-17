@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { CancellationTokenSource } from '@/core/async';
 import { notify } from '@/state/notifications.store';
-import { menuSeparator, showContextMenu } from '@/ui/contextMenu';
+import { menuSeparator, showContextMenu } from '@/ui/menuStore';
 import { IconButton } from '@/ui/IconButton';
 import { Input } from '@/ui/Input';
 import { VirtualList } from '@/ui/VirtualList';

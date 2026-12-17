@@ -1,7 +1,7 @@
 import { useMemo, type MouseEvent as ReactMouseEvent, type ReactNode } from 'react';
 import { APP_NAME } from '@/app/brand';
 import { useWorkspace } from '@/state/workspace.store';
-import { showContextMenu } from '@/ui/contextMenu';
+import { showContextMenu } from '@/ui/menuStore';
 import { useStatusBarRegistry } from './statusBarWidgets';
 
 export interface StatusTextProps {

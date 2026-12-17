@@ -8,7 +8,7 @@ import { useRecentWorkspaces, type RecentWorkspace } from '@/state/recentWorkspa
 import { useWorkspace } from '@/state/workspace.store';
 import { Button } from '@/ui/Button';
 import { Select } from '@/ui/Select';
-import { showContextMenu } from '@/ui/contextMenu';
+import { showContextMenu } from '@/ui/menuStore';
 import { UiIcon, type UiIconName } from '@/ui/icons/UiIcon';
 import { VirtualList } from '@/ui/VirtualList';
 import { setSetting, useSetting } from '@/features/settings/api';

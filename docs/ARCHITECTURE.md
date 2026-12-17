@@ -28,7 +28,7 @@ Alt+<shortcutIndex> toggle actions are generated for every tool window in `coreA
 2. The component can call `useToolWindow()` (descriptor access). It is mounted only while visible and unmounted when hidden.
 3. Add `import '@/features/<name>/register';` to `app/bootstrap.ts`. Done — stripes, Alt shortcuts, persistence and the View ▸ Tool Windows menu pick it up.
 
-## ContextMenu API (`ui/contextMenu.ts`, `ui/ContextMenu.tsx`)
+## ContextMenu API (`ui/menuStore.ts`, `ui/ContextMenu.tsx`)
 ```ts
 interface MenuItem { id; label; icon?; shortcut?; disabled?; checked?; danger?; submenu?: MenuItem[]; separator?: true; run?() }
 showContextMenu(event, items)        // at pointer (prevents default)

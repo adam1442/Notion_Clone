@@ -1,7 +1,7 @@
 import type { editor, IDisposable } from 'monaco-editor';
 import { debounce } from '@/core/async';
 import { notify } from '@/state/notifications.store';
-import { showContextMenu } from '@/ui/contextMenu';
+import { showContextMenu } from '@/ui/menuStore';
 import type { MonacoNS } from '@/features/editor/monaco/loader';
 import { gitEvents, useGit } from '../controller';
 import { openChangeDiff } from '../diffSources';

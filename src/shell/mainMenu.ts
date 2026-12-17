@@ -3,7 +3,7 @@ import { buildMainMenuItems } from '@/actions/menuModel';
 import { useKeymap, SCHEME_TITLES } from '@/actions/keymap/keymap';
 import { KEYMAP_SCHEMES } from '@/actions/types';
 import { useSettings } from '@/state/settings.store';
-import { menuSeparator, type MenuItem } from '@/ui/contextMenu';
+import { menuSeparator, type MenuItem } from '@/ui/menuStore';
 
 function themeItems(): MenuItem[] {
   const { theme, setTheme } = useSettings.getState();

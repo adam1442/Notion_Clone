@@ -4,7 +4,7 @@ import { memo, useEffect, useMemo, useRef, useState, type DragEvent, type MouseE
 import { basename, dirname } from '@/platform/path';
 import { FileIcon } from '@/ui/icons/FileIcon';
 import { UiIcon } from '@/ui/icons/UiIcon';
-import { menuSeparator, showContextMenu, showMenuBelow, type MenuItem } from '@/ui/contextMenu';
+import { menuSeparator, showContextMenu, showMenuBelow, type MenuItem } from '@/ui/menuStore';
 import { docKey, useDocs } from '../service/documents';
 import { EditorService } from '../service/EditorService';
 import { groupsActions, leaves, useGroups, type TabModel } from '../service/groupsStore';

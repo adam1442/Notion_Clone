@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { buildMainMenu } from './mainMenu';
-import { showMenuBelow, useMenuStore } from '@/ui/contextMenu';
+import { showMenuBelow, useMenuStore } from '@/ui/menuStore';
 
 /** Optional classic menu bar (setting "Show main menu in a separate toolbar"). Alt+<mnemonic> opens a menu; hovering switches while one is open. */
 export function MenuBar() {

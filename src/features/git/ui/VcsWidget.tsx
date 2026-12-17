@@ -1,6 +1,6 @@
 import { useGit } from '../controller';
 import { showCloneDialog, showInitDialog } from '../dialogs/InitCloneDialogs';
-import { showMenuBelow } from '@/ui/contextMenu';
+import { showMenuBelow } from '@/ui/menuStore';
 import { UiIcon } from '@/ui/icons/UiIcon';
 import { openBranchesPopup } from './BranchesPopup';
 

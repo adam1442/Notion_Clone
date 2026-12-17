@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { executeAction, shortcutOf } from '@/actions/registry';
 import { IconButton } from '@/ui/IconButton';
-import { menuSeparator, showMenuBelow } from '@/ui/contextMenu';
+import { menuSeparator, showMenuBelow } from '@/ui/menuStore';
 import { UiIcon } from '@/ui/icons/UiIcon';
 import { EditConfigsDialog, useConfigDialog } from './EditConfigsDialog';
 import { mergedConfigs, selectedConfig, useRunConfigs, wireRunConfigs } from './configStore';

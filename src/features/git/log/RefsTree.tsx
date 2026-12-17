@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { UiIcon } from '@/ui/icons/UiIcon';
-import { showContextMenu } from '@/ui/contextMenu';
+import { showContextMenu } from '@/ui/menuStore';
 import { checkoutBranch, compareWithCurrent, newBranch } from '../branchActions';
 import { useGit } from '../controller';
 import { runOp } from '../ops';

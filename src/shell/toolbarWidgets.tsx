@@ -4,7 +4,7 @@ import { platform, platformReady } from '@/app/services';
 import { notify } from '@/state/notifications.store';
 import { useWorkspace } from '@/state/workspace.store';
 import { IconButton } from '@/ui/IconButton';
-import { menuSeparator, showMenuBelow } from '@/ui/contextMenu';
+import { menuSeparator, showMenuBelow } from '@/ui/menuStore';
 import { UiIcon } from '@/ui/icons/UiIcon';
 
 const BADGE_COLORS = ['#9B59E8', '#E8743B', '#3C8DEB', '#2FA86B', '#D6477B', '#C79A1F'];

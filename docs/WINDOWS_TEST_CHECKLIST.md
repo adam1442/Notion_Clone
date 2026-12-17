@@ -69,3 +69,9 @@ Prerequisites: .NET SDK 9 (and optionally 8), Git for Windows, PowerShell 7 (opt
 ## 10. Exit hygiene
 45. [ ] Start a run + terminal + language server, then end `KekenikCode.exe` with Task Manager ("End task"): within seconds **no** `dotnet.exe`, `git.exe`, shell or server processes remain (Job Object).
 46. [ ] Normal close with unsaved files: confirmation dialog; after "Exit" nothing remains in Task Manager. Re-open: session restore brings back tabs, layout, terminals' profiles.
+
+## 11. Added by 09B-3
+* [ ] Search Everywhere (double Shift): right-click a file row -> Open / Copy File Name / Copy Path / Reveal in File Manager work; right-click does NOT open the file by itself.
+* [ ] Right-click in Settings text fields, the Find box and the terminal: custom menu (never the WebView2 menu); Paste works (if WebView2 blocks clipboard reads you get the "Clipboard access was blocked" toast and Ctrl+V still works).
+* [ ] The CI run passes the "Check module name collisions" step and the Vite build (regression test for the `ContextMenuHost` error).
+

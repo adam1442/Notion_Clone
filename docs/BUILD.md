@@ -53,3 +53,8 @@ If `data/` is not writable the app uses `%APPDATA%\KekenikCode\` and reports `po
 * Local Rust unit tests: `cd src-tauri && cargo test` (needs the Tauri system deps on Linux; on Windows just MSVC build tools). Host-independent logic (`lsp_frame`, `search_core`, search gate, PTY UTF-8 arguments) can also be tested in a scratch crate with `#[path]` modules, see RUST_NOTES.
 * Pure TypeScript logic checks: `npx esbuild scripts/provisioning-checks.ts --bundle --platform=node --outfile=/tmp/pc.cjs && node /tmp/pc.cjs`.
 * Dev routes (browser preview): `#/dev/menus` shows every context-menu model that can be built without live state.
+
+## AGENT 09B-3 notes
+* The Windows runner is case-insensitive: never add two modules whose names differ only by case (`scripts/check-case-collisions.mjs` runs in the workflow and locally: `node scripts/check-case-collisions.mjs`).
+* `tauri.conf.json` lists only icons that exist (`icons/*.png`, `icons/icon.ico`).
+* Re-run: Actions ▸ "Build Windows portable (x64)" ▸ Run workflow. Artifact: `KekenikCode-portable-win10-x64` (zip). On failure send the full log of the failing step (`Check module name collisions`, `Build`, ...) - for Rust errors the lines starting with `error[E....]` plus the `-->` file:line; for runtime problems send `data\logs\kekenik.log`.

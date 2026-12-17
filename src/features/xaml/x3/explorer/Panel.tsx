@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useGroups } from '@/features/editor/service/groupsStore';
-import { showContextMenu } from '@/ui/contextMenu';
+import { showContextMenu } from '@/ui/menuStore';
 import { VirtualTree, type TreeRowContext } from '@/ui/VirtualTree';
 import type { WpfProject } from '../../project/core/project';
 import { getRuntime } from '../../project/runtime/service';

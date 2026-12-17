@@ -1,4 +1,4 @@
-import { menuSeparator, type MenuItem } from '@/ui/contextMenu';
+import { menuSeparator, type MenuItem } from '@/ui/menuStore';
 import { executeAction, getAction, isActionChecked, listActions } from './registry';
 import { contextKeys } from './contextKeys';
 import { getKeybindingLabel } from './keymap/keymap';

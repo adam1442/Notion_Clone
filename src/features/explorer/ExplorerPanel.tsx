@@ -6,7 +6,7 @@ import { useGroups } from '@/features/editor/service/groupsStore';
 import { dirname } from '@/platform/path';
 import { useWorkspace } from '@/state/workspace.store';
 import { Button } from '@/ui/Button';
-import { showContextMenu } from '@/ui/contextMenu';
+import { showContextMenu } from '@/ui/menuStore';
 import { VirtualTree, type TreeRowContext, type VirtualTreeHandle } from '@/ui/VirtualTree';
 import { useProjects } from '../project/projectStore';
 import { useDecorationVersion } from './decorations';

@@ -1,7 +1,7 @@
 import type { ComponentType, ReactNode } from 'react';
 import { create } from 'zustand';
 import type { UiIconName } from '@/ui/icons/UiIcon';
-import type { MenuItem } from '@/ui/contextMenu';
+import type { MenuItem } from '@/ui/menuStore';
 
 export type Anchor = 'left' | 'right' | 'bottom';
 

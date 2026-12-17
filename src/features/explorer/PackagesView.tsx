@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo } from 'react';
-import { showContextMenu } from '@/ui/contextMenu';
+import { showContextMenu } from '@/ui/menuStore';
 import { UiIcon } from '@/ui/icons/UiIcon';
 import { FileIcon } from '@/ui/icons/FileIcon';
 import { VirtualTree } from '@/ui/VirtualTree';

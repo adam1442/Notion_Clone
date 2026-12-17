@@ -11,7 +11,7 @@ import { MonacoHost } from './MonacoHost';
 import { TAB_DRAG_MIME, TabStrip } from './TabStrip';
 import { Welcome } from './Welcome';
 import { writeClipboard } from '@/ui/clipboard';
-import { menuSeparator, showContextMenu } from '@/ui/contextMenu';
+import { menuSeparator, showContextMenu } from '@/ui/menuStore';
 import { actionItem } from '@/ui/menuHelpers';
 
 // ---------------------------------------------------------------- banners

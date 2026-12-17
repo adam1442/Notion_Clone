@@ -1,4 +1,4 @@
-import type { MenuItem } from './contextMenu';
+import type { MenuItem } from './menuStore';
 
 export interface LabelParts { before: string; mn: string; after: string; key: string }
 
