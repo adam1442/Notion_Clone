@@ -6,39 +6,58 @@ import { cancelEvaluations, evaluate, isCancelled } from './evalService';
 import { extractExpression } from './expression';
 import { useDebug, type EvalResult } from './state';
 
-export interface Tip { id: number; expr: string; x: number; y: number; pinned: boolean; state: 'loading' | 'ok' | 'error'; result?: EvalResult; error?: string }
+export interface Tip { id: number; expr: string; x: number; y: number; /** Top edge of the source line (used when the tip opens above it). */ lineTop: number; above: boolean; pinned: boolean; state: 'loading' | 'ok' | 'error'; result?: EvalResult; error?: string }
 interface Store { hover?: Tip; pinned: Tip[] }
 export const useDataTips = create<Store>(() => ({ pinned: [] }));
 let nextId = 1;
+/** Id of the hover the user currently wants; results of older ones are dropped (never replace a tip the user is reading with a stale one). */
+let wantId = 0;
 const cache = new Map<string, EvalResult>();
 let cacheEpoch = -1;
+/** Grace periods: leaving the word/tip must not make the tip vanish before the pointer can travel into it. */
+const HIDE_MS = 800;
+const SWITCH_MS = 450;
+const SHOW_MS = 150;
 
 const patch = (id: number, changes: Partial<Tip>): void => useDataTips.setState((s) => ({ hover: s.hover?.id === id ? { ...s.hover, ...changes } : s.hover, pinned: s.pinned.map((t) => t.id === id ? { ...t, ...changes } : t) }));
-async function fill(tip: Tip): Promise<void> {
+/**
+ * `swap` = another tip is already on screen: evaluate in the background and replace it only once the new value is
+ * known. An expression that cannot be evaluated then leaves the visible tip alone (it closes through the hide timer).
+ */
+async function fill(tip: Tip, swap = false): Promise<void> {
   const s = useDebug.getState();
   if (cacheEpoch !== s.epoch) { cache.clear(); cacheEpoch = s.epoch; }
-  const hit = cache.get(tip.expr); if (hit) { patch(tip.id, { state: 'ok', result: hit }); return; }
-  try { const r = await evaluate(tip.expr, 'hover', tip.pinned ? `hover:pin${tip.id}` : 'hover'); cache.set(tip.expr, r); patch(tip.id, { state: 'ok', result: r, error: undefined }); }
+  const show = (r: EvalResult): void => {
+    if (!swap) { patch(tip.id, { state: 'ok', result: r, error: undefined }); return; }
+    if (wantId === tip.id) useDataTips.setState({ hover: { ...tip, state: 'ok', result: r } });
+  };
+  const hit = cache.get(tip.expr); if (hit) { show(hit); return; }
+  try { const r = await evaluate(tip.expr, 'hover', tip.pinned ? `hover:pin${tip.id}` : 'hover'); cache.set(tip.expr, r); show(r); }
   catch (e) {
-    if (isCancelled(e)) return;
+    if (isCancelled(e) || swap) return;
     // Like Rider: a hover that cannot be evaluated (types, namespaces, locals out of scope) shows nothing; pinned tips keep the error.
     if (!tip.pinned) { if (useDataTips.getState().hover?.id === tip.id) useDataTips.setState({ hover: undefined }); return; }
     patch(tip.id, { state: 'error', error: e instanceof Error ? e.message : String(e) });
   }
 }
-export function showHover(expr: string, x: number, y: number): void {
-  const tip: Tip = { id: nextId++, expr, x, y, pinned: false, state: 'loading' };
-  useDataTips.setState({ hover: tip }); void fill(tip);
+export interface TipAnchor { x: number; lineTop: number; lineBottom: number }
+export function showHover(expr: string, a: TipAnchor): void {
+  const above = window.innerHeight - a.lineBottom < 290 && a.lineTop > 290;
+  const tip: Tip = { id: nextId++, expr, x: a.x, y: a.lineBottom - 1, lineTop: a.lineTop, above, pinned: false, state: 'loading' };
+  wantId = tip.id; keepHover();
+  const swap = !!useDataTips.getState().hover;
+  if (!swap) useDataTips.setState({ hover: tip });
+  void fill(tip, swap);
 }
-export const closeHover = (): void => { cancelEvaluations('hover'); if (useDataTips.getState().hover) useDataTips.setState({ hover: undefined }); };
+let hideTimer: ReturnType<typeof setTimeout> | undefined;
+export const keepHover = (): void => { if (hideTimer) clearTimeout(hideTimer); hideTimer = undefined; };
+export const closeHover = (): void => { keepHover(); wantId = 0; cancelEvaluations('hover'); if (useDataTips.getState().hover) useDataTips.setState({ hover: undefined }); };
 export function pinHover(): void {
   const h = useDataTips.getState().hover; if (!h) return;
   useDataTips.setState((s) => ({ hover: undefined, pinned: [...s.pinned, { ...h, pinned: true }] }));
 }
 export const unpin = (id: number): void => { cancelEvaluations(`hover:pin${id}`); useDataTips.setState((s) => ({ pinned: s.pinned.filter((t) => t.id !== id) })); };
-let hideTimer: ReturnType<typeof setTimeout> | undefined;
-export const hideSoon = (): void => { if (hideTimer) clearTimeout(hideTimer); hideTimer = setTimeout(closeHover, 350); };
-export const keepHover = (): void => { if (hideTimer) clearTimeout(hideTimer); hideTimer = undefined; };
+export const hideSoon = (): void => { keepHover(); hideTimer = setTimeout(closeHover, HIDE_MS); };
 
 /**
  * Data tips are a custom React popup driven by editor mouse events rather than a Monaco `registerHoverProvider`:
@@ -57,17 +76,26 @@ export function installDataTips(): void {
       if (isPowerSave() && !e.event.ctrlKey) return;
       const model = ed.getModel(); const t = e.target;
       if (!model || t.type !== monaco.editor.MouseTargetType.CONTENT_TEXT || !t.position) { if (timer) clearTimeout(timer); hideSoon(); return; }
-      const sel = ed.getSelection(); let expr: string | undefined;
-      if (sel && !sel.isEmpty() && sel.containsPosition(t.position)) expr = model.getValueInRange(sel).trim().slice(0, 300) || undefined;
-      else expr = extractExpression(model.getLineContent(t.position.lineNumber), t.position.column - 1)?.expr;
+      const sel = ed.getSelection(); let expr: string | undefined; let startCol = t.position.column;
+      if (sel && !sel.isEmpty() && sel.containsPosition(t.position)) { expr = model.getValueInRange(sel).trim().slice(0, 300) || undefined; startCol = sel.getStartPosition().column; }
+      else { const f = extractExpression(model.getLineContent(t.position.lineNumber), t.position.column - 1); expr = f?.expr; if (f) startCol = f.start + 1; }
       if (!expr) { if (timer) clearTimeout(timer); hideSoon(); return; }
       const key = `${t.position.lineNumber}:${expr}`;
-      if (key === lastKey && useDataTips.getState().hover) { keepHover(); return; }
-      if (timer) clearTimeout(timer); cancelEvaluations('hover'); keepHover();
-      const x = e.event.posx; const y = e.event.posy + 16;
-      timer = setTimeout(() => { lastKey = key; showHover(expr, x, y); }, 150);
+      if (key === lastKey && useDataTips.getState().hover) { if (timer) clearTimeout(timer); timer = undefined; keepHover(); return; }
+      // A tip is on screen and the pointer wandered onto something else (usually on its way to the tip): wait before switching.
+      const switching = !!useDataTips.getState().hover;
+      if (timer) clearTimeout(timer); cancelEvaluations('hover'); if (!switching) keepHover(); else hideSoon();
+      const line = t.position.lineNumber; const mouseX = e.event.posx;
+      timer = setTimeout(() => {
+        lastKey = key;
+        const box = ed.getDomNode()?.getBoundingClientRect(); const vis = ed.getScrolledVisiblePosition({ lineNumber: line, column: startCol });
+        if (!box || !vis) return;
+        const lineTop = box.top + vis.top; let x = box.left + vis.left;
+        if (mouseX > x + 380) x = mouseX - 200; // the tip must lie under the pointer, whatever the expression's start is
+        showHover(expr, { x, lineTop, lineBottom: lineTop + vis.height });
+      }, switching ? SWITCH_MS : SHOW_MS);
     };
-    const ds = [ed.onMouseMove(onMove), ed.onMouseLeave(() => { if (timer) clearTimeout(timer); hideSoon(); }), ed.onDidScrollChange(closeHover), ed.onDidChangeModel(closeHover), ed.onMouseDown(closeHover), ed.onKeyDown((e) => { if (e.keyCode === monaco.KeyCode.Escape) closeHover(); })];
+    const ds = [ed.onMouseMove(onMove), ed.onMouseLeave(() => { if (timer) clearTimeout(timer); hideSoon(); }), ed.onDidScrollChange((e) => { if (e.scrollTopChanged || e.scrollLeftChanged) closeHover(); }), ed.onDidChangeModel(closeHover), ed.onMouseDown(closeHover), ed.onKeyDown((e) => { if (e.keyCode === monaco.KeyCode.Escape) closeHover(); })];
     return { dispose: () => { if (timer) clearTimeout(timer); ds.forEach((d) => d.dispose()); } };
   });
 }

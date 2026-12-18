@@ -694,3 +694,10 @@ Stored per Monaco model URI in a zustand map containing only deviations from the
 
 ## D17-8 — .editorconfig writer is pure + preview
 `editorconfig.ts` is a pure text transformer (CRLF/LF, BOM kept by the dialog, unrelated lines untouched) with an LCS diff preview; the dialog states that this changes real compiler behavior and offers an LSP restart (existing `lsp.restart`), because Roslyn re-reads .editorconfig only through its file watcher.
+
+## D10F-1 — Diagnostic tags are whitelisted (1, 2) at the producer and again in the pipeline
+LSP `DiagnosticTag` only defines Unnecessary = 1 and Deprecated = 2, but Roslyn adds Visual Studio extension tags. The old “not 1 ⇒ Deprecated” mapping struck ordinary errors through. `sanitizeTags` is the single whitelist (producer adapters call it; `markerPipeline.apply` enforces it for every owner, including future ones). Unknown tags are dropped, never mapped.
+
+## D10F-2 — Data tips are anchored to the line, hide late, switch slowly, swap only on success
+A tip the user cannot reach is worthless. Anchor under the expression's line (no gap), hide delay 800 ms, 450 ms dwell before switching to another expression while a tip is shown, new value evaluated in the background and swapped in only on success (a failing expression keeps the visible tip; Rider-like “nothing for un-evaluable hovers” applies only to the first tip). Monaco's native hover widget is still not used (cannot host a tree / pin).
+

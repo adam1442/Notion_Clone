@@ -188,3 +188,7 @@ No new Rust commands. Things the desktop build must keep working (all verified o
 
 ## Agent 10E update
 No new Rust commands. (1) `src-tauri/src/lsp_frame.rs` must not add `params:null`; the TypeScript peer no longer sends it, but a defensive strip of `"params":null` in outgoing frames is cheap if the framing layer already parses JSON. (2) `DotnetService.exec` output lines for `dotnet msbuild`/`build` must be passed through **unmodified** (no ANSI, one diagnostic per line): the XAML root-cause detection parses `file(line,col): error|warning MC####: …`. Desktop retest only.
+
+## Agent 10F update
+No new Rust commands. Retest only: with the real Roslyn server the diagnostics `tags` of ordinary errors/warnings must no longer cause strike-through (TypeScript now whitelists tags 1 and 2). If `textDocument/diagnostic` results carry other tag numbers, they are ignored by design (D10F-1). Data-tip behaviour is pure frontend; netcoredbg `evaluate` with `context: "hover"` must answer within ~1 s (otherwise the tip simply appears late).
+

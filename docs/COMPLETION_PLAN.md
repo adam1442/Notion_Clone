@@ -26,3 +26,13 @@ Source: bug report from a real Windows portable build (first desktop run). All i
 | E6 | 2/8 | `debuggingActive` context key never set | ✅ | 2 | 1 | – | tsc + audit |
 | E7 | 1 | `src/utils/cn.ts` broke `tsc` | ✅ | 1 | 1 | – | `npx tsc --noEmit` |
 | E8 | 4–10D | All 🟡 “needs Windows retest” items (W1–W9, Agent 16 P0–P2) | 🟡/⏭ unchanged | – | – | Windows + Roslyn | docs/WINDOWS_TEST_CHECKLIST.md |
+
+## Agent 10F (2026-12-19) — two user-reported bugs
+
+| id | owner agent | item | status | priority | est. calls | blocked-by | verification plan |
+|---|---|---|---|---|---|---|---|
+| F1 | 3/17 | Text of errors/warnings/suggestions struck through, cannot be disabled (foreign LSP tags mapped to Deprecated) | ✅ | 1 | 6 | Windows retest with real Roslyn | `scripts/diag-tags-check.ts` 12/12; checklist 10F |
+| F2 | 5 (debug) | Debug data tip vanishes when the pointer moves toward it | ✅ code / 🟡 not clicked in a browser | 1 | 6 | browser / Windows run | checklist 10F: hover → move into tip → expand tree |
+| F3 | 10A | Spot-audit of ✅ claims | ✅ no false claims found | 2 | 3 | – | audit 68/0, xaml 198/198 + 85/85, mc3024 4/4, rpc OK, DAP demo OK |
+| F4 | all | Remaining ❌/🟡/⏭ | unchanged | – | – | Windows, Roslyn, netcoredbg, real servers | docs/REMAINING.md |
+

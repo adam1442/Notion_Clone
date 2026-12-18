@@ -3,6 +3,7 @@ import { getMonaco } from '@/features/editor/monaco/loader';
 import { getDiagConfig, stageCfgOf } from './config';
 import { getFileLevel } from './highlightLevel';
 import { decide, sourceOfOwner } from './stages';
+import { sanitizeTags } from './types';
 
 /**
  * THE single place that writes Monaco markers (`setModelMarkers`). Producers (LSP / XAML / build / git …) hand their
@@ -64,7 +65,8 @@ function apply(uri: string): void {
     const exempt = owner === PREVIEW_OWNER;
     for (const raw of e.owners.get(owner) ?? []) {
       const m = raw.marker;
-      const tags = (m.tags ?? []) as readonly number[];
+      // Only the two tags Monaco knows (1 Unnecessary, 2 Deprecated); foreign tag numbers must never reach the strike-through class.
+      const tags = sanitizeTags(m.tags as readonly number[] | undefined);
       const dec = decide({ sev: m.severity as number, code: codeOf(m), tags, src: sourceOfOwner(owner) }, stageCfg, level, exempt);
       if (!dec) continue;
       if (!exempt) {
@@ -72,7 +74,7 @@ function apply(uri: string): void {
         if (seen.has(key)) continue;
         seen.add(key);
       }
-      list.push(dec.sev === m.severity && dec.tags.length === tags.length ? m : { ...m, severity: dec.sev as M.MarkerSeverity, tags: [...dec.tags] as M.MarkerTag[] });
+      list.push(dec.sev === m.severity && dec.tags.length === (m.tags?.length ?? 0) ? m : { ...m, severity: dec.sev as M.MarkerSeverity, tags: [...dec.tags] as M.MarkerTag[] });
       if (!exempt) total++;
     }
   }

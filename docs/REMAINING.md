@@ -32,3 +32,9 @@ See docs/TAURI_HANDOFF.md ▸ “10A additions”, “10B additions”, “10C a
 - If MC3024-like errors appear that are **not** in `.xaml` files (e.g. in `.baml`/targets output) they are not treated as XAML blockers; extend `isMarkupBlocker` when seen.
 - Quick fix “keep Name, remove x:Name” is not offered (x:Name kept by D10E-3).
 - Everything listed above under 1–4 is unchanged.
+
+## After Agent 10F (2026-12-19)
+- Windows retest: no strike-through on ordinary diagnostics (real Roslyn), data tip reachable with the pointer (netcoredbg). See WINDOWS_TEST_CHECKLIST ▸ “10F”.
+- If a tip still feels too eager/slow, the three constants are at the top of `debug/dataTip.ts` (`HIDE_MS`, `SWITCH_MS`, `SHOW_MS`).
+- Everything listed under 1–4 above is unchanged.
+

@@ -168,3 +168,8 @@ Setup: `dotnet new wpf -n Wpf16`, open the folder, open `MainWindow.xaml.cs`. Ke
 - [ ] Sources: toggle build / XAML / C# off → their markers vanish; “Problems window uses editor filters” on → Problems follows; off → raw list.
 - [ ] Presets: apply each built-in preset, save a custom one, export JSON, reset all, import JSON.
 - [ ] Explorer red/yellow file decorations follow the filters (warnings hidden → no yellow underline).
+
+## 10F — diagnostics strike-through + data tip
+- [ ] Open a C# file with errors, warnings, suggestions (e.g. CS8618, IDE0005): only the squiggle you configured is drawn, the **text is not struck through**. If something is struck, it must be an `[Obsolete]` usage (CS0618) and Settings ▸ Inspections & Diagnostics ▸ Display ▸ Deprecated (Strikethrough off / Show off) or “Show deprecated” must remove it.
+- [ ] Debug: pause at a breakpoint, hover a variable → the data tip appears directly under the line; move the pointer straight down into it (also slowly) → it stays; expand a node in its tree; the tip does not jump when the pointer crosses the next line; Esc / click in the editor / scroll closes it; pin (📌) still works.
+

@@ -2,12 +2,16 @@ import type * as M from 'monaco-editor';
 import { CancellationTokenSource, debounce } from '@/core/async';
 import { fromFileUri } from '@/platform/path';
 import { markerPipeline } from '@/features/diagnostics/markerPipeline';
+import { sanitizeTags } from '@/features/diagnostics/types';
 import { getDiagnostics, setDiagnostics, subscribeDiagnostics, clearDiagnostics } from '../stores/diagnosticsStore';
 import type { Diagnostic, DocumentDiagnosticReport, WorkspaceDiagnosticReport } from '../types';
 import { guard, monacoUriOf, wireUri, fromLspRangeIn } from './convert';
 import type { Adapter, AdapterContext } from './context';
 
 const OWNER = 'lsp';
+
+/** Foreign tag numbers are dropped (see `sanitizeTags`): they used to be mapped to Deprecated → strike-through on plain errors. */
+export const markerTags = (tags: readonly number[] | undefined): M.MarkerTag[] => sanitizeTags(tags) as M.MarkerTag[];
 
 export function toMarker(monaco: typeof M, model: M.editor.ITextModel, d: Diagnostic): M.editor.IMarkerData {
   const r = fromLspRangeIn(model, d.range);
@@ -20,7 +24,7 @@ export function toMarker(monaco: typeof M, model: M.editor.ITextModel, d: Diagno
     source: d.source,
     code,
     ...r,
-    tags: (d.tags ?? []).map((t) => (t === 1 ? monaco.MarkerTag.Unnecessary : monaco.MarkerTag.Deprecated)),
+    tags: markerTags(d.tags),
     relatedInformation: d.relatedInformation?.map((ri) => {
       const rm = monaco.editor.getModel(monacoUriOf(monaco, ri.location.uri));
       const rr = rm ? fromLspRangeIn(rm, ri.location.range) : { startLineNumber: ri.location.range.start.line + 1, startColumn: ri.location.range.start.character + 1, endLineNumber: ri.location.range.end.line + 1, endColumn: ri.location.range.end.character + 1 };

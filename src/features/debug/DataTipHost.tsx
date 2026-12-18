@@ -7,11 +7,12 @@ import { useWatches } from './watches';
 import { VarRow } from './VariableTree';
 
 function TipView({ tip }: { tip: Tip }) {
-  const left = Math.max(4, Math.min(tip.x, window.innerWidth - 440)); const top = Math.max(4, Math.min(tip.y, window.innerHeight - 300));
+  const left = Math.max(4, Math.min(tip.x, window.innerWidth - 440));
+  const pos = tip.above ? { left, bottom: Math.max(4, window.innerHeight - tip.lineTop - 1) } : { left, top: Math.max(4, Math.min(tip.y, window.innerHeight - 120)) };
   const r = tip.result;
   const local = useDebug((s) => s.scopes.length > 0 && !tip.expr.includes('.') && !tip.expr.includes('['));
   return (
-    <div className="debug-tip" style={{ left, top }} onMouseEnter={keepHover} onMouseLeave={() => { if (!tip.pinned) hideSoon(); }} role="dialog" aria-label={`Value of ${tip.expr}`}>
+    <div className="debug-tip" style={pos} onMouseEnter={keepHover} onMouseLeave={() => { if (!tip.pinned) hideSoon(); }} role="dialog" aria-label={`Value of ${tip.expr}`}>
       <div className="debug-tip-bar">
         <span className="debug-dim">{tip.pinned ? 'Pinned' : 'Data tip'} · Esc closes</span>
         <span>

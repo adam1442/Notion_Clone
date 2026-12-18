@@ -19,6 +19,15 @@ export const SEV_NAME_OF: Record<number, SevName> = { 1: 'hint', 2: 'info', 4: '
 export const MSEV_OF_LSP: Record<number, number> = { 1: 8, 2: 4, 3: 2, 4: 1 };
 export const TAG_UNNECESSARY = 1;
 export const TAG_DEPRECATED = 2;
+/**
+ * Keeps only LSP/Monaco tags 1 (Unnecessary) and 2 (Deprecated), de-duplicated. Roslyn also sends Visual Studio extension
+ * tags as other numbers; treating “anything but 1” as Deprecated struck ordinary errors/warnings through.
+ */
+export function sanitizeTags(tags: readonly number[] | undefined): (1 | 2)[] {
+  const out: (1 | 2)[] = [];
+  for (const t of tags ?? []) if ((t === 1 || t === 2) && !out.includes(t)) out.push(t);
+  return out;
+}
 
 export type Override = 'default' | SevName | 'hidden';
 export const OVERRIDE_LABELS: Record<Override, string> = { default: 'Default', error: 'Error', warning: 'Warning', info: 'Suggestion', hint: 'Hint', hidden: 'Hidden' };
