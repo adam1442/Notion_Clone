@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import { platform } from '@/app/services';
 
 export type ServicesTab = 'services' | 'output';
-export type OutputSource = 'lsp' | 'app' | 'projectLoad';
+export type OutputSource = 'lsp' | 'app' | 'projectLoad' | 'features';
 
 interface ServicesUi {
   tab: ServicesTab;

@@ -836,3 +836,19 @@ Environment: no `docs/CLEANUP_REPORT.md` (browser preview possible), but no head
 * ✅ `npx tsc --noEmit` and `npm run build` pass. No Rust changes, CI untouched.
 
 **Done:** pipeline, engine, pages, presets, groups/overrides, .editorconfig, highlighting level, docs. **Partial:** Problems status counter, git source. **Missing:** P3 items. **Known risks:** (1) Monaco class names are version-specific (0.58, documented in DIAGNOSTICS_APPEARANCE.md) — re-check on upgrade; (2) a customised underline for hints uses the full marker range (Monaco's native hint is two characters); (3) the panels apply immediately, “Cancel” in the Settings dialog does not revert them. **Notes:** see docs/DIAGNOSTICS_APPEARANCE.md and DECISIONS D17-1…8.
+
+
+## Agent 18 — Fix inlay hints + CodeLens (improvement series part 1)
+| Item | Status |
+|---|---|
+| Language Features diagnostics (Services ▸ Output ▸ Language Features, action `lsp.showFeatureDiagnostics`, Copy report) | ✅ type-checked, builds · ⏭ look at it on device with Roslyn |
+| Inlay hints root cause (stale launch-time settings snapshot answered to `workspace/configuration`) found and fixed | 🟡 verified by reading code + Roslyn source; ⏭ confirm hints appear with Roslyn LS on Windows |
+| Inlay settings page (master/mode, params, suppressions, type hints, font/opacity/padding/max length/colors per theme, debounce, visible region, file-size cap, Power Save) + live preview | ✅ built · ⏭ verify colors/opacity vars render in WebView2 |
+| “Hide hints on selected line” | ❌ not possible with Monaco (documented) |
+| Honest “server has no inlay hints” message (page + status menu/tooltip) | ✅ |
+| Basic built-in hints fallback (P2) | 🟡 open documents only, heuristic |
+| CodeLens registry + merged Monaco provider + lazy resolve + references/implementations/tests/git contributors | ✅ built · ⏭ verify on Roslyn |
+| CodeLens settings page + preview + toggle action `editor.toggleCodeLens` (Ctrl+Alt+Shift+L, all 3 schemes) | ✅ · alignment setting ❌ (not possible), compact = smaller text only |
+| WPF lenses: code-behind↔XAML, handler usage, bindings count (P2) | 🟡 implemented with regex scan, helper functions checked in Node; ⏭ verify on a real WPF project |
+| WPF lenses inside .xaml files (x:Key usages, ViewModel) | ❌ not done |
+| Test lenses (Run/Debug) | 🟡 hidden until Test Explorer registers command handlers (extension point ready) |

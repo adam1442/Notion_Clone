@@ -9,6 +9,8 @@ import { applyWorkspaceEdit } from './applyWorkspaceEdit';
 import { buildClientCapabilities } from './clientCapabilities';
 import type { ProfileContext, ServerProfile } from './profiles/types';
 import { JsonRpcConnection, RpcError, ErrorCodes } from './rpc/jsonrpc';
+import { countResult, featureOf, recordConfig, recordRequest, summarizeParams } from './featureTelemetry';
+import { getLspSettings } from './settings';
 import { lspLogStore } from './stores/logStore';
 import type { Diagnostic, Registration, ServerCapabilities, WorkspaceEdit } from './types';
 
@@ -96,7 +98,34 @@ export class LspClient {
 
   // ---------- public API ----------
   request<R>(method: string, params: unknown, token?: CancellationToken, timeoutMs?: number): Promise<R> {
-    return this.conn.sendRequest<R>(method, params, token, timeoutMs);
+    const feature = featureOf(method);
+    if (!feature) return this.conn.sendRequest<R>(method, params, token, timeoutMs);
+    const t0 = performance.now();
+    const summary = summarizeParams(params);
+    return this.conn.sendRequest<R>(method, params, token, timeoutMs).then(
+      (res) => {
+        recordRequest(feature, { t: Date.now(), method, params: summary, ms: Math.round(performance.now() - t0), count: countResult(res) });
+        return res;
+      },
+      (err: unknown) => {
+        recordRequest(feature, { t: Date.now(), method, params: summary, ms: Math.round(performance.now() - t0), count: null, error: err instanceof Error ? err.message : String(err) });
+        throw err;
+      },
+    );
+  }
+  /** True when the *static* initialize result claims support for `method` (diagnostics view). */
+  hasStatic(method: string): boolean {
+    const pick = STATIC[method];
+    return pick ? !!pick(this.capabilities) : false;
+  }
+  /** Dynamic registrations currently active (diagnostics view). */
+  dynamicRegistrations(): Registration[] {
+    return Array.from(this.registrations.values());
+  }
+  /** Profile context with the settings read NOW (the launch-time snapshot in `ctx` is stale after a settings change). */
+  liveCtx(): ProfileContext {
+    const base = this.ctx.settings;
+    return { ...this.ctx, settings: { ...getLspSettings(), roslynPath: base.roslynPath, csharpLsPath: base.csharpLsPath, dotnetPath: base.dotnetPath } };
   }
   /**
    * Request whose result may stream: the server reports chunks through `$/progress` with our `partialResultToken`
@@ -241,7 +270,15 @@ export class LspClient {
       this.onCapabilitiesChanged.fire();
       return null;
     });
-    c.onRequest<{ items: { section?: string }[] }, unknown[]>('workspace/configuration', (p) => (p.items ?? []).map((i) => this.profile.settings(i.section ?? '', this.ctx) ?? null));
+    c.onRequest<{ items: { section?: string }[] }, unknown[]>('workspace/configuration', (p) => {
+      const live = this.liveCtx();
+      return (p.items ?? []).map((i) => {
+        const section = i.section ?? '';
+        const v = this.profile.settings(section, live);
+        recordConfig(section, v, v !== null && v !== undefined);
+        return v ?? null;
+      });
+    });
     c.onRequest('workspace/workspaceFolders', () => [{ uri: toFileUri(this.ctx.workspace.root), name: this.ctx.workspace.name || 'workspace' }]);
     c.onRequest<{ label?: string; edit: WorkspaceEdit }, { applied: boolean; failureReason?: string }>('workspace/applyEdit', async (p) => {
       const r = await applyWorkspaceEdit(p.edit, { label: p.label });

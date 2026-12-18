@@ -173,3 +173,17 @@ Setup: `dotnet new wpf -n Wpf16`, open the folder, open `MainWindow.xaml.cs`. Ke
 - [ ] Open a C# file with errors, warnings, suggestions (e.g. CS8618, IDE0005): only the squiggle you configured is drawn, the **text is not struck through**. If something is struck, it must be an `[Obsolete]` usage (CS0618) and Settings ▸ Inspections & Diagnostics ▸ Display ▸ Deprecated (Strikethrough off / Show off) or “Show deprecated” must remove it.
 - [ ] Debug: pause at a breakpoint, hover a variable → the data tip appears directly under the line; move the pointer straight down into it (also slowly) → it stays; expand a node in its tree; the tip does not jump when the pointer crosses the next line; Esc / click in the editor / scroll closes it; pin (📌) still works.
 
+
+
+## Agent 18 — Inlay hints & CodeLens (on-device tests)
+1. Open a WPF/C# solution, wait until the status bar says “C#: Ready”. Run **Language Features Diagnostics…** (Find Action or status-bar menu). Check: server = Roslyn, “Inlay hints: server ADVERTISES textDocument/inlayHint”, provider registered, Monaco option `{"enabled":"on",…}`.
+2. In the same view, table **workspace/configuration requests**: entries `csharp|inlay_hints.dotnet_enable_inlay_hints_for_parameters` … must be `ok` with values from Settings. Note any `UNKNOWN` row that contains `inlay` or `code_lens` and send the “Copy report” text back — this verifies the key names (⏭ code_lens keys unverified).
+3. Settings ▸ Editor ▸ Inlay Hints: write `Foo(1, "x")` calls → parameter-name hints appear. Toggle “For literals” off → hints vanish within ~1 s without restart. Enable “Type hints for implicit var” → `: int` appears. Enable “For other parameters” → `Foo(a, b)` hints appear.
+4. Display mode “Only while holding Ctrl+Alt”: hints hidden until Ctrl+Alt is held. “Off” hides them. Turn Power Save Mode on → hints vanish; untick “Disable in Power Save Mode” → they return.
+5. Change font scale / opacity / a custom type-hint color: preview and the real editor must change (if the real editor ignores colors, report it — CSS variable override is ⏭ unverified).
+6. Switch server to csharp-ls (Settings ▸ Language Servers, restart): the page and the status-bar menu must say inlay hints are unsupported; with “basic hints” on, literal arguments of methods declared in *open* files get `name:` hints.
+7. CodeLens: Settings ▸ Editor ▸ CodeLens on. Open a class: “N references” appear above members as they scroll into view; click one → peek references. Interface members show “N implementations” → click → peek implementations. Toggle “References” off → lenses vanish and the diagnostics view shows no further `textDocument/codeLens` requests.
+8. Resolve mode “On demand”: lenses show “…”; click resolves and opens. “Eager” resolves everything at once. Hide-when-zero and the per-kind filters (private, enums, constructors…) change lenses after ~0.5 s.
+9. Separator: set to `·` → separators change (best effort). Colors/opacity/font scale change. Toggle via View ▸ Toggle CodeLens or Ctrl+Alt+Shift+L.
+10. WPF: open `MainWindow.xaml.cs` next to a XAML with `Click="Save_Click"` → class lens “Go to XAML | N named elements”; handler lens “Used by Button.Click in MainWindow.xaml:12” (click opens the XAML line). Enable “WPF: bindings in XAML” → ViewModel properties show “N bindings in XAML”.
+11. Git lens (off by default): enable, open a file in a repo → “Author, 3 days ago” on types/methods; click opens the commit in the log.

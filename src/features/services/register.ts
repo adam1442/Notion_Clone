@@ -25,3 +25,12 @@ registerAction({
     useLayout.getState().showToolWindow('services');
   },
 });
+registerAction({
+  id: 'lsp.showFeatureDiagnostics', title: 'Language Features Diagnostics', category: 'Language Server',
+  aliases: ['inlay hints not working', 'codelens diagnostics', 'lsp capabilities'],
+  run: () => {
+    useServicesUi.getState().setTab('output');
+    useServicesUi.getState().setOutput('features');
+    useLayout.getState().showToolWindow('services');
+  },
+});

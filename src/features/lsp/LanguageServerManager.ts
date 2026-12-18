@@ -9,6 +9,10 @@ import { useWorkspace } from '@/state/workspace.store';
 import { installEditorOpener } from './adapters/navigation';
 import { registerAdapters } from './adapters';
 import { DocumentSync } from './DocumentSync';
+import { roslynOptions } from './profiles/roslynConfig';
+import { clearProviders } from './featureTelemetry';
+import { debounce } from '@/core/async';
+import { useSettings } from '@/state/settings.store';
 import { LspClient } from './LspClient';
 import { chooseProfile, type ProfileContext, type ServerProfile } from './profiles';
 import { provisionServer } from './provision';
@@ -82,6 +86,8 @@ class Manager {
   private starting: Promise<void> | null = null;
   private lastHint = '';
   private offSettings: (() => void) | null = null;
+  private offExternal: (() => void) | null = null;
+  private lastCfg = '';
   private retryTimer: ReturnType<typeof setTimeout> | null = null;
 
   get running(): boolean {
@@ -162,7 +168,8 @@ class Manager {
       client.onProgress.event(() => patchServerStatus({ progressMessage: client.progressSummary() }));
       const ready = new Promise<void>((resolve) => {
         client.onReady.event(resolve);
-        setTimeout(resolve, READY_FALLBACK_MS);
+        // A server that never sends its ready signal must not block hints/lenses forever.
+        setTimeout(() => { client.signalReady(); resolve(); }, READY_FALLBACK_MS);
       });
       await client.initialize();
       if (mySession !== this.session) return;
@@ -176,6 +183,11 @@ class Manager {
       this.sync.start();
       this.offWatch = await startFileWatcher(client, workspace.root);
       this.offSettings ??= onLspSettingsChanged((n, o) => this.settingsChanged(n, o));
+      this.lastCfg = JSON.stringify(roslynOptions(getLspSettings()));
+      const ext = debounce(() => this.externalSettingsChanged(), 250);
+      this.offExternal ??= useSettings.subscribe((st, prev) => {
+        if (st.values !== prev.values) ext();
+      });
       this.onDidStart.fire(client);
       void ready.then(() => {
         if (mySession !== this.session) return;
@@ -229,6 +241,7 @@ class Manager {
     this.sync?.dispose();
     this.sync = null;
     symbolStore.clear();
+    clearProviders();
     if (client) {
       if (graceful) await client.shutdown().catch(() => undefined);
       else client.dispose();
@@ -245,8 +258,30 @@ class Manager {
       return;
     }
     this.client.conn.traceTraffic = n.traceTraffic || trafficStore.enabled;
-    this.client.notify('workspace/didChangeConfiguration', { settings: null });
-    (['inlayHint', 'semanticTokens', 'diagnostic', 'codeLens'] as const).forEach((k) => this.client?.onRefresh.fire(k));
+    this.lastCfg = JSON.stringify(roslynOptions(n));
+    this.pushConfiguration();
+  }
+
+  /** Server-relevant `inlay.*` / `codelens.*` / power-save changes: re-send the configuration only when the answers would differ. */
+  private externalSettingsChanged(): void {
+    if (!this.client) return;
+    const sig = JSON.stringify(roslynOptions(getLspSettings()));
+    if (sig === this.lastCfg) return;
+    this.lastCfg = sig;
+    this.pushConfiguration();
+  }
+
+  /**
+   * Tells the server its configuration changed (it re-requests workspace/configuration — answered from LIVE settings,
+   * see LspClient.liveCtx) and, once that round trip had time to complete, asks the editors to re-request hints/lenses.
+   */
+  pushConfiguration(): void {
+    const client = this.client;
+    if (!client) return;
+    client.notify('workspace/didChangeConfiguration', { settings: null });
+    setTimeout(() => {
+      if (this.client === client) (['inlayHint', 'semanticTokens', 'diagnostic', 'codeLens'] as const).forEach((k) => client.onRefresh.fire(k));
+    }, 700);
   }
 }
 

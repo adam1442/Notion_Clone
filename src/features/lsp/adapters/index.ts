@@ -14,8 +14,13 @@ import { renameAdapter } from './rename';
 import { semanticTokensAdapter } from './semanticTokens';
 import { structureAdapter } from './symbols';
 import { createLogger } from '@/core/log';
+import { setProvider, type FeatureId } from '../featureTelemetry';
 
 const log = createLogger('lsp.adapters');
+const FEATURE_OF: Record<string, FeatureId[]> = {
+  completion: ['completion'], hover: ['hover'], signatureHelp: ['signatureHelp'], rename: ['rename'], codeAction: ['codeActions'],
+  semanticTokens: ['semanticTokens'], structure: ['folding'], formatting: ['formatting'],
+};
 
 /** Registers every provider the server supports. Each adapter guards itself on `client.supports(...)`. */
 export function registerAdapters(monaco: typeof M, client: LspClient, sync: DocumentSync, languages: readonly string[], settings: () => LspSettings): M.IDisposable {
@@ -31,16 +36,18 @@ export function registerAdapters(monaco: typeof M, client: LspClient, sync: Docu
     ['codeAction', 'textDocument/codeAction', codeActionAdapter],
     ['formatting', null, formattingAdapter],
     ['semanticTokens', 'textDocument/semanticTokens/full', semanticTokensAdapter],
-    ['inlayHints', 'textDocument/inlayHint', inlayHintsAdapter],
+    ['inlayHints', null, inlayHintsAdapter],
   ];
   const ds: M.IDisposable[] = [];
   for (const [name, method, adapter] of table) {
     if (method && !client.supports(method)) {
       log.debug(`skip ${name}: server lacks ${method}`);
+      for (const f of FEATURE_OF[name] ?? []) setProvider(f, { registered: false, languages: [], note: `skipped: server lacks ${method}` });
       continue;
     }
     try {
       ds.push(adapter(ctx));
+      for (const f of FEATURE_OF[name] ?? []) setProvider(f, { registered: true, languages: [...languages] });
     } catch (e) {
       log.error(`adapter ${name} failed to register`, e);
     }

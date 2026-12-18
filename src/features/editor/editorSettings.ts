@@ -6,6 +6,9 @@ import { useSettings } from '@/state/settings.store';
  * Declarative editor settings. Agent 8 renders the Settings UI from `EDITOR_SETTING_DEFS`; values live in the shared
  * settings store under `values['editor.*']` (only overrides are persisted). This file has no Monaco runtime import.
  */
+import { inlayEditorOption } from '../inlay/monacoOptions';
+import { codeLensEditorOptions } from '../codelens/monacoOptions';
+
 export type SettingType = 'boolean' | 'number' | 'string' | 'enum';
 
 export interface SettingDef {
@@ -176,8 +179,9 @@ export function buildEditorOptions(s: EditorSettings, ctx: EditorViewContext): O
     lineNumbers: s.lineNumbers as Options['lineNumbers'],
     rulers,
     mouseWheelZoom: s.mouseWheelZoom,
-    // Code lens is driven by the LSP setting (`lsp.codeLens`, default off); providers return nothing when it is off.
-    codeLens: !large && useSettings.getState().values['lsp.codeLens'] === true,
+    // Inlay hints / CodeLens: driven by `inlay.*` / `codelens.*` (Power Save + large-file aware; see their monacoOptions).
+    inlayHints: inlayEditorOption(s.fontSize, large),
+    ...codeLensEditorOptions(s.fontSize, large),
     automaticLayout: false,
     contextmenu: false,
     fixedOverflowWidgets: true,

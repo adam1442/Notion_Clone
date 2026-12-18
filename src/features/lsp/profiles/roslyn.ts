@@ -3,6 +3,7 @@ import { Emitter } from '@/core/events';
 import { fromFileUri, join, toFileUri } from '@/platform/path';
 import { notify } from '@/state/notifications.store';
 import { platformReady } from '@/app/services';
+import { roslynOptions, stripLanguagePrefix } from './roslynConfig';
 import { buildLegendMap, ROSLYN_TOKEN_TYPES } from '../semanticLegend';
 import type { ProfileContext, ServerProfile } from './types';
 
@@ -37,42 +38,6 @@ async function findProjects(root: string): Promise<string[]> {
  * `workspace/projectInitializationComplete`, `workspace/_roslyn_projectNeedsRestore`, `window/_roslyn_showToast` and
  * the option keys below follow the vscode-csharp client.
  */
-const OPTION_MAP = (ctx: ProfileContext): Record<string, unknown> => {
-  const s = ctx.settings;
-  const scope = s.analysisScope;
-  const param = s.inlayParameterNames;
-  const nonLiteral = param && !s.inlayParameterLiteralsOnly;
-  return {
-    'background_analysis.dotnet_analyzer_diagnostics_scope': s.analyzerDiagnostics ? scope : 'none',
-    'background_analysis.dotnet_compiler_diagnostics_scope': scope,
-    'completion.dotnet_show_name_completion_suggestions': true,
-    'completion.dotnet_provide_regex_completions': true,
-    'completion.dotnet_show_completion_items_from_unimported_namespaces': s.completionUnimportedTypes,
-    'completion.dotnet_trigger_completion_in_argument_lists': true,
-    'highlighting.dotnet_highlight_related_json_components': true,
-    'highlighting.dotnet_highlight_related_regex_components': true,
-    'inlay_hints.dotnet_enable_inlay_hints_for_parameters': param,
-    'inlay_hints.dotnet_enable_inlay_hints_for_literal_parameters': param,
-    'inlay_hints.dotnet_enable_inlay_hints_for_indexer_parameters': nonLiteral,
-    'inlay_hints.dotnet_enable_inlay_hints_for_object_creation_parameters': nonLiteral,
-    'inlay_hints.dotnet_enable_inlay_hints_for_other_parameters': nonLiteral,
-    'inlay_hints.dotnet_suppress_inlay_hints_for_parameters_that_differ_only_by_suffix': true,
-    'inlay_hints.dotnet_suppress_inlay_hints_for_parameters_that_match_argument_name': true,
-    'inlay_hints.dotnet_suppress_inlay_hints_for_parameters_that_match_method_intent': true,
-    'inlay_hints.csharp_enable_inlay_hints_for_types': s.inlayVariableTypes || s.inlayLambdaParameterTypes || s.inlayImplicitObjectCreation,
-    'inlay_hints.csharp_enable_inlay_hints_for_implicit_variable_types': s.inlayVariableTypes,
-    'inlay_hints.csharp_enable_inlay_hints_for_lambda_parameter_types': s.inlayLambdaParameterTypes,
-    'inlay_hints.csharp_enable_inlay_hints_for_implicit_object_creation': s.inlayImplicitObjectCreation,
-    'code_lens.dotnet_enable_references_code_lens': s.codeLens,
-    'code_lens.dotnet_enable_tests_code_lens': false,
-    'symbol_search.dotnet_search_reference_assemblies': true,
-    'formatting.dotnet_organize_imports_on_format': s.organizeImportsOnFormat,
-    'navigation.dotnet_navigate_to_decompiled_sources': false,
-    'auto_insert.dotnet_enable_auto_insert': true,
-    'projects.dotnet_enable_automatic_restore': true,
-  };
-};
-
 export const roslynProfile: ServerProfile = {
   id: 'roslyn',
   displayName: 'Roslyn Language Server',
@@ -115,8 +80,7 @@ export const roslynProfile: ServerProfile = {
     });
   },
   settings(section, ctx) {
-    const key = section.replace(/^(csharp|dotnet|visual_basic)\|/, '');
-    const v = OPTION_MAP(ctx)[key];
+    const v = roslynOptions(ctx.settings)[stripLanguagePrefix(section)];
     return v === undefined ? null : v;
   },
   normalizeLegend: (legend) => buildLegendMap(legend),

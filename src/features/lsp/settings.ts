@@ -17,14 +17,8 @@ export interface LspSettings {
   extraEnv: string;
   startMode: 'lazy' | 'on-workspace-open';
   semanticHighlighting: boolean;
-  inlayParameterNames: boolean;
-  inlayParameterLiteralsOnly: boolean;
-  inlayVariableTypes: boolean;
-  inlayLambdaParameterTypes: boolean;
-  inlayImplicitObjectCreation: boolean;
   completionUnimportedTypes: boolean;
   completionSnippets: boolean;
-  codeLens: boolean;
   formatOnType: boolean;
   organizeImportsOnFormat: boolean;
   logLevel: 'Trace' | 'Debug' | 'Information' | 'Warning' | 'Error';
@@ -57,14 +51,8 @@ export const LSP_SETTING_DEFS: readonly LspSettingDef[] = [
   def('analysisScope', 'enum', 'openFiles', 'Analysis scope', 'Which files get compiler/analyzer diagnostics. openFiles is far cheaper on weak machines.', 'Analysis', { enum: ['openFiles', 'fullSolution', 'none'] }),
   def('analyzerDiagnostics', 'boolean', true, 'Analyzer diagnostics', 'Run Roslyn analyzers (style/quality rules) in addition to compiler errors.', 'Analysis'),
   def('semanticHighlighting', 'boolean', true, 'Semantic highlighting', 'Use semantic tokens from the language server.', 'Editor'),
-  def('inlayParameterNames', 'boolean', true, 'Inlay hints: parameter names', 'Show parameter names at call sites.', 'Inlay Hints'),
-  def('inlayParameterLiteralsOnly', 'boolean', true, 'Parameter hints only for literals', 'Suppress hints for non-literal arguments.', 'Inlay Hints'),
-  def('inlayVariableTypes', 'boolean', false, 'Inlay hints: variable types', 'Show inferred types for var.', 'Inlay Hints'),
-  def('inlayLambdaParameterTypes', 'boolean', false, 'Inlay hints: lambda parameter types', 'Show inferred lambda parameter types.', 'Inlay Hints'),
-  def('inlayImplicitObjectCreation', 'boolean', false, 'Inlay hints: implicit new()', 'Show the type of target-typed new().', 'Inlay Hints'),
   def('completionUnimportedTypes', 'boolean', true, 'Complete unimported types', 'Offer types from namespaces that are not imported yet (adds a using).', 'Completion'),
   def('completionSnippets', 'boolean', true, 'Snippet completion items', 'Allow snippet-formatted completion items.', 'Completion'),
-  def('codeLens', 'boolean', false, 'Code lens (references)', 'Show reference counts above members (off by default; costs CPU/RAM).', 'Editor'),
   def('formatOnType', 'boolean', true, 'Format on type', 'Format after typing ; } and newline.', 'Editor'),
   def('organizeImportsOnFormat', 'boolean', false, 'Organize usings on format', 'Sort/remove usings when formatting the document.', 'Editor'),
   def('traceTraffic', 'boolean', false, 'Trace JSON-RPC traffic', 'Record every message in the Output log (slow; for debugging).', 'Diagnostics'),

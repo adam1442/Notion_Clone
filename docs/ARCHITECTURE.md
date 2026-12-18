@@ -167,3 +167,9 @@ See docs/XAML_PRODUCTIVITY.md (module map, refactoring catalog, formatter rules,
 
 ## XAML code-behind support (agent 16)
 `features/xaml/codebehind/` — see `docs/XAML_CODEBEHIND.md`. Diagnostics post-processing hook: `registerDiagnosticTransform` in `lsp/stores/diagnosticsStore.ts` (raw list via `getRawDiagnostics`).
+
+
+## Inlay hints & CodeLens (agent 18)
+- `features/inlay/`: `settings.ts` (declarative `inlay.*`, `getInlaySettings`, `inlayGate`), `monacoOptions.ts` (Monaco `inlayHints` option, merged in `editorSettings.buildEditorOptions`), `appearance.ts` (CSS variables), `basicHints.ts` (built-in fallback), `state.ts` (server support store), `Preview.tsx` (synthetic live preview, shared with CodeLens), `InlayHintsPage.tsx`. The LSP provider is `lsp/adapters/inlayHints.ts`; Roslyn option keys are in `lsp/profiles/roslynConfig.ts`.
+- `features/codelens/`: registry + provider + commands + contributors (see DECISIONS D-CL1). Extension API: `codeLensRegistry.register(contributor)`, `registerCodeLensCommand(id, handler)`.
+- `lsp/featureTelemetry.ts` + `lsp/diagnostics/*`: request ring buffers, provider records, configuration log and the Language Features view.

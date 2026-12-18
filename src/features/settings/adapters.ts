@@ -39,7 +39,6 @@ function pathFor(key: string, legacy: string | undefined): string[] {
   if (key.startsWith('editor.')) {
     return [ED, 'General'];
   }
-  if (key.startsWith('lsp.inlay')) return [ED, 'Inlay Hints'];
   if (key.startsWith('lsp.')) return [ED, 'General'];
   if (key.startsWith('git.')) return ['Version Control', 'Git'];
   if (key.startsWith('terminal.')) return ['Tools', 'Terminal'];

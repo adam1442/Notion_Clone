@@ -91,29 +91,6 @@ export const structureAdapter: Adapter = ({ monaco, client, languages, settings,
       }),
     );
 
-  if (client.supports('textDocument/codeLens')) {
-    const changed = new Emitter<void>();
-    ds.push(
-      { dispose: client.onRefresh.event((k) => k === 'codeLens' && changed.fire()) },
-      l.registerCodeLensProvider(langs, {
-        onDidChange: (cb) => ({ dispose: changed.event(() => cb(undefined as never)) }),
-        async provideCodeLenses(model, token) {
-      if (!sync.isOpen(model)) return undefined; // diff / in-memory models are not known to the server
-          if (!settings().codeLens) return { lenses: [], dispose() {} };
-          const res = await guard(client.request<CodeLens[] | null>('textDocument/codeLens', { textDocument: textDocument(model) }, coreToken(token)), null, 'codeLens');
-          const lenses = (res ?? []).map((c) => ({ range: fromLspRange(c.range), command: c.command ? { id: 'kk.lsp.executeCommand', title: c.command.title, arguments: [c.command] } : undefined, ...({ lsp: c } as object) }));
-          return { lenses, dispose() {} };
-        },
-        async resolveCodeLens(_model, lens, token) {
-          const orig = (lens as unknown as { lsp?: CodeLens }).lsp;
-          if (!orig || lens.command || !client.options('textDocument/codeLens', (c) => c.codeLensProvider)?.resolveProvider) return lens;
-          const r = await guard(client.request<CodeLens>('codeLens/resolve', orig, coreToken(token)), null, 'codeLens/resolve');
-          lens.command = r?.command ? { id: 'kk.lsp.executeCommand', title: r.command.title, arguments: [r.command] } : { id: '', title: '' };
-          return lens;
-        },
-      }),
-    );
-  }
   void toLspRange;
   return combine(...ds);
 };

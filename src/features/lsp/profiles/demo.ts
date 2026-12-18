@@ -1,3 +1,4 @@
+import { getInlaySettings } from '@/features/inlay/settings';
 import { buildLegendMap } from '../semanticLegend';
 import { ROSLYN_TOKEN_TYPES } from '../semanticLegend';
 import type { ServerProfile } from './types';
@@ -21,7 +22,7 @@ export const demoProfile: ServerProfile = {
   },
   settings(section, ctx) {
     if (section.includes('analyzer_diagnostics_scope')) return ctx.settings.analysisScope;
-    if (section.includes('inlay_hints.dotnet_enable_inlay_hints_for_literal_parameters')) return ctx.settings.inlayParameterNames;
+    if (section.includes('inlay_hints.dotnet_enable_inlay_hints_for_literal_parameters')) return getInlaySettings().paramNames;
     return null;
   },
   normalizeLegend: (legend) => buildLegendMap(legend),

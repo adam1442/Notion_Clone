@@ -148,6 +148,7 @@ function useAppLogVersion(): number {
   return useSyncExternalStore(appLog.subscribe, appLog.version);
 }
 
+const LanguageFeaturesView = lazy(() => import('../lsp/diagnostics/LanguageFeaturesView'));
 const ProjectLoadView = lazy(() => import('../xaml/codebehind/projectLoad/ProjectLoadView'));
 
 function Output() {
@@ -157,7 +158,7 @@ function Output() {
   const appVersion = useAppLogVersion();
   const [follow, setFollow] = useState(true);
   const version = source === 'lsp' ? lspVersion : appVersion;
-  const isLoad = source === 'projectLoad';
+  const isLoad = source === 'projectLoad' || source === 'features';
   const ring = useMemo(() => {
     const r = new LineRing(5000);
     if (isLoad) return r;
@@ -170,12 +171,12 @@ function Output() {
   return (
     <div className="kc-pane">
       <div className="kc-toolbar">
-        <span className="kc-seg">{tab('lsp', 'Language Server Log')}{tab('app', 'Application Log')}{tab('projectLoad', 'Project Load')}</span>
+        <span className="kc-seg">{tab('lsp', 'Language Server Log')}{tab('app', 'Application Log')}{tab('projectLoad', 'Project Load')}{tab('features', 'Language Features')}</span>
         <span className="kc-spacer" />
         {!isLoad && <IconButton icon="copy" title="Copy All" size="sm" onClick={() => void writeClipboard(ring.lines().join('\n'))} />}
         {!isLoad && <IconButton icon="trash" title="Clear" size="sm" onClick={() => (source === 'lsp' ? lspLogStore.clear() : appLog.clear())} />}
       </div>
-      {isLoad ? <Suspense fallback={null}><ProjectLoadView /></Suspense> : <ConsoleView source={ring} version={version} follow={follow} onFollowChange={setFollow} severity={(l) => (/ error /i.test(l) ? 'error' : / warn /i.test(l) ? 'warning' : undefined)} emptyText="Nothing logged yet." />}
+      {isLoad ? <Suspense fallback={null}>{source === 'features' ? <LanguageFeaturesView /> : <ProjectLoadView />}</Suspense> : <ConsoleView source={ring} version={version} follow={follow} onFollowChange={setFollow} severity={(l) => (/ error /i.test(l) ? 'error' : / warn /i.test(l) ? 'warning' : undefined)} emptyText="Nothing logged yet." />}
     </div>
   );
 }
