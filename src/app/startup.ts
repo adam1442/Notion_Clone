@@ -1,4 +1,4 @@
-import { dirtyPaths } from '@/features/editor/service/saveService';
+import { needsUnloadPrompt } from '@/features/recovery/windowLifecycle';
 import { getSetting } from '@/features/settings/api';
 import { setTemplateOverrides } from '@/features/project/templates/library';
 import { flushPersistence } from '@/state/persist';
@@ -14,7 +14,7 @@ export function startPolish(): void {
   window.addEventListener('pagehide', flushPersistence);
   window.addEventListener('beforeunload', (e) => {
     flushPersistence();
-    if (getSetting<boolean>('system.confirmExit') && dirtyPaths().length > 0) { e.preventDefault(); e.returnValue = ''; }
+    if (needsUnloadPrompt()) { e.preventDefault(); e.returnValue = ''; }
   });
   void platformReady.then((p) => p.store.get<Record<string, string>>('templates.overrides')).then((o) => { if (o && typeof o === 'object') setTemplateOverrides(o); });
 }

@@ -47,7 +47,7 @@ export function applyResults(plan: SourcePlan, answers: AdapterBreakpoint[]): vo
   const store = useBreakpoints.getState();
   plan.list.forEach((sent, i) => {
     const a = answers[i]; const current = useBreakpoints.getState().items.find((b) => b.id === sent.id);
-    if (a && current && current.line === sent.line && current.enabled) store.update(sent.id, { adapterId: a.id, verified: a.verified, message: a.message, ...(a.line && a.line > 0 ? { line: a.line } : {}) });
+    if (a && current && current.line === sent.line && current.enabled) store.update(sent.id, { adapterId: a.id, verified: a.verified, message: a.message, ...(a.line && a.line > 0 && a.line !== sent.line ? { line: a.line, requestedLine: current.requestedLine ?? sent.line } : {}) });
   });
 }
 
@@ -71,4 +71,25 @@ export async function applyExceptions(c: DapClient): Promise<void> {
   const on = enabledFilters(c.capabilities); const conditions = useBreakpoints.getState().exceptions.conditions;
   const withCondition = c.capabilities.supportsExceptionFilterOptions === true ? on.filter((f) => conditions[f]?.trim()) : [];
   await c.request('setExceptionBreakpoints', { filters: on.filter((f) => !withCondition.includes(f)), ...(withCondition.length ? { filterOptions: withCondition.map((f) => ({ filterId: f, condition: conditions[f]!.trim() })) } : {}) });
+}
+
+type BreakpointEventBody = { reason?: string; breakpoint?: AdapterBreakpoint & { source?: { path?: string } } };
+/**
+ * DAP `breakpoint` event. Matched by adapter id first, then by source path (normalised with `debugPathKey`, so `C:\\x` and
+ * `c:/x` agree) + line (the line we sent or the one the adapter moved it to). Matching by id alone left breakpoints
+ * unverified forever whenever the adapter omitted ids in `setBreakpoints` answers or reported another path spelling.
+ */
+export function applyBreakpointEvent(body: unknown): void {
+  const b = (body as BreakpointEventBody | undefined)?.breakpoint; if (!b || (body as BreakpointEventBody).reason === 'removed') return;
+  const st = useBreakpoints.getState(); const path = b.source?.path;
+  let match = b.id !== undefined ? st.items.find((x) => x.adapterId === b.id) : undefined;
+  if (!match && path && b.line) match = st.items.find((x) => same(x.path, path) && (x.line === b.line || x.requestedLine === b.line));
+  if (!match) return;
+  const moved = b.line && b.line > 0 && b.line !== match.line;
+  st.update(match.id, { adapterId: b.id ?? match.adapterId, verified: !!b.verified, message: b.message, ...(moved ? { line: b.line!, requestedLine: match.requestedLine ?? match.line } : {}) });
+}
+/** `stopped` with hitBreakpointIds proves those breakpoints are bound. */
+export function markHit(ids: number[] | undefined): void {
+  if (!ids?.length) return; const st = useBreakpoints.getState();
+  for (const b of st.items) if (b.adapterId !== undefined && ids.includes(b.adapterId) && !b.verified) st.update(b.id, { verified: true, message: undefined });
 }

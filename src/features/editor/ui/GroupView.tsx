@@ -10,6 +10,7 @@ import { useCaret } from '../service/uiState';
 import { MonacoHost } from './MonacoHost';
 import { TAB_DRAG_MIME, TabStrip } from './TabStrip';
 import { Welcome } from './Welcome';
+import { ResxOverlay } from '@/features/resx/Overlay';
 import { writeClipboard } from '@/ui/clipboard';
 import { menuSeparator, showContextMenu } from '@/ui/menuStore';
 import { actionItem } from '@/ui/menuHelpers';
@@ -180,6 +181,7 @@ export function GroupView({ groupId }: { groupId: number }) {
         onDrop={onDrop}
       >
         <MonacoHost groupId={groupId} path={group.active} />
+        <ResxOverlay path={group.active} />
         {!group.active && <Welcome />}
         {zone && <div className={`kk-drop-zone ${zone}`} />}
       </div>

@@ -144,30 +144,16 @@ async function installBackground(): Promise<Off> {
 
 async function installCloseGuard(): Promise<Off> {
   const { getCurrentWindow } = await loadWindowApi();
-  const [{ dirtyPaths }, { confirmDialog }, { flushPersistence }] = await Promise.all([
-    import('@/features/editor/service/saveService'),
-    import('@/features/project/dialogs'),
-    import('@/state/persist'),
-  ]);
+  const [{ requestExit }, { flushPersistence }] = await Promise.all([import('@/features/recovery/windowLifecycle'), import('@/state/persist')]);
   const win = getCurrentWindow();
-  // When no listener prevents it, the JS API destroys the window after the handler returns.
+  // The decision lives in features/recovery/windowLifecycle.ts (Save / Don't Save / Cancel, hot exit, journal + lock cleanup).
+  // We always prevent the default close and destroy the window ourselves once the user agreed.
   return win.onCloseRequested(async (event) => {
-    const dirty = dirtyPaths();
-    if (getSetting<boolean>('system.confirmExit') && dirty.length > 0) {
-      event.preventDefault();
-      const exit = await confirmDialog({
-        title: 'Unsaved changes',
-        message: `${dirty.length} file${dirty.length === 1 ? ' has' : 's have'} unsaved changes. Exit and discard them?`,
-        confirmLabel: 'Exit',
-        cancelLabel: 'Cancel',
-      });
-      if (exit) {
-        flushPersistence();
-        await win.destroy();
-      }
-      return;
+    event.preventDefault();
+    if (await requestExit()) {
+      flushPersistence();
+      await win.destroy();
     }
-    flushPersistence();
   });
 }
 

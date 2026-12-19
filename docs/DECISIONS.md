@@ -2,6 +2,7 @@
 
 Each entry: decision → one-paragraph justification.
 
+
 ## D1 — Next.js (App Router) hosts a client-only SPA instead of Vite
 The sandbox contract (build, `/api/health`, preview server) is Next.js-based, so the IDE is mounted from `src/app/page.tsx` through a `'use client'` wrapper (`IdeRoot`) that loads `App` with `dynamic(..., { ssr: false })`. All source files keep the layout requested in the brief (`src/app`, `src/platform`, `src/shell`, …); `src/main.tsx` is replaced by `src/app/IdeRoot.tsx`. The app never server-renders (it needs `window`, `localStorage`), so there is no hydration cost and the page is statically prerendered as an empty canvas-colored shell. For Tauri (agent 9) the frontend can be produced with `output: 'export'` (the `/api/health` route is a sandbox-only concern and can be excluded in that build). No code imports `next/*` outside `layout.tsx`, `page.tsx`, `IdeRoot.tsx`, so moving to Vite later is mechanical.
 
@@ -734,3 +735,120 @@ Limitations: separator text is replaced via CSS (best effort); Monaco's lens ali
 
 ### D-LF1 Language Features diagnostics
 `lsp/featureTelemetry.ts` (ring of 20 requests per feature recorded centrally in `LspClient.request`, provider records written by `registerAdapters`, ≤300 configuration sections) → `lsp/diagnostics/featureReport.ts` → `LanguageFeaturesView` as a 4th Output source in Services; action `lsp.showFeatureDiagnostics`; “Copy report” button.
+
+
+## Agent 19 — Debugger data tips, breakpoint visuals, Protocol Log
+
+**Environment:** no `docs/CLEANUP_REPORT.md` → demo backends still exist (the fake DAP adapter now verifies breakpoints late through `breakpoint` events, labelled DEMO ONLY). No Windows, no .NET and no browser in the build sandbox: everything is type-checked and built; pure helpers (`tipGeometry`) were executed in Node; UI behaviour is **not exercised** (⏭ device checklist). Root causes below were found by **code reading**, not by a live event trace (a temporary trace could not be run), so they are “identified defects”, not “reproduced on Windows”.
+
+### D19-1 Data tip vanished — causes found in the old `dataTip.ts` / `DataTipHost.tsx`
+1. The popup opened in a *loading* state and was **removed when `evaluate` failed** (keywords, type names, out-of-scope locals) → “opens and disappears immediately” (the owner hovered keywords).
+2. Leaving the token armed an 800 ms hide timer, but **every other token crossed on the way to the popup** re-armed a 450 ms “switch” timer that evaluated and swapped/closed the tip under the pointer; a late evaluation could replace the tip while the pointer was already inside it.
+3. `useDebug.subscribe` closed the tip on every `epoch` bump, and `refresh → selectFrame` bumps it again right after a stop.
+4. `cancelEvaluations('hover')` is a prefix match and also killed pinned tips' `hover:pinN` channels.
+Rewrite: evaluate first, show on success only; one close timer + convex-hull safe zone (token ∪ popup); a window-level watcher only while open; pinned channels renamed `pinN`.
+
+### D19-2 Portal + constant key + `position: fixed`
+The tip is portalled into `document.body` (no ancestor `overflow`/`transform` can clip or re-base it), has pointer events, and keeps one React key so updates never unmount it.
+
+### D19-3 Monaco hover is switched off, not intercepted
+Per-provider interception is impossible (Monaco merges providers internally). While a tip is pending/open the editor's `hover.enabled` is set to `off` (previous value restored), hideHover is triggered. Trade-off: no documentation hover on the *same editor* during that moment; given back when evaluation fails or the tip closes.
+
+### D19-4 Breakpoint visuals — causes
+* The old model drew every breakpoint that was not `verified` as a hollow outline; `verified` is only set by an adapter, so **before any session every breakpoint was hollow**. New model (docs/DEBUGGER_UI.md): “valid” (filled) without session, “unverified” (gray hollow) only while a session runs.
+* `engine.ts` (diagnostics appearance) switched `glyphMargin` **off** again when diagnostic gutter glyphs were disabled → breakpoint glyphs could vanish. It no longer writes `false`.
+* Fixed-size glyph with `margin: 3px 0 0 3px` → misaligned for other line heights/DPI. Now centred pseudo-elements.
+* Breakpoint line tracking used decoration index == breakpoint index; with fold-header drawing that would move the wrong breakpoint, so tracking now uses a separate invisible decoration set.
+
+### D19-5 “Unverified forever” — matching
+Events were matched **only** by `adapterId`. If the adapter does not return ids in `setBreakpoints` answers, or reports ids that differ, nothing ever matched. Now: id, then normalised `source.path` (`debugPathKey`: `\\`/`/`, drive-letter case, `\\?\` prefix) + line (sent or moved line); `stopped.hitBreakpointIds` also verify. Moved lines are applied and the original is remembered (`requestedLine`) for the tooltip. **Assumed, not verified:** netcoredbg includes `id` in `setBreakpoints` answers and sends `breakpoint` events with `reason: "changed"` when it binds pending breakpoints; the Protocol Log is the tool to confirm this on the device (checklist item 12).
+
+### D19-6 Protocol Log replaces the old “DAP trace” tab and the “DAP Preview (Demo)” tool window
+Removed: `DemoPanel.tsx`, tool window `debugProtocolDemo`, action `debug.protocolDemo`, the `state.trace` string and `appendTrace`. Capture lives in `dapLog.ts` (ring + 12 M-char ceiling, no timers while no viewer is mounted; the viewer is notified at most every 150 ms). Capture is parsed on arrival (JSON.parse of every message — only while enabled). stderr = the transport's `onLog(line, 'stderr')` stream only. Also removed as dead code: `features/stub.ts` and `shell/PlaceholderToolWindow.tsx` (no importers).
+
+### D19-7 Pinned tips are floating, not line-anchored
+Pins keep their screen position (draggable) instead of following the line on scroll — simpler and never detached from the pointer; they are dimmed while re-evaluating after each stop.
+
+### D19-8 Not done
+Dragging a breakpoint glyph to another line; keymap entries for the Protocol Log action (menu / palette only).
+
+
+## Agent 20 decisions
+### D20-1 Storage layout and addressing
+`<appData>/history/<wsHash>/<pathHash>/{manifest.json,<rev>.bin}` plus `<wsHash>/index.json`. `wsHash` = hash of the normalised workspace root (`_external` for files outside it), `pathHash` = cyrb53 of `normalizeKey(path)` (folder names only; the manifest stores the real path). The per-workspace **index** exists so “Recent Changes” and “Recover deleted” do not open thousands of manifests; it is written debounced (4 s) and atomically. Content hash is SHA-256 (WebCrypto) with a cyrb53 fallback.
+### D20-2 Never on the typing path
+Triggers only enqueue. The single serial queue runs jobs via `requestIdleCallback` (timeout 800 ms); only snapshots that protect a running operation are urgent. Save passes the written bytes (no re-read).
+### D20-3 Baseline revision
+The first save of a file with no history would otherwise only contain the *edited* text. On the first clean→dirty transition we read the disk content and store it as “Original”.
+### D20-4 Deletion = marker revision
+A deletion adds a revision with `deleted:true` and no blob; retention never removes the newest real version, so “Recover Deleted Files…” always has something to restore.
+### D20-5 Git hook is a wrapper of `getService().exec`
+One place covers every Git UI. It snapshots files from the cached `git status` (≤ 400, non-deleted) plus open buffers. Rename/move is recorded as deletion marker under the old path + snapshot under the new path (folders: markers only).
+### D20-6 Journal ≠ history
+Recovery entries are one JSON per dirty buffer, deleted on save/dispose; they hold the *unsaved* text, history holds saved states. Disk-change detection uses mtime+size, not a hash (reading the file at every journal write would defeat the idle design).
+### D20-7 Exit decision in one module
+`recovery/windowLifecycle.requestExit()` replaces the inline confirm in `platform/tauri/shell.ts`: dirty + hot exit remember → flush journal and close without asking; dirty + `system.confirmExit` → the same Save / Don’t Save / Cancel dialog as tab close; confirmation disabled → close and discard (the user turned the prompt off). The handler always calls `preventDefault()` and destroys the window itself.
+### D20-8 Cleanup design
+Preview and apply run `dotnet format` per step (whitespace / style / analyzers / all) through `DotnetService.exec` (cancellable, bounded ring buffer, low-memory env: `MSBUILDDISABLENODEREUSE`, `DOTNET_CLI_USE_MSBUILD_SERVER=0`, `UseSharedCompilation=false`). Text steps are done by us (model edit when open, disk otherwise) because they are trivial and exact; LSP steps need the server’s document, so they only run on open documents (documented in the dialog). Without a project for the path only `whitespace --folder` is attempted.
+### D20-9 Keymap conflict
+`Ctrl+Alt+Shift+L` was the CodeLens toggle in all three schemes. Cleanup Code gets it (Rider/VS Code, as requested); the CodeLens toggle moves to `Ctrl+Alt+Shift+Y`. VS uses its own `Ctrl+K Ctrl+E`. Show History `Alt+Shift+H`, Recent Changes `Alt+Shift+C` in all schemes (no conflicts found by grep).
+### D20-10 Format on save
+`saveService` now runs registered formatters when either the legacy `editor.formatOnSave` or `format.onSave !== 'off'`. The LSP formatter is a registered pre-save formatter bounded to 3 s per step; `dotnetFormatWhitespace` runs after the save (debounced 2 s, one at a time) and reloads only a clean document. Recommended: `lsp`.
+### D20-11 Demo backend
+`dotnet format` is simulated in `simDotnet.ts` (trailing whitespace only, documented report shape) so preview/apply can be exercised in the browser preview. Clearly labelled “simulated” in its output.
+
+
+## Agent 21 decisions (Test Explorer)
+### D21-1 Module map
+`types/store/filter/listTests/trx/stackLinks/scan/selfChecks` are pure (Node-checkable); `staticDiscovery/discovery/resultsStore/runner/debugTest/commands/scopes/runConfig/editorIntegration` touch the platform; UI = `TestsPanel/TestDetails/StatusIcon/StatusWidget/tests.css`. `register.ts` only registers metadata; everything else is dynamically imported on first use (panel, first C# document, action).
+### D21-2 CsIndex mapping
+The prompt’s “CsIndex” is `features/xaml/project/csindex`; it is WPF-project-bound, so static discovery calls its parser (`parseCs`) directly per file (quick regex pre-filter, bounded walk, yields every 12 files). Nested types get VSTest-style `Outer+Inner` names.
+### D21-3 Matching real names to static entries
+xUnit lists FQNs, NUnit/MSTest list bare method names (assumed, ⏭). Match order: exact id → unique `.suffix` → unique bare name. Static entries not in the real list are dropped only if at least one static entry matched (otherwise naming did not align and dropping would empty the tree).
+### D21-4 Filters
+Methods `FullyQualifiedName=`, theories `~` base name (per brief), classes/namespaces `~Ns.Class.` (trailing dot avoids prefix collisions). Escapes `\ ( ) & | = ! ~`; comma → `%2C` (assumed). Long selections are split into several runs below 6000 characters.
+### D21-5 One run at a time
+The queue is global and sequential (not only per project) — safer on weak machines, still satisfies “one run per project”.
+### D21-6 Debug flow
+`VSTEST_HOST_DEBUG=1`, first `Process Id: N` line → `DebugSession.start(undefined, pid)`; no PID within `tests.debugTimeoutSec` → host killed. Disabled when the `debug.attach` action is missing or the platform is the browser demo (no native adapter). After the process dies the attached session is stopped (detach).
+### D21-7 Persistence
+`<appData>/cache/tests/<cyrb53(project)>/state.json` (results + cached `--list-tests`) and `runs/*.trx` (newest `tests.keepRuns` kept). Results are debounced-saved after each run and restored on discovery without re-running.
+### D21-8 Editor
+Lens contributor id `tests` (setting `codelens.tests`); handlers `dotnet.test.run|debug` registered with the CodeLens command table, which keeps the server’s own test lenses hidden (they use other ids). Gutter glyph uses the right glyph-margin lane to coexist with breakpoints. Failure markers are errors, owner `tests`, at the first stack frame with a source path.
+### D21-9 Run configuration
+New `RunConfigType` `dotnet-tests`: `projectPath` (empty = all test projects) and `args` = raw filter. `RunService.run` and `DebugSession.start` delegate to `tests/runConfig.ts`.
+
+## Agent 22 — MSBuild editing, Project Properties, IntelliSense, launchSettings
+### D22-1 Own range-preserving scanner instead of the DOMParser
+`project/parse/xml.ts` (DOMParser) drops source positions and the XAML parser is XAML-specific, so `msbuildxml/scan.ts` is a ~220-line tolerant scanner (never throws, returns issues). Every edit and IntelliSense feature uses it; the DOM parser stays for model loading (agent 4) untouched.
+### D22-2 Interface mapping
+Spec names → code: DotnetService.supportedTfms() ✔ same; “prompt 20 Local History” = `features/history/hooks.ts › historyHooks.beforeOperation`; “agent 4 evaluation” = `ProjectModel.properties` (hover) + our own `provenance.ts` (per-property origin needs file attribution the evaluator does not keep); “NuGet window services” = `NuGetService`/`NuGetApi`; run-config re-read = `reloadProject()` after each launchSettings write (configs are derived from the project model).
+### D22-3 Tool window, not an editor tab
+Editor tabs are path-based (`groupsStore.TabModel.path`); a virtual tab would touch tabs, session restore and the editor island. The properties editor is therefore a lazy bottom tool window (`project-properties`, mounted only while visible). Launch settings is a page of the same window.
+### D22-4 Conditional groups are never edited silently
+`setProperty` only matches unconditional groups/elements; a value that lives only in a conditional group produces a new unconditional property (the UI badge says “conditional — not editable here”). Explicit `condition` option targets/creates the exact group.
+### D22-5 Open buffers are patched, not overwritten
+When the file is open the edit is a minimal `pushEditOperations` (undoable). A clean buffer is saved with `saveDoc({raw:true})` (skips trim/final-newline so formatting is untouched); a dirty buffer stays dirty and a toast says so.
+### D22-6 Language id `msbuild` with its own Monarch grammar
+Highlights `$()/@()/%()` and keeps XML token names so existing themes apply. Registration is try/catch-guarded in `registerLanguages` so a grammar mistake cannot break Monaco loading. Extensions moved from `xml` to `msbuild` in `languageRegistry` (no other code keyed on `xml` for these files — grepped).
+### D22-7 JSON schema helpers without a JSON worker
+`jsonEdit.ts` is a ~290-line JSONC scanner/editor shared by the form editor and the completion provider. The completion/hover providers are registered on `json` but answer only for launchSettings.json / global.json, and only start after such a file is opened.
+### D22-8 Catalog honesty
+The property catalog (~210) contains only properties I am confident exist; invented placeholder entries were removed during review. Docs are one-liners written from memory of the MSBuild/SDK docs, not fetched — verify wording before publishing.
+### D22-9 Diagnostics sink
+Markers go through `markerPipeline` only; wiring into `DiagnosticsStore` (Problems panel) was not done (needs its Diagnostic shape; recorded as 🟡 in PROGRESS).
+
+## Agent 23 decisions (Publish Wizard & .resx)
+* **Interface mapping** (prompt → code): “MSBuild XML editor from prompt 22” = `features/project/msbuildxml/editor.ts` (`MsbuildXmlEditor`) + `io.ts` (`writeFileText`/`editProjectFile`); “ProcessService” = `platform().process`; “DotnetService low-memory flags” = `DotnetService.flags()`; “existing MSBuild parser” = `BuildAccumulator`; “agent 4's namespace algorithm” = `computeNamespace()`; there is no custom-editor API, so one was added (below).
+* **Custom editor = overlay, not a new tab type.** `.resx` stays an ordinary document (tabs, sessions, Local History, dirty tracking keep working); `ResxOverlay` is rendered over the still-mounted Monaco host. XML view = hide the overlay. Cost: the hidden Monaco model exists too (small for resx). Alternative (separate tab kind) would have touched tab/session/save code for little gain.
+* **Grid writes go through `writeFileText`** (Local History snapshot, Monaco-model-aware, BOM kept) with a debounced autosave (0.8 s, setting) rather than per-keystroke writes; unmount flushes. Chosen so each snapshot is a meaningful state and weak disks are not hammered.
+* **Own range-preserving resx scanner** instead of DOMParser/serialiser: serialising would reformat the header/schema and lose comments' exact bytes. Edits touch only value/comment/name ranges.
+* **Zip via PowerShell `ZipFile.CreateFromDirectory`**, not a JS zip and not `Compress-Archive` (reasons in docs/PUBLISH.md): lowest memory in our process, forward-slash entries.
+* **Explicit `-r`/`--self-contained` are passed together with `-p:PublishProfile`** so a profile that lacks them (or a restore mismatch) cannot silently produce a different layout; `-p:Version` is always global.
+* **Trimming for WPF/WinForms is disabled in the UI and an error in validation** (SDK ids NETSDK1168/1175 quoted from documentation, unverified here).
+* **`Kk*` properties** in the pubxml for Kekenik-only options (extra files, version, zip) rather than a sidecar file: one file per profile; MSBuild ignores unknown properties. Visual Studio keeps them on re-save (unverified).
+* **x:Static completion reads the `.resx` directly, CsIndex is not touched.** CsIndex parsing of a generated Designer is irrelevant for key lists and would not work before the Designer exists; the contributor is synchronous, so a per-project cache is warmed asynchronously (first request may be empty). Whether CsIndex already indexes `*.Designer.cs` was not checked (no exclusion was found by grep).
+* **Designer output** replicates the VS 2022 `StronglyTypedResourceBuilder` layout (block namespace, `Runtime Version` header). Collision policy (`_` prefix) is ours; the real generator reports an error. Resource base name = designer namespace + resx file name (matches SDK manifest naming for the default layout; custom `LogicalName`/`DependentUpon` setups are not modelled).
+* **New `.resx` template without the XSD schema** (resheaders only): `ResXResourceReader` and VS accept it; the neutral's header is copied verbatim for culture files, so projects with the full header stay consistent.
+* **Unused-resource scan is textual and capped** (8 000 files / 2 MB each / only pairs of known Designer classes kept in memory).
+* **Settings default CSV delimiter = semicolon + BOM** (Excel with Persian/European regional settings).

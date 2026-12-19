@@ -1,0 +1,102 @@
+// node scripts/run-ts-check.mjs scripts/resx-publish-checks.ts
+import { parseResx } from '../src/features/resx/resxDoc';
+import { addEntry, cultureSkeleton, removeEntry, renameEntry, setComment, setValue } from '../src/features/resx/resxEdit';
+import { parseDelimited, toDelimited } from '../src/features/resx/csv';
+import { suggestKey, sanitizeResourceKey } from '../src/features/resx/keys';
+import { generateDesigner, propertyNames } from '../src/features/resx/designer';
+import { candidateAt, findCsLiteral, xmlnsFor } from '../src/features/resx/extractScan';
+import { tableToImport } from '../src/features/resx/resxIo';
+import { NEW_RESX } from '../src/features/resx/template';
+import { readProfile, writeProfileText, profileProps } from '../src/features/publish/pubxml';
+import { newProfile, PRESETS } from '../src/features/publish/model';
+import { validateProfile } from '../src/features/publish/validate';
+import { phaseOf } from '../src/features/publish/phases';
+
+let fails = 0;
+let n = 0;
+const ok = (c: boolean, m: string): void => { n++; if (!c) { fails++; console.log('FAIL', m); } };
+const eq = (a: unknown, b: unknown, m: string): void => ok(JSON.stringify(a) === JSON.stringify(b), `${m}: ${JSON.stringify(a)} !== ${JSON.stringify(b)}`);
+
+const base = `\uFEFF${NEW_RESX}`.replace('</root>', `  <data name="Hello" xml:space="preserve">\r\n    <value>Hello &amp; welcome</value>\r\n    <comment>greeting</comment>\r\n  </data>\r\n  <data name="Zed" xml:space="preserve">\r\n    <value>سلام دنیا</value>\r\n  </data>\r\n  <data name="Icon" type="System.Resources.ResXFileRef, System.Windows.Forms">\r\n    <value>..\\a.png;System.Drawing.Bitmap</value>\r\n  </data>\r\n</root>`);
+const d = parseResx(base);
+ok(d.ok && d.entries.length === 3, 'parse 3 entries (comment header skipped)');
+eq(d.entries[0].value, 'Hello & welcome', 'entity decode');
+eq(d.entries[0].comment, 'greeting', 'comment');
+eq(d.entries[1].value, 'سلام دنیا', 'persian value');
+ok(!d.entries[2].isString, 'file ref is not a string');
+eq(d.eol, '\r\n', 'eol');
+
+const t1 = setValue(base, 'Hello', 'Hi <b> & "you"');
+eq(parseResx(t1).entries[0].value, 'Hi <b> & "you"', 'setValue round trip');
+ok(t1.startsWith('\uFEFF<?xml'), 'BOM preserved');
+ok(t1.replace(/<value>Hi[^<]*(?:&[a-z]+;[^<]*)*<\/value>/, '') !== t1 && t1.includes('<comment>greeting</comment>'), 'comment kept');
+const t2 = addEntry(base, 'Mid', 'میانه', 'c');
+eq(parseResx(t2).entries.map((e) => e.name), ['Hello', 'Mid', 'Zed', 'Icon'], 'alphabetical insert among strings');
+ok(t2.includes('\r\n  <data name="Mid" xml:space="preserve">\r\n    <value>میانه</value>\r\n    <comment>c</comment>\r\n  </data>\r\n'), 'new entry formatting (CRLF, indent)');
+eq(parseResx(addEntry(base, 'Zzz', 'x', '', 'file')).entries.map((e) => e.name), ['Hello', 'Zed', 'Icon', 'Zzz'], 'file order appends');
+eq(parseResx(removeEntry(base, 'Zed')).entries.map((e) => e.name), ['Hello', 'Icon'], 'remove');
+eq(removeEntry(addEntry(base, 'Tmp', 'v', ''), 'Tmp'), base, 'add+remove = identity');
+eq(parseResx(renameEntry(base, 'Zed', 'Last')).entries[1].name, 'Last', 'rename');
+eq(setValue(base, 'Icon', 'x'), base, 'non-string untouched');
+const c1 = setComment(base, 'Zed', 'note');
+eq(parseResx(c1).entries[1].comment, 'note', 'comment add');
+eq(setComment(c1, 'Zed', ''), base, 'comment remove restores bytes');
+eq(setComment(base, 'Hello', '').includes('<comment>'), false, 'comment removed');
+const sk = cultureSkeleton(base);
+ok(parseResx(sk).ok && parseResx(sk).entries.length === 0 && sk.startsWith('\uFEFF<?xml'), 'culture skeleton keeps header + BOM');
+ok(addEntry(sk, 'A', 'b', '').includes('<data name="A"'), 'add into empty culture file');
+ok(!parseResx('<xml/>').ok, 'invalid resx detected');
+
+eq(parseDelimited('a;b\r\n"x;1";"he said ""hi""\nline2"\r\n', ';'), [['a', 'b'], ['x;1', 'he said "hi"\nline2']], 'csv parse');
+eq(parseDelimited(toDelimited([['n', 'v'], ['k', 'a,"b"\nc']], ','), ','), [['n', 'v'], ['k', 'a,"b"\nc']], 'csv round trip');
+const imp = tableToImport([['Name', 'neutral', 'fa', 'de', 'Comment'], ['K', 'Save', 'ذخیره', 'x', 'c']], ['', 'fa']);
+eq(imp.rows[0].values, { '': 'Save', fa: 'ذخیره' }, 'import maps columns');
+eq(imp.ignoredColumns.length, 1, 'unknown culture column reported');
+
+eq(sanitizeResourceKey('1st item-x'), '_1st_item_x', 'key sanitize');
+eq(sanitizeResourceKey('class'), '_class', 'keyword key');
+eq(suggestKey('Save changes now'), 'SaveChangesNow', 'suggest pascal');
+ok(/^[\p{L}\p{Nd}_]+$/u.test(suggestKey('ذخیره تغییرات')), 'persian suggestion is a valid identifier');
+const pn = propertyNames(['A b', 'A_b', 'Culture', 'Strings'], 'Strings');
+eq([...pn.values()], ['A_b', '_A_b', '_Culture', '_Strings'], 'property name collisions');
+const des = generateDesigner({ namespace: 'My.App.Properties', className: 'Strings', resourceBase: 'My.App.Properties.Strings', access: 'public', strings: [{ name: 'Hello', value: 'Hi & <you>\nline2' }, { name: 'سلام', value: 'x' }], eol: '\n' });
+ok(des.includes('public class Strings {') && des.includes('public static string Hello {') && des.includes('GetString("Hello", resourceCulture)'), 'designer members');
+ok(des.includes('new global::System.Resources.ResourceManager("My.App.Properties.Strings", typeof(Strings).Assembly)'), 'designer resource base');
+ok(des.includes('Hi &amp; &lt;you&gt;') && des.includes('///   line2.'), 'doc comment escaping/multiline');
+ok(des.includes('public static string سلام {'), 'unicode identifier kept');
+
+const cs = 'var s = "Hello \\"x\\"" + @"C:\\a""b" + $"no{1}"; // "c"';
+const lit = findCsLiteral(cs, cs.indexOf('Hello') + 2);
+eq(lit?.value, 'Hello "x"', 'cs regular literal');
+eq(findCsLiteral(cs, cs.indexOf('C:') + 1)?.value, 'C:\\a"b', 'cs verbatim literal');
+eq(findCsLiteral(cs, cs.indexOf('no{') + 1), null, 'interpolated skipped');
+eq(findCsLiteral(cs, cs.indexOf('"c"') + 1), null, 'comment skipped');
+const xaml = '<Button Content="ذخیره" ToolTip="{Binding X}" Width="5"/>';
+const xc = candidateAt('a.xaml', xaml, xaml.indexOf('ذخیره') + 1);
+eq([xc?.value, xaml.slice(xc?.start, xc?.end)], ['ذخیره', 'ذخیره'], 'xaml attr range is the inner value');
+eq(candidateAt('a.xaml', xaml, xaml.indexOf('Binding')), null, 'markup extension skipped');
+const x1 = xmlnsFor('<Window x:Class="A"\r\n  xmlns="u"\r\n  xmlns:x="x">\r\n</Window>', 'My.App.Properties');
+eq(x1.prefix, 'res', 'xmlns prefix');
+ok(!!x1.edit && x1.edit.text.includes('xmlns:res="clr-namespace:My.App.Properties"'), 'xmlns edit');
+eq(xmlnsFor('<Window xmlns:r="clr-namespace:My.App.Properties;assembly=A">', 'My.App.Properties').prefix, 'r', 'existing prefix reused');
+
+const prof = { ...PRESETS[2].apply(newProfile('Win', undefined)), satelliteLanguages: 'en;fa', version: '1.2.3', extraFiles: 'a.txt\nb.txt' };
+const w = writeProfileText(null, prof);
+ok(!w.error && w.text.includes('<PublishSingleFile>true</PublishSingleFile>') && w.text.includes('<SatelliteResourceLanguages>en;fa</SatelliteResourceLanguages>'), 'pubxml written');
+const back = readProfile('Win', w.text);
+eq([back.singleFile, back.selfContained, back.runtimeIdentifier, back.satelliteLanguages, back.version, back.extraFiles, back.compressSingleFile, back.nativeLibsExtract], [true, true, 'win-x64', 'en;fa', '1.2.3', 'a.txt\nb.txt', true, true], 'pubxml round trip');
+const edited = '<?xml version="1.0" encoding="utf-8"?>\r\n<!-- keep me -->\r\n<Project>\r\n  <PropertyGroup>\r\n    <Configuration>Debug</Configuration>\r\n    <Custom>1</Custom>\r\n  </PropertyGroup>\r\n</Project>\r\n';
+const w2 = writeProfileText(edited, { ...prof, configuration: 'Release' });
+ok(w2.text.includes('<!-- keep me -->') && w2.text.includes('<Custom>1</Custom>') && w2.text.includes('<Configuration>Release</Configuration>'), 'format-preserving pubxml edit');
+ok(profileProps(newProfile('x')).some(([k]) => k === 'PublishDir'), 'props list');
+const proj = { kind: 'wpf', targetFrameworks: ['net8.0-windows'], properties: { UseWPF: 'true' } } as never;
+const hs = validateProfile({ ...prof, trimmed: true }, proj, { autoRestore: true, projectCultures: ['fa', 'de'] });
+ok(hs.some((h) => h.level === 'error' && /NETSDK1168/.test(h.text)), 'trim error for WPF');
+ok(hs.some((h) => /de/.test(h.text) && h.level === 'warning'), 'satellite culture warning');
+ok(validateProfile({ ...prof, nativeLibsExtract: false }, proj).some((h) => /IncludeNativeLibrariesForSelfExtract/.test(h.text)), 'WPF single file native hint');
+ok(validateProfile({ ...prof, runtimeIdentifier: '' }, proj).some((h) => h.level === 'error'), 'self-contained needs RID');
+eq(phaseOf('  App -> C:\\p\\bin\\Release\\net8.0\\win-x64\\App.dll', ''), 'Compiling', 'phase compile');
+eq(phaseOf('  App -> C:\\p\\bin\\Release\\net8.0\\win-x64\\publish\\', 'Compiling'), 'Publishing files', 'phase publish');
+
+console.log(`${n - fails}/${n} checks passed`);
+process.exit(fails ? 1 : 0);

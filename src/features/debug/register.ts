@@ -12,12 +12,12 @@ import { wireWatches } from './watches';
 import { wireDebugSession } from './session';
 import { registerDebugActions } from './actions';
 import { DebugStatus } from './DebugStatus';
+import { showProtocolLog } from './protocolLogAction';
 
 registerSettings(DEBUG_SETTINGS);
 registerSettingsPage({ path: ['Build, Execution, Deployment', 'Debugger'], title: 'Debugger', keywords: ['netcoredbg', 'breakpoint', 'exception', 'hover', 'evaluate', 'attach', 'DAP'], load: () => import('./SettingsPanel'), showForm: true });
 wireBreakpoints(); wireDebugSession(); wireWatches(); installDebugEditor(); installEditorOverlays(); installDataTips();
 toolWindows.register({ id: 'debug', title: 'Debug', icon: 'bug', anchor: 'bottom', stripeGroup: 'bottom', defaultSize: 280, component: () => import('./DebugPanel') });
-toolWindows.register({ id: 'debugProtocolDemo', title: 'DAP Preview (Demo)', icon: 'bug', anchor: 'bottom', stripeGroup: 'bottom', defaultSize: 260, component: () => import('./DemoPanel') });
 statusBarWidgets.register({ id: 'debug.status', title: 'Debugger', align: 'left', priority: 30, component: DebugStatus });
-registerAction({ id: 'debug.protocolDemo', title: 'Open DAP Protocol Preview (Demo)', category: 'Run', run: () => useLayout.getState().showToolWindow('debugProtocolDemo') });
+registerAction({ id: 'debug.showProtocolLog', title: 'Debug Protocol Log', category: 'Tool Windows', aliases: ['dap log', 'dap trace', 'netcoredbg log'], menu: { path: ['View', 'Tool Windows'], order: 92, group: 'debug' }, run: showProtocolLog });
 registerDebugActions();

@@ -1,3 +1,4 @@
+import { historyHooks } from '@/features/history/hooks';
 import { platformReady } from '@/app/services';
 import { createLogger } from '@/core/log';
 import { decodeBytes, encodeText } from '@/features/editor/io/encoding';
@@ -109,6 +110,7 @@ function validateOverlap(edits: TextEdit[]): void {
 /** Applies a WorkspaceEdit: open tabs through one undo stop per model, closed files through the FS (encoding/BOM/EOL kept). */
 export async function applyWorkspaceEdit(edit: WorkspaceEdit, opts: ApplyOptions = {}): Promise<ApplyResult> {
   const ops = toOps(edit);
+  await historyHooks.beforeOperation(opts.label ?? opts.verb ?? 'Workspace edit', ops.filter((o) => o.kind === 'edit').map((o) => normalize(fromFileUri((o as { uri: string }).uri))));
   const monaco = await loadMonaco();
   const fs = (await platformReady).fs;
   const undos: (() => Promise<boolean | void>)[] = [];

@@ -1,4 +1,6 @@
 import type { editor, IDisposable } from 'monaco-editor';
+import { Emitter } from '@/core/events';
+import { getSetting } from '@/features/settings/api';
 import { platformReady } from '@/app/services';
 import { createLogger } from '@/core/log';
 import { notify } from '@/state/notifications.store';
@@ -21,6 +23,9 @@ export function registerFormatter(fn: Formatter): IDisposable {
   formatters.push(fn);
   return { dispose: () => void formatters.splice(formatters.indexOf(fn), 1) };
 }
+
+/** Fired after every successful save with the exact bytes written (Local History, format-on-save follow-ups). */
+export const saveEvents = { afterSave: new Emitter<{ path: string; bytes: Uint8Array }>() };
 
 export interface SaveOptions {
   encoding?: EncodingId;
@@ -64,7 +69,7 @@ export async function saveDoc(path: string, opts: SaveOptions = {}): Promise<boo
     const monaco = await loadMonaco();
     const platform = await platformReady;
     if (!opts.raw) {
-      if (getEditorSettings().formatOnSave) {
+      if (getEditorSettings().formatOnSave || getSetting<string>('format.onSave') !== 'off') {
         for (const f of formatters) {
           try {
             await f({ path, model: doc.model });
@@ -91,6 +96,7 @@ export async function saveDoc(path: string, opts: SaveOptions = {}): Promise<boo
     doc.savedVersion = doc.model.getAlternativeVersionId();
     patchDoc(doc.key, { dirty: false, encoding, bom, external: 'none', sizeBytes: bytes.length });
     docEvents.dirtyChanged.fire(doc);
+    saveEvents.afterSave.fire({ path, bytes });
     return true;
   } catch (err) {
     log.error('save failed', err);

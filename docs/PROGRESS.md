@@ -2,6 +2,19 @@
 
 **Marker legend (Agent 10A, kept by 10B):** ✅ implemented, wired, type-checks, builds and verified (evidence on the line) · 🟡 partial — the line says precisely what is missing · ❌ not started · ⏭ cannot be completed in the web preview, needs the desktop backend (the line names the dependency; see docs/TAURI_HANDOFF.md) · ⛔ dropped by an explicit decision (reason in DECISIONS.md). Older lines that say “✅/🟡” mean “works, some parts unverified”; read their text. Evidence harness: `node scripts/audit.mjs` (needs `npm i --no-save jsdom`) and `node scripts/smoke-ui.mjs`.
 
+## Agent 22 — Project Properties editor, .csproj IntelliSense, launchSettings.json editor
+
+Verification: `npx tsc --noEmit` clean, `npm run build` OK, `node scripts/run-ts-check.mjs scripts/msbuild-xml-checks.ts` 47/47 (scanner, minimal-diff editor, JSON editor, diagnostics, cursor contexts). **Not run:** anything inside Monaco/React (no browser, no Windows) — those lines are ⏭/🟡. `scripts/audit.mjs` could not run: it fails to load `/src/features/tests/testsService.ts`, a file the zip does not contain (pre-existing, from the Test Explorer agent) — so the keymap-conflict audit was NOT re-run.
+
+- ✅ MsbuildXmlEditor (`project/msbuildxml/`): format-preserving set/remove property, add/remove/update items, conditional groups never merged silently, empty-group cleanup, CRLF/LF/tabs/BOM/Persian/comments/self-closing/multi-line verified by 47 Node checks.
+- ✅ Write path with Local History snapshot, open-model patching (dirty-aware) or disk write with BOM kept. 🟡 exercised only through types + reading (model path not clicked).
+- 🟡 Project Properties tool window (Application, Build, WPF/Windows, Package, Dependencies, Items & Resources, Launch Profiles, Advanced, Solution): generated from `fields.ts`, search, Modified markers, Apply/Revert, View XML at the element, provenance badges + “Override here”, validation hints, CPM-aware package add/update/remove via NuGetService. Type-checks and builds; ⏭ UI not clicked. Shown as a bottom tool window (not an editor tab — editor tabs are path-based, see DECISIONS).
+- 🟡 Explorer: double-click/Enter on a project opens the editor (setting), Properties… (Alt+Enter), Edit Launch Settings…, “Edit X.csproj” still opens text, old dialog kept as “Project Info…”.
+- 🟡 .csproj IntelliSense (language `msbuild`): completion, hover, diagnostics, quick fixes, NuGet ids/versions (cached, debounced, offline hint). Pure parts verified in Node; Monaco providers and the Monarch grammar ⏭ (registration is wrapped in try/catch so a grammar error cannot break the editor).
+- ✅ launchSettings.json editing (pure JSON edits verified: comments, replace, add, remove, nested create, add object) / 🟡 form UI ⏭. 🟡 schema completion/hover for launchSettings.json and global.json (Monaco part ⏭).
+- 🟡 Diagnostics are shown as editor markers through `markerPipeline`; they are NOT pushed into `DiagnosticsStore`, so the Problems panel may not list them. ❌ Legacy (non-SDK) specific pages; ❌ solution configurations editing (read-only by design).
+- ⏭ Alt+Enter: `code.contextActions` also owns Alt+Enter (Rider/VS schemes, no `when`); `project.openProperties` is bound with `when: explorerFocus`. Check on device which wins when the Explorer is focused.
+
 ## Agent 10F — Completion pass: strike-through on diagnostics + vanishing debug data tip (2026-12-19)
 
 Counts of ✅/🟡/❌/⏭/⛔ markers in this file before this pass: 212 / 143 / 50 / 51 / 6 (counted with `grep -o`, includes historical lines). Build was green on arrival (`npx tsc --noEmit`, `npm run build`); audit harness 68 PASS / 0 FAIL, xaml-checks 198/198, xaml-project-checks 85/85, sim-mc3024 4/4, rpc-null-params OK (all re-run now). The two user bug reports were treated as priority-1 “known bugs on core flows”.
@@ -852,3 +865,87 @@ Environment: no `docs/CLEANUP_REPORT.md` (browser preview possible), but no head
 | WPF lenses: code-behind↔XAML, handler usage, bindings count (P2) | 🟡 implemented with regex scan, helper functions checked in Node; ⏭ verify on a real WPF project |
 | WPF lenses inside .xaml files (x:Key usages, ViewModel) | ❌ not done |
 | Test lenses (Run/Debug) | 🟡 hidden until Test Explorer registers command handlers (extension point ready) |
+
+## Agent 19 — Fix: debugger data tips, breakpoint visuals, DAP panel (improvement series 2/14)
+Environment: no `CLEANUP_REPORT.md` (demo backends kept); no Windows/.NET/browser available → ✅ = type-checked, built, pure logic executed in Node; UI behaviour ⏭ device (see checklist “Agent 19”).
+* 🟡 **Data tip rewrite** (`dataTip.ts`, `DataTipHost.tsx`, `TipTree.tsx`, `tipGeometry.ts`): evaluate-then-show, hull safe zone, single close timer, portal, stable identity, tree with keyboard + paging, pin (≤5, draggable, refresh per stop), copy value/expression, Add to Watches, long-string “show more”, native hover suppressed while active, settings `hoverEvaluate/dataTipDelayMs/dataTipCloseDelayMs/dataTipRequireCtrl`. ✅ geometry executed in Node (token/gap/popup/diagonal inside, outside rejected; flip logic). ⏭ everything interactive. Root causes: DECISIONS D19-1 (by code reading, not by live trace).
+* 🟡 **Breakpoint visuals** (`bpVisual.ts`, `bpGutter.ts`, CSS): 7 states + execution point, tint, bold line number, ghost, context menu incl. Run to Here, fold-header placement, left glyph lane, size/tint/ghost settings, tooltips with file:line + keymap key + moved-line info. ❌ drag-to-move. ⏭ visual check.
+* 🟡 **Unverified-forever**: id → path+line event matching, `hitBreakpointIds`, moved lines (`requestedLine`), `engine.ts` no longer disables the glyph margin. Demo adapter now verifies late (DEMO ONLY). netcoredbg behaviour assumed (D19-5).
+* 🟡 **Debug Protocol Log** (`dapLog*.ts`, `DapLogPanel.tsx`, `DapLogDetail.tsx`): everything in the brief except nothing virtual-measured on device; off by default, tab hidden when off. Placeholder “DAP Preview (Demo)” window/action/`DemoPanel`, the plain “DAP trace” tab, and dead `stub.ts`/`PlaceholderToolWindow.tsx` removed.
+* ✅ docs/DEBUGGER_UI.md, checklist, decisions D19-1…8. ✅ `tsc --noEmit` and `npm run build` pass.
+
+### Remaining placeholders (audit by grep: placeholder / coming soon / not implemented / not yet / stubs)
+* “Integrated terminal” debuggee console (`debug.console = integratedTerminal`): only a warning notification (“not supported yet”) — session.ts / settings.ts.
+* No other UI placeholder panels found. (`tw-placeholder` CSS in NotificationsPanel is only the empty-state style; input `placeholder` attributes are normal hints.) The grep ignores files outside `src/` (Rust).
+
+### Done / partial / missing / known bugs / notes for the next agent
+* **Done:** see ✅ above. **Partial:** all interactive behaviour is unexercised. **Missing:** breakpoint drag, keymap for Protocol Log, per-line-anchored pins.
+* **Known risks:** (1) `ed.getHiddenAreas()` is an internal Monaco method (guarded; if absent, breakpoints inside folds simply are not shown on the header); (2) disabling Monaco hover via `updateOptions` while a tip is pending relies on option merging (`hover.delay/sticky` set by the diagnostics engine are kept); (3) the safe zone uses the popup's live DOM rect, so a popup taller than the viewport scrolls internally.
+* **Notes:** the Debug window tab id is `dapLog`; `DebugSession.runToCursor(force, at?)` now accepts a target; `describeBreakpoint(b, muted, session)` moved to `bpVisual.ts`.
+
+
+## Agent 20 — Local History, Crash Recovery & Code Cleanup (improvement series 3/14)
+Environment: no `CLEANUP_REPORT.md` → demo backends kept (a simulated `dotnet format` was added to `platform/web/simDotnet.ts`, labelled demo). No Windows / .NET / browser in the sandbox → ✅ = type-checked, built, **pure logic and the history storage layer executed in Node over MemoryFs** (dedupe, gzip, labels, restore, deletion + recovery, retention, size-cap pruning, hunk revert, selection mapping, report parsing, arg building); UI behaviour is ⏭ device (checklist “Agent 20”).
+
+| Item | Status |
+|---|---|
+| Local History storage (gzip, hash de-dup, atomic manifest, index, idle queue, retention, 300 MB LRU cap, usage meter, clear) | ✅ executed in Node · ⏭ real disk / WebView2 CompressionStream |
+| Triggers: save, first-edit baseline, external change, deletion markers, rename/move, interval mode, before applyWorkspaceEdit / git ops / delete / cleanup / format-on-save / restore | 🟡 wired + type-checked; watcher/Git paths ⏭ device |
+| Show History dialog: list, diff (shared DiffView), revert, copy text, put label, checkpoint, compare current/previous | ✅ built · ⏭ look |
+| **Apply hunk** (hunk-level revert, undoable for open files) | ✅ logic executed · ⏭ UI |
+| Selection history | 🟡 best-effort line mapping through diff hunks (not blame), labelled so in the UI |
+| Folder history / Recent Changes / Recover Deleted Files | ✅ built · ⏭ |
+| “Git changes” hint in the history dialog | 🟡 shows status of the file from the Git status cache (not `ls-files`) |
+| Dirty-buffer journal, `session.lock`, recovery dialog with diff, Recover all/selected/discard, hot exit `remember` | 🟡 built + type-checked; crash simulation ⏭ (checklist). Preview test: type, wait 4 s, File ▸ Recover Unsaved Changes… |
+| Close handling (window close → Save/Don’t Save/Cancel, hot exit bypass, lock/journal cleanup); tab/Close All already prompted | 🟡 `platform/tauri/shell.ts` rewritten to use `windowLifecycle.requestExit` · ⏭ device |
+| Cleanup dialog (scope/profile/preview/run/undo), profiles editor, default profiles | 🟡 built; dotnet format invocation ⏭ (`--include` path semantics, report file name assumed from docs) |
+| Reformat / Optimize Usings via LSP in cleanup | 🟡 open documents only (documented in the dialog) |
+| XAML format step | 🟡 uses `formatXaml` directly on disk or through the model; refuses broken XAML |
+| Format on save (`format.onSave`: lsp, lsp+usings, dotnetFormatWhitespace) | 🟡 bounded, never blocks the save · ⏭ timing on a weak laptop |
+| Keymaps: Rider/VS/VS Code for Show History, Recent Changes, Cleanup | ✅ (CodeLens toggle moved to Ctrl+Alt+Shift+Y to free Ctrl+Alt+Shift+L — D20-9) |
+| Settings pages: Local History (+usage meter), Hot Exit & Recovery, Code Cleanup (+profile editor) | ✅ built · ⏭ layout |
+| Rust changes | ✅ none (CI untouched) |
+| `npx tsc --noEmit`, `npm run build` | ✅ |
+
+**Done:** everything above marked ✅. **Partial:** all interactive behaviour (not exercised in a browser/device), dotnet format on Windows, hot-exit restore ordering vs session restore. **Missing:** XAML refactorings that write files without `applyWorkspaceEdit` are not snapshotted; history of a folder that was moved stays under the old paths; per-line “Apply hunk” in selection mode; history for files > `maxFileKB`; real content hash (not mtime/size) in journal entries; Explorer “Show History” on multiple selected files.
+**Known risks:** (1) `dotnet format --include` with relative paths and `--report <dir>` → `format-report.json` per Microsoft docs, not run here; (2) `externalEvents` fires for every watcher batch entry (cheap filter first, work only for known files); (3) `Alt+Shift+H` / `Alt+Shift+C` might clash with user keymaps — the Keymap page shows conflicts; (4) if `CompressionStream` is absent blobs are stored plain (size meter still correct); (5) the Tauri close handler now always `preventDefault()`s and destroys the window itself.
+**Notes for the next agent:** all new code is under `features/history|recovery|cleanup` (+ `docs/SAFETY_NET.md`); integration points are `saveService.saveEvents`, `externalChanges.externalEvents`, `historyHooks` (controller.getService, applyWorkspaceEdit, fileOps) and `windowLifecycle`.
+
+
+## Agent 21 — Test Explorer (xUnit / NUnit / MSTest) (improvement series 4/14)
+Environment: no `CLEANUP_REPORT.md` (demo backends kept; the existing simulated `dotnet test` in `platform/web/simDotnet.ts` serves the preview). No Windows / .NET / debugger here → ✅ = `tsc --noEmit` + `npm run build` + pure logic executed in Node (esbuild bundle; TRX via linkedom DOMParser). UI behaviour is ⏭ device.
+
+| Item | Status |
+|---|---|
+| Static discovery (CsIndex parser `parseCs`): [Fact]/[Theory]/[InlineData]/[MemberData], [Test]/[TestCase]/[TestCaseSource]/[TestFixture], [TestMethod]/[DataTestMethod]/[DataRow]; skip flags; nested classes; Persian identifiers; project detection from package refs | ✅ executed in Node (`tests/selfChecks.ts`) |
+| Real discovery `dotnet test --no-build --list-tests` + tolerant parser + merge (static wins location, real list wins existence), cache per project + dll mtime, `-f` for multi-targeting (TFM select on project row) | ✅ parser/merge in Node · ⏭ real dotnet output |
+| Filter builders (`=`, `~`, class/namespace, theories, `\|` join, escaping, chunking for the 32k limit) + self-checks | ✅ Node · ⏭ `%2C` comma escaping assumed from docs |
+| Run All / Failed / Last / Selected / File / At caret / Project / Namespace / Class; cancel (tree kill); queue (one run at a time, sequential) | 🟡 type-checked, logic by reading · ⏭ device |
+| Build first via BuildService (Debug, low-memory flags, Build window, abort on errors), `tests.noBuild` | 🟡 ⏭ |
+| TRX parser (DOMParser): outcomes, durations, message, stack, stdout/stderr, theory rows (incl. MSTest InnerResults), FQN rebuilt from TestDefinitions | ✅ Node (linkedom) · ⏭ real TRX of NUnit/MSTest |
+| Stack frames → clickable file:line (Windows/posix/localised word) | ✅ Node |
+| Persisted results per project (`<appData>/cache/tests/<hash>/state.json`), restored on discovery, caps (64 KB/test, 5000 results), TRX retention | 🟡 ⏭ |
+| Debug Test via `VSTEST_HOST_DEBUG=1` → parse “Process Id” → `DebugSession.start(undefined, pid)`; timeout; kill host; honest disabled state (demo / no debugger) | ⏭ **never run** — output format assumed |
+| Unit Tests window: toolbar, counters, progress, windowed tree (project/namespace/outcome grouping, outcome filter, search), status icons, durations, theory rows, context menu, details pane (clickable stack), Output tab | ✅ built · ⏭ look |
+| CodeLens “▶ Run \| 🐞 Debug” on tests/classes (CodeLens registry), gutter glyph (right lane) with ✓/✗, live re-scan of the open file, failure markers (owner `tests`), editor context-menu actions | ✅ built · ⏭ verify lane/glyph + lens rendering |
+| Run configuration type “.NET Tests” (project + raw `--filter`), Run and Debug buttons dispatch to the explorer | 🟡 ⏭ |
+| Keymaps (Rider Ctrl+U R/D/L/F, VS Ctrl+R T/Ctrl+T/L/Ctrl+F, VS Code Ctrl+; …), Run menu, status bar “Tests: n ✓ m ✗”, notifications | ✅ registered · ⏭ chord check |
+| Settings `tests.*` (19 keys, page Build, Execution, Deployment ▸ Unit Testing) | ✅ |
+| Continuous testing (`tests.runOnSave`, off by default, never in Power Save) | 🟡 ⏭ |
+| Code coverage (stretch) | ❌ not attempted |
+| Demo sample workspace matches the simulated `dotnet test` names | ❌ (static tree shows `Shop.Tests.UnitTest1`, the sim lists `Tests.CalculatorTests.*`; reconciliation keeps both) |
+
+**Done:** everything ✅. **Partial:** all runtime behaviour on real .NET. **Missing:** coverage, inherited test methods from base classes (static scan ignores them; the real list adds them as “real” entries), per-test live outcome for theory rows, multiple test hosts in parallel.
+**Known risks:** (1) `Process Id:` text of VSTEST_HOST_DEBUG and attach to `dotnet`/`testhost` through netcoredbg unverified; (2) NUnit/MSTest list bare method names → matched by unique `.name` suffix, ambiguous names attach to every candidate; (3) `~` filters for theories also match methods that share a prefix (`Add` vs `AddMany`); (4) Roslyn’s own test lenses stay hidden (different command ids) so there are no duplicates; (5) the glyph-margin right lane needs Monaco ≥ 0.40.
+**Notes for the next agent:** code is in `src/features/tests/*` (module map in DECISIONS D21-1). Entry points: `TestCommands` (commands.ts), `enqueue` (runner.ts). `selfChecks.ts` is wired into `dotnet/dev/selfTests.ts`.
+
+## Agent 23 — Publish Wizard & .resx editor (part 6/14)
+Environment: no `docs/CLEANUP_REPORT.md` ⇒ demo backends still exist; a demo `Strings.resx`/`Strings.fa.resx` pair was added to the web preview workspace (`src/demo/resxSamples.ts`, DEMO ONLY). No Windows, no real `dotnet`: nothing below that touches dotnet/PowerShell/WebView2 is verified.
+* ✅ verified (Node checks `scripts/resx-publish-checks.ts`, 54 checks; `tsc --noEmit`; `npm run build`): resx parser/edits (entities, Persian, BOM, CRLF, comment add/remove, alphabetical/file order, add+remove identity, culture skeleton), CSV/TSV, key sanitising, Designer text generation, C#/XAML literal scanners, xmlns edit, pubxml read/write incl. format-preserving edit, validation rules, phase heuristics.
+* 🟡 implemented, type-checked, **not run in a browser**: grid editor UI (overlay in `GroupView`, windowed grid, culture columns, filters, context menu, CSV/paste), rename-with-preview, reports, Extract to resource (Monaco edits), Publish wizard dialog, Publish tool window.
+* ⏭ verify on device: everything in WINDOWS_TEST_CHECKLIST “Agent 23” — `dotnet publish` runs/cancel, restore -r, zip via PowerShell, smoke launch, Designer compiles in a real project, NETSDK id wording, `{x:Static` completion token range (`ctx.mctx.prefix/replace` assumed to cover `res:Strings.He`).
+* 🟡 partial: “sort” is view-only (no file reordering); unused-resource scan is textual; Publish presets show indicative sizes only; CsIndex was not extended (see DECISIONS); legacy non-SDK projects: Designer is written but the csproj is left untouched.
+* ❌ not done: ClickOnce/MSIX/signing (out of scope), .resx `<metadata>`/`<assembly>` editing, per-cell undo inside the grid (use Local History or the XML view's undo).
+* Known bugs / risks: the grid keeps its own in-memory copy while open — external edits of the file while the grid shows it are only picked up on re-open; a dirty XML buffer is used as the source when the grid opens (and stays dirty after a grid write, with a toast); the unused-resources scan reads up to 8 000 files.
+* Notes for the next agent: add new custom editors the same way (`features/resx/Overlay.tsx` is rendered by `GroupView`); `features/resx/resxDialogs.tsx` (`confirmBox`) is reused by Publish — move it to `ui/` if a third consumer appears; no src-tauri change was needed.
+* Final state (agent 23): `npx tsc --noEmit` clean, `npm run build` ✅, `scripts/resx-publish-checks.ts` 54/54, existing `scripts/msbuild-xml-checks.ts` 47/47 still pass. No browser preview deployment exists in this environment (dist/index.html is the single-file build). Keys: Extract = Ctrl+Alt+Shift+X, resx grid/XML toggle = Ctrl+Alt+Shift+G.

@@ -94,6 +94,13 @@ export function buildMenu(nodes: ExpNode[]): MenuItem[] {
     { id: 'term', label: 'Open in Terminal', icon: 'terminal', run: () => dispatch('terminal.openAt', { path: p }, 'agent 5 (Terminal)') },
     { id: 'reveal', label: platform().system.capabilities.nativeFs ? 'Reveal in File Manager' : 'Reveal in OS Explorer', run: () => revealInOs(p) },
     copyPathMenu(p),
+    menuSeparator('t2'),
+    { id: 'lh', label: 'Local History', submenu: [
+      { id: 'lh:show', label: 'Show History', run: () => dispatch('history.show', { path: p }, 'agent 20 (Local History)') },
+      { id: 'lh:recent', label: 'Recent Changes…', run: () => dispatch('history.recent', { path: p }, 'agent 20 (Local History)') },
+      { id: 'lh:deleted', label: 'Recover Deleted Files…', run: () => dispatch('history.recoverDeleted', { path: p }, 'agent 20 (Local History)') },
+    ] },
+    { id: 'cleanup', label: 'Cleanup Code…', run: () => dispatch('cleanup.show', { path: p }, 'agent 20 (Cleanup)') },
   ];
 
   switch (node.kind) {
@@ -116,6 +123,7 @@ export function buildMenu(nodes: ExpNode[]): MenuItem[] {
         { id: 'add', label: 'Add', icon: 'plus', submenu: addSubmenu(node) },
         menuSeparator('p1'),
         { id: 'build', label: 'Build', icon: 'build', disabled: unloaded, run: () => dispatch('build.project', { projectPath: p }, 'agent 5 (Build)') },
+        { id: 'publish', label: 'Publish…', icon: 'upload', disabled: unloaded, run: () => dispatch('project.publish', { projectPath: p }, 'publish wizard') },
         { id: 'rebuild', label: 'Rebuild', disabled: unloaded, run: () => dispatch('build.rebuildProject', { projectPath: p }, 'agent 5 (Build)') },
         { id: 'clean', label: 'Clean', disabled: unloaded, run: () => dispatch('build.cleanProject', { projectPath: p }, 'agent 5 (Build)') },
         menuSeparator('p2'),
@@ -123,12 +131,14 @@ export function buildMenu(nodes: ExpNode[]): MenuItem[] {
         { id: 'debug', label: 'Debug', icon: 'bug', disabled: unloaded, run: () => dispatch('debug.project', { projectPath: p }, 'agent 5 (Debug)') },
         { id: 'startup', label: 'Set as Startup Project', checked: ps.startupProject === p, disabled: unloaded, run: () => setStartupProject(p) },
         menuSeparator('p3'),
-        { id: 'edit', label: `Edit ${p.slice(p.lastIndexOf('/') + 1)}`, run: () => openNode(node) },
+        { id: 'edit', label: `Edit ${p.slice(p.lastIndexOf('/') + 1)}`, run: () => openNode({ ...node, kind: 'file' }) },
         { id: 'unload', label: unloaded ? 'Reload Project' : 'Unload Project', run: () => toggleUnload(p) },
         ...(ps.solution ? [{ id: 'remove', label: 'Remove from Solution…', danger: true, run: () => void removeFromSolution(node) }] : []),
         ...tail(p),
         menuSeparator('p4'),
-        { id: 'props', label: 'Properties…', run: () => void showProperties(p) },
+        { id: 'props', label: 'Properties…', shortcut: 'Alt+Enter', run: () => dispatch('project.openProperties', { projectPath: p }, 'project properties') },
+        { id: 'launch', label: 'Edit Launch Settings…', run: () => dispatch('project.editLaunchSettings', { projectPath: p }, 'project properties') },
+        { id: 'info', label: 'Project Info…', run: () => void showProperties(p) },
       ];
     }
     case 'dir': case 'root': {
@@ -156,6 +166,12 @@ export function buildMenu(nodes: ExpNode[]): MenuItem[] {
         ...editItems(nodes, node, dir),
         menuSeparator('f2'),
         { id: 'compare', label: 'Compare with…', run: () => dispatch('diff.compareWith', { path: f }, 'agent 6 (Git/Diff)') },
+        ...(/\.resx$/i.test(f) ? [
+          { id: 'resx-xml', label: 'Open as XML / Grid (toggle)', run: () => dispatch('resx.toggleView', { path: f }, 'resx editor') },
+          { id: 'resx-gen', label: 'Generate Designer', run: () => dispatch('resx.generateDesigner', { path: f }, 'resx editor') },
+          { id: 'resx-miss', label: 'Find Missing Translations…', run: () => dispatch('resx.findMissing', { path: f }, 'resx editor') },
+          { id: 'resx-unused', label: 'Find Unused Resources…', run: () => dispatch('resx.findUnused', { path: f }, 'resx editor') },
+        ] : []),
         ...(/\.xaml$/i.test(f) ? [{ id: 'xaml-regen', label: 'Regenerate XAML Code', run: () => dispatch('xaml.regenerateGeneratedCode', { path: f }, 'xaml code-behind') }] : []),
         gitMenu(f),
         ...tail(f),

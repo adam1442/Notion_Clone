@@ -173,3 +173,7 @@ See docs/XAML_PRODUCTIVITY.md (module map, refactoring catalog, formatter rules,
 - `features/inlay/`: `settings.ts` (declarative `inlay.*`, `getInlaySettings`, `inlayGate`), `monacoOptions.ts` (Monaco `inlayHints` option, merged in `editorSettings.buildEditorOptions`), `appearance.ts` (CSS variables), `basicHints.ts` (built-in fallback), `state.ts` (server support store), `Preview.tsx` (synthetic live preview, shared with CodeLens), `InlayHintsPage.tsx`. The LSP provider is `lsp/adapters/inlayHints.ts`; Roslyn option keys are in `lsp/profiles/roslynConfig.ts`.
 - `features/codelens/`: registry + provider + commands + contributors (see DECISIONS D-CL1). Extension API: `codeLensRegistry.register(contributor)`, `registerCodeLensCommand(id, handler)`.
 - `lsp/featureTelemetry.ts` + `lsp/diagnostics/*`: request ring buffers, provider records, configuration log and the Language Features view.
+
+
+## Safety net (agent 20) — `features/history`, `features/recovery`, `features/cleanup`
+See `docs/SAFETY_NET.md`. Hooks other features may call: `historyHooks.beforeOperation(label, paths)` (awaitable snapshot before a risky change), `saveEvents.afterSave`, `externalEvents`, `windowLifecycle.requestExit()`. Dialogs are mounted by one `SafetyHost` (lazy, renders nothing when closed); state in `history/uiStore.ts`.

@@ -4,7 +4,7 @@ import { persistStore } from '@/state/persist';
 import { useProjects } from '@/features/project/projectStore';
 import type { ProjectModel } from '@/features/project/types';
 
-export type RunConfigType = 'dotnet-project' | 'launch-profile' | 'dotnet-exe' | 'compound';
+export type RunConfigType = 'dotnet-project' | 'launch-profile' | 'dotnet-exe' | 'compound' | 'dotnet-tests';
 
 export interface RunConfig {
   id: string;
@@ -106,6 +106,7 @@ export function newConfigId(): string {
 export function describeConfig(c: RunConfig): string {
   if (c.type === 'compound') return `${c.children?.length ?? 0} configurations`;
   if (c.type === 'dotnet-exe') return c.exePath ?? '';
+  if (c.type === 'dotnet-tests') return `${stem(c.projectPath ?? '(all test projects)')}${c.args?.trim() ? ` · ${c.args.trim()}` : ''}`;
   return `${stem(c.projectPath ?? '')}${c.launchProfile ? ` · ${c.launchProfile}` : ''}`;
 }
 

@@ -1,6 +1,7 @@
 import { platformReady } from '@/app/services';
 import { getSetting } from '@/features/settings/api';
 import { createLogger } from '@/core/log';
+import { Emitter } from '@/core/events';
 import { basename, dirname, isUnder, normalizeKey } from '@/platform/path';
 import type { FsChange, Unsubscribe } from '@/platform/types';
 import { useWorkspace } from '@/state/workspace.store';
@@ -8,12 +9,16 @@ import { docEvents, getDoc, getDocState, invalidateEditorConfig, patchDoc, refre
 
 const log = createLogger('editor.external');
 
+/** Every watcher change (before the open-document filter) — Local History records external edits / deletions from it. */
+export const externalEvents = new Emitter<FsChange>();
+
 const watched = new Map<string, { root: string; off: Unsubscribe }>();
 
 async function handle(batch: FsChange[]): Promise<void> {
   const platform = await platformReady;
   let editorConfigChanged = false;
   for (const ch of batch) {
+    externalEvents.fire(ch);
     if (basename(ch.path).toLowerCase() === '.editorconfig') {
       invalidateEditorConfig(ch.path);
       editorConfigChanged = true;

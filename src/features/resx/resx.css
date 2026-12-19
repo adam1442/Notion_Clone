@@ -1,0 +1,44 @@
+.rx-overlay { position: absolute; inset: 0; z-index: 6; background: var(--bg-editor, var(--bg, #1e1f22)); display: flex; flex-direction: column; min-height: 0; }
+.rx-chip { position: absolute; top: 6px; right: 22px; z-index: 7; }
+.rx-root { display: flex; flex-direction: column; flex: 1; min-height: 0; outline: none; color: var(--fg, #ddd); font-size: 12px; }
+.rx-toolbar { display: flex; align-items: center; gap: 6px; padding: 6px 8px; flex-wrap: wrap; border-bottom: 1px solid var(--border, #3a3c40); }
+.rx-toolbar .rx-filter { width: 220px; }
+.rx-sep { width: 1px; align-self: stretch; background: var(--border, #3a3c40); margin: 0 2px; }
+.rx-grow { flex: 1; }
+.rx-state { opacity: .7; font-size: 11px; }
+.rx-state.dirty { color: var(--warn, #e0b24a); opacity: 1; }
+.rx-scroll { flex: 1; min-height: 0; overflow: auto; position: relative; contain: strict; }
+.rx-inner { position: relative; }
+.rx-head, .rx-row { display: grid; grid-template-columns: var(--rx-cols); }
+.rx-head { position: sticky; top: 0; z-index: 3; background: var(--bg-panel, #2b2d30); border-bottom: 1px solid var(--border, #3a3c40); font-weight: 600; height: 28px; align-items: center; }
+.rx-head > div { padding: 0 8px; border-right: 1px solid var(--border, #3a3c40); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.rx-body { position: relative; }
+.rx-row { position: absolute; left: 0; right: 0; height: 30px; border-bottom: 1px solid color-mix(in srgb, var(--border, #3a3c40) 60%, transparent); }
+.rx-row.sel { background: color-mix(in srgb, var(--accent, #3574f0) 18%, transparent); }
+.rx-idx { display: flex; align-items: center; justify-content: center; opacity: .6; cursor: pointer; user-select: none; border-right: 1px solid var(--border, #3a3c40); }
+.rx-name { display: flex; align-items: center; gap: 6px; padding: 0 8px; overflow: hidden; border-right: 1px solid var(--border, #3a3c40); font-family: var(--font-mono, Consolas, monospace); }
+.rx-name span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; text-align: start; }
+.rx-name.orphan span { font-style: italic; color: var(--warn, #e0b24a); }
+.rx-type { font-size: 10px; opacity: .7; border: 1px solid var(--border, #3a3c40); border-radius: 3px; padding: 0 4px; flex: none; }
+.rx-cell { position: relative; border-right: 1px solid var(--border, #3a3c40); }
+.rx-cell textarea { position: absolute; left: 0; right: 0; top: 0; height: 29px; width: 100%; box-sizing: border-box; resize: none; overflow: hidden; border: 0; outline: 0; background: transparent; color: inherit; font: inherit; padding: 6px 8px; line-height: 16px; white-space: pre; }
+.rx-cell textarea:focus { height: 110px; z-index: 5; overflow: auto; white-space: pre-wrap; background: var(--bg-input, #2b2d30); box-shadow: 0 0 0 1px var(--accent, #3574f0); }
+.rx-cell.missing { background: color-mix(in srgb, var(--warn, #e0b24a) 20%, transparent); }
+.rx-cell.ro textarea { opacity: .55; font-style: italic; }
+.rx-empty { padding: 24px; opacity: .6; text-align: center; }
+.rx-fail { padding: 24px; display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+.rx-status { display: flex; gap: 14px; padding: 4px 10px; border-top: 1px solid var(--border, #3a3c40); font-size: 11px; opacity: .85; }
+.rx-status .warn { color: var(--warn, #e0b24a); }
+.rx-status .ok { color: var(--ok, #6fbf73); }
+.rx-dlg-text { margin: 0 0 8px; line-height: 1.45; }
+.rx-dlg-col { display: flex; flex-direction: column; gap: 8px; }
+.rx-err { color: var(--error, #e5534b); font-size: 11px; }
+.rx-preview { max-height: 320px; overflow: auto; margin-top: 8px; border: 1px solid var(--border, #3a3c40); }
+.rx-prev-row { padding: 4px 8px; border-bottom: 1px solid var(--border, #3a3c40); font-family: var(--font-mono, Consolas, monospace); font-size: 11px; }
+.rx-prev-file { opacity: .7; }
+.rx-prev-old { color: var(--error, #e5534b); white-space: pre-wrap; word-break: break-all; }
+.rx-prev-new { color: var(--ok, #6fbf73); white-space: pre-wrap; word-break: break-all; }
+.rx-report table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.rx-report th, .rx-report td { text-align: left; padding: 3px 8px; border-bottom: 1px solid var(--border, #3a3c40); }
+.rx-report .rx-link { color: var(--accent, #3574f0); cursor: pointer; background: none; border: 0; padding: 0; font: inherit; text-decoration: underline; }
+.rx-report h4 { margin: 10px 0 4px; }

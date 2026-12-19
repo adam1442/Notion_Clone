@@ -3,7 +3,7 @@ import { platformReady } from '@/app/services';
 import { useWorkspace } from '@/state/workspace.store';
 import { debugPathKey } from './paths';
 
-export interface Breakpoint { id: string; path: string; line: number; enabled: boolean; verified: boolean; message?: string; adapterId?: number; condition?: string; hitCondition?: string; logMessage?: string }
+export interface Breakpoint { id: string; path: string; line: number; enabled: boolean; verified: boolean; message?: string; adapterId?: number; /** Line the user asked for when the adapter bound the breakpoint elsewhere. */ requestedLine?: number; condition?: string; hitCondition?: string; logMessage?: string }
 export interface FunctionBreakpoint { id: string; name: string; enabled: boolean; verified: boolean; message?: string; condition?: string; hitCondition?: string }
 /** Exception filters chosen by the user. `touched` = the user configured them in this workspace (otherwise settings defaults apply). */
 export interface ExceptionConfig { touched: boolean; enabled: Record<string, boolean>; conditions: Record<string, string> }
@@ -82,12 +82,12 @@ async function load(next?: string): Promise<void> {
     if (generation !== serial) return;
     if (saved && Array.isArray(saved.items)) {
       useBreakpoints.setState({
-        items: saved.items.filter(validLine).map((b) => ({ ...b, verified: false, adapterId: undefined })),
+        items: saved.items.filter(validLine).map((b) => ({ ...b, verified: false, adapterId: undefined, requestedLine: undefined })),
         functions: Array.isArray(saved.functions) ? saved.functions.filter((f) => typeof f.name === 'string').map((f) => ({ ...f, verified: false })) : [],
         exceptions: saved.exceptions && typeof saved.exceptions === 'object' ? { touched: !!saved.exceptions.touched, enabled: saved.exceptions.enabled ?? {}, conditions: saved.exceptions.conditions ?? {} } : emptyExceptions(),
         muted: saved.muted === true,
       });
-    } else if (Array.isArray(legacy)) useBreakpoints.setState({ items: legacy.filter(validLine).map((b) => ({ ...b, verified: false, adapterId: undefined })) });
+    } else if (Array.isArray(legacy)) useBreakpoints.setState({ items: legacy.filter(validLine).map((b) => ({ ...b, verified: false, adapterId: undefined, requestedLine: undefined })) });
   } catch (e) { console.error('Loading breakpoints failed', e); } finally { if (generation === serial) hydrated = true; }
 }
 export function wireBreakpoints(): void {
@@ -95,7 +95,7 @@ export function wireBreakpoints(): void {
   useBreakpoints.subscribe((s) => {
     if (!root || !hydrated) return;
     if (saveTimer) clearTimeout(saveTimer);
-    const items = s.items.map(({ verified: _v, adapterId: _a, message: _m, ...b }) => ({ ...b, verified: false }));
+    const items = s.items.map(({ verified: _v, adapterId: _a, requestedLine: _r, message: _m, ...b }) => ({ ...b, verified: false }));
     const functions = s.functions.map(({ message: _m, ...f }) => ({ ...f, verified: false }));
     pendingSave = { dest: key(root), data: { v: 2, items, functions, exceptions: s.exceptions, muted: s.muted } };
     saveTimer = setTimeout(flush, 250);

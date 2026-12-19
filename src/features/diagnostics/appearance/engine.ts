@@ -47,7 +47,7 @@ export function installAppearanceEngine(monaco: typeof M): () => void {
       opts.glyphMargin = true;
       glyphOwned.add(ed);
     } else if (glyphOwned.has(ed)) {
-      opts.glyphMargin = false;
+      // Never switch the glyph margin off: breakpoints (debug feature) live there too.
       glyphOwned.delete(ed);
     }
     ed.updateOptions(opts);

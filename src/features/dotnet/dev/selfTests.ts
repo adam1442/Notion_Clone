@@ -4,7 +4,7 @@ import { detectServerUrl, findLinks, resolveLinkPath } from '@/features/run/logL
 import { BuildAccumulator, formatDiagnosticSuffix, parseMsbuildOutput } from '@/features/build/msbuildParser';
 import { addPackageReference, readCpmVersion, removeCpmVersion, removePackageReference, setCpmVersion } from '@/features/nuget/cpmEdit';
 import { parseNugetConfig, parseOutdatedJson } from '@/features/nuget/outdated';
-import { parseTrx, summarize } from '@/features/tests/trx';
+import { runTestsSelfChecks } from '@/features/tests/selfChecks';
 import { DEFAULT_FLAGS, dotnetCommands, formatCommandLine, splitArgs } from '../commands';
 import { compareVersions, parseGlobalJson, parseInfo, parseRuntimes, parseSdks, resolveSdk, supportedTfms } from '../dotnetInfo';
 import { BUILTIN_TEMPLATES, parseDotnetNewList } from '../templateCatalog';
@@ -149,8 +149,6 @@ export function runPureSelfTests(): CheckResult[] {
   const od = parseOutdatedJson('Some banner\n{"version":1,"projects":[{"path":"C:\\\\a\\\\A.csproj","frameworks":[{"framework":"net8.0","topLevelPackages":[{"id":"Serilog","requestedVersion":"3.1.1","resolvedVersion":"3.1.1","latestVersion":"4.0.0"}]},{"framework":"net9.0","topLevelPackages":[{"id":"Serilog","requestedVersion":"3.1.1","resolvedVersion":"3.1.1","latestVersion":"4.0.0"}]}]}]}');
   same(n, 'outdated json (de-duplicated per project)', od.map((x) => [x.projectPath, x.id, x.latest]), [['C:/a/A.csproj', 'Serilog', '4.0.0']]);
   same(n, 'nuget.config', parseNugetConfig('<configuration><packageSources><clear /><add key="a" value="https://a/index.json" /><add key="b" value="C:\\feed" /></packageSources><disabledPackageSources><add key="b" value="true" /></disabledPackageSources></configuration>'), { sources: [{ key: 'a', url: 'https://a/index.json', enabled: true }, { key: 'b', url: 'C:\\feed', enabled: false }], cleared: true });
-  const trx = parseTrx('<Results><UnitTestResult testName="A.B" outcome="Passed" duration="00:00:00.0120000" /><UnitTestResult testName="A.C &amp; D" outcome="Failed" duration="00:00:01.5"><Output><ErrorInfo><Message>Expected: 5 Actual: 4</Message><StackTrace>at X in C:\\a\\b.cs:line 3</StackTrace></ErrorInfo></Output></UnitTestResult></Results>');
-  same('tests', 'TRX parse', [trx.map((t) => [t.name, t.outcome, t.durationMs]), summarize(trx)], [[['A.B', 'Passed', 12], ['A.C & D', 'Failed', 1500]], { passed: 1, failed: 1, skipped: 0, total: 2 }]);
-  check('tests', 'TRX failure details', !!trx[1].message?.startsWith('Expected') && !!trx[1].stack?.includes('line 3'));
+  for (const r of runTestsSelfChecks()) check('tests', r.name, r.ok, r.detail);
   return out;
 }

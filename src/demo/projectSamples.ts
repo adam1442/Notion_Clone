@@ -1,3 +1,4 @@
+import { RESX_DEMO_FILES } from './resxSamples';
 import { writeText } from '@/platform/fsUtils';
 import { dirname, join } from '@/platform/path';
 import type { FileSystemService } from '@/platform/types';
@@ -60,6 +61,7 @@ const FILES: Record<string, string> = {
   // ---------- .slnf + Persian folder in the sample app ----------
   'C:/Demo/SampleSolution/AppOnly.slnf': '{\n  "solution": {\n    "path": "SampleSolution.sln",\n    "projects": ["src\\\\App\\\\App.csproj", "src\\\\Lib\\\\Lib.csproj"]\n  }\n}\n',
   'C:/Demo/SampleSolution/src/App/Services/Persian نمونه/سرویس.cs': 'namespace SampleApp.Services.Persian_نمونه;\n\npublic class سرویس { }\n',
+  ...RESX_DEMO_FILES,
 };
 
 export async function seedProjectSamples(fs: FileSystemService): Promise<void> {

@@ -1,3 +1,4 @@
+import { historyHooks } from '@/features/history/hooks';
 /** File-system operations used by the Explorer (rename / move / copy with "Copy of …" / merge / delete) + open-tab retargeting. */
 import { platformReady } from '@/app/services';
 import { EditorService } from '@/features/editor/service/EditorService';
@@ -59,6 +60,7 @@ export async function moveEntry(src: string, destDir: string): Promise<string> {
     retargetOpenTabs(src, target);
     useBreakpoints.getState().renamePath(src, target);
     await syncLegacyProjects(src, target);
+    void historyHooks.afterMove(src, target);
     return target;
   }
   if (st.kind !== 'dir' || targetStat.kind !== 'dir') throw new Error(`“${basename(src)}” already exists in the destination`);
@@ -75,11 +77,13 @@ export async function renameEntry(src: string, newName: string): Promise<string>
   retargetOpenTabs(src, target);
   useBreakpoints.getState().renamePath(src, target);
   await syncLegacyProjects(src, target);
+  void historyHooks.afterMove(src, target);
   return target;
 }
 
 export async function deleteEntries(paths: string[], toTrash = true): Promise<void> {
   const fs = (await platformReady).fs;
+  await historyHooks.beforeDelete(paths);
   for (const p of paths) {
     for (const m of EditorService.listOpenModels()) {
       const mp = fromFileUri(m.uri.toString());

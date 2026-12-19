@@ -187,3 +187,91 @@ Setup: `dotnet new wpf -n Wpf16`, open the folder, open `MainWindow.xaml.cs`. Ke
 9. Separator: set to `·` → separators change (best effort). Colors/opacity/font scale change. Toggle via View ▸ Toggle CodeLens or Ctrl+Alt+Shift+L.
 10. WPF: open `MainWindow.xaml.cs` next to a XAML with `Click="Save_Click"` → class lens “Go to XAML | N named elements”; handler lens “Used by Button.Click in MainWindow.xaml:12” (click opens the XAML line). Enable “WPF: bindings in XAML” → ViewModel properties show “N bindings in XAML”.
 11. Git lens (off by default): enable, open a file in a repo → “Author, 3 days ago” on types/methods; click opens the commit in the log.
+
+## Agent 19 — debugger data tips, breakpoint visuals, Protocol Log (all ⏭ on device)
+1. Set a breakpoint with no session: **filled red circle**, light red line tint, bold red line number; tooltip “Breakpoint at Program.cs:42 (Ctrl+F8 to toggle)”. Hover an empty gutter line: faint ghost circle.
+2. Start debugging: circles stay filled once bound; a breakpoint on a blank line / comment shows a **hollow gray** circle with a reason tooltip (or moves to the next code line and the tooltip says “Moved by the debugger from line X to Y”). A breakpoint in a not-yet-loaded module turns filled when the module loads (this is the “unverified forever” fix — if it stays gray, open the Protocol Log and look for the `breakpoint` event).
+3. Disable (right-click): hollow dimmed red. Conditional: filled with “?”. Log point: amber diamond. Mute Breakpoints: gray filled. Paused on a breakpoint line: yellow arrow over the circle + yellow line.
+4. Fold a method containing a breakpoint: the marker appears on the fold header; unfold: back on its line. Resize font / use 125–200 % display scaling: glyph stays centred on the line. Enable word wrap: glyph on the first visual line.
+5. Git change bars and breakpoints do not overlap; turning diagnostic gutter glyphs off in Settings does **not** hide breakpoints.
+6. Right-click a gutter: Run to Here works in idle and paused states.
+7. Paused: rest the pointer on a local (200 ms): data tip appears. Move the pointer across the gap (also diagonally, over other words) into the popup: it stays. Expand members with the mouse and with ←/→/↑/↓. Leave both: it closes after ~350 ms. Esc closes; scrolling, typing, F8/F7/F9 close it. Hovering `var`, `class`, a type name: nothing appears and Monaco's normal hover still works.
+8. Only one popup at a time (no Monaco hover on top of the data tip).
+9. 📌 pins the tip; drag it by its bar; it refreshes after each step; max 5; ✕ closes; ending the session removes all. Large list/collection: “Show 100 more…”. Long string: “show more”. “⧉ value/expr” and “👁 Watch” work.
+10. Settings ▸ Debugger: dataTip delay/close delay/Ctrl-required; breakpoint tint on/off, colour, opacity, glyph size, ghost on/off take effect immediately in open editors.
+11. Protocol Log: with `Debug Protocol Log` off there is no tab and View ▸ Tool Windows ▸ Debug Protocol Log offers “Enable and open”. Turn it on, start a session: requests/responses/events/stderr stream in; filter chips, search highlight, command dropdown, session dropdown, follow tail, pause capture, clear, pretty JSON detail, Copy message / Copy request + response, Export .jsonl (check the file), error row → double-click jumps to its request. Memory stays flat after a long session (2000-message cap).
+12. Confirm D19-5 assumptions with the log: does `setBreakpoints` return `id`s, and does netcoredbg send `breakpoint` events when a module loads?
+
+
+## Agent 20 — Local History, recovery, cleanup (on device)
+**Local History**
+1. Open a `.cs` file, edit, Ctrl+S three times with different text, once with identical text. Alt+Shift+H → 3–4 revisions (identical save adds none); first revision is “Original”. Folder `data\history\<hash>\…` contains `manifest.json` and `*.bin` (gzip: `1f 8b` header).
+2. Select a revision → diff shows; **Revert to this revision** restores the file and keeps the pre-restore state as “Before restore”. **Put Label** shows the label in bold; **Copy revision text** pastes.
+3. Change two places in a file, open History on an older revision, compare with current → two “Line N” buttons; **Apply hunk** reverts only that change (Ctrl+Z undoes it).
+4. Select lines → Show Local History for Selection lists only revisions where those lines differ (best-effort note visible).
+5. Edit a file externally (Notepad), save → a revision “External change” appears. Delete a file in the Explorer → File ▸ Local History ▸ Recover Deleted Files… lists it; recover → file is back. Delete the same file outside the editor → also listed.
+6. Rename a symbol (Shift+F6) and Replace in Files → each touched file has a “Before …” revision. Git ▸ Roll Back / checkout a branch with local modifications → “Before git …” revisions.
+7. Settings ▸ Editor ▸ Local History: set revisions per file = 3 and save 6 times → only 3 remain; set total cap = 10 MB with large files → *Prune now* shrinks the meter; *Clear history…* empties it. Files in `bin\ obj\` and files > 2 MB never appear. Persian text in comments round-trips in the diff/restore (UTF-8 with and without BOM, windows-1256).
+8. Typing in a 5 000-line file stays smooth (no stutter at save time on the weak laptop); Task Manager shows no CPU while idle.
+**Crash recovery / hot exit**
+9. Edit 2 files without saving, wait 5 s, end the process in Task Manager. Restart: “Recover unsaved changes?” lists both with diffs; Recover Selected opens only the chosen as dirty tabs; save them. Repeat and press Discard All → nothing is offered next time.
+10. Orderly close with dirty tabs → Save / Don’t Save / Cancel (also Close All Tabs and the window X). Cancel keeps the window. After Save/Don’t Save, `data\recovery\` has no `*.json` and no `session.lock`.
+11. Settings ▸ Hot Exit: **Remember** → close with dirty tabs without a prompt, restart → tabs are back dirty with the typed text and a notification.
+12. Make a file larger than the journal cap (set cap 5 MB, paste 6 MB) → one warning, no crash.
+**Cleanup / format on save** (needs .NET SDK 6+)
+13. Code ▸ Cleanup Code… on a file: Preview lists IDE/WHITESPACE findings (check the report really contains `FilePath/FileChanges`; if the file names are not matched, record the `--include` form that works). Run → files change, “Before cleanup” snapshot exists, notification **Undo cleanup** restores them. Output appears in the Build window; Cancel stops `dotnet.exe` (no orphan in Task Manager).
+14. Project and Solution scope on a WPF solution (`.xaml` formatted, `.g.cs` skipped). Without an SDK on PATH the dialog explains it instead of failing.
+15. Ctrl+Alt+Shift+L opens the dialog (CodeLens toggle is now Ctrl+Alt+Shift+Y). Format on save = `lsp`: save never waits more than ~3 s; = `lsp+usings`: usings sorted; = `dotnetFormatWhitespace`: file reloads a few seconds after save only when still clean.
+
+
+## Agent 21 — Test Explorer (verify on Windows)
+Prepare three tiny solutions: xUnit (`[Fact]`, `[Theory]+[InlineData]`, one failing assert), NUnit (`[Test]`, `[TestCase(1)] [TestCase(2)]`), MSTest (`[TestMethod]`, `[DataTestMethod]+[DataRow]`), each with Microsoft.NET.Test.Sdk and its adapter.
+1. Open the solution → open a test `.cs` file → Unit Tests window lists the tests **instantly** (no build) with file/line; double-click navigates. Persian class/method names display right-to-left correctly.
+2. Refresh (⟳): build runs through the Build window, `dotnet test --no-build --list-tests` output is parsed; tree unchanged or reconciled; no tests vanish for NUnit/MSTest (they list bare names). Note the real output in the Output tab and report differences.
+3. Run a single test, a class, the project, All; counters/progress/spinner update live; tooltips/durations show; theory rows appear as children after the run.
+4. The failing xUnit test: Details shows message + stack; **clicking a stack frame opens the file at that line**; a red marker appears at that line in the editor; gutter shows ✗; CodeLens title shows ✗ Run.
+5. Rerun failed (Ctrl+U F in Rider keymap), repeat last (Ctrl+U L), run at caret (Ctrl+U R). Check chords in VS (Ctrl+R T …) and VS Code (Ctrl+; C …) schemes.
+6. Cancel during a long test (`Thread.Sleep(60000)`): `dotnet`, `testhost` processes are gone from Task Manager.
+7. Multi-target a test project (`net8.0;net9.0`): TFM dropdown on the project row; run uses `-f`.
+8. **Debug Test:** set a breakpoint in a test, click 🐞 Debug (CodeLens or gutter Shift+click). Expected: Output tab shows “Host debugging is enabled… Process Id: N” → debugger attaches → breakpoint hit. **Record the exact text of the Process Id line** (`dotnet` or `testhost`?) and whether netcoredbg attaches. Wait > `tests.debugTimeoutSec` without attach → run cancelled, no orphan testhost.
+9. Restart the app: previous results (✓/✗) are restored without re-running; `<appData>/cache/tests/*/runs` keeps only 5 TRX files.
+10. Settings ▸ Build, Execution, Deployment ▸ Unit Testing: runOnSave on → save a test file → affected class reruns (not in Power Save). `maxCpuCount=1`, `.runsettings` path, env vars take effect.
+11. Run widget ▸ Edit Configurations ▸ + ▸ “.NET Tests” with filter `FullyQualifiedName~CalcTests`; Run and Debug buttons use it.
+12. Weak-machine check: with a 2000-test project the tree scrolls smoothly (windowed) and typing in test files stays responsive (live re-scan debounced 800 ms).
+
+## Agent 22 — Project Properties, .csproj IntelliSense, launchSettings.json
+1. Open a WPF solution. Double-click a project in the Explorer → “Project Properties” tool window opens (Setting `project.openEditorOnDoubleClick`; off → .csproj text opens). Alt+Enter with the Explorer focused does the same; verify it does not trigger “Show Context Actions” instead (known keymap overlap).
+2. Application page: change OutputType Exe→WinExe, tick `net8.0-windows` + add custom TFM `net9.0-windows` → Apply. Open the .csproj: only those elements changed (diff in Local History: one entry “Edit project properties”), comments/indent/CRLF/BOM intact. Single TFM ↔ `TargetFrameworks` switches correctly.
+3. Build page: Nullable=enable, NoWarn chips CS1591;CS8618, TreatWarningsAsErrors. Revert discards; Modified dot shows before Apply. View XML jumps to the element.
+4. Directory.Build.props sets `LangVersion` → the Build page shows “from Directory.Build.props” + Override here; Apply asks for confirmation (setting `project.confirmBeforeEdit`) and writes only the project file.
+5. A property that exists only inside `<PropertyGroup Condition=…>` shows “conditional — not editable here”; setting it adds an unconditional property and leaves the conditional group untouched.
+6. Dependencies: add `Serilog` (offline: still works with typed version), Check for updates, Update, Remove. CPM project (Directory.Packages.props with ManagePackageVersionsCentrally): add → PackageVersion added there, project item has no Version. Add ProjectReference via the picker, add FrameworkReference.
+7. Items: change an image from Resource→Content with Copy=PreserveNewest; file stays in the same ItemGroup order otherwise.
+8. Launch Profiles: create file when missing; add/duplicate/rename/reorder/remove profile; env vars; raw JSON toggle (invalid JSON cannot be applied); comments in the file survive; Run ▸ configuration list shows the new profile without reopening the project.
+9. IntelliSense in .csproj: `<` in PropertyGroup lists properties; `<Nullable>` values; TFM list includes installed SDK majors (net11.0 when SDK 11 installed) and -windows variants; `Include="Ser` lists NuGet ids (300 ms debounce; unplug network → single “NuGet is not reachable” hint, no errors); `Version="` lists versions with latest stable first; hover on a property/PackageReference; `$(` completion.
+10. Diagnostics: `<Nullable>enabled</Nullable>` warns + quick fix; duplicate property; missing TargetFramework; PackageReference without Version (CPM off); UseWPF with net8.0. Quick fixes: Update package to latest, Move version to Directory.Packages.props, Add Nullable enable. Power Save Mode: diagnostics and NuGet completion switch off. Check the Problems panel (diagnostics may only show as editor markers).
+11. launchSettings.json / global.json: `"` inside `profiles.X` lists keys, `commandName` values, `rollForward` values, `sdk.version` lists installed SDKs.
+12. Persian text in a `<Description>` survives every edit; a UTF-16 project file is refused with a message.
+
+## Agent 23 — Publish Wizard & .resx editor (⏭ everything below is unverified on a device)
+### Publish
+1. WPF sample (`net8.0-windows`): Explorer ▸ project ▸ **Publish…** ▸ preset *Single-file self-contained* ▸ Save & Publish. Expect: `Properties/PublishProfiles/<name>.pubxml` created; log streams in the *Publish* window with phase labels (Restoring → Compiling → Publishing); output folder contains one `.exe` (+ maybe native dlls only if “include native libraries” was off); summary shows file count, size, largest files.
+2. Run the same profile from a terminal: `dotnet publish -c Release -p:PublishProfile=<name>` — same output (proves .pubxml compatibility). Open the .pubxml in Visual Studio if available.
+3. Tick **Trim** on a WPF project: checkbox is disabled with the NETSDK1168/1175 wording; edit the pubxml by hand to `PublishTrimmed=true` and re-open: error hint, publish buttons disabled.
+4. Set *Satellite languages* `en;fa`, publish self-contained folder: no `de/`, `fr/`, … folders (only `fa` and neutral). Compare file count with “keep all”.
+5. **Create zip** (panel button, or “zip after publish”): `<Project>-<profile>-win-x64.zip` appears next to the output folder; open it with Explorer *and* 7-Zip (entry names with `/`), unzip and run the exe. Try a path containing Persian letters and a single quote.
+6. **Smoke launch**: panel shows “still running after 5 s (killed)”; no orphan process in Task Manager (tree kill).
+7. **Cancel** during a publish: process tree ends (check `dotnet.exe`/`MSBuild` in Task Manager), status “Cancelled”.
+8. Multi-target project without a TFM: error hint NETSDK1129; with RID but `publish.autoRestore` off: info hint; ON: log starts with `dotnet restore … -r win-x64`.
+9. Clean output with the output folder outside the project: log line says it was not cleaned by Kekenik.
+10. History: publish twice; *History* section shows both rows (size/time); restart the app, history persists.
+### .resx
+11. Open `Strings.resx` (demo: Shop.Wpf/Properties) — grid opens; **XML** toggles to text and back. Edit a value, wait ~1 s: “Saved”, file changed only on that line (`git diff`), BOM/CRLF unchanged. Local History has an entry “Edit resources”.
+12. fa/en round trip: **Add culture…** `fa`; type Persian values (RTL text displays correctly in the cell, columns stay LTR); “Only missing” filter; save; open `Strings.fa.resx` as XML and check UTF-8 text; reopen app.
+13. CSV: Export, open in Excel (Persian text readable thanks to the BOM, delimiter matches your locale), edit, Import — values land in the right culture columns. Paste 3 rows copied from Excel.
+14. Rename a key with usages in a `.cs` and a `.xaml` file: preview dialog lists both; confirm; build succeeds.
+15. **Generate Designer** (public) on a real WPF project: `Strings.Designer.cs` + csproj metadata (`Generator`, `LastGenOutput`, `Compile Update … DependentUpon`) appear; project **compiles**; `Strings.Hello` works at runtime; `Strings.Culture = new CultureInfo("fa")` returns the Persian value. Repeat with an *internal* class and a key like `1st item` / `class`.
+16. A hand-written `Strings.Designer.cs` (no `<auto-generated>`): generation asks before overwriting.
+17. Extract to resource in C# (`MessageBox.Show("Hello")`) and XAML (`<Button Content="Save"/>` and a Persian `Content`): lightbulb / Ctrl+Alt+Shift+X; result compiles; XAML gets `xmlns:res`; undo (Ctrl+Z) reverts the code edit in one step.
+18. `{x:Static res:Strings.` shows the keys (first request may be empty while the cache warms; retype one character).
+19. Tools ▸ Find Missing Translations / Find Unused Resources: counts plausible; “jump” opens the grid on the row.

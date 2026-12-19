@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 
-export type DebugTab = 'debugger' | 'watches' | 'console' | 'output' | 'trace';
+export type DebugTab = 'debugger' | 'watches' | 'console' | 'output' | 'dapLog';
 interface UiState {
   tab: DebugTab;
   /** Name of a top-level variable to flash in the Variables tree ("Show in Variables tree"). */

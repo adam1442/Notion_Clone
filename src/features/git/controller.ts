@@ -1,3 +1,4 @@
+import { historyHooks } from '@/features/history/hooks';
 import { create } from 'zustand';
 import { platform, platformReady } from '@/app/services';
 import { CancellationTokenSource, debounce, onVisibilityChange, setVisibleInterval } from '@/core/async';
@@ -34,7 +35,16 @@ export const gitEvents = { status: new Emitter<void>(), head: new Emitter<void>(
 
 let svc: GitService | null = null;
 export function getService(): GitService {
-  if (!svc) svc = platform().system.capabilities.nativeFs ? new CliGitService() : new FakeGitService();
+  if (!svc) {
+    const s: GitService = platform().system.capabilities.nativeFs ? new CliGitService() : new FakeGitService();
+    const exec = s.exec.bind(s);
+    // Local History: snapshot working-tree files before operations that can overwrite them (never blocks on failure).
+    s.exec = async (root, op, token) => {
+      await historyHooks.beforeGit(root, op.t);
+      return exec(root, op, token);
+    };
+    svc = s;
+  }
   return svc;
 }
 export const currentRoot = (): string | null => useGit.getState().root;

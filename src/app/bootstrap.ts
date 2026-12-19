@@ -14,6 +14,9 @@ import '@/features/lsp/register';
 import '@/features/inlay/register';
 import '@/features/codelens/register';
 import '@/features/xaml/register';
+import '@/features/history/register';
+import '@/features/recovery/register';
+import '@/features/cleanup/register';
 import '@/features/tests/register';
 import '@/features/services/register'; // after lsp: overrides lsp.showLog with the Output viewer
 import '@/features/settings/register';
@@ -21,6 +24,9 @@ import '@/features/diagnostics/register';
 import '@/features/resources/register';
 import '@/features/about/register';
 import '@/features/welcome/register';
+import '@/features/project/properties/register';
+import '@/features/resx/register';
+import '@/features/publish/register';
 
 import { hydrateLayout } from '@/state/layout.store';
 import { hydrateSettings } from '@/state/settings.store';

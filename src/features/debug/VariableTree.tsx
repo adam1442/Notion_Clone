@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent as RKeyEvent, type ReactNode } from 'react';
 import { writeClipboard } from '@/ui/clipboard';
 import { showContextMenu, type MenuItem } from '@/ui/menuStore';
 import { useSetting } from '@/features/settings/api';
@@ -15,12 +15,12 @@ export interface VarRowProps {
   depth?: number; parentRef?: number; error?: string; loading?: boolean; defaultOpen?: boolean;
   nameNode?: ReactNode; actions?: ReactNode; menu?: MenuItem[];
 }
-const MAX_CHILDREN = 300;
+const PAGE = 100;
 
 /** One lazily expanding row; shared by Variables, Watches, data tips, Evaluate dialog and the Debug Console. */
 export function VarRow(p: VarRowProps) {
   const depth = p.depth ?? 0;
-  const [open, setOpen] = useState(!!p.defaultOpen);
+  const [open, setOpen] = useState(!!p.defaultOpen); const [limit, setLimit] = useState(PAGE);
   const children = useDebug((s) => s.variables[p.reference]);
   const canSet = useDebug((s) => s.capabilities.supportsSetVariable === true);
   const showTypes = useSetting<boolean>('debug.showTypes'); useSetting<string>('debug.numberFormat'); // re-render when the format changes
@@ -35,6 +35,12 @@ export function VarRow(p: VarRowProps) {
     const t = setTimeout(() => useDebugUi.getState().flash(undefined), 1800);
     return () => clearTimeout(t);
   }, [flash]);
+  const onKey = (e: RKeyEvent): void => {
+    if (e.target !== e.currentTarget) return;
+    if (e.key === 'ArrowRight' && p.reference) { e.preventDefault(); setOpen(true); }
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); setOpen(false); }
+    else if ((e.key === 'Enter' || e.key === ' ') && p.reference) { e.preventDefault(); setOpen(!open); }
+  };
   const items = (): MenuItem[] => [
     { id: 'copy-value', label: 'Copy Value', run: () => void writeClipboard(p.value) },
     { id: 'copy-expr', label: 'Copy Expression', run: () => void writeClipboard(expr) },
@@ -45,7 +51,7 @@ export function VarRow(p: VarRowProps) {
   ];
   return (
     <div>
-      <div ref={el} className={`debug-value${flash ? ' flash' : ''}`} style={{ paddingLeft: depth * 14 }} draggable
+      <div ref={el} className={`debug-value${flash ? ' flash' : ''}`} style={{ paddingLeft: depth * 14 }} tabIndex={-1} data-vr="" onKeyDown={onKey} draggable
         onDragStart={(e) => { e.dataTransfer.setData(DRAG_TYPE, expr); e.dataTransfer.setData('text/plain', expr); e.dataTransfer.effectAllowed = 'copy'; }}
         title={p.error ?? `${p.name} = ${p.value}${p.type ? ` (${p.type})` : ''}`} onContextMenu={(e) => showContextMenu(e, items())}>
         <button className="debug-twisty" disabled={!p.reference} aria-label={open ? 'Collapse' : 'Expand'} onClick={() => setOpen(!open)}>{p.reference ? open ? '▾' : '▸' : '·'}</button>
@@ -55,8 +61,8 @@ export function VarRow(p: VarRowProps) {
           : p.value !== '' || p.type ? <><span className="debug-eq"> = </span><span className="debug-val" dir="auto">{displayValue(p.value, p.type)}</span>{showTypes && p.type && <span className="debug-type"> {p.type}</span>}</> : null}
         {p.actions && <span className="debug-actions">{p.actions}</span>}
       </div>
-      {open && children?.slice(0, MAX_CHILDREN).map((k, i) => <VarRow key={`${k.name}:${i}`} name={k.name} value={k.value} type={k.type} reference={k.variablesReference} evaluateName={k.evaluateName} parentRef={p.reference} depth={depth + 1} />)}
-      {open && children && children.length > MAX_CHILDREN && <div className="debug-dim" style={{ paddingLeft: (depth + 1) * 14 }}>… {children.length - MAX_CHILDREN} more (use a watch or the Evaluate dialog)</div>}
+      {open && children?.slice(0, limit).map((k, i) => <VarRow key={`${k.name}:${i}`} name={k.name} value={k.value} type={k.type} reference={k.variablesReference} evaluateName={k.evaluateName} parentRef={p.reference} depth={depth + 1} />)}
+      {open && children && children.length > limit && <button className="debug-row" style={{ paddingLeft: (depth + 1) * 14 }} onClick={() => setLimit(limit + PAGE)}>Show {Math.min(PAGE, children.length - limit)} more of {children.length - limit} remaining…</button>}
     </div>
   );
 }

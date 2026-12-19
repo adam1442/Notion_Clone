@@ -5,6 +5,7 @@ import {
 } from './lightLanguages';
 import { registerSnippetProvider } from './snippets';
 import { xamlConfiguration, xamlMonarch } from '../../xaml/highlight/monarch';
+import { msbuildConfiguration, msbuildMonarch } from '../../project/msbuildxml/lang/monarch';
 
 // Stock Monarch definitions (lazy per-language loaders, tokenization only — no language workers).
 import '../../../../node_modules/monaco-editor/esm/vs/languages/definitions/xml/register.js';
@@ -55,6 +56,14 @@ export function registerLanguages(monaco: typeof Monaco): void {
   L.register({ id: 'xaml', extensions: ['.xaml'], aliases: ['XAML'] });
   L.setMonarchTokensProvider('xaml', xamlMonarch);
   L.setLanguageConfiguration('xaml', xamlConfiguration);
+
+  L.register({ id: 'msbuild', extensions: ['.csproj', '.vbproj', '.fsproj', '.props', '.targets', '.projitems'], aliases: ['MSBuild'] });
+  try {
+    L.setMonarchTokensProvider('msbuild', msbuildMonarch);
+    L.setLanguageConfiguration('msbuild', msbuildConfiguration);
+  } catch (e) {
+    console.error('msbuild grammar failed to compile; falling back to plain text', e);
+  }
 
   registerSnippetProvider(monaco, ['csharp', 'razor']);
 }

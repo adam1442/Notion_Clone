@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react';
+import { lazy, Suspense, useMemo, useState } from 'react';
+import { useSetting } from '@/features/settings/api';
 import { LineRing } from '@/features/dotnet/taskRunner';
 import { ConsoleView } from '@/features/run/ConsoleView';
 import { writeClipboard } from '@/ui/clipboard';
@@ -65,15 +66,18 @@ function OutputTab() {
   const ring = useMemo(() => { const r = new LineRing(20000); for (const line of output.split('\n')) r.push(line); return r; }, [output]);
   return <ConsoleView source={ring} version={output.length} follow={follow} onFollowChange={setFollow} />;
 }
-const TABS: [DebugTab, string][] = [['debugger', 'Debugger'], ['watches', 'Watches'], ['console', 'Console'], ['output', 'Output'], ['trace', 'DAP trace']];
+const BASE_TABS: [DebugTab, string][] = [['debugger', 'Debugger'], ['watches', 'Watches'], ['console', 'Console'], ['output', 'Output']];
+const DapLogPanel = lazy(() => import('./DapLogPanel'));
 export default function DebugPanel() {
-  const tab = useDebugUi((s) => s.tab); const trace = useDebug((s) => s.trace); const watchCount = useWatches((s) => s.items.length);
+  const stored = useDebugUi((s) => s.tab); const logOn = useSetting<boolean>('debug.logDapTraffic');
+  const tab = stored === 'dapLog' && !logOn ? 'debugger' : stored; const TABS: [DebugTab, string][] = logOn ? [...BASE_TABS, ['dapLog', 'Protocol Log']] : BASE_TABS;
+  const watchCount = useWatches((s) => s.items.length);
   return (
     <div className="debug-panel">
       <Controls />
       <div className="debug-tabs" role="tablist">{TABS.map(([id, label]) => <button key={id} role="tab" aria-selected={tab === id} className={tab === id ? 'active' : ''} onClick={() => useDebugUi.getState().setTab(id)}>{label}{id === 'watches' && watchCount ? ` (${watchCount})` : ''}</button>)}</div>
       {tab === 'debugger' ? <DebuggerTab /> : tab === 'watches' ? <WatchesPanel /> : tab === 'console' ? <ReplPanel /> : tab === 'output' ? <OutputTab />
-        : <pre className="debug-output">{trace || 'Enable “Log DAP traffic” in Settings ▸ Build, Execution, Deployment ▸ Debugger. Traces may contain sensitive data.'}</pre>}
+        : <Suspense fallback={null}><DapLogPanel /></Suspense>}
     </div>
   );
 }

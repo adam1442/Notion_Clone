@@ -1,0 +1,46 @@
+.mp-root { display: flex; flex-direction: column; height: 100%; min-height: 0; font-size: var(--fs-ui); color: var(--text); }
+.mp-head { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-bottom: 1px solid var(--border, rgba(128,128,128,.25)); flex-wrap: wrap; }
+.mp-head .select, .mp-head select { min-width: 180px; }
+.mp-search { width: 200px; }
+.mp-spacer { flex: 1; }
+.mp-body { display: flex; flex: 1; min-height: 0; }
+.mp-nav { display: flex; flex-direction: column; gap: 2px; padding: 8px; width: 170px; border-right: 1px solid var(--border, rgba(128,128,128,.25)); overflow: auto; }
+.mp-nav button { text-align: left; border: 0; background: transparent; color: var(--text-2); padding: 5px 8px; border-radius: var(--r-control); font-size: var(--fs-ui); }
+.mp-nav button:hover { background: var(--hover); }
+.mp-nav button[data-on='true'] { background: var(--selection); color: var(--text); }
+.mp-page { flex: 1; min-width: 0; overflow: auto; padding: 10px 16px 24px; }
+.mp-page h3 { margin: 14px 0 6px; font-size: var(--fs-small); text-transform: uppercase; letter-spacing: .04em; color: var(--text-2); }
+.mp-field { display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 10px; padding: 6px 0; align-items: start; }
+.mp-field[data-modified] { background: color-mix(in srgb, var(--selection) 35%, transparent); border-radius: var(--r-control); }
+.mp-label { padding-top: 5px; color: var(--text); }
+.mp-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #e5a10e; margin-right: 6px; }
+.mp-control { min-width: 0; }
+.mp-row { display: flex; gap: 8px; align-items: center; }
+.mp-row .input { flex: 1; min-width: 0; }
+.mp-icon { width: 24px; height: 24px; image-rendering: auto; }
+.mp-meta { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 3px; font-size: var(--fs-small); color: var(--text-2); }
+.mp-hint { color: var(--text-2); font-size: var(--fs-small); }
+.mp-badge { padding: 0 6px; border-radius: 8px; background: var(--hover); font-size: 11px; }
+.mp-badge[data-src='props'] { background: color-mix(in srgb, #3592c4 30%, transparent); }
+.mp-badge[data-src='conditional'] { background: color-mix(in srgb, #e5a10e 30%, transparent); }
+.mp-link { border: 0; background: transparent; color: var(--accent, #3592c4); padding: 0; font-size: var(--fs-small); text-decoration: underline; cursor: pointer; }
+.mp-chips { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.mp-chips .input { width: 140px; }
+.mp-chip { display: inline-flex; align-items: center; gap: 4px; padding: 1px 4px 1px 8px; border-radius: 10px; background: var(--hover); font-family: var(--font-mono); font-size: var(--fs-small); }
+.mp-chip button { border: 0; background: transparent; color: var(--text-2); cursor: pointer; }
+.mp-tfms { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 2px 12px; }
+.mp-tfms .input { grid-column: 1 / -1; margin-top: 6px; max-width: 280px; }
+.mp-warn { padding: 6px 12px; background: color-mix(in srgb, #d9534f 25%, transparent); }
+.mp-hints { padding: 6px 12px; background: color-mix(in srgb, #e5a10e 18%, transparent); font-size: var(--fs-small); }
+.mp-empty { padding: 20px; color: var(--text-2); }
+.mp-table { width: 100%; border-collapse: collapse; margin: 6px 0 12px; }
+.mp-table th { text-align: left; font-weight: 500; color: var(--text-2); font-size: var(--fs-small); padding: 3px 6px; }
+.mp-table td { padding: 3px 6px; border-top: 1px solid var(--border, rgba(128,128,128,.18)); vertical-align: middle; word-break: break-all; }
+.mp-table .input { width: 100%; }
+.mp-actions { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin: 6px 0; }
+.mp-split { display: flex; gap: 12px; min-height: 0; }
+.mp-list { width: 200px; border: 1px solid var(--border, rgba(128,128,128,.25)); border-radius: var(--r-control); overflow: auto; max-height: 420px; }
+.mp-list button { display: block; width: 100%; text-align: left; border: 0; background: transparent; color: var(--text); padding: 4px 8px; }
+.mp-list button[data-on='true'] { background: var(--selection); }
+.mp-detail { flex: 1; min-width: 0; }
+.mp-raw { width: 100%; min-height: 300px; font-family: var(--font-mono); font-size: var(--fs-small); background: var(--hover); color: var(--text); border: 1px solid var(--border, rgba(128,128,128,.25)); border-radius: var(--r-control); padding: 8px; resize: vertical; }

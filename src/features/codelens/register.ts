@@ -26,7 +26,7 @@ for (const c of [lspLensContributor, implementationsContributor, gitContributor,
 
 registerAction({
   id: 'editor.toggleCodeLens', title: 'Toggle CodeLens', category: 'View', icon: undefined,
-  keys: { rider: ['Ctrl+Alt+Shift+L'], vs: ['Ctrl+Alt+Shift+L'], vscode: ['Ctrl+Alt+Shift+L'] },
+  keys: { rider: ['Ctrl+Alt+Shift+Y'], vs: ['Ctrl+Alt+Shift+Y'], vscode: ['Ctrl+Alt+Shift+Y'] },
   aliases: ['code lens', 'references lens'],
   menu: { path: ['View'], order: 92, group: 'editor-hints' },
   checked: () => getCodeLensSettings().enabled,

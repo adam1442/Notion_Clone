@@ -13,6 +13,7 @@ export const LANGUAGES: readonly LanguageInfo[] = [
   { id: 'razor', label: 'Razor', iconName: 'a.razor' },
   { id: 'xaml', label: 'XAML', iconName: 'a.xaml' },
   { id: 'xml', label: 'XML', iconName: 'a.xml' },
+  { id: 'msbuild', label: 'MSBuild', iconName: 'a.csproj' },
   { id: 'json', label: 'JSON', iconName: 'a.json' },
   { id: 'markdown', label: 'Markdown', iconName: 'a.md' },
   { id: 'yaml', label: 'YAML', iconName: 'a.yml' },
@@ -38,8 +39,8 @@ const BY_EXT: Record<string, string> = {
   '.cs': 'csharp', '.csx': 'csharp', '.cake': 'csharp',
   '.razor': 'razor', '.cshtml': 'razor', '.vbhtml': 'razor',
   '.xml': 'xml', '.xaml': 'xaml', // .axaml (Avalonia) stays generic XML; the status bar shows a banner
-  '.axaml': 'xml', '.csproj': 'xml', '.fsproj': 'xml', '.vbproj': 'xml', '.props': 'xml',
-  '.targets': 'xml', '.slnx': 'xml', '.config': 'xml', '.resx': 'xml', '.xsd': 'xml', '.xsl': 'xml', '.xslt': 'xml',
+  '.axaml': 'xml', '.csproj': 'msbuild', '.fsproj': 'msbuild', '.vbproj': 'msbuild', '.props': 'msbuild', '.projitems': 'msbuild',
+  '.targets': 'msbuild', '.slnx': 'xml', '.config': 'xml', '.resx': 'xml', '.xsd': 'xml', '.xsl': 'xml', '.xslt': 'xml',
   '.svg': 'xml', '.nuspec': 'xml', '.ruleset': 'xml', '.manifest': 'xml', '.plist': 'xml', '.user': 'xml',
   '.sln': 'sln',
   '.json': 'json', '.jsonc': 'json', '.json5': 'json', '.webmanifest': 'json', '.code-workspace': 'json',
@@ -65,9 +66,9 @@ const BY_NAME: Record<string, string> = {
   dockerfile: 'dockerfile',
   'launchsettings.json': 'json',
   'nuget.config': 'xml',
-  'directory.build.props': 'xml',
-  'directory.build.targets': 'xml',
-  'directory.packages.props': 'xml',
+  'directory.build.props': 'msbuild',
+  'directory.build.targets': 'msbuild',
+  'directory.packages.props': 'msbuild',
 };
 
 /** Maps a path to a language id (filename first, then extension). */

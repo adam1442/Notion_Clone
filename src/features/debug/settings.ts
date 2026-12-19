@@ -22,6 +22,14 @@ export const DEBUG_SETTINGS: SettingDefinition[] = [
   setting('Display', 'valueMaxLength', 'Value truncation length', 'number', 200, 'Longer values are cut in trees (the full text stays in tooltips and Copy Value).', { min: 20, max: 5000, step: 10, unit: 'chars' }),
   setting('Display', 'showTypes', 'Show types', 'boolean', true, 'Show the type next to values.'),
   setting('Display', 'hoverEvaluate', 'Show hover data tips', 'boolean', true, 'Evaluate the expression under the mouse while paused. In Power Save Mode hold Ctrl.'),
+  setting('Data tips', 'dataTipDelayMs', 'Hover delay', 'number', 200, 'How long the pointer must rest on an expression before it is evaluated.', { min: 100, max: 1500, step: 50, unit: 'ms' }),
+  setting('Data tips', 'dataTipCloseDelayMs', 'Close delay', 'number', 350, 'How long a data tip stays after the pointer left both the expression and the tip (the gap between them is always safe).', { min: 100, max: 1500, step: 50, unit: 'ms' }),
+  setting('Data tips', 'dataTipRequireCtrl', 'Require Ctrl for data tips', 'boolean', false, 'Only show data tips while Ctrl is held (always required in Power Save Mode).'),
+  setting('Breakpoints', 'bpLineTint', 'Tint breakpoint lines', 'boolean', true, 'Light background on lines with an active breakpoint.'),
+  setting('Breakpoints', 'bpTintColor', 'Line tint color', 'color', '#e03e3e', 'Color of the breakpoint line tint.'),
+  setting('Breakpoints', 'bpTintOpacity', 'Line tint opacity', 'number', 16, 'Opacity of the line tint.', { min: 0, max: 60, step: 1, unit: '%' }),
+  setting('Breakpoints', 'bpGlyphSize', 'Breakpoint glyph size', 'number', 12, 'Diameter of the gutter marker.', { min: 8, max: 20, step: 1, unit: 'px' }),
+  setting('Breakpoints', 'bpGhost', 'Preview marker on hover', 'boolean', true, 'Show a faint breakpoint marker when the pointer is over the gutter of a line without one.'),
   setting('Display', 'inlineValues', 'Inline values in editor', 'boolean', true, 'Show local variable values at line ends while paused (off in Power Save Mode).'),
   // Console
   setting('Console', 'console', 'Debuggee console', 'enum', 'internalConsole', 'The integrated terminal option is not supported yet (a warning is shown).', { enum: ['internalConsole', 'integratedTerminal'], enumLabels: { internalConsole: 'Internal console (Output tab)', integratedTerminal: 'Integrated terminal (not supported yet)' } }),
@@ -29,7 +37,8 @@ export const DEBUG_SETTINGS: SettingDefinition[] = [
   // Exceptions
   setting('Exceptions', 'defaultExceptionFilters', 'Default exception filters', 'string[]', [], 'Filter ids enabled at session start until you configure exceptions in the Breakpoints window, e.g. all, user-unhandled (see the adapter’s list there).'),
   // Advanced
-  setting('Advanced', 'logDapTraffic', 'Log DAP traffic', 'boolean', false, 'Protocol traces can contain sensitive data (kept in a bounded buffer, shown in the “DAP trace” tab).'),
+  setting('Advanced', 'logDapTraffic', 'Debug Protocol Log', 'boolean', false, 'Capture every DAP message and adapter stderr line into a bounded buffer and show the “Protocol Log” tab in the Debug window. Off by default; messages can contain sensitive data (paths, variable values).'),
+  setting('Advanced', 'dapLogLimit', 'Protocol Log size', 'number', 2000, 'Messages kept in memory (oldest are dropped; bodies over 64 KB are truncated).', { min: 200, max: 20000, step: 200, unit: 'messages', visibleWhen: (get) => get('debug.logDapTraffic') === true }),
   setting('Advanced', 'adapterArgs', 'Extra adapter arguments', 'string[]', [], 'Appended after --interpreter=vscode. One argument per line.', { restartRequired: true }),
   setting('Advanced', 'launchEnv', 'Extra launch environment', 'string[]', [], 'KEY=VALUE, one per line; merged into the debuggee environment.', { restartRequired: true }),
   setting('Advanced', 'requestTimeoutMs', 'Request timeout', 'number', 15000, 'Timeout of ordinary DAP requests.', { min: 2000, max: 300000, step: 1000, unit: 'ms' }),

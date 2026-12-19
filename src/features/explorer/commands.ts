@@ -69,7 +69,10 @@ export async function newFolder(dir: string): Promise<void> {
 
 export function openNode(n: ExpNode): void {
   if (n.kind === 'file' && n.path) void EditorService.openFile(n.path);
-  else if (n.kind === 'project' && n.path) void EditorService.openFile(n.path);
+  else if (n.kind === 'project' && n.path) {
+    if (getSetting<boolean>('project.openEditorOnDoubleClick')) dispatch('project.openProperties', { projectPath: n.path }, 'project properties');
+    else void EditorService.openFile(n.path);
+  }
   else if (n.kind === 'member' && typeof n.data?.file === 'string') void EditorService.openFile(n.data.file, { line: Number(n.data.line) || 1, column: Number(n.data.col) || 1 });
   else if (n.kind === 'more' && n.path) void promptDialog({ title: 'Filter folder', label: `Show only names containing (folder has more than 5 000 entries):`, ok: 'Filter' }).then((t) => (t === undefined ? undefined : explorerTree.setFilter(n.path as string, t.trim())));
   else if (n.kind === 'projectRef' && n.path) explorerTree.get(`proj:${n.path}`) && useExplorer.getState().requestReveal(`proj:${n.path}`);

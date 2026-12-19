@@ -135,6 +135,11 @@ export function TabStrip({ groupId, tabs, active }: { groupId: number; tabs: Tab
         { id: 'git-cmp', label: 'Compare with Branch or Revision…', run: () => void executeAction('diff.compareWith', { path: tab.path }) },
         { id: 'git-rb', label: 'Roll Back…', run: () => void executeAction('git.rollbackPath', { path: tab.path }) },
       ] },
+      { id: 'lh', label: 'Local History', submenu: [
+        { id: 'lh-show', label: 'Show History', shortcut: 'Alt+Shift+H', run: () => void executeAction('history.show', { path: tab.path }) },
+        { id: 'lh-recent', label: 'Recent Changes…', run: () => void executeAction('history.recent') },
+      ] },
+      { id: 'cleanup', label: 'Cleanup Code…', run: () => void executeAction('cleanup.show', { path: tab.path }) },
       { id: 'hl', label: 'Highlighting Level', submenu: highlightMenuItems(tab.path) },
       { id: 'rename', label: 'Rename…', run: () => EditorService.requestRename(tab.path) },
       menuSeparator('s4'),

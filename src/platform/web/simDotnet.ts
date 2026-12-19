@@ -316,6 +316,38 @@ async function simPackages(fs: FileSystemService, args: string[], cwd: string, i
 }
 
 /** Runs one simulated `dotnet <args>`; resolves with the exit code (null = killed). */
+/** DEMO ONLY: `dotnet format` over MemoryFs — finds trailing whitespace / missing final newline and writes the documented report shape. */
+async function simFormat(fs: FileSystemService, args: string[], cwd: string, io: SimIo): Promise<number> {
+  if (args.includes('--version')) {
+    io.out('8.3.0-simulated\r\n');
+    return 0;
+  }
+  const inc: string[] = [];
+  const at = args.indexOf('--include');
+  if (at >= 0) for (let i = at + 1; i < args.length && !args[i].startsWith('--'); i++) inc.push(args[i]);
+  const abs = inc.map((p) => (/^([A-Za-z]:)?\//.test(p) ? p : `${cwd}/${p}`.replace(/\/\.$/, '')));
+  const all = await walk(fs, cwd, (n) => /\.(cs|xaml)$/i.test(n));
+  const files = abs.length ? all.filter((f) => abs.some((a) => f === a || f.startsWith(a + '/'))) : all;
+  const verify = args.includes('--verify-no-changes');
+  const report: { FileName: string; FilePath: string; FileChanges: { LineNumber: number; CharNumber: number; DiagnosticId: string; FormatDescription: string }[] }[] = [];
+  io.out('(simulated dotnet format — demo backend)\r\n');
+  for (const f of files) {
+    const text = await readText(fs, f);
+    const changes: { LineNumber: number; CharNumber: number; DiagnosticId: string; FormatDescription: string }[] = [];
+    text.split('\n').forEach((l, i) => { if (/[ \t]+\r?$/.test(l)) changes.push({ LineNumber: i + 1, CharNumber: l.replace(/\r$/, '').trimEnd().length + 1, DiagnosticId: 'WHITESPACE', FormatDescription: 'Fix whitespace formatting. Delete 1 characters.' }); });
+    if (changes.length === 0) continue;
+    report.push({ FileName: f.slice(f.lastIndexOf('/') + 1), FilePath: f, FileChanges: changes });
+    if (!verify) await writeText(fs, f, text.replace(/[ \t]+$/gm, ''));
+  }
+  const rd = argValue(args, '--report');
+  if (verify && rd) {
+    await fs.mkdir(rd, true);
+    await writeText(fs, `${rd}/format-report.json`, JSON.stringify(report));
+  }
+  io.out(`Formatted ${verify ? 0 : report.length} of ${files.length} files.\r\n`);
+  return verify && report.length ? 2 : 0;
+}
+
 export async function runSimDotnet(args: string[], cwd: string, fs: FileSystemService, io: SimIo): Promise<number | null> {
   const verb = args[0] ?? '';
   switch (verb) {
@@ -344,6 +376,8 @@ export async function runSimDotnet(args: string[], cwd: string, fs: FileSystemSe
       }
       return 0;
     }
+    case 'format':
+      return simFormat(fs, args, cwd, io);
     case 'msbuild': {
       const t = await resolveTargets(fs, cwd, args.find((a, i) => i > 0 && !a.startsWith('-')));
       if (typeof t === 'string') {

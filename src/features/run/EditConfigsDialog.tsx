@@ -16,13 +16,14 @@ export const useConfigDialog = create<{ open: boolean; selectId?: string; show(i
   hide: () => set({ open: false }),
 }));
 
-const TYPE_LABEL: Record<RunConfigType, string> = { 'dotnet-project': '.NET Project', 'launch-profile': 'Launch Profile', 'dotnet-exe': '.NET Executable', compound: 'Compound' };
+const TYPE_LABEL: Record<RunConfigType, string> = { 'dotnet-project': '.NET Project', 'launch-profile': 'Launch Profile', 'dotnet-exe': '.NET Executable', compound: 'Compound', 'dotnet-tests': '.NET Tests' };
 
 export function validate(c: RunConfig, all: readonly RunConfig[]): string | undefined {
   if (!c.name.trim()) return 'Name must not be empty.';
   if (all.some((o) => o.id !== c.id && o.name.trim().toLowerCase() === c.name.trim().toLowerCase())) return `A configuration named “${c.name}” already exists.`;
   if ((c.type === 'dotnet-project' || (c.type === 'launch-profile' && !c.exePath)) && !c.projectPath) return 'Select a project.';
   if (c.type === 'launch-profile' && !c.exePath && !c.launchProfile) return 'Select a launch profile.';
+  if (c.type === 'dotnet-tests' && c.projectPath && !c.projectPath.trim()) return 'Select a test project.';
   if (c.type === 'dotnet-exe' && !c.exePath?.trim()) return 'Executable path must not be empty.';
   if (c.type === 'compound' && !(c.children?.length)) return 'Select at least one configuration to start.';
   return undefined;
@@ -38,7 +39,7 @@ function Form({ c, onChange, all }: { c: RunConfig; onChange(p: Partial<RunConfi
   const fwOptions = useMemo(() => [{ value: '', label: '(default)' }, ...Array.from(new Set([...(model?.targetFrameworks ?? []), ...tfms])).map((t) => ({ value: t, label: t }))], [model, tfms]);
   const profiles = useMemo(() => [{ value: '', label: '(none)' }, ...(model?.launchProfiles ?? []).map((p) => ({ value: p.name, label: p.name }))], [model]);
   const err = validate(c, all);
-  const isProj = c.type === 'dotnet-project' || (c.type === 'launch-profile' && !c.exePath);
+  const isProj = c.type === 'dotnet-project' || c.type === 'dotnet-tests' || (c.type === 'launch-profile' && !c.exePath);
   return (
     <div className="kc-form">
       <label htmlFor="cfg-name">Name</label>
@@ -69,7 +70,7 @@ function Form({ c, onChange, all }: { c: RunConfig; onChange(p: Partial<RunConfi
       )}
       {c.type !== 'compound' ? (
         <>
-          <label>Program arguments</label>
+          <label>{c.type === 'dotnet-tests' ? 'Test filter (--filter, empty = all)' : 'Program arguments'}</label>
           <Input value={c.args ?? ''} onChange={(e) => onChange({ args: e.target.value })} placeholder='--flag "value with spaces"' />
           <label>Working directory</label>
           <Input value={c.cwd ?? ''} onChange={(e) => onChange({ cwd: e.target.value })} placeholder="(project directory)" />
@@ -142,7 +143,7 @@ export function EditConfigsDialog() {
       <div className="kc-split">
         <div className="kc-split-left">
           <div className="kc-toolbar">
-            <IconButton icon="plus" title="Add New Configuration" size="sm" onClick={(e) => showMenuBelow(e.currentTarget, (['dotnet-project', 'dotnet-exe', 'compound'] as RunConfigType[]).map((t) => ({ id: t, label: TYPE_LABEL[t], run: () => add(t) })))} />
+            <IconButton icon="plus" title="Add New Configuration" size="sm" onClick={(e) => showMenuBelow(e.currentTarget, (['dotnet-project', 'dotnet-exe', 'dotnet-tests', 'compound'] as RunConfigType[]).map((t) => ({ id: t, label: TYPE_LABEL[t], run: () => add(t) })))} />
             <IconButton icon="minus" title="Remove Configuration" size="sm" disabled={!current || current.auto} onClick={() => { setDraft((d) => d.filter((c) => c.id !== sel)); setSel(undefined); }} />
             <IconButton icon="copy" title="Copy Configuration" size="sm" disabled={!current} onClick={() => { if (!current) return; const c = { ...current, id: newConfigId(), name: `${current.name} (copy)`, auto: undefined, disabledReason: undefined }; setDraft((d) => [...d, c]); setSel(c.id); }} />
           </div>

@@ -11,6 +11,7 @@ import { ToastHost } from '@/ui/Toast';
 import { TooltipHost } from '@/ui/Tooltip';
 import { DialogHost } from '@/features/project/dialogs';
 import { GitHost } from '@/features/git/GitHost';
+import { SafetyHost } from '@/features/history/SafetyHost';
 import { SearchHost } from '@/features/search/SearchHost';
 import { ErrorBoundary } from '@/ui/ErrorBoundary';
 import { installAppearance } from '@/features/settings/appearance';
@@ -139,6 +140,7 @@ export default function App() {
       <ToastHost />
       <ErrorBoundary label="Dialogs"><DialogHost /></ErrorBoundary>
       <GitHost />
+      <SafetyHost />
       <SearchHost />
       <SettingsHost />
       <DebugHost />

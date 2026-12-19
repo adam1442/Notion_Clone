@@ -105,6 +105,10 @@ export const RunService = {
       }
       return null;
     }
+    if (c.type === 'dotnet-tests') {
+      void import('../tests/runConfig').then((m) => m.runTestConfig(c, false));
+      return null;
+    }
     let plan: RunPlan;
     try {
       plan = await planRun(c);

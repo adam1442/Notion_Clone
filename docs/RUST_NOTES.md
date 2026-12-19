@@ -130,3 +130,7 @@ No new crates in this pass.
 
 ## Agent 16
 No Rust changes. Known gap that would need one: the generation MSBuild runs at normal process priority (`ProcessService.spawn` has no priority option; adding `BELOW_NORMAL_PRIORITY_CLASS` to the Windows spawn flags would be a one-line change in the spawn helper — not done, unverified without a toolchain).
+
+
+## Agent 20
+No `src-tauri` changes. The close flow stays in TypeScript (`platform/tauri/shell.ts` → `features/recovery/windowLifecycle.ts`): the handler calls `event.preventDefault()` and `win.destroy()` itself, which needs the existing `core:window:allow-destroy` capability (already used by the previous guard). Data lives under the existing appData/portable `data\` folder (`history\`, `recovery\`, `cleanup-report\`) via the generic fs commands.

@@ -14,11 +14,12 @@ import { discoverAdapter, selectAdapter } from './discovery';
 import { DapClient } from './dapClient';
 import { configureSession } from './handshake';
 import { breakpointsReady, useBreakpoints } from './breakpoints';
-import { applyExceptions, applyFunctions, applyResults, planSource, sourcePaths, type AdapterBreakpoint, type SourcePlan, type TempTarget } from './bpSync';
+import { applyBreakpointEvent, applyExceptions, applyFunctions, applyResults, markHit, planSource, sourcePaths, type AdapterBreakpoint, type SourcePlan, type TempTarget } from './bpSync';
 import { fromAdapterPath, debugPathKey, toAdapterPath } from './paths';
 import { resolveLaunch } from './target';
+import { beginDapSession, captureDap, captureStderr, wireDapLog } from './dapLog';
 import { explainError, parseEnv, valueFormatArgs } from './format';
-import { appendOutput, appendTrace, pushRepl, useDebug, type Caps, type ExceptionDetails, type Frame, type Scope, type Thread, type Variable } from './state';
+import { appendOutput, pushRepl, useDebug, type Caps, type ExceptionDetails, type Frame, type Scope, type Thread, type Variable } from './state';
 
 let transport: LspTransport | undefined;
 let client: DapClient | undefined;
@@ -40,7 +41,7 @@ function clearSession(): void {
   temp = undefined; lastStep = undefined; syncReady = false; pausedVersion++; inflight.clear();
   useDebug.setState({ status: 'idle', threads: [], frames: [], scopes: [], variables: {}, threadId: undefined, frameId: undefined, attached: false, stopReason: undefined, stopDescription: undefined, exception: undefined, capabilities: {} });
   const st = useBreakpoints.getState();
-  for (const b of st.items) if (b.verified || b.adapterId) st.update(b.id, { verified: false, adapterId: undefined });
+  for (const b of st.items) if (b.verified || b.adapterId) st.update(b.id, { verified: false, adapterId: undefined, requestedLine: undefined });
   for (const f of st.functions) if (f.verified) st.updateFunction(f.id, { verified: false });
 }
 async function dispose(): Promise<void> { const c = client; const t = transport; client = undefined; transport = undefined; c?.dispose(); if (t) await t.stop(); }
@@ -68,6 +69,7 @@ function finishTemp(): void {
 }
 
 export function wireDebugSession(): void {
+  wireDapLog();
   const sig = (items: { path: string; id: string; line: number; enabled: boolean; condition?: string; hitCondition?: string; logMessage?: string }[], p: string): string =>
     JSON.stringify(items.filter((b) => debugPathKey(b.path) === debugPathKey(p)).map(({ id, line, enabled, condition, hitCondition, logMessage }) => ({ id, line, enabled, condition, hitCondition, logMessage })));
   const fnSig = (fs: { id: string; name: string; enabled: boolean; condition?: string; hitCondition?: string }[]): string => JSON.stringify(fs.map(({ id, name, enabled, condition, hitCondition }) => ({ id, name, enabled, condition, hitCondition })));
@@ -111,21 +113,22 @@ function hook(c: DapClient, gen: number): void {
   c.on('terminated', () => { if (gen === generation) { notify({ kind: 'info', title: 'Debug session terminated' }); void DebugSession.finish(); } });
   c.on('continued', () => { pausedVersion++; useDebug.setState((s) => ({ status: 'running', frames: [], scopes: [], variables: {}, frameId: undefined, exception: undefined, stopReason: undefined, epoch: s.epoch + 1 })); });
   c.on('stopped', (body) => {
-    const b = body as { threadId?: number; reason?: string; text?: string; description?: string };
-    finishTemp();
+    const b = body as { threadId?: number; reason?: string; text?: string; description?: string; hitBreakpointIds?: number[] };
+    finishTemp(); markHit(b.hitBreakpointIds);
     useDebug.setState((s) => ({ status: 'paused', threadId: b.threadId ?? s.threadId, stopReason: b.reason, stopDescription: b.description ?? b.text, exception: undefined, epoch: s.epoch + 1 }));
     const step = lastStep; lastStep = undefined;
     void DebugSession.refresh(b.threadId).then(() => afterStop(c, b, step)).catch(error);
   });
-  c.on('breakpoint', (body) => { const b = (body as { breakpoint?: { id?: number; verified?: boolean; message?: string } }).breakpoint; if (!b || b.id === undefined) return; const match = useBreakpoints.getState().items.find((x) => x.adapterId === b.id); if (match) useBreakpoints.getState().update(match.id, { verified: !!b.verified, message: b.message }); });
+  c.on('breakpoint', applyBreakpointEvent);
 }
 
 export const DebugSession = {
   async start(config = selectedConfig(), pid?: number, opts: { runTo?: TempTarget } = {}): Promise<void> {
     if (useDebug.getState().status !== 'idle') return;
+    if (config?.type === 'dotnet-tests' && !pid) return (await import('@/features/tests/runConfig')).runTestConfig(config, true);
     const gen = ++generation;
-    previousConfig = config; temp = opts.runTo;
-    useDebug.setState({ status: 'starting', output: '', trace: '', exitCode: undefined, attached: !!pid });
+    previousConfig = config; temp = opts.runTo; beginDapSession(pid ? `Attach to process ${pid}` : config?.name ?? 'Debug');
+    useDebug.setState({ status: 'starting', output: '', exitCode: undefined, attached: !!pid });
     try {
       const p = platform(); const demo = !p.system.capabilities.nativeLsp;
       if (!demo && !pid && !config) throw new Error('Select a run configuration.');
@@ -159,9 +162,9 @@ export const DebugSession = {
       }
       check(gen); if (config?.projectPath) cwd = dirname(config.projectPath);
       const t = demo ? new FakeDebugAdapter() : p.lsp.createTransport('native'); transport = t;
-      const c = new DapClient(t, (direction, text) => { if (setting<boolean>('logDapTraffic')) appendTrace(`${direction}: ${text}`); }); client = c;
+      const c = new DapClient(t, captureDap); client = c;
       c.timeouts = { request: setting<number>('requestTimeoutMs'), launch: setting<number>('launchTimeoutMs') };
-      hook(c, gen); t.onLog((line) => appendOutput(`${line}\n`)); t.onExit((code) => { if (gen === generation) { appendOutput(`Adapter exited (${code ?? 'unknown'}).\n`); void DebugSession.finish(); } });
+      hook(c, gen); t.onLog((line, stream) => { appendOutput(`${line}\n`); if (stream === 'stderr') captureStderr(line); }); t.onExit((code) => { if (gen === generation) { appendOutput(`Adapter exited (${code ?? 'unknown'}).\n`); void DebugSession.finish(); } });
       opening = t.start({ serverId: 'debug-adapter', command, args: ['--interpreter=vscode', ...setting<string[]>('adapterArgs')], cwd, env: {} });
       try { await opening; } finally { opening = undefined; }
       check(gen);
@@ -205,8 +208,8 @@ export const DebugSession = {
     } catch (e) { error(e); }
   },
   /** Starts a session when idle; otherwise continues to a temporary breakpoint at the caret. `force` ignores all other breakpoints. */
-  async runToCursor(force = false): Promise<void> {
-    const path = EditorService.activePath; const line = EditorService.activeEditor?.getPosition()?.lineNumber;
+  async runToCursor(force = false, at?: { path: string; line: number }): Promise<void> {
+    const path = at?.path ?? EditorService.activePath; const line = at?.line ?? EditorService.activeEditor?.getPosition()?.lineNumber;
     if (!path || !line) return;
     const status = useDebug.getState().status;
     if (status === 'idle') return this.start(undefined, undefined, { runTo: { path, line, force } });
