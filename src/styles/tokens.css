@@ -1,24 +1,73 @@
-/* Theme-independent design tokens. Colors live in themes/*.css */
+/* Theme-independent design tokens (Agent 32). Colors live in themes/*.css.
+   Rules: 4 px grid, one lightweight shadow, transitions only on opacity / background-color / transform. */
 :root {
   --font-ui: 'Inter Variable', 'Vazirmatn Variable', 'Segoe UI', system-ui, sans-serif;
   --font-mono: 'JetBrains Mono', 'Vazirmatn Variable', Consolas, 'Courier New', monospace;
+
+  /* Type scale */
   --fs-ui: 13px;
   --fs-small: 12px;
+  --fs-caption: 11px;
+  --fs-h3: 14px;
+  --fs-h2: 16px;
+  --lh-ui: 1.35;
+  --lh-tight: 1.2;
 
-  --r-island: 10px;
+  /* Spacing scale (4 px grid) */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-7: 28px;
+  --space-8: 32px;
+
+  /* Radii (corner style setting overrides these) */
   --r-control: 6px;
+  --r-menu: 10px;
+  --r-island: 10px;
   --r-tab: 8px;
-  --gap-island: 5px;
+  --r-chip: 999px;
 
+  /* Layout */
+  --gap-island: 5px;
   --h-toolbar: 40px;
   --h-statusbar: 26px;
   --w-stripe: 40px;
-  --row-h: 24px;
 
+  /* Density-driven metrics (ui.density) */
+  --row-h: 24px;
+  --ctl-h: 28px;
+  --menu-item-h: 28px;
+  --menu-pad-x: 8px;
+  --tab-h: 30px;
+  --ibtn: 24px;
+  --ibtn-hit: 28px;
+
+  /* Motion */
   --motion-fast: 80ms;
+  --motion-base: 120ms;
+  --ease-out: cubic-bezier(0.2, 0, 0, 1);
+  --ease-std: cubic-bezier(0.4, 0, 0.2, 1);
+
+  /* Layers */
   --z-menu: 1000;
   --z-menu-top: 1050; /* context menus must paint above anchored popups (.popup) that opened them */
   --z-dialog: 900;
   --z-tooltip: 1100;
   --z-toast: 950;
 }
+
+/* ui.density */
+[data-density='compact'] { --row-h: 22px; --ctl-h: 24px; --menu-item-h: 24px; --menu-pad-x: 6px; --tab-h: 26px; --ibtn: 22px; --ibtn-hit: 24px; }
+[data-density='comfortable'] { --row-h: 28px; --ctl-h: 32px; --menu-item-h: 32px; --menu-pad-x: 10px; --tab-h: 34px; --ibtn: 28px; --ibtn-hit: 32px; }
+
+/* ui.cornerStyle */
+[data-corners='sharp'] { --r-control: 2px; --r-menu: 4px; --r-island: 4px; --r-tab: 3px; }
+[data-corners='round'] { --r-control: 8px; --r-menu: 14px; --r-island: 14px; --r-tab: 10px; }
+
+/* ui.animations: none | reduced | full  (reduced = no movement, opacity only) */
+[data-animations='none'] *, [data-animations='none'] *::before, [data-animations='none'] *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
+[data-animations='reduced'] { --motion-fast: 40ms; --motion-base: 60ms; }
+[data-animations='reduced'] .menu, [data-animations='reduced'] .dialog, [data-animations='reduced'] .popup, [data-animations='reduced'] .toast { animation-name: kk-fade !important; }

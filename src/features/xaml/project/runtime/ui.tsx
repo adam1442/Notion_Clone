@@ -77,7 +77,7 @@ export function WpfIndexWidget() {
           style={{ background: 'none', border: 0, color: 'inherit', font: 'inherit', padding: '0 8px', opacity: 0.85, cursor: 'pointer', whiteSpace: 'nowrap' }}
           onClick={(e) =>
             showMenuBelow(e.currentTarget, [
-              { id: 'rebuild', label: 'Rebuild WPF index', run: () => void import('./service').then((m) => m.getRuntime()?.rebuild()) },
+              { id: 'rebuild', label: 'Rebuild WPF Index', run: () => void import('./service').then((m) => m.getRuntime()?.rebuild()) },
             ])
           }
         >

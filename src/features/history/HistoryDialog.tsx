@@ -14,6 +14,7 @@ import { listHunks, minimalEdit, normEol, revertHunk, selectionDiffers, type Hun
 import type { Revision } from './types';
 import type { HistoryTarget } from './uiStore';
 import './history.css';
+import { Dropdown } from '@/ui/Select';
 
 const EVENT_LABEL: Record<string, string> = { save: 'Saved', external: 'External change', before: 'Before operation', label: 'Label', delete: 'Deleted', auto: 'Auto snapshot', initial: 'Original' };
 const fmtSize = (n: number): string => (n < 1024 ? `${n} B` : `${(n / 1024).toFixed(1)} KB`);
@@ -156,10 +157,10 @@ export default function HistoryDialog({ target, onClose }: { target: HistoryTarg
             <input placeholder="Label…" value={labelText} onChange={(e) => setLabelText(e.target.value)} aria-label="Label" style={{ width: 150 }} />
             <button disabled={!labelText.trim()} onClick={() => { void putLabel(path, sel && !sel.deleted ? sel.id : null, labelText.trim()).then(() => setLabelText('')); }}>{sel ? 'Put Label on revision' : 'Put Label (now)'}</button>
             <button onClick={() => { void putLabel(path, null, labelText.trim() || `Checkpoint ${new Date().toLocaleTimeString()}`).then(() => setLabelText('')); }}>Checkpoint current</button>
-            <select value={cmp} onChange={(e) => setCmp(e.target.value as 'current' | 'previous')} aria-label="Compare with">
+            <Dropdown value={cmp} onChange={(e) => setCmp(e.target.value as 'current' | 'previous')} aria-label="Compare with">
               <option value="current">Compare with: current file</option>
               <option value="previous">Compare with: previous revision</option>
-            </select>
+            </Dropdown>
           </div>
           <div className="kk-hist-diff">{pair ? <DiffView key={`${sel?.id}-${cmp}-${tick}`} left={{ label: pair.leftLabel, text: pair.left, path }} right={{ label: pair.rightLabel, text: pair.right, path }} sideBySide ignoreWhitespace={false} /> : <div className="kk-hist-empty">Select a revision.</div>}</div>
           <div className="kk-hist-hunks">

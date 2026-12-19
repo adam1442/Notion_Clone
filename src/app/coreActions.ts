@@ -68,8 +68,9 @@ export function registerCoreActions(): void {
   for (const d of toolWindows.list()) {
     registerAction({
       id: `toolWindow.toggle.${d.id}`,
-      title: `Toggle ${d.title} Tool Window`,
+      title: `Tool Window: ${d.title}`,
       category: 'View',
+      aliases: [`toggle ${d.title}`, `open ${d.title}`, `show ${d.title}`, 'tool window'],
       icon: d.icon,
       defaultKeys: d.shortcutIndex !== undefined ? [`Alt+${d.shortcutIndex}`] : undefined,
       run: () => useLayout.getState().toggleToolWindow(d.id),

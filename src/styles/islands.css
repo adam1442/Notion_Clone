@@ -8,14 +8,15 @@
 .toolbar-drag { flex: 1; align-self: stretch; min-width: 24px; }
 .widget {
   display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 8px; border: 0;
-  background: transparent; color: var(--text); border-radius: var(--r-control); transition: background var(--motion-fast);
+  background: transparent; color: var(--text); border-radius: var(--r-control); transition: background-color var(--motion-fast);
 }
 .widget:hover { background: var(--hover); }
+.widget:active { background: var(--pressed); }
 .widget-label { max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .badge { width: 22px; height: 22px; border-radius: 6px; display: grid; place-items: center; font-size: 10.5px; font-weight: 700; color: #fff; }
 .run-widget { display: flex; align-items: center; gap: 2px; margin-right: 4px; }
 .winctl-group { display: flex; align-self: stretch; margin-left: 6px; }
-.winctl { width: 46px; border: 0; background: transparent; color: var(--text); display: grid; place-items: center; transition: background var(--motion-fast); }
+.winctl { width: 46px; border: 0; background: transparent; color: var(--text); display: grid; place-items: center; transition: background-color var(--motion-fast); }
 .winctl:hover { background: var(--hover); }
 .winctl-close:hover { background: #e81123; color: #fff; }
 
@@ -43,7 +44,7 @@
 
 /* ---------- Tool windows ---------- */
 .tw-header { height: 36px; flex: none; display: flex; align-items: center; gap: 2px; padding: 0 8px 0 12px; }
-.tw-title { font-weight: 600; }
+.tw-title { font-weight: 600; font-size: var(--fs-ui); }
 .tw-title-btn { display: inline-flex; align-items: center; gap: 4px; padding: 3px 6px 3px 4px; margin-left: -4px; background: none; border: 0; border-radius: var(--r-control); }
 .tw-title-btn:hover { background: var(--hover); }
 .tw-spacer { flex: 1; }
@@ -61,7 +62,9 @@
 .statusbar { height: var(--h-statusbar); flex: none; display: flex; align-items: center; gap: 2px; padding: 0 10px; font-size: var(--fs-small); background: var(--bg-canvas); }
 .status-crumbs { display: flex; align-items: center; color: var(--text-2); margin-right: 8px; white-space: nowrap; }
 .crumb-sep { margin: 0 6px; }
-.status-item { display: inline-flex; align-items: center; gap: 5px; height: 20px; padding: 0 6px; border-radius: 4px; color: var(--text); white-space: nowrap; }
+.status-item { display: inline-flex; align-items: center; gap: 5px; height: 20px; padding: 0 6px; border-radius: var(--r-control); color: var(--text); white-space: nowrap; max-width: 320px; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+.status-btn:active { background: var(--pressed); }
+.status-sep { width: 1px; height: 12px; margin: 0 var(--space-1); background: var(--border); }
 .status-btn { background: none; border: 0; }
 .status-btn:hover { background: var(--hover); }
 .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); }

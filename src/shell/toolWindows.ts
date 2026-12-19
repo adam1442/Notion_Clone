@@ -12,9 +12,22 @@ export interface ToolWindowHeaderAction {
   run(): void;
 }
 
+/** Section headers of the stripe menu / Settings ▸ Tool Windows (display order). */
+export const TOOL_WINDOW_CATEGORIES = ['Project', 'Code', 'Run & Debug', 'Version Control', 'Tools', 'WPF & XAML', 'Other'] as const;
+export type ToolWindowCategory = (typeof TOOL_WINDOW_CATEGORIES)[number];
+
 export interface ToolWindowDescriptor {
   id: string; // 'explorer' | 'terminal' | 'git-commit' ...
   title: string;
+  /** Section in the stripe menu. REQUIRED: pick the closest one, `Other` if none fits. */
+  category: ToolWindowCategory;
+  /**
+   * Is the icon shown in the stripe on a fresh install? Default `false` — a tool window registered by a new feature
+   * is hidden from the stripe unless it sets `defaultVisible: true` (it stays reachable via Alt+N, View ▸ Tool Windows, Find Action).
+   */
+  defaultVisible?: boolean;
+  /** One short sentence shown in the stripe tooltip. */
+  description?: string;
   icon: UiIconName;
   anchor: Anchor;
   stripeGroup: 'top' | 'bottom'; // position inside the stripe

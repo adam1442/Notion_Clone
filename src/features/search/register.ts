@@ -9,6 +9,8 @@ import { getEditorSettings } from '@/features/editor/editorSettings';
 import { useGroups } from '@/features/editor/service/groupsStore';
 import { toolWindows } from '@/shell/toolWindows';
 import { DEFAULT_SIZES, useLayout } from '@/state/layout.store';
+import { getShownNow } from '@/shell/sidebar/sidebarState';
+import { openSidebarSettings } from '@/shell/sidebar/sidebarActions';
 import { notify } from '@/state/notifications.store';
 import { useSettings } from '@/state/settings.store';
 import { useRecentWorkspaces } from '@/state/recentWorkspaces.store';
@@ -22,10 +24,10 @@ import { armSwitcher, cycleSwitcher } from './Switcher';
 import { findUsages } from './panels/usagesStore';
 import { useFind } from './find/findStore';
 
-toolWindows.register({ id: 'find', title: 'Find', icon: 'search', anchor: 'bottom', stripeGroup: 'bottom', defaultSize: 280, shortcutIndex: 3, component: () => import('./find/FindToolWindow') });
-toolWindows.register({ id: 'usages', title: 'Usages', icon: 'locate', anchor: 'bottom', stripeGroup: 'bottom', defaultSize: 280, component: () => import('./panels/UsagesPanel') });
-toolWindows.register({ id: 'todo', title: 'TODO', icon: 'todo', anchor: 'bottom', stripeGroup: 'bottom', defaultSize: 240, component: () => import('./panels/TodoPanel') });
-toolWindows.register({ id: 'structure', title: 'Structure', icon: 'structure', anchor: 'right', stripeGroup: 'top', defaultSize: 320, shortcutIndex: 7, component: () => import('./panels/StructurePanel') });
+toolWindows.register({ id: 'find', category: 'Code', defaultVisible: true, description: 'Search results (Find in Files).', title: 'Find', icon: 'search', anchor: 'bottom', stripeGroup: 'bottom', defaultSize: 280, shortcutIndex: 3, component: () => import('./find/FindToolWindow') });
+toolWindows.register({ id: 'usages', category: 'Code', defaultVisible: false, description: 'Find Usages results.', title: 'Usages', icon: 'locate', anchor: 'bottom', stripeGroup: 'bottom', defaultSize: 280, component: () => import('./panels/UsagesPanel') });
+toolWindows.register({ id: 'todo', category: 'Code', defaultVisible: false, description: 'TODO / FIXME comments in the solution.', title: 'TODO', icon: 'todo', anchor: 'bottom', stripeGroup: 'bottom', defaultSize: 240, component: () => import('./panels/TodoPanel') });
+toolWindows.register({ id: 'structure', category: 'Code', defaultVisible: true, description: 'Members of the current file.', title: 'Structure', icon: 'structure', anchor: 'right', stripeGroup: 'top', defaultSize: 320, shortcutIndex: 7, component: () => import('./panels/StructurePanel') });
 
 const A = registerAction;
 const seedText = (): string | undefined => {
@@ -89,7 +91,7 @@ export function registerSearchActions(): void {
   A({ id: 'view.fullScreen', title: 'Full Screen', category: 'View', checked: () => !!document.fullscreenElement, run: () => void (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()) });
   A({ id: 'view.mainMenuToolbar', title: 'Show Main Menu in Separate Toolbar', category: 'View', checked: () => useSettings.getState().values['ui.mainMenuSeparateToolbar'] === true, run: () => useSettings.getState().setValue('ui.mainMenuSeparateToolbar', useSettings.getState().values['ui.mainMenuSeparateToolbar'] !== true) });
   A({ id: 'window.closeAllTabs', title: 'Close All Tabs', category: 'Window', run: () => void EditorService.closeTabs(Object.values(useGroups.getState().groups).flatMap((g) => g.tabs.map((t) => ({ path: t.path, groupId: g.id })))) });
-  A({ id: 'window.resetLayout', title: 'Reset Layout', category: 'Window', run: () => useLayout.setState({ sizes: { ...DEFAULT_SIZES }, active: { left: 'explorer', right: null, bottom: null }, stripeOrder: {} }) });
+  A({ id: 'window.resetLayout', title: 'Reset Layout', category: 'Window', run: () => useLayout.setState({ sizes: { ...DEFAULT_SIZES }, active: { left: 'explorer', right: null, bottom: null } }) });
   A({ id: 'file.newSolution', title: 'New Solution…', category: 'File', run: () => {
     const id = ['project.newSolution', 'project.new', 'dotnet.newProject', 'project.newProject'].find((x) => getAction(x));
     if (id) void executeAction(id, undefined, 'menu');
@@ -115,9 +117,14 @@ function openRecent(): MenuItem[] {
   return [...items.map((r): MenuItem => ({ id: r.path, label: `${r.pinned ? '📌 ' : ''}${r.name}`, shortcut: undefined, symbol: r.kind === 'folder' ? 'folder' : 'sln', run: () => void useWorkspace.getState().openWorkspace(r.path) })), menuSeparator('recent-sep'), { id: 'recent-clear', label: 'Clear Recent Projects', run: () => useRecentWorkspaces.getState().clear() }];
 }
 
+/** View ▸ Tool Windows: EVERY window (hidden ones included); the check means “icon is shown in the sidebar”. */
 function toolWindowItems(): MenuItem[] {
-  const active = useLayout.getState().active;
-  return toolWindows.list().map((d): MenuItem => ({ id: d.id, label: d.title, icon: d.icon, shortcut: getKeybindingLabel(`toolWindow.toggle.${d.id}`), checked: active[d.anchor] === d.id, run: () => useLayout.getState().toggleToolWindow(d.id) }));
+  const shown = getShownNow();
+  return [
+    ...toolWindows.list().map((d): MenuItem => ({ id: d.id, label: d.title, icon: d.icon, shortcut: getKeybindingLabel(`toolWindow.toggle.${d.id}`), checked: shown.has(d.id), run: () => useLayout.getState().toggleToolWindow(d.id) })),
+    menuSeparator('tw-sep'),
+    { id: 'tw-customize', label: 'Customize Sidebar…', run: openSidebarSettings },
+  ];
 }
 
 function registerMenus(): void {

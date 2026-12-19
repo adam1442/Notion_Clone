@@ -10,6 +10,7 @@ import '@/features/debug/register';
 import '@/features/problems/register';
 import '@/features/nuget/register';
 import '@/features/search/register';
+import '@/shell/sidebar/register';
 import '@/features/bookmarks/register'; // after search: adds a Search Everywhere provider
 import '@/features/postfix/register';
 import '@/features/mvvm/register';

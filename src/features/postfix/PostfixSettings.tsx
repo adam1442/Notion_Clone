@@ -5,6 +5,7 @@ import { setSetting, useSetting } from '@/features/settings/api';
 import { notify } from '@/state/notifications.store';
 import { BUILTIN_TEMPLATES, SAMPLE_USER_TEMPLATES, parseUserTemplates, renderExample, type PostfixTemplate } from './templates';
 import './postfix.css';
+import { Dropdown } from '@/ui/Select';
 
 interface Row { key: string; description: string; template: string; applicableWhen: string }
 const toRows = (raw: unknown): Row[] => (Array.isArray(raw) ? raw : []).map((r: Partial<Row>) => ({ key: String(r.key ?? ''), description: String(r.description ?? ''), template: String(r.template ?? ''), applicableWhen: String(r.applicableWhen ?? 'any') }));
@@ -65,9 +66,9 @@ export default function PostfixSettings() {
           <div className="kk-pf-user" key={i}>
             <input value={r.key} placeholder="key" onChange={(e) => patch(i, { key: e.target.value })} dir="ltr" aria-label="Template key" />
             <input value={r.description} placeholder="description" onChange={(e) => patch(i, { description: e.target.value })} aria-label="Description" />
-            <select value={r.applicableWhen} onChange={(e) => patch(i, { applicableWhen: e.target.value })} aria-label="Applicable when">
+            <Dropdown value={r.applicableWhen} onChange={(e) => patch(i, { applicableWhen: e.target.value })} aria-label="Applicable when">
               {['any', 'bool', 'enumerable', 'nullable'].map((a) => <option key={a} value={a}>{a}</option>)}
-            </select>
+            </Dropdown>
             <Button onClick={() => save(rows.filter((_, k) => k !== i))} title="Delete template">✕</Button>
             <textarea value={r.template} placeholder={'if ($EXPR$ == null)\n{\n\t$END$\n}'} onChange={(e) => patch(i, { template: e.target.value })} dir="ltr" spellCheck={false} aria-label="Template body" />
             <pre>{r.template.includes('$EXPR$') ? live : 'Template must contain $EXPR$'}</pre>

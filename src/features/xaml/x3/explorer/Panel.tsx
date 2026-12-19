@@ -6,6 +6,7 @@ import type { WpfProject } from '../../project/core/project';
 import { getRuntime } from '../../project/runtime/service';
 import { copyReference, deleteResource, findUsages, openDefinition, renameResource } from './actions';
 import { buildModel, DEFAULT_MODEL_OPTIONS, scanUsages, type ModelOptions, type ResNode } from './model';
+import { Dropdown } from '@/ui/Select';
 
 const getId = (n: ResNode): string => n.id;
 const getChildren = (n: ResNode): readonly ResNode[] | undefined => n.children;
@@ -71,14 +72,14 @@ export default function ResourceExplorer() {
     <div style={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0 }}>
       <div style={{ display: 'flex', gap: 6, padding: 6, flexWrap: 'wrap' }}>
         <input aria-label="Search resources" dir="auto" placeholder="Search key, type, value…" value={o.query} onChange={(e) => setO({ ...o, query: e.target.value })} style={{ ...field, flex: '1 1 120px' }} />
-        <select aria-label="Filter by type" value={o.type} onChange={(e) => setO({ ...o, type: e.target.value })} style={field}>
+        <Dropdown aria-label="Filter by type" value={o.type} onChange={(e) => setO({ ...o, type: e.target.value })} style={field}>
           <option value="">All types</option>
           {model.types.map((t) => <option key={t} value={t}>{t}</option>)}
-        </select>
-        <select aria-label="Group by" value={o.group} onChange={(e) => setO({ ...o, group: e.target.value as ModelOptions['group'] })} style={field}>
+        </Dropdown>
+        <Dropdown aria-label="Group by" value={o.group} onChange={(e) => setO({ ...o, group: e.target.value as ModelOptions['group'] })} style={field}>
           <option value="file">Group by file</option>
           <option value="type">Group by type</option>
-        </select>
+        </Dropdown>
       </div>
       <label style={{ display: 'flex', gap: 6, alignItems: 'center', padding: '0 8px 6px', fontSize: 12 }} title="Counts StaticResource/DynamicResource references in XAML only; resources can also be looked up from code or by implicit keys.">
         <input type="checkbox" checked={o.unusedOnly} onChange={(e) => setO({ ...o, unusedOnly: e.target.checked })} />

@@ -1,9 +1,10 @@
 import { lazy, Suspense, useState, type ComponentType, type LazyExoticComponent } from 'react';
-import { DEFAULT_SIZES, useLayout } from '@/state/layout.store';
+import { DEFAULT_SIZES, anchorOf, useLayout } from '@/state/layout.store';
 import { IconButton } from '@/ui/IconButton';
 import { UiIcon } from '@/ui/icons/UiIcon';
 import { menuSeparator, showContextMenu, showMenuBelow, type MenuItem } from '@/ui/menuStore';
 import { ErrorBoundary } from '@/ui/ErrorBoundary';
+import { hideFromSidebar } from './sidebar/sidebarActions';
 import { ToolWindowContext } from './ToolWindowContext';
 import { useToolWindowRegistry, type Anchor, type ToolWindowDescriptor } from './toolWindows';
 
@@ -37,9 +38,10 @@ function ToolWindowIsland({ d }: { d: ToolWindowDescriptor }) {
         { id: 'vm-float', label: 'Float', checked: false, disabled: true },
       ],
     },
-    { id: 'resize', label: 'Res&ize', submenu: [{ id: 'reset', label: 'Reset Size', run: () => setSize(d.anchor, DEFAULT_SIZES[d.anchor]) }] },
+    { id: 'resize', label: 'Res&ize', submenu: [{ id: 'reset', label: 'Reset Size', run: () => setSize(anchorOf(d.id) ?? d.anchor, DEFAULT_SIZES[anchorOf(d.id) ?? d.anchor]) }] },
     menuSeparator('s1'),
     { id: 'hide', label: 'Hide', icon: 'minus', run: () => hide(d.id) },
+    { id: 'hide-sidebar', label: 'Hide from Sidebar', run: () => hideFromSidebar(d.id) },
   ];
 
   return (

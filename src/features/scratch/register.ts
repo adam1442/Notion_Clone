@@ -26,7 +26,7 @@ registerSettings([
   d('scratch.cacheMaxMb', 'number', 300, 'Generated projects size limit', { min: 20, max: 4096, step: 10, unit: 'MB', description: 'Least recently used project folders are deleted after each run.', group: 'Cleanup', order: 7 }),
 ]);
 registerSettingsPage({ path: CAT, title: 'Scratch Files', keywords: ['scratch', 'run', 'dotnet run', 'file-based', 'csx', 'playground'] });
-toolWindows.register({ id: 'scratchConsole', title: 'Scratch Console', icon: 'terminal', anchor: 'bottom', stripeGroup: 'bottom', defaultSize: 240, component: () => import('./ScratchUi') });
+toolWindows.register({ id: 'scratchConsole', category: 'Run & Debug', defaultVisible: false, description: 'Output of scratch files.', title: 'Scratch Console', icon: 'terminal', anchor: 'bottom', stripeGroup: 'bottom', defaultSize: 240, component: () => import('./ScratchUi') });
 registerDocBar('scratch', ScratchBar);
 
 const KEYS = { rider: ['Ctrl+Alt+Shift+Insert'], vs: ['Ctrl+Alt+Shift+Insert'], vscode: ['Ctrl+Alt+Shift+Insert'] };

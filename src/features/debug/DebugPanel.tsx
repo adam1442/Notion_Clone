@@ -13,6 +13,7 @@ import { copyStackTrace, exportVariablesText } from './exporters';
 import { useWatches } from './watches';
 import WatchesPanel from './WatchesPanel';
 import ReplPanel from './ReplPanel';
+import { Dropdown } from '@/ui/Select';
 
 function Controls() {
   const status = useDebug((s) => s.status); const adapterVersion = useDebug((s) => s.adapterVersion); const attached = useDebug((s) => s.attached); const reason = useDebug((s) => s.stopReason);
@@ -47,7 +48,7 @@ function DebuggerTab() {
     <div className="debug-columns">
       <div className="debug-frames">
         <div className="debug-controls">
-          <select value={threadId ?? ''} onChange={(e) => void DebugSession.refresh(Number(e.target.value))} aria-label="Thread">{threads.map((t) => <option key={t.id} value={t.id}>{t.name || `Thread ${t.id}`}</option>)}</select>
+          <Dropdown value={threadId ?? ''} onChange={(e) => void DebugSession.refresh(Number(e.target.value))} aria-label="Thread">{threads.map((t) => <option key={t.id} value={t.id}>{t.name || `Thread ${t.id}`}</option>)}</Dropdown>
           <button disabled={!frames.length} onClick={() => void copyStackTrace()} title="Copy the stack trace as text">Copy stack</button>
         </div>
         {frames.map((f) => <button key={f.id} className={`debug-row ${frameId === f.id ? 'selected' : ''}`} style={{ opacity: f.source?.path ? 1 : .55 }} onContextMenu={(e) => showContextMenu(e, frameMenu(f))} onClick={() => void DebugSession.selectFrame(f)} title={f.name}>{f.name} {f.source?.path ? `— ${f.source.name ?? f.source.path}:${f.line}` : '(external)'}</button>)}

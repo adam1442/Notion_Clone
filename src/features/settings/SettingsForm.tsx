@@ -6,6 +6,8 @@ import { Button } from '@/ui/Button';
 import { Checkbox } from '@/ui/Checkbox';
 import { Input } from '@/ui/Input';
 import { Select } from '@/ui/Select';
+import { Switch } from '@/ui/Switch';
+import { UiIcon } from '@/ui/icons/UiIcon';
 import { POWER_SAVE_OVERLAY } from './definitions';
 import { useDraft } from './draft';
 import type { SettingDefinition } from './types';
@@ -49,6 +51,16 @@ function NumberControl({ def, value, onChange }: { def: SettingDefinition; value
   const [text, setText] = useState(String(value));
   const focused = useRef(false);
   useEffect(() => { if (!focused.current) setText(String(value)); }, [value]);
+  const bump = (dir: 1 | -1): void => {
+    const step = def.step ?? 1;
+    const base = Number.isFinite(parseFloat(text)) ? parseFloat(text) : value;
+    const decimals = (String(step).split('.')[1] ?? '').length;
+    let n = Number((base + dir * step).toFixed(decimals));
+    if (def.min !== undefined) n = Math.max(def.min, n);
+    if (def.max !== undefined) n = Math.min(def.max, n);
+    setText(String(n));
+    onChange(n);
+  };
   return (
     <span className="st-inline">
       <Input
@@ -67,6 +79,10 @@ function NumberControl({ def, value, onChange }: { def: SettingDefinition; value
           if (Number.isFinite(n)) onChange(n);
         }}
       />
+      <span className="num-stepper">
+        <button type="button" tabIndex={-1} aria-label="Decrease" onClick={() => bump(-1)}><UiIcon name="minus" size={12} /></button>
+        <button type="button" tabIndex={-1} aria-label="Increase" onClick={() => bump(1)}><UiIcon name="plus" size={12} /></button>
+      </span>
       {def.unit && <span className="st-unit">{def.unit}</span>}
     </span>
   );
@@ -78,7 +94,7 @@ function Control({ def }: { def: SettingDefinition }) {
   const set = (v: unknown): void => api.stage(def.key, v);
   switch (def.type) {
     case 'boolean':
-      return <Checkbox checked={value === true} onChange={set} label={<span className="st-title">{def.title}</span>} />;
+      return <Switch block checked={value === true} onChange={set} label={<span className="st-title">{def.title}</span>} />;
     case 'number':
       return <NumberControl def={def} value={typeof value === 'number' ? value : 0} onChange={set} />;
     case 'enum':
@@ -157,7 +173,7 @@ export function SettingRow({ def }: { def: SettingDefinition }) {
         )}
         {def.type === 'boolean' && def.restartRequired && <span className="st-badge">restart</span>}
       </div>
-      <button className="st-reset" disabled={!modified} onClick={() => api.stageReset(def.key)} aria-label={`Reset ${def.title}`} data-tooltip="Reset to default">↺</button>
+      <button className="st-reset" disabled={!modified} onClick={() => api.stageReset(def.key)} aria-label={`Reset ${def.title}`} data-tooltip="Reset to default"><UiIcon name="undo" size={14} /></button>
     </div>
   );
 }

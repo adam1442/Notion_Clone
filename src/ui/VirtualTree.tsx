@@ -5,6 +5,9 @@ import {
 import { UiIcon } from './icons/UiIcon';
 import { useVirtualWindow } from './useVirtualWindow';
 
+/** Default tree row height from `ui.density` (compact 22 / default 24 / comfortable 28). */
+const densityRowHeight = (): number => ({ compact: 22, comfortable: 28 })[document.documentElement.dataset.density as 'compact' | 'comfortable'] ?? 24;
+
 export interface TreeRowContext<T> {
   node: T;
   id: string;
@@ -135,7 +138,7 @@ interface Flat<T> {
 
 /** Windowed tree: only visible rows are mounted. Handles 50 000+ rows. See docs/ARCHITECTURE.md. */
 export function VirtualTree<T>(props: VirtualTreeProps<T>) {
-  const { roots, getId, getChildren, version = 0, rowHeight = 24, indent = 16, ref } = props;
+  const { roots, getId, getChildren, version = 0, rowHeight = densityRowHeight(), indent = 16, ref } = props;
   const base = useId();
   const [expanded, setExpandedState] = useState<ReadonlySet<string>>(() => new Set(props.defaultExpandedIds ?? []));
   const [innerSel, setInnerSel] = useState<ReadonlySet<string>>(() => new Set());

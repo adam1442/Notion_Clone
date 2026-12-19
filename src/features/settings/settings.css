@@ -45,3 +45,24 @@
 .st-list-item { padding: 3px 8px; cursor: default; height: var(--row-h); display: flex; align-items: center; }
 .st-list-item:hover { background: var(--hover); }
 .st-list-item[data-selected] { background: var(--selection); }
+
+/* Agent 32: two-column rows (title + description left, control right); wide controls stack; switches span the row */
+.st-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(160px, 300px); column-gap: var(--space-4); row-gap: 2px; align-items: start; }
+.st-title { grid-column: 1; grid-row: 1; }
+.st-control { grid-column: 2; grid-row: 1 / span 2; align-self: center; min-width: 0; }
+.st-desc { grid-column: 1; grid-row: 2; }
+.st-error, .st-note, .st-scope, .st-body > .st-badge { grid-column: 1 / -1; }
+.st-body:has(.st-area), .st-body:has(.st-table), .st-body:has(.st-split), .st-body:has(.st-list) { grid-template-columns: minmax(0, 1fr); }
+.st-body:has(.st-area) .st-control, .st-body:has(.st-table) .st-control, .st-body:has(.st-split) .st-control, .st-body:has(.st-list) .st-control { grid-column: 1; grid-row: auto; }
+.st-body:has(.switch) .st-control { grid-column: 1 / -1; grid-row: 1; }
+.st-body:has(.switch) .st-desc { grid-column: 1 / -1; grid-row: 2; }
+.st-control .input:not(.st-num):not(.st-keycap):not(.st-area) { width: 100%; }
+.st-control .st-inline { width: 100%; }
+.st-row { align-items: start; border-bottom: 1px solid var(--border-subtle); padding: var(--space-2) var(--space-1); }
+.st-row[data-modified] .st-title { font-weight: 600; }
+.switch[data-block='true'] { width: 100%; justify-content: space-between; text-align: left; }
+.num-stepper { display: inline-flex; margin-left: var(--space-1); }
+.num-stepper button { width: 24px; height: var(--ctl-h); padding: 0; display: grid; place-items: center; background: none; color: var(--text-2); border: 1px solid var(--border-strong); }
+.num-stepper button:first-child { border-radius: var(--r-control) 0 0 var(--r-control); border-right: 0; }
+.num-stepper button:last-child { border-radius: 0 var(--r-control) var(--r-control) 0; }
+.num-stepper button:hover { background: var(--hover); color: var(--text); }

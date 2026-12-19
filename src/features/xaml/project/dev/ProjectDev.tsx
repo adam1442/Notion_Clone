@@ -3,6 +3,7 @@ import { elementAt } from '../../parser/queries';
 import { dataContextAt } from '../core/dataContext';
 import { buildProject, ROOT, sampleFiles, session } from './harness';
 import { runProjectChecks, type ProjectCheckSummary } from './selfChecks';
+import { Dropdown } from '@/ui/Select';
 
 const box: React.CSSProperties = { background: '#1E1F22', border: '1px solid #393B40', borderRadius: 6, padding: 8, overflow: 'auto', fontFamily: 'JetBrains Mono, Consolas, monospace', fontSize: 12, whiteSpace: 'pre-wrap' };
 
@@ -56,9 +57,9 @@ export default function ProjectDev() {
         </div>
       </div>
       <div style={{ display: 'grid', gap: 8 }}>
-        <select value={path} onChange={(e) => { setPath(e.target.value); setText(files[e.target.value]); setCaret(0); }} style={{ background: '#1E1F22', color: 'inherit', padding: 4 }}>
+        <Dropdown value={path} onChange={(e) => { setPath(e.target.value); setText(files[e.target.value]); setCaret(0); }} style={{ background: '#1E1F22', color: 'inherit', padding: 4 }}>
           {xamlNames.map((n) => <option key={n}>{n}</option>)}
-        </select>
+        </Dropdown>
         <textarea
           ref={area} value={text} spellCheck={false} onChange={(e) => setText(e.target.value)} onSelect={(e) => setCaret((e.target as HTMLTextAreaElement).selectionStart)}
           style={{ ...box, height: 420, resize: 'vertical', color: 'inherit', whiteSpace: 'pre' }}

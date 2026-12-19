@@ -5,7 +5,7 @@ import { toolWindows } from '@/shell/toolWindows';
 import { terminals } from './terminalStore';
 
 // Agent 5: xterm.js terminal (lazy). The PTY is `PtyService` — simulated in the browser, native on desktop.
-toolWindows.register({ id: 'terminal', title: 'Terminal', icon: 'terminal', anchor: 'bottom', stripeGroup: 'bottom', defaultSize: 260, component: () => import('./TerminalPanel') });
+toolWindows.register({ id: 'terminal', category: 'Tools', defaultVisible: true, description: 'Integrated terminal.', title: 'Terminal', icon: 'terminal', anchor: 'bottom', stripeGroup: 'bottom', defaultSize: 260, component: () => import('./TerminalPanel') });
 
 registerAction({ id: 'terminal.toggle', title: 'Terminal', category: 'Tool Windows', defaultKeys: ['Alt+F12'], run: () => useLayout.getState().toggleToolWindow('terminal') });
 registerAction({

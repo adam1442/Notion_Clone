@@ -445,3 +445,39 @@ Run “Hot Reload: Run Pattern Self-Checks” and “Binding Errors: Run Parser 
 10J-3. Rebuild the host; run `XamlPreviewHost.exe --dump-catalog %TEMP%\c.json` → file ≈ 0.5–1.5 MB, exit code 0. In a WPF XAML file `<DataGridR` completes `DataGridRow`; `<ListView.` / `<Viewport3D>` children complete; the app log shows `xaml reflect: WPF: N types reflected …` and, in a built project, `Project: …`.
 10J-4. A page with a property WPF rejects (e.g. `Foo="{x:Static local:Missing.Value}"` or a bad `Width="abc"`) still renders; the warning list says “Property 'Foo' was ignored …”.
 10J-5. Solution A → B → C: in A's XAML, types from C complete and bind-check; open a second workspace: the log shows no `indexed <old project>: types 0`.
+
+## Agent 31 — Sidebar (tool window icons)
+31-1. Fresh profile (delete the app data dir): stripe shows only Explorer, Commit, Git, Terminal, Run, Debug, Problems, Structure, Find; no dialog appears.
+31-2. Upgrade an existing profile (copy an old `layout` store): after start the “Customize your sidebar” dialog appears, “Keep current” is selected and all icons are still in the stripe behind it. Esc → nothing removed, dialog does not return after restart. Pick “Minimal” + Apply → only 5 icons.
+31-3. Right-click empty stripe area and each icon (left, right, upper and lower group): menu opens in < 50 ms, categories Project / Code / Run & Debug / Version Control / Tools / WPF & XAML / Other, ✓ marks, Alt+N text. Click several items: menu stays open, icons appear/disappear immediately. Esc / click outside closes. Restart: same icons.
+31-4. Type in the menu: filter field is focused, list narrows, Enter toggles the first match; footer (Show All / Hide All Except Active / Reset to Default / Presets ▸ / Sidebar Settings…) stays visible at 768 px height.
+31-5. Uncheck an open window (e.g. Git): panel closes, toast “Hidden ‘Git’” with Undo; Undo brings back icon AND panel.
+31-6. Hidden window: Alt+N, View ▸ Tool Windows, Ctrl+Shift+A “Tool Window: NuGet”, “⋯ All Tool Windows” (and Ctrl+Alt+Shift+W) all open it; a dimmed dotted icon shows while open and disappears on close. “Keep in Sidebar” on its menu makes it permanent. Run ▸ Build/Debug auto-open their windows with a temporary icon when hidden.
+31-7. Drag an icon within a group (blue insertion line), to another group, to the right stripe, onto an empty group. Move Up/Down and Move to ▸ from the icon menu give the same results. Moving an open window re-opens it on the new side. Restart keeps order/placement.
+31-8. Window height 768 (and 600): icons that do not fit collapse into “⋯ N more”; the menu lists them with the open one checked; enlarging the window restores them. Compact stripe (28 px) shows more icons.
+31-9. Settings ▸ Appearance & Behavior ▸ Tool Windows (search “sidebar”, “stripe”, “icons”): checkboxes, placement select, drag handle (also Up/Down on the handle), presets, Reset to default, compact/spacing/numbers/hover-reveal/tooltips options take effect live.
+31-10. Hover-to-reveal on: stripes vanish; moving the pointer to the window edge shows them over the editor (no layout jump); Tab into the stripe reveals it.
+31-11. Keyboard: Tab to the stripe (one tab stop), Up/Down/Home/End move, Enter/Space toggle, Menu key / Shift+F10 opens the stripe menu, screen reader announces toolbar / pressed.
+31-12. Workspace override: open a WPF solution, Settings ▸ Tool Windows ▸ “Use current icons for this workspace only”, change icons, open another folder → app-wide icons; reopen the first → its own set. Enable “Choose the preset by project kind” and open a WPF solution without override → WPF preset applies once.
+31-13. Light and dark theme, 125 % / 150 % / 200 % DPI: active icon background, hover, dotted temporary outline and number badges are crisp; Reduced motion / Power Save: no animation on drag visuals.
+31-14. Settings export/import contains the `sidebar.*` keys.
+
+
+## Agent 32 — UI overhaul (menus, dropdowns, dialogs, tokens)
+
+Do each test in **Islands Dark and Islands Light**, at Windows scaling **100 %, 125 %, 150 %** (and once at 200 %).
+* 32-1 **Menu crispness:** right-click in the editor. Borders, separators and text must be sharp (no blurry or doubled 1 px lines, no half-pixel text). Icons 16 px aligned in one column, labels aligned even where an item has no icon.
+* 32-2 **Menu anatomy:** editor menu has ≤ 12 top-level rows; “Persian Text ▸” holds the two Persian helpers; shortcuts right-aligned and dim; disabled rows dimmed (no hover); open any menu with a checked item (View ▸ Tool Windows) — check mark in the icon column, no extra empty column.
+* 32-3 **Open speed:** open a 100-item menu (Settings ▸ Tool Windows or Search Everywhere filter menus, or `#/dev/ui-kit` ▸ “More”): it must appear instantly (< 50 ms). In DevTools (F12 with Advanced ▸ Enable DevTools) run `__kkMenuPerf()` and write the numbers into UI_GUIDE.md.
+* 32-4 **Submenu hover bridge:** open Explorer ▸ New ▸ …; move the pointer *diagonally* from the item toward the submenu across the rows below — the submenu must stay open; hovering a different row without heading for the submenu switches after ≈ 120 ms; near the right window edge the submenu flips to the left.
+* 32-5 **Keyboard:** arrows/Home/End/PageUp/PageDown, Right opens, Left/Esc closes one level, Enter/Space runs, **single letters** run `&`-mnemonic items (main menu ▸ File ▸ press the underlined letter), other letters type-ahead, Alt shows the underlines, Shift+F10 / Menu key opens at the focused element, focus returns to the opener after Esc.
+* 32-6 **Long menus:** with the window ~500 px high, open the editor menu: chevrons appear, hover scrolls, nothing overflows the window; menus with > 12 entries show the filter field and typing filters.
+* 32-7 **Persian:** a tab with a Persian file name (clean descenders, not clipped), a Persian label in Open Recent, a Persian row in a dropdown, a Persian tree node — correct shaping, right vertical metrics, columns still aligned.
+* 32-8 **Dropdowns:** every former `<select>` (Find ▸ Scope, Git log branch filter, Tests TFM, Debugger thread, Cleanup profile, External Tools, History compare …) opens the styled menu below the button, same height as inputs, current value checked, Up/Down/Enter/Space open it, long lists get the filter.
+* 32-9 **Settings ▸ Appearance:** Density (rows/menus/tabs resize live), Accent (presets + custom hex; primary button text stays readable), Corner style, Animations (None = no motion), Menus options (icons off removes the column; shortcuts off; unavailable items = hide). Settings rows: two columns, switch for booleans, number stepper, modified dot + reset icon.
+* 32-10 **Dialogs:** Settings, New Project, Edit Configurations, History, Publish: header with ✕, body scrolls when the window is short (footer stays visible), Enter = primary, Esc closes, Tab stays inside, focus returns.
+* 32-11 **Tooltips:** 500 ms delay, second neighbouring button shows faster, shortcut chip right-aligned, never clipped at the window edge.
+* 32-12 **Scrollbars:** 10 px rounded thumb that grows on hover in trees, lists, dialogs and the Monaco editor; no layout jump when a scrollbar appears in tool windows.
+* 32-13 **Monaco widgets:** completion list, hover, parameter hints, Ctrl+F widget, rename box: rounded corners, border, shadow and UI font consistent with menus; selected completion row readable in both themes.
+* 32-14 **Contrast:** inactive-panel selection (select a tree row, click into the editor) still visible but dim; links/accent text readable in both themes; primary button with each accent preset.
+* 32-15 **Tabs:** active indicator under the active tab; modified dot becomes ✕ on hover; Persian names; drag a tab (drop marker still visible).

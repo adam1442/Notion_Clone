@@ -8,6 +8,7 @@ import { runCleanupWithUi, previewCleanup } from './cleanupService';
 import { STEP_META, getProfiles, getProfile } from './profiles';
 import { availableScopes } from './scope';
 import type { CleanupRequest, CleanupScope, PreviewResult } from './types';
+import { Dropdown } from '@/ui/Select';
 
 const SCOPE_LABEL: Record<CleanupScope, string> = { file: 'File', folder: 'Folder', project: 'Project', solution: 'Solution' };
 
@@ -54,7 +55,7 @@ export default function CleanupDialog({ request, onClose }: { request: CleanupRe
         </fieldset>
         <fieldset>
           <legend>Profile</legend>
-          <select value={profileId} onChange={(e) => setProfileId(e.target.value)} aria-label="Cleanup profile">{profiles.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
+          <Dropdown value={profileId} onChange={(e) => setProfileId(e.target.value)} aria-label="Cleanup profile">{profiles.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</Dropdown>
           <ol style={{ margin: '6px 0 0', paddingLeft: 18 }}>{profile?.steps.map((s, i) => <li key={`${s}${i}`} title={STEP_META[s].hint}>{STEP_META[s].label}{(s === 'dotnetStyle' || s === 'dotnetAnalyzers') ? ` (severity ≥ ${profile.severity}${profile.diagnostics ? `, ${profile.diagnostics}` : ''})` : ''}</li>)}</ol>
           <div className="kk-hist-note">Edit profiles in Settings ▸ Editor ▸ Code Cleanup. Every affected file gets a “Before cleanup” Local History snapshot; you can undo afterwards.</div>
         </fieldset>

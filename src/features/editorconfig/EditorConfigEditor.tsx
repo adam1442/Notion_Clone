@@ -109,14 +109,14 @@ export default function EditorConfigEditor({ path }: { path: string }) {
     if (line !== undefined) setTimeout(() => EditorService.revealLine(path, line + 1), 60);
   };
   const addSec = async (): Promise<void> => {
-    const g = await promptText({ title: 'Add section', label: 'File glob (the text inside [ ])', ok: 'Add', suggestions: GLOB_SUGGESTIONS, validate: (v) => (v.includes(']') ? 'Cannot contain “]”' : null) });
+    const g = await promptText({ title: 'Add section', label: 'File Glob (the text inside [ ])', ok: 'Add', suggestions: GLOB_SUGGESTIONS, validate: (v) => (v.includes(']') ? 'Cannot contain “]”' : null) });
     if (!g) return;
     await apply((t) => addSection(t, g));
     setSel(doc.sections.length);
   };
   const dupSec = async (): Promise<void> => {
     if (!section) return;
-    const g = await promptText({ title: 'Duplicate section', label: 'Glob of the copy', initial: section.glob, ok: 'Duplicate', suggestions: GLOB_SUGGESTIONS });
+    const g = await promptText({ title: 'Duplicate section', label: 'Glob of the Copy', initial: section.glob, ok: 'Duplicate', suggestions: GLOB_SUGGESTIONS });
     if (!g) return;
     await apply((t) => duplicateSection(t, idx, g));
     setSel(idx + 1);
@@ -141,8 +141,8 @@ export default function EditorConfigEditor({ path }: { path: string }) {
   const presetMenu = (el: Element): void => showMenuBelow(el, [
     ...PRESETS.map((p) => ({ id: p.id, label: p.title, run: () => void applyPresetFlow(p, apply) })),
     menuSeparator('s1'),
-    { id: 'import', label: 'Import from another .editorconfig…', run: () => void importFlow(apply) },
-    { id: 'create', label: 'Create .editorconfig for this solution…', run: () => void createForSolutionFlow().then((p) => p && void EditorService.openFile(p)) },
+    { id: 'import', label: 'Import from Another .editorconfig…', run: () => void importFlow(apply) },
+    { id: 'create', label: 'Create .editorconfig for This Solution…', run: () => void createForSolutionFlow().then((p) => p && void EditorService.openFile(p)) },
   ]);
 
   const searching = query.trim().length > 0;

@@ -11,14 +11,15 @@
 .kk-tabs { flex: 1; min-width: 0; display: flex; align-items: center; gap: 2px; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; height: 100%; }
 .kk-tabs::-webkit-scrollbar { display: none; }
 .kk-tab {
-  position: relative; flex: none; display: flex; align-items: center; gap: 6px; height: 28px; padding: 0 8px; max-width: 240px;
+  position: relative; flex: none; display: flex; align-items: center; gap: 6px; height: calc(var(--tab-h) - 2px); padding: 0 var(--space-2); max-width: 240px; transition: background-color var(--motion-fast);
   border-radius: var(--r-tab); color: var(--text-2); cursor: default; white-space: nowrap;
 }
 .kk-tab:hover { background: var(--hover); color: var(--text); }
 .kk-tab.active { background: var(--tab-active); color: var(--text); }
+.kk-tab.active::after { content: ''; position: absolute; left: 10px; right: 10px; bottom: 0; height: 2px; border-radius: 1px 1px 0 0; background: var(--accent); }
 .kk-tab.deleted .kk-tab-name { text-decoration: line-through; }
 .kk-tab.pinned { padding: 0 7px; gap: 4px; }
-.kk-tab-name { overflow: hidden; text-overflow: ellipsis; }
+.kk-tab-name { overflow: hidden; text-overflow: ellipsis; unicode-bidi: plaintext; line-height: 1.6; }
 .kk-tab-hint { margin-left: 6px; color: var(--text-2); font-size: var(--fs-small); }
 .kk-tab-pin { font-size: 9px; color: var(--text-2); width: 10px; text-align: center; }
 .kk-tab-close { width: 16px; height: 16px; padding: 0; border: 0; border-radius: 4px; background: none; display: grid; place-items: center; color: var(--text-2); position: relative; }

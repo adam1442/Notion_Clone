@@ -1,0 +1,39 @@
+/* Monaco widgets and scrollbars restyled with the shared tokens (radius, border, elevation, font). Colors that the Monaco theme
+   already derives from the tokens (selection, list focus) are left alone; only shape / elevation / typography are forced here. */
+.monaco-editor .suggest-widget,
+.monaco-editor .monaco-hover,
+.monaco-editor .parameter-hints-widget,
+.monaco-editor .find-widget,
+.monaco-editor .rename-box,
+.monaco-editor .peekview-widget .head,
+.monaco-editor .monaco-editor-hover,
+.monaco-editor .editor-widget.quick-input-widget {
+  border-radius: var(--r-menu) !important;
+  border: 1px solid var(--border-strong) !important;
+  box-shadow: var(--elev) !important;
+  font-family: var(--font-ui) !important;
+}
+.monaco-editor .suggest-widget { overflow: hidden; }
+.monaco-editor .suggest-widget .monaco-list .monaco-list-row { border-radius: var(--r-control); margin: 0 3px; width: calc(100% - 6px) !important; }
+.monaco-editor .suggest-widget .details { border-top: 1px solid var(--border-subtle); }
+.monaco-editor .monaco-hover .hover-row.status-bar { border-top: 1px solid var(--border-subtle); }
+.monaco-editor .find-widget { padding: 2px 4px; top: 6px !important; right: 18px !important; }
+.monaco-editor .find-widget .monaco-inputbox { border-radius: var(--r-control); }
+.monaco-editor .find-widget .button { border-radius: var(--r-control); }
+.monaco-editor .find-widget .button:hover:not(.disabled) { background: var(--hover) !important; }
+.monaco-editor .rename-box .rename-input { border-radius: var(--r-control); }
+.monaco-editor .codicon-light-bulb, .monaco-editor .lightBulbWidget { border-radius: var(--r-control); }
+.monaco-editor .monaco-hover a, .monaco-editor .monaco-hover .action-label { color: var(--accent-text); }
+
+/* Monaco scrollbars: same thin rounded thumb as the app, hover growth */
+.monaco-editor .monaco-scrollable-element > .scrollbar > .slider { background: var(--scrollbar) !important; border-radius: 6px; }
+.monaco-editor .monaco-scrollable-element > .scrollbar > .slider:hover,
+.monaco-editor .monaco-scrollable-element > .scrollbar > .slider.active { background: var(--scrollbar-hover) !important; }
+.monaco-editor .monaco-scrollable-element > .scrollbar.vertical > .slider { left: 2px !important; width: 8px !important; }
+.monaco-editor .monaco-scrollable-element > .scrollbar.horizontal > .slider { top: 2px !important; height: 8px !important; }
+.monaco-editor .monaco-scrollable-element > .scrollbar.vertical:hover > .slider { left: 1px !important; width: 10px !important; }
+.monaco-editor .monaco-scrollable-element > .scrollbar.horizontal:hover > .slider { top: 1px !important; height: 10px !important; }
+.monaco-editor .monaco-scrollable-element > .shadow { box-shadow: none !important; }
+
+/* Breadcrumbs strip above the editor (Monaco's own sticky scroll / folding chrome) */
+.monaco-editor .sticky-widget { border-bottom: 1px solid var(--border-subtle) !important; box-shadow: none !important; }

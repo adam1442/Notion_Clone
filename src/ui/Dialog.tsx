@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Button } from './Button';
+import { UiIcon } from './icons/UiIcon';
 
 export interface DialogButton {
   id: string;
@@ -31,7 +32,7 @@ export function Dialog({ open, title, onClose, buttons = [], width = 440, childr
     if (!open) return;
     const prev = document.activeElement as HTMLElement | null;
     const el = ref.current;
-    const first = el?.querySelector<HTMLElement>('input, select, textarea') ?? el?.querySelector<HTMLElement>('.btn-primary') ?? el?.querySelector<HTMLElement>(FOCUSABLE);
+    const first = el?.querySelector<HTMLElement>('input, textarea') ?? el?.querySelector<HTMLElement>('.btn-primary') ?? el?.querySelector<HTMLElement>(FOCUSABLE);
     (first ?? el)?.focus();
     return () => prev?.focus();
   }, [open]);
@@ -67,7 +68,10 @@ export function Dialog({ open, title, onClose, buttons = [], width = 440, childr
   return createPortal(
     <div className="dialog-backdrop" onPointerDown={(e) => e.target === e.currentTarget && onClose()}>
       <div ref={ref} className="dialog" role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1} style={{ width }} onKeyDown={onKeyDown}>
-        <h2 id={titleId} className="dialog-title">{title}</h2>
+        <div className="dialog-head">
+          <h2 id={titleId} className="dialog-title">{title}</h2>
+          <button type="button" className="ibtn ibtn-sm" aria-label="Close" data-tooltip="Close" onClick={onClose}><UiIcon name="close" size={16} /></button>
+        </div>
         <div className="dialog-body">{children}</div>
         {buttons.length > 0 && (
           <div className="dialog-footer">

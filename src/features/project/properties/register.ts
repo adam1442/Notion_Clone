@@ -14,7 +14,7 @@ registerSettings(MSBUILD_DEFINITIONS);
 wireMsbuildLanguage();
 
 toolWindows.register({
-  id: 'project-properties',
+  id: 'project-properties', category: 'Project', defaultVisible: false, description: 'Edit project properties (.csproj) in a form.',
   title: 'Project Properties',
   icon: 'settings',
   anchor: 'bottom',

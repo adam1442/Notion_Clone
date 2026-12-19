@@ -21,7 +21,7 @@ registerAction({
   aliases: ['restore default layout'],
   menu: { path: ['View', 'Appearance'], order: 90, group: 'layout' },
   run: () => {
-    useLayout.setState({ sizes: { ...DEFAULT_SIZES }, active: { left: 'explorer', right: null, bottom: null }, stripeOrder: {} });
+    useLayout.setState({ sizes: { ...DEFAULT_SIZES }, active: { left: 'explorer', right: null, bottom: null } });
     notify({ kind: 'info', title: 'Layout reset', timeoutMs: 2000 });
   },
 });

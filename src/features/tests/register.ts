@@ -18,7 +18,7 @@ const show = (): void => useLayout.getState().showToolWindow('tests');
 registerSettings(TESTS_DEFS);
 registerSettingsPage({ path: ['Build, Execution, Deployment', 'Unit Testing'], title: 'Unit Testing', keywords: ['tests', 'xunit', 'nunit', 'mstest', 'trx', 'runsettings', 'continuous testing', 'debug test'] });
 
-toolWindows.register({ id: 'tests', title: 'Unit Tests', icon: 'flask', anchor: 'bottom', stripeGroup: 'bottom', defaultSize: 300, component: () => import('./TestsPanel') });
+toolWindows.register({ id: 'tests', category: 'Run & Debug', defaultVisible: false, description: 'Discover and run unit tests.', title: 'Unit Tests', icon: 'flask', anchor: 'bottom', stripeGroup: 'bottom', defaultSize: 300, component: () => import('./TestsPanel') });
 statusBarWidgets.register({ id: 'tests', title: 'Unit Tests', align: 'left', priority: 40, component: TestsStatusWidget });
 
 const MENU = (order: number) => ({ path: ['Run'], order: 70 + order, group: 'tests' });

@@ -15,6 +15,8 @@ import { SafetyHost } from '@/features/history/SafetyHost';
 import { SearchHost } from '@/features/search/SearchHost';
 import { ErrorBoundary } from '@/ui/ErrorBoundary';
 import { installAppearance } from '@/features/settings/appearance';
+import { SidebarHost } from '@/shell/sidebar/SidebarHost';
+import { installSidebarEffects } from '@/shell/sidebar/effects';
 import { SettingsHost } from '@/features/settings/SettingsHost';
 import { RestrictedBanner } from '@/features/trust/RestrictedBanner';
 import { DebugHost } from '@/features/debug/DebugHost';
@@ -38,6 +40,7 @@ const SearchDev = lazy(() => import('@/features/search/dev/SearchDev'));
 const KeymapDev = lazy(() => import('@/features/search/dev/KeymapDev'));
 const DotnetDev = lazy(() => import('@/features/dotnet/dev/DotnetDev'));
 const MenusDev = lazy(() => import('@/features/dev/MenusDev'));
+const UiKitDev = lazy(() => import('@/features/dev/UiKitDev'));
 
 function subscribeHash(cb: () => void): () => void {
   window.addEventListener('hashchange', cb);
@@ -62,9 +65,10 @@ export default function App() {
   useEffect(() => {
     const off = installHotkeys();
     const offAppearance = installAppearance();
+    const offSidebar = installSidebarEffects();
     markOnce('shell-mounted');
     void bootstrapAsync();
-    return () => { off(); offAppearance(); };
+    return () => { off(); offAppearance(); offSidebar(); };
   }, []);
 
   return (
@@ -114,6 +118,10 @@ export default function App() {
         <Suspense fallback={null}>
           <MenusDev />
         </Suspense>
+      ) : hash.startsWith('#/dev/ui-kit') ? (
+        <Suspense fallback={null}>
+          <UiKitDev />
+        </Suspense>
       ) : hash.startsWith('#/dev/ui') ? (
         <Suspense fallback={null}>
           <DevUi />
@@ -138,6 +146,7 @@ export default function App() {
         </div>
       )}
       <ContextMenuHost />
+      <SidebarHost />
       <TooltipHost />
       <ToastHost />
       <ErrorBoundary label="Dialogs"><DialogHost /></ErrorBoundary>

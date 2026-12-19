@@ -4,6 +4,7 @@ import { colorPresentations, findXamlColors, parseWpfColor, toHex8 } from '../co
 import { formatXaml } from '../format';
 import { COLOR_SAMPLE, FORMAT_FIXTURES } from './fixtures';
 import { runX3Checks, type X3Summary } from './selfChecks';
+import { Dropdown } from '@/ui/Select';
 
 const box: React.CSSProperties = { border: '1px solid rgba(128,128,128,.4)', borderRadius: 6, padding: 12, margin: '12px 0' };
 const pre: React.CSSProperties = { margin: 0, padding: 8, overflow: 'auto', background: 'rgba(128,128,128,.12)', borderRadius: 4, fontSize: 12, whiteSpace: 'pre', maxHeight: 360 };
@@ -47,7 +48,7 @@ function Formatter() {
   return (
     <section id="xaml-format" style={box}>
       <h2>XAML formatter (#/dev/xaml-format)</h2>
-      <select value={i} onChange={(e) => setI(Number(e.target.value))}>{FORMAT_FIXTURES.map((f, k) => <option key={k} value={k}>{f.name}</option>)}</select>
+      <Dropdown value={i} onChange={(e) => setI(Number(e.target.value))}>{FORMAT_FIXTURES.map((f, k) => <option key={k} value={k}>{f.name}</option>)}</Dropdown>
       <p>{r.ok ? `OK · idempotent: ${again?.ok && again.text === r.text ? 'yes' : 'NO'}` : r.reason}</p>
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
         <pre style={pre} dir="auto">{fx.text.replace(/\r/g, '␍')}</pre>

@@ -36,9 +36,9 @@ const getChildren = (n: Node): readonly Node[] | undefined => n.children;
 const PATH = 'C:/Demo/SampleSolution/src/App/Samples/سلام‌دنیا.cs';
 
 const menu: MenuItem[] = [
-  { id: 'new', label: 'New', icon: 'plus', submenu: [{ id: 'cls', label: 'C# Class', shortcut: 'Alt+Insert' }, { id: 'itf', label: 'Interface' }, { id: 'more', label: 'More', submenu: [{ id: 'deep', label: 'Deeply nested' }] }] },
+  { id: 'new', label: 'New', icon: 'plus', submenu: [{ id: 'cls', label: 'C# Class', shortcut: 'Alt+Insert' }, { id: 'itf', label: 'Interface' }, { id: 'more', label: 'More', submenu: [{ id: 'deep', label: 'Deeply Nested' }] }] },
   { id: 'copy', label: 'Copy', icon: 'copy', shortcut: 'Ctrl+C' },
-  { id: 'chk', label: 'Checked item', checked: true },
+  { id: 'chk', label: 'Checked Item', checked: true },
   { id: 'off', label: 'Disabled', disabled: true },
   menuSeparator('s'),
   { id: 'del', label: 'Delete', icon: 'trash', danger: true, shortcut: 'Del' },

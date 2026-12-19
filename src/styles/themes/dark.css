@@ -1,29 +1,57 @@
+/* Islands Dark. Color roles: surfaces · text · borders · accent · selection · semantic. Legacy names (--bg-menu, --hover …) stay as aliases. */
 :root,
 [data-theme='dark'] {
   color-scheme: dark;
-  --accent: #3574f0;
+
+  /* accent (overridden at runtime by appearance.accent; hover/pressed/subtle derive from it) */
+  --accent: #3370e6; /* white on it = 4.56:1 (AA) */
   --accent-fg: #ffffff;
-  --accent-soft: #2e436e;
+  --accent-hover: color-mix(in srgb, var(--accent) 86%, white);
+  --accent-pressed: color-mix(in srgb, var(--accent) 80%, black);
+  --accent-subtle: color-mix(in srgb, var(--accent) 22%, transparent);
+  --accent-soft: color-mix(in srgb, var(--accent) 30%, #2b2d30);
+  --accent-text: color-mix(in srgb, var(--accent) 62%, white); /* links / text on dark surfaces: AA on #2b2d30 */
+
+  /* surfaces */
   --bg-canvas: #17181a;
   --bg-editor: #1e1f22;
   --bg-tool: #2b2d30;
   --bg-toolbar: #17181a;
-  --bg-menu: #2b2d30;
+  --bg-popup: #2f3134;
+  --bg-raised: #36383c;
+  --bg-menu: var(--bg-popup);
   --bg-input: #1e1f22;
-  --border: #393b40;
+
+  /* text */
   --text: #dfe1e5;
-  --text-2: #9a9ea5;
-  --text-disabled: #5a5d63;
-  --hover: #2e3035;
-  --pressed: #393b40;
-  --selection: #2e436e;
-  --selection-inactive: #393b40;
-  --error: #f75464;
+  --text-2: #9da0a8;
+  --text-disabled: #666a72;
+  --text-inverse: #17181a;
+
+  /* borders */
+  --border: #393b40;
+  --border-subtle: #303236;
+  --border-strong: #4a4d53;
+
+  /* interaction (translucent so they work on every surface) */
+  --hover: rgba(255, 255, 255, 0.07);
+  --pressed: rgba(255, 255, 255, 0.12);
+  --selection: color-mix(in srgb, var(--accent) 32%, transparent);
+  --selection-inactive: rgba(255, 255, 255, 0.1);
+  --focus-ring: color-mix(in srgb, var(--accent) 70%, white);
+  --stripe-active: var(--accent);
+  --tab-active: #3a3c41;
+
+  /* semantic */
+  --error: #ff6b78;
   --warn: #e1a33d;
   --ok: #5fad65;
-  --stripe-active: #3574f0;
-  --tab-active: #393b40;
+  --info: #6f9cf5;
+
   --tooltip-bg: #3c3f41;
-  --scrollbar: #4e5157;
-  --menu-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+  --scrollbar: rgba(255, 255, 255, 0.22);
+  --scrollbar-hover: rgba(255, 255, 255, 0.36);
+  --scrim: rgba(0, 0, 0, 0.5);
+  --elev: 0 6px 16px rgba(0, 0, 0, 0.45);
+  --menu-shadow: var(--elev);
 }

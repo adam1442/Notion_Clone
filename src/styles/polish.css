@@ -1,13 +1,12 @@
 /* Agent 8: accessibility, containment, error boundary, memory popup, notification center. */
-:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 1px; }
 .input:focus-visible { outline-offset: -2px; }
-[data-compact='true'] { --row-h: 22px; }
 [data-power-save='true'] *, [data-reduce-motion='true'] *, [data-reduce-motion='true'] *::before, [data-reduce-motion='true'] *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; } }
 [data-containment='true'] .st-row, [data-containment='true'] .notif, [data-containment='true'] .wl-item { content-visibility: auto; contain-intrinsic-size: auto 44px; }
 /* Not for bodies hosting Monaco: containment would re-anchor its fixed overflow widgets. */
 [data-containment='true'] .tw-body:not(:has(.monaco-editor)) { contain: layout paint; }
-.dialog-footer .btn { min-width: 72px; }
+.dialog-footer .btn { min-width: 76px; }
 .err-boundary { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; justify-content: center; padding: 18px; height: 100%; color: var(--text); background: var(--bg-tool); }
 .err-boundary .err-title { font-weight: 600; font-size: 14px; }
 .err-boundary .err-sub { color: var(--text-2); font-size: var(--fs-small); max-width: 520px; word-break: break-word; }

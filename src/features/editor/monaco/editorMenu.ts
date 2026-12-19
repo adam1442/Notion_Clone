@@ -129,7 +129,8 @@ export function buildEditorMenu(ed: editor.IStandaloneCodeEditor, monaco: Monaco
         actionItem('refactor.this', { label: 'Refactor This…' }),
         actionItem('code.contextActions', { label: 'Show Context Actions' }),
         menuSeparator('r1'),
-        { id: 'persian', label: 'Normalize Arabic Characters in Selection', disabled: !hasSel || readOnly, run: trigger('kk.normalizeArabic') },
+        { ...actionItem('code.reformat', { label: 'Format Code' }), disabled: readOnly },
+        { ...actionItem('lsp.organizeImports', { label: 'Optimize Usings', icon: 'todo' }), disabled: readOnly },
       ],
     },
     { ...actionItem('code.generate', { label: 'Gener&ate…', icon: 'code' }), disabled: readOnly },
@@ -148,7 +149,7 @@ export function buildEditorMenu(ed: editor.IStandaloneCodeEditor, monaco: Monaco
       ],
     },
     {
-      id: 'fold', label: 'F&olding', submenu: [
+      id: 'fold', label: 'F&olding', icon: 'collapse-all', submenu: [
         { id: 'fold-this', label: 'Fold Region', shortcut: 'Ctrl+Shift+[', run: trigger('editor.fold') },
         { id: 'unfold-this', label: 'Unfold Region', shortcut: 'Ctrl+Shift+]', run: trigger('editor.unfold') },
         { id: 'fold-rec', label: 'Fold Recursively', run: trigger('editor.foldRecursively') },
@@ -157,8 +158,12 @@ export function buildEditorMenu(ed: editor.IStandaloneCodeEditor, monaco: Monaco
         { id: 'unfold-all', label: 'Unfold All', run: trigger('editor.unfoldAll') },
       ],
     },
-    { ...actionItem('code.reformat', { label: 'Format Code' }), disabled: readOnly },
-    { ...actionItem('lsp.organizeImports', { label: 'Optimi&ze Usings' }), disabled: readOnly },
+    {
+      id: 'persian', label: 'Persian Text', icon: 'pencil', submenu: [
+        { id: 'persian-norm', label: 'Normalize Arabic Characters in Selection', disabled: !hasSel || readOnly, run: trigger('kk.normalizeArabic') },
+        { id: 'persian-find', label: 'Find with Persian Variants', run: trigger('kk.findPersianVariants') },
+      ],
+    },
     menuSeparator('s3'),
     {
       id: 'git', label: 'Gi&t', icon: 'branch', submenu: [
@@ -169,7 +174,6 @@ export function buildEditorMenu(ed: editor.IStandaloneCodeEditor, monaco: Monaco
         actionItem('git.rollbackPath', { label: 'Roll Back…' }),
       ],
     },
-    { id: 'persian-find', label: 'Find with Persian Variants', run: trigger('kk.findPersianVariants') },
   ];
   const extra = Array.from(contributors).flatMap((c) => c(ed, monaco));
   if (extra.length) items.push(menuSeparator('s4'), ...extra);

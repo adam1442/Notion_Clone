@@ -157,7 +157,7 @@ export default function TerminalPanel() {
     showMenuBelow(el, [
       ...shells.map((s) => ({ id: s.id, label: s.name, icon: 'terminal' as const, run: () => void terminals.create({ profileId: s.id }) })),
       menuSeparator('x'),
-      { id: 'settings', label: 'Default profile is set in Settings ▸ Terminal', disabled: true },
+      { id: 'settings', label: 'Default Profile Is Set in Settings ▸ Terminal', disabled: true },
     ]);
 
   return (

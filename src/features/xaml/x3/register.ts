@@ -13,7 +13,7 @@ import { XamlToolsWidget } from './StatusWidget';
 export function registerX3(ensureHost: () => Promise<unknown>): void {
   registerSettings(X3_DEFINITIONS);
   statusBarWidgets.register({ id: 'xaml.x3', title: 'XAML tools', align: 'right', priority: 45, component: XamlToolsWidget });
-  toolWindows.register({ id: 'wpfResources', title: 'WPF Resources', icon: 'palette', anchor: 'right', stripeGroup: 'top', defaultSize: 340, component: () => import('./explorer/Panel') });
+  toolWindows.register({ id: 'wpfResources', category: 'WPF & XAML', defaultVisible: false, description: 'Resource dictionaries, styles and brushes.', title: 'WPF Resources', icon: 'palette', anchor: 'right', stripeGroup: 'top', defaultSize: 340, component: () => import('./explorer/Panel') });
 
   const withEditor = async <T,>(fn: (c: { env: RunEnv; model: import('monaco-editor').editor.ITextModel; start: number; end: number }) => Promise<T>): Promise<T | undefined> => {
     await ensureHost();

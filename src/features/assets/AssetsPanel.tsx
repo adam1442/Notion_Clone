@@ -22,7 +22,7 @@ import './assets.css';
 
 const ROW = 36;
 type Filter = 'all' | AssetKind | 'excluded';
-const FILTERS: { id: Filter; label: string }[] = [{ id: 'all', label: 'All' }, { id: 'image', label: 'Images' }, { id: 'svg', label: 'SVG' }, { id: 'font', label: 'Fonts' }, { id: 'other', label: 'Other' }, { id: 'excluded', label: 'Not in build' }];
+const FILTERS: { id: Filter; label: string }[] = [{ id: 'all', label: 'All' }, { id: 'image', label: 'Images' }, { id: 'svg', label: 'SVG' }, { id: 'font', label: 'Fonts' }, { id: 'other', label: 'Other' }, { id: 'excluded', label: 'Not in Build' }];
 const notInBuild = (a: AssetItem): boolean => (a.kind !== 'other') && (a.action === 'None' || a.action === 'Excluded');
 
 function Thumb({ a, size }: { a: AssetItem; size: number }) {
@@ -114,8 +114,8 @@ export default function AssetsPanel() {
     else notify({ kind: 'info', title: 'Assets', message: 'Open a XAML file first.' });
   };
   const menu = (a: AssetItem): MenuItem[] => !ctx ? [] : [
-    { id: 'pack', label: 'Copy pack URI', run: () => void copyText(packUri(a, ctx.assembly), 'Pack URI') },
-    { id: 'rel', label: 'Copy relative URI', run: () => void copyText(relUri(a), 'Relative URI') },
+    { id: 'pack', label: 'Copy Pack URI', run: () => void copyText(packUri(a, ctx.assembly), 'Pack URI') },
+    { id: 'rel', label: 'Copy Relative URI', run: () => void copyText(relUri(a), 'Relative URI') },
     { id: 'img', label: 'Insert as <Image Source="…"/>', run: () => doInsert(a) },
     menuSeparator('a1'),
     { id: 'ba', label: 'Build Action…', run: () => void changeAction([a], a.action === 'Content' ? 'Content' : 'Resource') },

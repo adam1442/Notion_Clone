@@ -10,7 +10,7 @@ import { EF_DEFINITIONS } from './settings';
 /** Entity Framework Core tools (agent 29). The window, service and dialogs are lazy; nothing runs until the window opens. */
 registerSettings(EF_DEFINITIONS);
 registerSettingsPage({ path: ['Tools', 'Entity Framework'], title: 'Entity Framework', keywords: ['ef', 'efcore', 'migrations', 'dotnet-ef', 'dbcontext', 'database update', 'scaffold'] });
-toolWindows.register({ id: 'entityFramework', title: 'Entity Framework', icon: 'database', anchor: 'bottom', stripeGroup: 'bottom', defaultSize: 320, component: () => import('./EfPanel') });
+toolWindows.register({ id: 'entityFramework', category: 'Tools', defaultVisible: false, description: 'Entity Framework migrations and DbContexts.', title: 'Entity Framework', icon: 'database', anchor: 'bottom', stripeGroup: 'bottom', defaultSize: 320, component: () => import('./EfPanel') });
 
 const MENU = ['Tools', 'Entity Framework'];
 const svc = (): Promise<typeof import('./service')> => import('./service');

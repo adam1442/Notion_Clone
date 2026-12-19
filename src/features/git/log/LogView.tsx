@@ -16,6 +16,7 @@ import { fullDate, relTime, shortHash } from '../utils';
 import { GraphCell, ROW_H } from './GraphCell';
 import { EMPTY_FILTER, useLogUi } from './logStore';
 import { writeClipboard } from '@/ui/clipboard';
+import { Dropdown } from '@/ui/Select';
 
 const PAGE = 500;
 
@@ -138,11 +139,11 @@ export function LogView() {
     <div className="git-log">
       <div className="git-filterbar">
         <Input className="git-filter-text" value={text} dir="auto" placeholder="Search message…" aria-label="Search commits" onChange={(e) => setText(e.target.value)} />
-        <select className="git-filter-sel" aria-label="Branch filter" value={filter.rev ?? (filter.all ? '*all' : '')} onChange={(e) => useLogUi.getState().patchFilter(e.target.value === '*all' ? { rev: undefined, all: true } : { rev: e.target.value || undefined, all: false })}>
+        <Dropdown className="git-filter-sel" aria-label="Branch filter" value={filter.rev ?? (filter.all ? '*all' : '')} onChange={(e) => useLogUi.getState().patchFilter(e.target.value === '*all' ? { rev: undefined, all: true } : { rev: e.target.value || undefined, all: false })}>
           <option value="*all">All branches</option>
           <option value="">Current (HEAD)</option>
           {branches.map((b) => <option key={b.name} value={b.name}>{b.name}</option>)}
-        </select>
+        </Dropdown>
         <Input className="git-filter-user" value={filter.author} dir="auto" placeholder="User" aria-label="Author filter" onChange={(e) => useLogUi.getState().patchFilter({ author: e.target.value })} />
         <input className="git-filter-date" type="date" aria-label="Since" value={filter.since} onChange={(e) => useLogUi.getState().patchFilter({ since: e.target.value })} />
         <input className="git-filter-date" type="date" aria-label="Until" value={filter.until} onChange={(e) => useLogUi.getState().patchFilter({ until: e.target.value })} />

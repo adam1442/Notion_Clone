@@ -11,6 +11,7 @@ import { MISS, extractPositions, prepareQuery, scoreText, toRanges } from '../fu
 import { Hl } from '../Highlight';
 import { inheritedMembers } from './inheritedMembers';
 import { reportStructureHover } from '@/features/xaml/preview/bridge';
+import { Dropdown } from '@/ui/Select';
 
 type Sort = 'position' | 'alpha' | 'visibility';
 export const useStructureUi = create<{ sort: Sort; fields: boolean; props: boolean; inherited: boolean; toSource: boolean; fromSource: boolean; set(p: Partial<{ sort: Sort; fields: boolean; props: boolean; inherited: boolean; toSource: boolean; fromSource: boolean }>): void }>((set) => ({
@@ -117,7 +118,7 @@ export default function StructurePanel() {
     <div className="st">
       <div className="st-bar">
         <input className="fw-input" placeholder="Filter members" value={filter} onChange={(e) => setFilter(e.target.value)} aria-label="Filter structure" />
-        <select className="fi-mini" value={ui.sort} onChange={(e) => ui.set({ sort: e.target.value as Sort })} aria-label="Sort"><option value="position">By position</option><option value="alpha">Alphabetically</option><option value="visibility">By visibility</option></select>
+        <Dropdown className="fi-mini" value={ui.sort} onChange={(e) => ui.set({ sort: e.target.value as Sort })} aria-label="Sort"><option value="position">By position</option><option value="alpha">Alphabetically</option><option value="visibility">By visibility</option></Dropdown>
         <label className="fi-chk"><input type="checkbox" checked={ui.fields} onChange={(e) => ui.set({ fields: e.target.checked })} /> Fields</label>
         <label className="fi-chk"><input type="checkbox" checked={ui.props} onChange={(e) => ui.set({ props: e.target.checked })} /> Properties</label>
         <label className="fi-chk" title="Show non-private members of base types (type hierarchy of the language server)"><input type="checkbox" checked={ui.inherited} onChange={(e) => ui.set({ inherited: e.target.checked })} /> Inherited</label>

@@ -11,7 +11,7 @@ import { BINDING_ERROR_DEFINITIONS } from './settings';
 /** WPF Binding Errors (agent 24): lazy tool window, status badge, helper code action, self-checks. */
 registerSettings(BINDING_ERROR_DEFINITIONS);
 registerSettingsPage({ path: ['Tools', 'Binding Errors'], title: 'Binding Errors', keywords: ['wpf', 'binding', 'trace', 'PresentationTraceSources', 'xaml', 'datacontext'] });
-toolWindows.register({ id: 'bindingErrors', title: 'Binding Errors', icon: 'warning', anchor: 'bottom', stripeGroup: 'bottom', defaultSize: 280, component: () => import('./BindingErrorsPanel') });
+toolWindows.register({ id: 'bindingErrors', category: 'WPF & XAML', defaultVisible: false, description: 'WPF data binding errors from the output.', title: 'Binding Errors', icon: 'warning', anchor: 'bottom', stripeGroup: 'bottom', defaultSize: 280, component: () => import('./BindingErrorsPanel') });
 statusBarWidgets.register({ id: 'bindingErrors', title: 'WPF Binding Errors', align: 'right', priority: 55, component: BindingErrorsWidget });
 
 let started = false;

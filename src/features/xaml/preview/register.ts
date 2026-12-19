@@ -26,7 +26,7 @@ registerSettingsPage({
   load: () => import('./SettingsPage'),
 });
 
-toolWindows.register({ id: TOOL_ID, title: 'XAML Preview', icon: 'eye', anchor: 'right', stripeGroup: 'top', defaultSize: 480, component: () => import('./Panel') });
+toolWindows.register({ id: TOOL_ID, category: 'WPF & XAML', defaultVisible: false, description: 'Live preview of the current XAML file.', title: 'XAML Preview', icon: 'eye', anchor: 'right', stripeGroup: 'top', defaultSize: 480, component: () => import('./Panel') });
 
 async function openPreview(path?: string): Promise<void> {
   const active = EditorService.activePath;

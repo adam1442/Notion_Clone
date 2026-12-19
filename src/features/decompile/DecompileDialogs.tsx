@@ -11,6 +11,7 @@ import { cancelIlspy, decompileType, describeFailure, exportProject, installIlsp
 import { putCached, readCached } from './cache';
 import { openVirtualDoc } from './virtualDocs';
 import './decompile.css';
+import { Dropdown } from '@/ui/Select';
 
 const MB = 1024 * 1024;
 
@@ -74,7 +75,7 @@ function DecompileBody({ dlls = [], initialDll, mode, close }: BodyProps) {
       <div className="kk-dc">
         <div className="kk-dc-row">
           {dlls.length > 1 ? (
-            <select className="kk-dc-select" value={dll} onChange={(e) => setDll(e.target.value)}>{dlls.map((d) => <option key={d} value={d}>{basename(d)}</option>)}</select>
+            <Dropdown className="kk-dc-select" value={dll} onChange={(e) => setDll(e.target.value)}>{dlls.map((d) => <option key={d} value={d}>{basename(d)}</option>)}</Dropdown>
           ) : <Input readOnly value={dll} placeholder="No assembly selected" dir="ltr" />}
           <Button onClick={() => void browse()}>Browse…</Button>
         </div>

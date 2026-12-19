@@ -3,6 +3,7 @@ import { setSetting, useSetting } from '@/features/settings/api';
 import '@/features/history/history.css';
 import { ALL_STEPS, DEFAULT_PROFILES, STEP_META } from './profiles';
 import type { CleanupProfile, CleanupStepId, Severity } from './types';
+import { Dropdown } from '@/ui/Select';
 
 /** Editable list of cleanup profiles (ordered steps + severity / diagnostics for the dotnet format style steps). */
 export default function CleanupProfilesPage() {
@@ -25,7 +26,7 @@ export default function CleanupProfilesPage() {
   return (
     <div className="kk-clean" style={{ maxHeight: 'none', padding: '4px 0 12px' }}>
       <div className="kk-hist-tools">
-        <select value={p.id} onChange={(e) => setSel(e.target.value)} aria-label="Profile">{profiles.map((x) => <option key={x.id} value={x.id}>{x.name}{x.id === def ? ' (default)' : ''}</option>)}</select>
+        <Dropdown value={p.id} onChange={(e) => setSel(e.target.value)} aria-label="Profile">{profiles.map((x) => <option key={x.id} value={x.id}>{x.name}{x.id === def ? ' (default)' : ''}</option>)}</Dropdown>
         <button onClick={() => create(false)}>New</button><button onClick={() => create(true)}>Duplicate</button>
         <button disabled={profiles.length < 2} onClick={remove}>Delete</button>
         <button disabled={p.id === def} onClick={() => void setSetting('cleanup.defaultProfile', p.id)}>Make default</button>
@@ -42,11 +43,11 @@ export default function CleanupProfilesPage() {
             <button onClick={() => patch({ steps: p.steps.filter((_, k) => k !== i) })} aria-label="Remove">✕</button>
           </div>
         ))}
-        {unused.length > 0 && <select value="" onChange={(e) => e.target.value && add(e.target.value as CleanupStepId)} aria-label="Add step"><option value="">Add step…</option>{unused.map((s) => <option key={s} value={s}>{STEP_META[s].label}</option>)}</select>}
+        {unused.length > 0 && <Dropdown value="" onChange={(e) => e.target.value && add(e.target.value as CleanupStepId)} aria-label="Add step"><option value="">Add step…</option>{unused.map((s) => <option key={s} value={s}>{STEP_META[s].label}</option>)}</Dropdown>}
       </fieldset>
       <fieldset>
         <legend>dotnet format style / analyzers</legend>
-        <label>Minimum severity <select value={p.severity} onChange={(e) => patch({ severity: e.target.value as Severity })}><option value="info">info</option><option value="warn">warn</option><option value="error">error</option></select></label>
+        <label>Minimum severity <Dropdown value={p.severity} onChange={(e) => patch({ severity: e.target.value as Severity })}><option value="info">info</option><option value="warn">warn</option><option value="error">error</option></Dropdown></label>
         <label>--diagnostics <input type="text" value={p.diagnostics} placeholder="e.g. IDE0005 IDE0011" onChange={(e) => patch({ diagnostics: e.target.value })} style={{ width: 240 }} /></label>
         <div className="kk-hist-note">Empty = the diagnostic ids and severities from .editorconfig. “IDE0005” removes unnecessary usings.</div>
       </fieldset>

@@ -11,7 +11,7 @@ import { PUBLISH_DEFINITIONS } from './settings';
 registerSettings(PUBLISH_DEFINITIONS);
 
 toolWindows.register({
-  id: 'publish',
+  id: 'publish', category: 'Project', defaultVisible: false, description: 'Publish profiles and deployment.',
   title: 'Publish',
   icon: 'upload',
   anchor: 'bottom',

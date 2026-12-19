@@ -19,7 +19,7 @@ registerSettings(BOOKMARK_SETTINGS);
 registerBookmarkActions();
 installBookmarkGutter();
 wireBookmarkPersistence();
-toolWindows.register({ id: 'bookmarks', title: 'Bookmarks', icon: 'star', anchor: 'bottom', stripeGroup: 'bottom', defaultSize: 240, component: () => import('./BookmarksPanel') });
+toolWindows.register({ id: 'bookmarks', category: 'Code', defaultVisible: false, description: 'Bookmarks and breakpoints list.', title: 'Bookmarks', icon: 'star', anchor: 'bottom', stripeGroup: 'bottom', defaultSize: 240, component: () => import('./BookmarksPanel') });
 
 /** Lazy: the search controller (and its providers) is only evaluated when Search Everywhere is first needed or this idle import settles. */
 void import('@/features/search/controller').then(({ ALL_ORDER, PROVIDERS }) => {

@@ -20,7 +20,7 @@ export default function ScratchPanel() {
     { id: 'open', label: 'Open', run: () => open(i) },
     ...(kindInfo(i.kind).runnable ? [{ id: 'run', label: 'Run Scratch', run: () => void (async () => { await EditorService.openFile(i.path); await runScratch(i.path); })() }] : []),
     menuSeparator('s1'),
-    { id: 'rename', label: 'Rename…', run: () => void (async () => { const n = await promptDialog({ title: 'Rename Scratch', label: 'New name', initial: i.name, ok: 'Rename' }); if (n && n !== i.name) await renameScratch(i.path, n.trim()); })() },
+    { id: 'rename', label: 'Rename…', run: () => void (async () => { const n = await promptDialog({ title: 'Rename Scratch', label: 'New Name', initial: i.name, ok: 'Rename' }); if (n && n !== i.name) await renameScratch(i.path, n.trim()); })() },
     { id: 'promote', label: 'Promote to Project File…', run: () => void promoteFlow(i.path) },
     { id: 'reveal', label: 'Reveal in File Manager', run: () => void platform().system.revealInOsExplorer(i.path) },
     menuSeparator('s2'),

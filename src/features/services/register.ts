@@ -4,7 +4,7 @@ import { useLayout } from '@/state/layout.store';
 import { useServicesUi } from './servicesStore';
 
 // Agent 5: Services (processes, language server, memory sparklines) + Output (LSP log, application log).
-toolWindows.register({ id: 'services', title: 'Services', icon: 'info', anchor: 'bottom', stripeGroup: 'bottom', defaultSize: 280, shortcutIndex: 8, component: () => import('./ServicesPanel') });
+toolWindows.register({ id: 'services', category: 'Tools', defaultVisible: false, description: 'Running services and processes.', title: 'Services', icon: 'info', anchor: 'bottom', stripeGroup: 'bottom', defaultSize: 280, shortcutIndex: 8, component: () => import('./ServicesPanel') });
 
 registerAction({ id: 'services.open', title: 'Services', category: 'Tool Windows', run: () => useLayout.getState().showToolWindow('services') });
 registerAction({

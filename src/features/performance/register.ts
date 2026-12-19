@@ -8,7 +8,7 @@ import { PERFORMANCE_DEFINITIONS } from './settings';
 /** Live Performance Monitor (agent 29). Lazy window; the sampler exists only while the window is mounted. */
 registerSettings(PERFORMANCE_DEFINITIONS);
 registerSettingsPage({ path: ['Tools', 'Performance Monitor'], title: 'Performance Monitor', keywords: ['cpu', 'memory', 'working set', 'dotnet-counters', 'gc', 'leak', 'profiler'] });
-toolWindows.register({ id: 'performance', title: 'Performance', icon: 'history', anchor: 'bottom', stripeGroup: 'bottom', defaultSize: 360, component: () => import('./PerfPanel') });
+toolWindows.register({ id: 'performance', category: 'Tools', defaultVisible: false, description: 'Live CPU and memory of the running app.', title: 'Performance', icon: 'history', anchor: 'bottom', stripeGroup: 'bottom', defaultSize: 360, component: () => import('./PerfPanel') });
 
 const MENU = ['Tools', 'Performance Monitor'];
 registerAction({ id: 'performance.open', title: 'Performance Monitor', category: 'View', icon: 'history', keys: { rider: ['Ctrl+Alt+Shift+M'], vs: ['Ctrl+Alt+Shift+M'], vscode: ['Ctrl+Alt+Shift+M'] }, aliases: ['cpu', 'memory', 'working set', 'gc', 'dotnet-counters', 'live performance'], menu: { path: MENU, order: 1, group: 'window' }, run: () => useLayout.getState().showToolWindow('performance') });

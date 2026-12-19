@@ -96,7 +96,7 @@ export default function ResxEditor({ path }: { path: string }) {
     setSelected(new Set(items.map((i) => i.name)));
   };
   const rename = async (name: string): Promise<void> => {
-    const k = await promptKey({ title: 'Rename resource', label: 'New key', initial: name, taken: names, ok: 'Next' });
+    const k = await promptKey({ title: 'Rename resource', label: 'New Key', initial: name, taken: names, ok: 'Next' });
     if (!k || k === name) return;
     const ws = useWorkspace.getState();
     const rootDir = ws.root ?? '';
@@ -146,10 +146,10 @@ export default function ResxEditor({ path }: { path: string }) {
       { id: 'ren', label: 'Rename… (with usage preview)', disabled: row.readOnly || t.length !== 1, run: () => void rename(row.name) },
       { id: 'del', label: t.length > 1 ? `Delete ${t.length} entries…` : 'Delete…', danger: true, run: () => void deleteRows(t) },
       menuSeparator('a'),
-      ...(culture ? [{ id: 'cp', label: 'Copy value from neutral', disabled: !culture || row.readOnly, run: () => g.copyFromNeutral(culture, t) }] : []),
+      ...(culture ? [{ id: 'cp', label: 'Copy Value from Neutral', disabled: !culture || row.readOnly, run: () => g.copyFromNeutral(culture, t) }] : []),
       ...(hasCultures ? cultures.filter(Boolean).map((c) => ({ id: `cp-${c}`, label: `Copy neutral → ${c} for selection`, disabled: row.readOnly, run: () => g.copyFromNeutral(c, t) })) : []),
       menuSeparator('b'),
-      { id: 'cn', label: 'Copy key', icon: 'copy', run: () => void writeClipboard(row.name) },
+      { id: 'cn', label: 'Copy Key', icon: 'copy', run: () => void writeClipboard(row.name) },
       { id: 'cc', label: 'Copy as ClassName.Key', run: () => void writeClipboard(`${className}.${row.name}`) },
     ];
     showContextMenu(e, items);
@@ -168,7 +168,7 @@ export default function ResxEditor({ path }: { path: string }) {
         <Input className="rx-filter" placeholder="Filter name / value / comment" value={filter} onChange={(e) => setFilter(e.target.value)} aria-label="Filter" />
         {hasCultures && <Checkbox checked={onlyMissing} onChange={setOnlyMissing} label="Only missing" />}
         <Button onClick={(e) => menu(e.currentTarget, [
-          { id: 'f', label: 'File order', checked: sort === 'file', run: () => setSort('file') },
+          { id: 'f', label: 'File Order', checked: sort === 'file', run: () => setSort('file') },
           { id: 'a', label: 'Name A → Z', checked: sort === 'asc', run: () => setSort('asc') },
           { id: 'd', label: 'Name Z → A', checked: sort === 'desc', run: () => setSort('desc') },
         ])}>Sort ▾</Button>
@@ -177,7 +177,7 @@ export default function ResxEditor({ path }: { path: string }) {
         <Button onClick={(e) => menu(e.currentTarget, [
           { id: 'imp', label: 'Import CSV / TSV…', run: () => void importCsv() },
           { id: 'exp', label: 'Export CSV…', run: () => void exportCsv(`${g.info?.dir ?? ''}/${g.info?.name ?? 'resources'}.csv`, g.rows, cultures) },
-          { id: 'psv', label: 'Paste rows from clipboard (TSV / Excel)', run: () => void navigator.clipboard.readText().then(doPaste, () => notify({ kind: 'warning', title: 'Clipboard', message: 'Clipboard access was denied. Select a row header and press Ctrl+V instead.' })) },
+          { id: 'psv', label: 'Paste Rows from Clipboard (TSV / Excel)', run: () => void navigator.clipboard.readText().then(doPaste, () => notify({ kind: 'warning', title: 'Clipboard', message: 'Clipboard access was denied. Select a row header and press Ctrl+V instead.' })) },
         ])}>CSV ▾</Button>
         <Button onClick={(e) => menu(e.currentTarget, [
           { id: 'gen', label: 'Generate Designer (keep csproj setting)', run: () => void g.save().then(() => generateDesignerFor(path)) },
@@ -185,8 +185,8 @@ export default function ResxEditor({ path }: { path: string }) {
           { id: 'gp', label: 'Generate Designer · public class', run: () => void g.save().then(() => generateDesignerFor(path, { access: 'public', withMetadata: true })) },
         ])}>Designer ▾</Button>
         <Button onClick={(e) => menu(e.currentTarget, [
-          { id: 'm', label: 'Find missing translations (solution)…', run: () => void import('./reports').then((m) => m.showMissingReport()) },
-          { id: 'u', label: 'Find unused resources (best-effort)…', run: () => void import('./reports').then((m) => m.showUnusedReport(g.info?.neutral)) },
+          { id: 'm', label: 'Find Missing Translations (solution)…', run: () => void import('./reports').then((m) => m.showMissingReport()) },
+          { id: 'u', label: 'Find Unused Resources (best-effort)…', run: () => void import('./reports').then((m) => m.showUnusedReport(g.info?.neutral)) },
         ])}>Reports ▾</Button>
         <span className="rx-grow" />
         <span className={`rx-state${g.dirty ? ' dirty' : ''}`}>{g.dirty ? (getSetting<boolean>('resx.autoSave') ? 'Saving…' : 'Unsaved') : 'Saved'}</span>

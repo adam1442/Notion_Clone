@@ -10,15 +10,15 @@ const shortLabel = (s: HrSession): string => (s.state === 'waiting' ? 'ready' : 
 function menuFor(s: HrSession): MenuItem[] {
   const items: MenuItem[] = [];
   if (s.prompt) {
-    items.push({ id: 'yes', label: 'Restart now (apply the rude edit)', run: () => void HotReload.answer(s.runId, true) });
-    items.push({ id: 'no', label: 'Keep running — restart when ready', run: () => void HotReload.answer(s.runId, false) });
+    items.push({ id: 'yes', label: 'Restart Now (apply the rude edit)', run: () => void HotReload.answer(s.runId, true) });
+    items.push({ id: 'no', label: 'Keep Running — restart when ready', run: () => void HotReload.answer(s.runId, false) });
     items.push(menuSeparator('p'));
   }
   if (s.xamlPending) items.push({ id: 'xaml', label: 'Rebuild & Restart (XAML changed)', run: () => void HotReload.rebuildNow(s.runId) });
   items.push({ id: 'apply', label: 'Apply Hot Reload Changes (save modified files)', run: () => void HotReload.apply() });
   items.push({ id: 'restart', label: 'Restart (rebuild)', run: () => void HotReload.restart(s.runId) });
   items.push(menuSeparator('s'));
-  items.push({ id: 'open', label: 'Show Run window', run: () => useLayout.getState().showToolWindow('run') });
+  items.push({ id: 'open', label: 'Show Run Window', run: () => useLayout.getState().showToolWindow('run') });
   return items;
 }
 

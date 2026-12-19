@@ -55,7 +55,7 @@ function optionsMenu(): MenuItem[] {
 }
 
 toolWindows.register({
-  id: 'explorer',
+  id: 'explorer', category: 'Project', defaultVisible: true, description: 'Browse the solution, projects and files.',
   title: 'Explorer',
   icon: 'folder',
   anchor: 'left',

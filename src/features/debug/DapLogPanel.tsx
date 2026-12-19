@@ -3,6 +3,7 @@ import { clearDapLog, dapEntries, dapSessions, isDapError, isDapPaused, setDapPa
 import { arrow, copyEntry, exportJsonl, stamp, toJsonl } from './dapLogExport';
 import { writeClipboard } from '@/ui/clipboard';
 import { DapLogDetail } from './DapLogDetail';
+import { Dropdown } from '@/ui/Select';
 
 const ROW = 20;
 type Chip = 'request' | 'response' | 'event' | 'stderr';
@@ -69,11 +70,11 @@ export default function DapLogPanel() {
         {CHIPS.map(([id, label]) => <button key={id} className={`dl-chip dl-chip-${id}${chips[id] ? ' on' : ''}`} aria-pressed={chips[id]} onClick={() => setChips({ ...chips, [id]: !chips[id] })}>{label}</button>)}
         <button className={`dl-chip dl-chip-error${errorsOnly ? ' on' : ''}`} aria-pressed={errorsOnly} onClick={() => setErrorsOnly(!errorsOnly)} title="Show only failed responses and errors">Errors only</button>
         <input className="dl-search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search messages…" aria-label="Search the protocol log" dir="auto" />
-        <select value={command} onChange={(e) => setCommand(e.target.value)} aria-label="Filter by command or event"><option value="">All commands</option>{commands.map((c) => <option key={c} value={c}>{c}</option>)}</select>
-        <select value={sessionSel} onChange={(e) => setSessionSel(Number(e.target.value))} aria-label="Debug session">
+        <Dropdown value={command} onChange={(e) => setCommand(e.target.value)} aria-label="Filter by command or event"><option value="">All commands</option>{commands.map((c) => <option key={c} value={c}>{c}</option>)}</Dropdown>
+        <Dropdown value={sessionSel} onChange={(e) => setSessionSel(Number(e.target.value))} aria-label="Debug session">
           <option value={0}>All sessions</option>
           {sessions.map((s) => <option key={s.id} value={s.id}>#{s.id} · {stamp(s.startedAt).slice(0, 8)} · {s.label} · {counts.get(s.id) ?? 0}</option>)}
-        </select>
+        </Dropdown>
         <label className="dl-follow"><input type="checkbox" checked={follow} onChange={(e) => setFollow(e.target.checked)} /> Follow tail</label>
         <button onClick={nextError} disabled={!rows.some(isDapError)} title="Jump to the next failed response or error">Next error</button>
         <button onClick={() => void writeClipboard(toJsonl(rows))} disabled={!rows.length}>Copy all</button>

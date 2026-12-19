@@ -22,7 +22,7 @@ import '../dotnet/tools.css';
 const name = (p: string | undefined): string => modelByPath(p)?.name ?? '';
 
 async function chooseInstall(update: boolean): Promise<void> {
-  const id = await chooseDialog({ title: update ? 'Update dotnet-ef' : 'Install dotnet-ef', message: 'Portable keeps everything inside the application data folder (no global state). A local manifest writes .config/dotnet-tools.json into your solution folder.', options: [{ id: 'portable', label: 'Portable (recommended)', detail: '<data>/tools/dotnet-ef via --tool-path' }, { id: 'manifest', label: 'Local tool manifest', detail: 'dotnet new tool-manifest + dotnet tool install dotnet-ef' }] });
+  const id = await chooseDialog({ title: update ? 'Update dotnet-ef' : 'Install dotnet-ef', message: 'Portable keeps everything inside the application data folder (no global state). A local manifest writes .config/dotnet-tools.json into your solution folder.', options: [{ id: 'portable', label: 'Portable (recommended)', detail: '<data>/tools/dotnet-ef via --tool-path' }, { id: 'manifest', label: 'Local Tool Manifest', detail: 'dotnet new tool-manifest + dotnet tool install dotnet-ef' }] });
   if (id === 'portable' || id === 'manifest') await installTool(id, update);
 }
 
@@ -62,9 +62,9 @@ export default function EfPanel() {
       menuSeparator('s1'),
       { id: 'scaffold', label: 'Scaffold DbContext from Database…', disabled: !ready, run: () => void showScaffoldDialog() },
       menuSeparator('s2'),
-      { id: 'tool', label: 'Update dotnet-ef…', run: () => void chooseInstall(true) },
-      { id: 'tools', label: 'Re-check dotnet-ef', run: () => void checkTool() },
-      { id: 'reload', label: 'Reload DbContext classes', run: () => void loadContexts() },
+      { id: 'tool', label: 'Update Dotnet-ef…', run: () => void chooseInstall(true) },
+      { id: 'tools', label: 'Re-check Dotnet-ef', run: () => void checkTool() },
+      { id: 'reload', label: 'Reload DbContext Classes', run: () => void loadContexts() },
     ]);
   };
 

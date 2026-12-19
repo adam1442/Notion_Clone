@@ -34,7 +34,7 @@ export interface UiIconProps {
   filled?: boolean;
 }
 
-export const UiIcon = memo(function UiIcon({ name, size = 16, strokeWidth = 1.6, className, filled }: UiIconProps) {
+export const UiIcon = memo(function UiIcon({ name, size = 16, strokeWidth = 1.5, className, filled }: UiIconProps) {
   const Icon = ICONS[name];
-  return <Icon size={size} strokeWidth={strokeWidth} className={className} aria-hidden fill={filled ? 'currentColor' : 'none'} />;
+  return <Icon size={size} strokeWidth={strokeWidth} absoluteStrokeWidth className={className} aria-hidden fill={filled ? 'currentColor' : 'none'} />;
 });

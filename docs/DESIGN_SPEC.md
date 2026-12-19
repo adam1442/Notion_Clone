@@ -21,3 +21,8 @@ No `backdrop-filter`, blur, large shadows or animated gradients (only the small 
 
 ## Icons
 Original 16×16 flat SVGs in `ui/icons/sprite.ts` (one inline sprite, `<use>` references): files (`.cs .csproj .fsproj .vbproj .sln .slnx .props .targets .json .xml .xaml .razor .cshtml .md .yml .editorconfig .gitignore .config`), folders (closed/open/src/test), project kinds, and code symbols (namespace, class, interface, struct, enum, record, method, property, field, event, constant, keyword). Generic UI glyphs come from `lucide-react` (ISC). Nothing is copied from JetBrains assets.
+
+
+## Agent 32 addendum — tokens, density, menus
+
+Rider “Islands” anatomy is unchanged (island radius `--r-island` 10, gap `--gap-island` 5, toolbar 40, status bar 26, stripe 40/32). New in this pass: spacing scale `--space-1…8`, type scale (13/12/11, headings 14/16), color roles (surface levels `--bg-canvas/-tool/-editor/-popup/-raised`, text, borders subtle/default/strong, accent family, selection active/inactive, `--focus-ring`, semantic error/warn/ok/info), one elevation `--elev`, density (`compact/default/comfortable`) and corner style (`sharp/default/round`) via tokens only. Menus: 20 px icon slot, 28 px rows, 4 px inset highlight, `--r-menu` 10. Full table and rules: `docs/UI_GUIDE.md`. Discrepancies still to check against screenshots (⏭): stray 1 px dividers between islands, title/toolbar row height at 125 % DPI, stripe button hit sizes at compact density.

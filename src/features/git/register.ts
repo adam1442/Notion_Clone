@@ -28,12 +28,12 @@ import './git.css';
 export { GIT_SETTING_DEFS } from './settings';
 
 toolWindows.register({
-  id: 'git-commit', title: 'Commit', icon: 'commit', anchor: 'left', stripeGroup: 'top', defaultSize: 340, shortcutIndex: 0,
+  id: 'git-commit', category: 'Version Control', defaultVisible: true, description: 'Stage changes and commit.', title: 'Commit', icon: 'commit', anchor: 'left', stripeGroup: 'top', defaultSize: 340, shortcutIndex: 0,
   component: () => import('./commit/CommitPanel'),
   headerActions: [{ id: 'refresh', title: 'Refresh', icon: 'refresh', run: () => void refreshAll() }],
 });
 toolWindows.register({
-  id: 'git-log', title: 'Git', icon: 'branch', anchor: 'bottom', stripeGroup: 'bottom', defaultSize: 320, shortcutIndex: 9,
+  id: 'git-log', category: 'Version Control', defaultVisible: true, description: 'History, branches and the Git console.', title: 'Git', icon: 'branch', anchor: 'bottom', stripeGroup: 'bottom', defaultSize: 320, shortcutIndex: 9,
   component: () => import('./log/GitPanel'),
   headerActions: [{ id: 'fetch', title: 'Fetch All Remotes', icon: 'download', run: () => void fetchAll() }],
 });

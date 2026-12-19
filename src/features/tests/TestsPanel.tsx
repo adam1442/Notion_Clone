@@ -13,6 +13,7 @@ import { StatusIcon } from './StatusIcon';
 import { type Row, buildRows, FILTERS, formatMs, GROUPS } from './tree';
 import { allEntries, countEntries, type GroupBy, type OutcomeFilter, useTests } from './store';
 import './tests.css';
+import { Dropdown } from '@/ui/Select';
 
 const ROW_H = 22;
 const copy = (t: string): void => void navigator.clipboard?.writeText(t).catch(() => undefined);
@@ -164,9 +165,9 @@ export default function TestsPanel() {
                   <span className="tests-label" dir="auto" title={r.entry?.id ?? r.label}>{r.label}</span>
                   {r.sub && <span className="tests-sub" dir="auto">{r.sub}</span>}
                   {r.tfms && (
-                    <select className="tests-tfm" title="Target framework (-f)" value={state.tfm[r.node.project ?? ''] ?? r.tfms[r.tfms.length - 1]} onClick={(e) => e.stopPropagation()} onChange={(e) => useTests.setState((s) => ({ tfm: { ...s.tfm, [r.node.project ?? '']: e.target.value } }))}>
+                    <Dropdown className="tests-tfm" title="Target framework (-f)" value={state.tfm[r.node.project ?? ''] ?? r.tfms[r.tfms.length - 1]} onClick={(e) => e.stopPropagation()} onChange={(e) => useTests.setState((s) => ({ tfm: { ...s.tfm, [r.node.project ?? '']: e.target.value } }))}>
                       {r.tfms.map((t) => <option key={t} value={t}>{t}</option>)}
-                    </select>
+                    </Dropdown>
                   )}
                   <span className="kc-spacer" />
                   {r.kind !== 'test' && r.kind !== 'row' && <span className="tests-count">{r.counters.failed ? <b className="tests-bad">✗{r.counters.failed} </b> : null}{r.counters.passed ? <span className="tests-ok">✓{r.counters.passed} </span> : null}{r.counters.total}</span>}

@@ -1,0 +1,54 @@
+/* Context menus / dropdown menus (single implementation: ui/ContextMenu.tsx). Spec in docs/UI_GUIDE.md.
+   Sub-panels are siblings of the parent panel (not descendants), so `contain` and the open animation are safe. */
+.menu {
+  position: fixed; z-index: var(--z-menu-top); min-width: 220px; max-width: 420px; padding: var(--space-1);
+  display: flex; flex-direction: column; overflow: hidden; contain: layout paint;
+  background: var(--bg-popup); border: 1px solid var(--border-strong); border-radius: var(--r-menu); box-shadow: var(--elev);
+  outline: none; font-size: var(--fs-ui); line-height: var(--lh-tight);
+  animation: menu-in var(--motion-fast) var(--ease-out);
+}
+@keyframes menu-in { from { opacity: 0; transform: translateY(-3px); } to { opacity: 1; transform: none; } }
+
+/* Items scroll inside .menu-scroll (no scrollbar, chevron buttons instead). */
+.menu-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: none; overscroll-behavior: contain; }
+.menu-scroll::-webkit-scrollbar { display: none; }
+.menu-chev {
+  position: absolute; left: 0; right: 0; height: 20px; z-index: 1; display: grid; place-items: center;
+  color: var(--text-2); background: var(--bg-popup); cursor: default;
+}
+.menu-chev[data-edge='top'] { top: 0; border-radius: var(--r-menu) var(--r-menu) 0 0; }
+.menu-chev[data-edge='bottom'] { bottom: 0; border-radius: 0 0 var(--r-menu) var(--r-menu); }
+.menu-chev:hover { color: var(--text); background: var(--selection); }
+
+.menu-item {
+  display: flex; align-items: center; gap: var(--space-2); height: var(--menu-item-h); padding: 0 var(--menu-pad-x);
+  border-radius: var(--r-control); white-space: nowrap; cursor: default; user-select: none;
+}
+.menu-item[data-active='true'] { background: var(--selection); }
+.menu-item[aria-disabled='true'] { opacity: 0.45; }
+.menu-item[aria-disabled='true'][data-active='true'] { background: transparent; }
+.menu-item[data-danger='true'][data-active='true'] { color: var(--error); background: color-mix(in srgb, var(--error) 16%, transparent); }
+
+.mi-slot { width: 20px; height: 20px; display: inline-grid; place-items: center; flex: none; border-radius: 4px; color: var(--text-2); }
+.menu-item[data-active='true'] .mi-slot { color: var(--text); }
+.menu-item[data-danger='true'][data-active='true'] .mi-slot { color: var(--error); }
+.mi-slot[data-checked='true'] { background: var(--accent-subtle); color: var(--accent-text); box-shadow: inset 0 0 0 1px var(--accent); }
+.mi-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.mi-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; unicode-bidi: plaintext; text-align: left; }
+.mi-mn { text-decoration: none; }
+.menu[data-mn='true'] .mi-mn { text-decoration: underline; text-underline-offset: 2px; }
+.mi-shortcut { flex: none; margin-left: var(--space-6); color: var(--text-2); font-size: var(--fs-small); font-variant-numeric: tabular-nums; }
+.mi-arrow { flex: none; margin-right: -4px; color: var(--text-2); }
+
+.menu-sep { height: 0; margin: var(--space-1) var(--space-2); border-top: 1px solid var(--border); }
+.menu-header { padding: 6px var(--menu-pad-x) 2px; font-size: var(--fs-caption); font-weight: 600; color: var(--text-2); cursor: default; user-select: none; }
+
+.menu-filter { flex: none; padding: 0 0 var(--space-1); }
+.menu-filter-input {
+  width: 100%; height: calc(var(--ctl-h) - 2px); padding: 0 var(--space-2); background: var(--bg-input); color: var(--text);
+  border: 1px solid var(--border-strong); border-radius: var(--r-control); outline: none;
+}
+.menu-filter-input:focus { border-color: var(--accent); }
+.menu-sticky { flex: none; margin-top: var(--space-1); padding-top: var(--space-1); border-top: 1px solid var(--border); }
+
+@media (prefers-reduced-motion: reduce) { .menu { animation: none; } }

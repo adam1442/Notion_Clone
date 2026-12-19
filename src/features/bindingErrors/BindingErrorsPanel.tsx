@@ -69,11 +69,11 @@ export default function BindingErrorsPanel() {
         <IconButton icon="eye" title="Show Ignored Patterns" size="sm" active={showIgnored} onClick={() => setShowIgnored(!showIgnored)} />
         <span className="kc-sep" />
         <Select
-          options={[{ value: 'all', label: 'All sessions' }, ...sessions.slice().reverse().map((s) => ({ value: s.id, label: `${s.title} · ${time(s.startedAt)} (${s.count})` }))]}
+          options={[{ value: 'all', label: 'All Sessions' }, ...sessions.slice().reverse().map((s) => ({ value: s.id, label: `${s.title} · ${time(s.startedAt)} (${s.count})` }))]}
           value={session}
           onChange={setSession}
         />
-        <Select options={[{ value: 'all', label: 'Errors + warnings' }, { value: 'error', label: 'Errors' }, { value: 'warning', label: 'Warnings' }]} value={sev} onChange={(v) => setSev(v as typeof sev)} />
+        <Select options={[{ value: 'all', label: 'Errors + Warnings' }, { value: 'error', label: 'Errors' }, { value: 'warning', label: 'Warnings' }]} value={sev} onChange={(v) => setSev(v as typeof sev)} />
         <span className="kc-spacer" />
         <Input className="kc-filter" placeholder="Filter (path, type, element…)" value={filter} onChange={(e) => setFilter(e.target.value)} aria-label="Filter binding errors" />
       </div>

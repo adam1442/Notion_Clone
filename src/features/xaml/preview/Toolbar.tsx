@@ -37,14 +37,14 @@ export function PreviewToolbar({ compact }: { compact?: boolean }) {
     ...([['fit', 'Fit to window'], ['100', '100 %'], ['200', '200 %']] as [ZoomMode, string][]).map(([m, l]) => ({ id: m, label: l, checked: s.zoomMode === m, run: () => patchPreview({ zoomMode: m }) })),
     menuSeparator('z1'),
     { id: 'in', label: 'Zoom in', run: () => patchPreview({ zoomMode: 'custom', zoom: Math.min(16, s.zoom * 1.25) }) },
-    { id: 'out', label: 'Zoom out', run: () => patchPreview({ zoomMode: 'custom', zoom: Math.max(0.05, s.zoom / 1.25) }) },
+    { id: 'out', label: 'Zoom Out', run: () => patchPreview({ zoomMode: 'custom', zoom: Math.max(0.05, s.zoom / 1.25) }) },
   ]);
   const bgMenu = useMenu(() => (Object.keys(BG_LABEL) as PreviewBackground[]).map((b) => ({ id: b, label: BG_LABEL[b], checked: s.background === b, run: () => patchPreview({ background: b }) })));
   const sizeMenu = useMenu(() => {
     const setSize = (m: SizeMode, extra: Partial<typeof s> = {}): void => { patchPreview({ sizeMode: m, ...extra }); rerender(); };
     return [
       { id: 'doc', label: 'From XAML (Width/Height, d:DesignWidth/Height)', checked: s.sizeMode === 'doc', run: () => setSize('doc') },
-      { id: 'content', label: 'Auto size to content', checked: s.sizeMode === 'content', run: () => setSize('content') },
+      { id: 'content', label: 'Auto Size to Content', checked: s.sizeMode === 'content', run: () => setSize('content') },
       menuSeparator('s1'),
       ...Object.entries(SIZE_PRESETS).map(([id, [w, h]]) => ({ id, label: `${w} × ${h}`, checked: s.sizeMode === 'preset' && s.presetW === w && s.presetH === h, run: () => setSize('preset', { presetW: w, presetH: h }) })),
       { id: 'custom', label: `Custom… (${s.customW} × ${s.customH})`, checked: s.sizeMode === 'custom', run: () => void askCustom() },
@@ -63,10 +63,10 @@ export function PreviewToolbar({ compact }: { compact?: boolean }) {
     }
   };
   const overlayMenu = useMenu(() => [
-    { id: 'hover', label: 'Hovered element outline + label', checked: s.showHover, run: () => patchPreview({ showHover: !s.showHover }) },
-    { id: 'bounds', label: 'All element bounds', checked: s.showBounds, run: () => patchPreview({ showBounds: !s.showBounds }) },
-    { id: 'grid', label: 'Grid lines', checked: s.showGrid, run: () => patchPreview({ showGrid: !s.showGrid }) },
-    { id: 'rulers', label: 'Crosshair + pixel coordinates', checked: s.showRulers, run: () => patchPreview({ showRulers: !s.showRulers }) },
+    { id: 'hover', label: 'Hovered Element Outline + Label', checked: s.showHover, run: () => patchPreview({ showHover: !s.showHover }) },
+    { id: 'bounds', label: 'All Element Bounds', checked: s.showBounds, run: () => patchPreview({ showBounds: !s.showBounds }) },
+    { id: 'grid', label: 'Grid Lines', checked: s.showGrid, run: () => patchPreview({ showGrid: !s.showGrid }) },
+    { id: 'rulers', label: 'Crosshair + Pixel Coordinates', checked: s.showRulers, run: () => patchPreview({ showRulers: !s.showRulers }) },
   ]);
 
   const zoomLabel = s.zoomMode === 'fit' ? 'Fit' : s.zoomMode === 'custom' ? `${Math.round(s.zoom * 100)} %` : `${s.zoomMode} %`;

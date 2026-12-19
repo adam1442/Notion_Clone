@@ -3,4 +3,7 @@
 @import './themes/light.css';
 @import './base.css';
 @import './ui.css';
+@import './menu.css';
 @import './islands.css';
+@import './sidebar.css';
+@import './monaco-skin.css';

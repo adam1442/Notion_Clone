@@ -125,7 +125,7 @@ export default function CommitPanel() {
           <IconButton className="git-msg-hist" icon="history" size="sm" title="Commit Message History" onClick={async (e) => {
             const el = e.currentTarget;
             const h = await getMessageHistory();
-            showMenuBelow(el, h.length ? h.map((m, i) => ({ id: String(i), label: m.split('\n')[0]?.slice(0, 80) || '(empty)', run: () => ui.setMessage(m) })) : [{ id: 'none', label: 'No history yet', disabled: true }]);
+            showMenuBelow(el, h.length ? h.map((m, i) => ({ id: String(i), label: m.split('\n')[0]?.slice(0, 80) || '(empty)', run: () => ui.setMessage(m) })) : [{ id: 'none', label: 'No History Yet', disabled: true }]);
           }} />
         </div>
         <div className={`git-dim git-msg-count${first.length > maxCol ? ' over' : ''}`}>{first.length}/{maxCol}</div>
@@ -140,7 +140,7 @@ export default function CommitPanel() {
         <Button disabled={!canCommit} onClick={() => void doCommit(true)}>Commit and Push…</Button>
         <span className="git-spacer" />
         {busy && <span className="git-dim">{busy}…</span>}
-        {op.kind === 'merge' && <Button onClick={() => void runOp({ t: 'mergeAbort' }, { label: 'Abort merge', success: 'Merge aborted' })}>Abort Merge</Button>}
+        {op.kind === 'merge' && <Button onClick={() => void runOp({ t: 'mergeAbort' }, { label: 'Abort Merge', success: 'Merge aborted' })}>Abort Merge</Button>}
       </div>
     </div>
   );

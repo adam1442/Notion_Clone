@@ -31,6 +31,6 @@ export function registerBuiltinLensCommands(): void {
     const hits = await findBindings(String(a[0]));
     if (hits.length === 1) return void (await EditorService.openFile(hits[0].path, { line: hits[0].line, column: 1 }));
     const items = hits.slice(0, 40).map((h, i) => ({ id: `b${i}`, label: `${h.path.replace(/\\/g, '/').split('/').pop() ?? h.path}:${h.line}`, run: () => void EditorService.openFile(h.path, { line: h.line, column: 1 }) }));
-    showContextMenu({ clientX: pointer.x, clientY: pointer.y, preventDefault: () => undefined, stopPropagation: () => undefined } as never, items.length ? items : [{ id: 'none', label: 'No bindings found', disabled: true }, menuSeparator('s')].slice(0, 1));
+    showContextMenu({ clientX: pointer.x, clientY: pointer.y, preventDefault: () => undefined, stopPropagation: () => undefined } as never, items.length ? items : [{ id: 'none', label: 'No Bindings Found', disabled: true }, menuSeparator('s')].slice(0, 1));
   });
 }

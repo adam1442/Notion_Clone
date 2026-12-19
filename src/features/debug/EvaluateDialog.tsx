@@ -6,6 +6,7 @@ import { useDebug, type EvalResult } from './state';
 import { useDebugUi } from './uiStore';
 import { useWatches } from './watches';
 import { VarRow } from './VariableTree';
+import { Dropdown } from '@/ui/Select';
 
 const HISTORY_KEY = 'debug.evalHistory';
 let history: string[] | undefined;
@@ -44,9 +45,9 @@ export default function EvaluateDialog() {
           onKeyDown={(e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); void run(); } if (e.key === 'Enter') e.stopPropagation(); }} placeholder="e.g. items.Count + 1 — Ctrl+Enter evaluates" />
         <div className="debug-row-inline">
           <label><input type="checkbox" checked={repl} onChange={(e) => setRepl(e.target.checked)} /> Evaluate as statement (REPL context)</label>
-          <select value="" onChange={(e) => { if (e.target.value) setText(e.target.value); }} aria-label="History" disabled={!hist.length}>
+          <Dropdown value="" onChange={(e) => { if (e.target.value) setText(e.target.value); }} aria-label="History" disabled={!hist.length}>
             <option value="">History ({hist.length})</option>{hist.map((h) => <option key={h} value={h}>{h.replace(/\s+/g, ' ').slice(0, 80)}</option>)}
-          </select>
+          </Dropdown>
         </div>
         {!paused && <div className="debug-empty">Evaluation is available only while paused.</div>}
         <div className="debug-result">

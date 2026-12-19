@@ -12,7 +12,7 @@ registerSettings([
   d('dependencies.includeTransitiveOutdated', 'boolean', false, 'Include transitive packages in “Check outdated”', 'Slower; vulnerable checks always include transitive packages.', 'Checks'),
 ]);
 
-toolWindows.register({ id: 'dependencies', title: 'Dependencies', icon: 'structure', anchor: 'bottom', stripeGroup: 'bottom', defaultSize: 380, component: () => import('./DependenciesPanel') });
+toolWindows.register({ id: 'dependencies', category: 'Project', defaultVisible: false, description: 'Project dependency graph and package health.', title: 'Dependencies', icon: 'structure', anchor: 'bottom', stripeGroup: 'bottom', defaultSize: 380, component: () => import('./DependenciesPanel') });
 
 const show = async (): Promise<void> => { (await import('@/state/layout.store')).useLayout.getState().showToolWindow('dependencies'); };
 

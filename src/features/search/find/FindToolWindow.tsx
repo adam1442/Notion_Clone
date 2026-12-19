@@ -9,6 +9,7 @@ import { useFind } from './findStore';
 import { applyReplace, planReplace, type ReplacePlan } from './replace';
 import { useReplaceRequest, type ReplaceRequest } from './replaceUi';
 import { useFindRows } from './useFindUi';
+import { Dropdown } from '@/ui/Select';
 
 export default function FindToolWindow() {
   const o = useFind((s) => s.opts);
@@ -53,7 +54,7 @@ export default function FindToolWindow() {
         <FindField className="fw-input" placeholder="Replace ($1…)" value={o.replace} onChange={(v) => setOpts({ replace: v })} label="Replace" />
         <Toggles o={o} set={setOpts} />
         <input className="fi-mini" value={o.mask} placeholder="File mask" spellCheck={false} onChange={(e) => setOpts({ mask: e.target.value })} aria-label="File mask" />
-        <select className="fi-mini" value={o.scope} onChange={(e) => setOpts({ scope: e.target.value as typeof o.scope })} aria-label="Scope">{SCOPES.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}</select>
+        <Dropdown className="fi-mini" value={o.scope} onChange={(e) => setOpts({ scope: e.target.value as typeof o.scope })} aria-label="Scope">{SCOPES.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}</Dropdown>
         <IconButton icon="refresh" title="Rerun" size="sm" onClick={() => useFind.getState().run()} />
         <IconButton icon="stop" title="Stop" size="sm" disabled={status !== 'running'} onClick={() => useFind.getState().cancel()} />
         <IconButton icon="collapse-all" title="Collapse All" size="sm" onClick={() => useFind.getState().collapseAll(true)} />

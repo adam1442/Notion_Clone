@@ -10,6 +10,7 @@ import { SCOPES, ResultsList, Toggles } from './FindParts';
 import { useFind } from './findStore';
 import { requestReplace } from './replaceUi';
 import { useFindRows } from './useFindUi';
+import { Dropdown } from '@/ui/Select';
 
 /** Find in Files / Replace in Files popup (Rider style). Results stream live; "Open in Find Window" continues in the tool window. */
 export default function FindPopup({ replace, initial }: { replace: boolean; initial?: string }) {
@@ -55,7 +56,7 @@ export default function FindPopup({ replace, initial }: { replace: boolean; init
         {replace ? <FindField className="se-input" placeholder="Replace with ($1 for regex groups)" value={o.replace} onChange={(v) => setOpts({ replace: v })} label="Replace" /> : null}
         <div className="fi-opts">
           <label>File mask <input className="fi-mini" value={o.mask} placeholder="*.cs,*.razor,!*.g.cs" spellCheck={false} onChange={(e) => setOpts({ mask: e.target.value })} /></label>
-          <label>Scope <select className="fi-mini" value={o.scope} onChange={(e) => setOpts({ scope: e.target.value as typeof o.scope, directory: e.target.value === 'directory' && !o.directory ? root ?? '' : o.directory })}>{SCOPES.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}</select></label>
+          <label>Scope <Dropdown className="fi-mini" value={o.scope} onChange={(e) => setOpts({ scope: e.target.value as typeof o.scope, directory: e.target.value === 'directory' && !o.directory ? root ?? '' : o.directory })}>{SCOPES.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}</Dropdown></label>
           {o.scope === 'directory' ? <input className="fi-mini wide" value={o.directory} placeholder="Directory path" onChange={(e) => setOpts({ directory: e.target.value })} /> : null}
           <label><input type="checkbox" checked={o.respectGitignore} onChange={(e) => setOpts({ respectGitignore: e.target.checked })} /> Respect .gitignore</label>
         </div>

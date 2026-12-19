@@ -4,6 +4,7 @@ import { runAllChecks, type CheckSummary } from './selfChecks';
 import { makeService } from './selfChecksService';
 import { validateCatalogFile } from '../catalog/index';
 import type { XamlElement } from '../parser/types';
+import { Dropdown } from '@/ui/Select';
 
 /** `#/dev/xaml` — fixtures, AST dump, completion-context inspector, timings and the self-check results. */
 const box: React.CSSProperties = { background: '#1E1F22', border: '1px solid #393B40', borderRadius: 6, padding: 8, overflow: 'auto', fontFamily: 'JetBrains Mono, Consolas, monospace', fontSize: 12, whiteSpace: 'pre' };
@@ -64,9 +65,9 @@ export default function XamlDev() {
     <div style={{ padding: 12, color: '#BCBEC4', background: '#2B2D30', minHeight: '100vh', display: 'grid', gap: 10, gridTemplateColumns: '1.2fr 1fr', alignContent: 'start' }}>
       <div style={{ gridColumn: '1 / -1', display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
         <b>#/dev/xaml</b>
-        <select value={id} onChange={(e) => { const f = FIXTURES.find((x) => x.id === e.target.value); if (f) { setId(f.id); setText(f.text); } }}>
+        <Dropdown value={id} onChange={(e) => { const f = FIXTURES.find((x) => x.id === e.target.value); if (f) { setId(f.id); setText(f.text); } }}>
           {FIXTURES.map((f) => <option key={f.id} value={f.id}>{f.label}</option>)}
-        </select>
+        </Dropdown>
         <button onClick={loadExtra}>Load sample third-party catalog</button>
         <span>{extra}</span>
         <span style={{ marginLeft: 'auto' }}>parse {doc.parseMs.toFixed(2)} ms · {doc.elements.length} elements · {doc.text.length} chars · 5k-line doc: {timing.parse.toFixed(1)} ms ({timing.lines} lines)</span>

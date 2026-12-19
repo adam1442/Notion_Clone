@@ -8,6 +8,7 @@ import { showDialog } from '../project/dialogs';
 import { MACROS } from './macros';
 import type { ExternalTool, OutputMode } from './model';
 import './externalTools.css';
+import { Dropdown } from '@/ui/Select';
 
 const OUTPUT_LABELS: Record<OutputMode, string> = { output: 'Output window (Run tool window)', terminal: 'Terminal tab', hidden: 'Hidden (notify when finished)', detached: 'Detached GUI program' };
 
@@ -27,10 +28,10 @@ function Body({ initial, close }: { initial: ExternalTool; close(t?: ExternalToo
         <label>Working directory<Input value={t.cwd} dir="ltr" onChange={(e) => set('cwd', e.target.value)} /></label>
         <label>Environment (NAME=value per line)<textarea className="input kk-xt-area" rows={2} dir="ltr" value={t.env} onChange={(e) => set('env', e.target.value)} /></label>
         <label>Output
-          <select className="kk-xt-select" value={t.output} onChange={(e) => set('output', e.target.value as OutputMode)}>{(Object.keys(OUTPUT_LABELS) as OutputMode[]).map((o) => <option key={o} value={o}>{OUTPUT_LABELS[o]}</option>)}</select>
+          <Dropdown className="kk-xt-select" value={t.output} onChange={(e) => set('output', e.target.value as OutputMode)}>{(Object.keys(OUTPUT_LABELS) as OutputMode[]).map((o) => <option key={o} value={o}>{OUTPUT_LABELS[o]}</option>)}</Dropdown>
         </label>
         <label>Scope
-          <select className="kk-xt-select" value={t.scope} onChange={(e) => set('scope', e.target.value as ExternalTool['scope'])}><option value="app">Application (all workspaces)</option><option value="workspace">This workspace only (asks for trust)</option></select>
+          <Dropdown className="kk-xt-select" value={t.scope} onChange={(e) => set('scope', e.target.value as ExternalTool['scope'])}><option value="app">Application (all workspaces)</option><option value="workspace">This workspace only (asks for trust)</option></Dropdown>
         </label>
         <div className="kk-xt-checks">
           <Checkbox checked={t.saveAll} onChange={(v) => set('saveAll', v)} label="Save all files before run" />

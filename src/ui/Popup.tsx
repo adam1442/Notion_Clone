@@ -25,8 +25,8 @@ export function Popup({ open, anchor, onClose, placement = 'bottom-start', match
     let top = placement === 'top-start' ? r.top - h - 4 : placement === 'right-start' ? r.top : r.bottom + 4;
     if (top + h > window.innerHeight - 4) top = Math.max(4, r.top - h - 4);
     left = Math.max(4, Math.min(left, window.innerWidth - w - 4));
-    el.style.left = `${left}px`;
-    el.style.top = `${top}px`;
+    el.style.left = `${Math.round(left)}px`;
+    el.style.top = `${Math.round(top)}px`;
     if (matchWidth) el.style.minWidth = `${r.width}px`;
     el.style.visibility = 'visible';
   }, [open, anchor, placement, matchWidth]);

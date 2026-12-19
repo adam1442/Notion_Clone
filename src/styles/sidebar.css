@@ -1,0 +1,52 @@
+/* ---------- Sidebar: tool window stripes (agent 31). Overrides the base `.stripe` rules of islands.css ---------- */
+.stripe {
+  --stripe-btn: 36px; --stripe-gap: 2px;
+  width: min(var(--w-stripe), calc(var(--stripe-btn) + 4px)); flex: none; position: relative;
+  min-height: 0; align-self: stretch; overflow: hidden; padding: 0; display: block;
+}
+.stripe-inner { width: 100%; height: 100%; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; padding: 2px 0 6px; }
+.stripe-group { display: flex; flex-direction: column; align-items: center; gap: var(--stripe-gap); min-height: 8px; width: 100%; }
+.stripe-bottom { margin-top: auto; }
+.stripe[data-dragging='true'] .stripe-group { min-height: 28px; }
+.stripe-group[data-drop='end'] { box-shadow: inset 0 -2px 0 var(--accent); }
+
+.stripe .stripe-btn { position: relative; width: var(--stripe-btn); height: var(--stripe-btn); border-radius: 8px; }
+.stripe .stripe-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.stripe .stripe-more { width: calc(var(--stripe-btn) - 8px); height: 20px; border-radius: 6px; color: var(--text-2); margin-top: 4px; }
+.stripe .stripe-btn[data-temp='true'] { opacity: 0.7; outline: 1px dotted var(--text-2); outline-offset: -2px; }
+.stripe .stripe-btn[data-temp='true']:focus-visible { outline: 2px solid var(--accent); }
+.stripe .stripe-btn[data-dragged='true'] { opacity: 0.4; }
+.stripe .stripe-btn[data-drop='before']::before, .stripe .stripe-btn[data-drop='after']::after {
+  content: ''; position: absolute; left: 3px; right: 3px; height: 2px; border-radius: 1px; background: var(--accent); pointer-events: none;
+}
+.stripe .stripe-btn[data-drop='before']::before { top: -2px; }
+.stripe .stripe-btn[data-drop='after']::after { bottom: -2px; }
+.stripe-num { position: absolute; right: 3px; bottom: 1px; font-size: 9px; line-height: 1; font-weight: 600; color: var(--text-2); pointer-events: none; }
+.stripe-btn[data-active='true'] .stripe-num { color: var(--accent-fg); }
+.stripe-count { position: absolute; right: 2px; top: 2px; min-width: 12px; height: 12px; padding: 0 2px; box-sizing: border-box; border-radius: 6px; background: var(--accent); color: var(--accent-fg); font-size: 9px; line-height: 12px; text-align: center; pointer-events: none; }
+
+/* hover-to-reveal: the stripe collapses to a 6 px hot edge and overlays the island instead of resizing it */
+.stripe[data-autohide='true'] { width: 6px; overflow: visible; z-index: 20; }
+.stripe[data-autohide='true'] .stripe-inner { position: absolute; top: 0; bottom: 0; width: min(var(--w-stripe), calc(var(--stripe-btn) + 4px)); background: var(--bg-canvas); opacity: 0; pointer-events: none; }
+.stripe[data-autohide='true'][data-side='left'] .stripe-inner { left: 0; }
+.stripe[data-autohide='true'][data-side='right'] .stripe-inner { right: 0; }
+.stripe[data-autohide='true']:hover .stripe-inner, .stripe[data-autohide='true']:focus-within .stripe-inner, .stripe[data-autohide='true'][data-dragging='true'] .stripe-inner { opacity: 1; pointer-events: auto; }
+
+/* ---------- Menu additions: section headers, filter field, sticky footer ---------- */
+.tooltip-desc { white-space: normal; max-width: 260px; margin-top: 2px; color: var(--text-2); font-size: var(--fs-small); }
+
+/* ---------- Settings ▸ Tool Windows page + migration dialog ---------- */
+.sb-presets { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 10px; }
+.sb-list { border: 1px solid var(--border); border-radius: 8px; max-height: 360px; overflow: auto; }
+.sb-row { display: grid; grid-template-columns: 20px 24px minmax(120px, 1fr) 110px 120px 150px; align-items: center; gap: 8px; padding: 3px 8px; border-bottom: 1px solid var(--border); }
+.sb-row:last-child { border-bottom: 0; }
+.sb-row[data-head='true'] { position: sticky; top: 0; background: var(--bg-tool); color: var(--text-2); font-size: var(--fs-small); z-index: 1; }
+.sb-row[data-drop='true'] { box-shadow: inset 0 2px 0 var(--accent); }
+.sb-row[data-hidden='true'] .sb-name { color: var(--text-2); }
+.sb-handle { cursor: grab; color: var(--text-2); user-select: none; text-align: center; }
+.sb-name { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.sb-key, .sb-cat { color: var(--text-2); font-size: var(--fs-small); }
+.sb-dlg-radios { display: flex; flex-direction: column; gap: 4px; margin: 6px 0 8px; }
+.sb-dlg-radios label { display: flex; gap: 8px; align-items: baseline; }
+.sb-dlg-list { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 12px; max-height: 220px; overflow: auto; padding: 6px; border: 1px solid var(--border); border-radius: 8px; }
+.sb-note { color: var(--text-2); font-size: var(--fs-small); margin: 4px 0; }

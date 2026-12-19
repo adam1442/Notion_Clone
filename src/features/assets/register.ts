@@ -15,7 +15,7 @@ registerSettings([
   d('assets.explorerThumbnails', 'boolean', false, 'Thumbnails in the Explorer (not implemented yet)', 'Reserved for a future version. The Assets window is the supported way to see thumbnails.', 'Explorer', { experimental: true }),
 ]);
 
-toolWindows.register({ id: 'assets', title: 'Assets', icon: 'package', anchor: 'bottom', stripeGroup: 'bottom', defaultSize: 360, component: () => import('./AssetsPanel') });
+toolWindows.register({ id: 'assets', category: 'WPF & XAML', defaultVisible: false, description: 'Images, fonts and resources of a WPF project.', title: 'Assets', icon: 'package', anchor: 'bottom', stripeGroup: 'bottom', defaultSize: 360, component: () => import('./AssetsPanel') });
 
 registerAction({
   id: 'assets.show',

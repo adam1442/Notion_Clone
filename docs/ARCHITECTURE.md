@@ -16,7 +16,7 @@ Platform contract (platform/types.ts)  web: platform/web/*   desktop: platform/t
 ## Registration pattern
 `app/bootstrap.ts` imports every `features/<name>/register.ts` (one line per feature). A feature registers what it contributes:
 ```ts
-toolWindows.register({ id, title, icon, anchor, stripeGroup, defaultSize, shortcutIndex?, component: () => import('./Panel'), headerActions?, viewSwitcher? });
+toolWindows.register({ id, title, icon, anchor, stripeGroup, defaultSize, category, defaultVisible?, description?, shortcutIndex?, component: () => import('./Panel'), headerActions?, viewSwitcher? });
 registerAction({ id, title, category, defaultKeys?, when?, run });
 statusBarWidgets.register({ id, title, align, priority, component });
 setEditorIslandComponent(EditorArea);            // agent 2
@@ -24,6 +24,8 @@ setEditorIslandComponent(EditorArea);            // agent 2
 Alt+<shortcutIndex> toggle actions are generated for every tool window in `coreActions.ts` (they run after the feature imports).
 
 ### Adding a tool window
+> **Sidebar rule (Agent 31):** `category` is required; `defaultVisible` defaults to **false** — a new tool window does NOT get a stripe icon unless it sets `defaultVisible: true` (reserve that for day-one windows). It stays reachable via Alt+N, View ▸ Tool Windows, Find Action and “⋯ All Tool Windows”. Never read `descriptor.anchor` to find where a window is — users can move windows: use `anchorOf(id)` from `layout.store`. See `docs/SIDEBAR.md`.
+
 1. `features/<name>/register.ts`: `toolWindows.register({...})` with a lazy `component`.
 2. The component can call `useToolWindow()` (descriptor access). It is mounted only while visible and unmounted when hidden.
 3. Add `import '@/features/<name>/register';` to `app/bootstrap.ts`. Done — stripes, Alt shortcuts, persistence and the View ▸ Tool Windows menu pick it up.
@@ -34,7 +36,9 @@ interface MenuItem { id; label; icon?; shortcut?; disabled?; checked?; danger?; 
 showContextMenu(event, items)        // at pointer (prevents default)
 showMenuBelow(element, items)        // dropdown for buttons
 useContextMenu(items | (e) => items) // returns an onContextMenu handler
-menuSeparator(id)
+menuSeparator(id)  menuHeader(id, label)
+// Agent 31 additions: MenuItem.keepOpenOnClick / header / pinned / sticky:'bottom'; showContextMenu(e, items | () => items, { filter?: { placeholder, minItems } });
+// a builder function is re-run in place after each keepOpenOnClick item (refreshMenu()).
 ```
 Behaviour: viewport clamping, submenu on hover after 150 ms, ←/→/↑/↓/Home/End/Enter/Esc, type-ahead, closes on outside pointerdown / blur / scroll / resize. `ContextMenuHost` is mounted once in `App`.
 
