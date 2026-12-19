@@ -33,3 +33,8 @@ _Agent 10A: no Platform signature changed. Additive, non-Platform: `EncodeResult
 ## AGENT 09B additions
 * `LanguageServerHost.provisioner?: LspProvisioner` (`status`, `install`, `cancel`; types `LspServerId`, `LspInstallStatus`, `LspInstallState`). Present only on the native platform.
 * Native semantics: `PtyHandle.write/resize/kill` are fire-and-forget (ordered per session); `PtyHandle.onData` delivers UTF-8 decoded text (streaming decoder); `LspTransport.stop()` = shutdown handshake + dispose and never triggers `onExit`; `SearchService` streams batches and honours `AbortSignal` by `search_cancel`.
+
+
+_Agent 27: no Platform signature changed. Additive, non-Platform: `LspService.rawRequest`, `startCustomRun`, `registerExplorerMenuContributor`, `registerDocBar`._
+
+_Agent 10I: additive optional member `SearchQuery.multiline?: boolean` (whole-file matching; `SearchMatch.length` counts a line break as one character, `preview` is the first line). Backends that ignore it only find single-line matches. No signature changed._

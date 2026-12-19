@@ -7,7 +7,8 @@ import { textProvider } from './providers/textProvider';
 import type { SearchOptions, SearchProvider, SearchResult } from './types';
 
 export const PROVIDERS: Record<string, SearchProvider> = { classes: classesProvider, files: filesProvider, symbols: symbolsProvider, actions: actionsProvider, text: textProvider };
-const ALL_ORDER = ['classes', 'files', 'symbols', 'actions', 'text'] as const;
+/** Mutable so features can add providers (bookmarks) to the All tab. */
+export const ALL_ORDER: string[] = ['classes', 'files', 'symbols', 'actions', 'text'];
 const ALL_CAP = 6;
 export const DEBOUNCE_MS = 60;
 

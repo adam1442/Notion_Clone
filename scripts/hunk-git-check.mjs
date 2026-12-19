@@ -7,7 +7,7 @@ import path from 'node:path';
 
 const out = path.join(mkdtempSync(path.join(tmpdir(), 'kk-hunk-')), 'h.mjs');
 await build({ entryPoints: ['src/features/git/hunks.ts'], bundle: true, format: 'esm', outfile: out, logLevel: 'error' });
-const { listHunks, buildHunkPatch, runHunkSelfTests } = await import(out);
+const { listHunks, buildHunkPatch, buildUnstagePatch, runHunkSelfTests } = await import(out);
 let fail = 0;
 const check = (name, ok, extra = '') => { if (!ok) fail++; console.log(`${ok ? 'PASS' : 'FAIL'} ${name} ${extra}`); };
 for (const r of runHunkSelfTests()) check('self-test: ' + r.name, r.ok);
@@ -52,6 +52,24 @@ for (let round = 0; round < 40; round++) {
   cases++;
   check(`round ${round} (${hs.length} hunks, ${sel.size} staged, ${JSON.stringify(v).slice(0, 24)})`, ok, msg);
   git('reset', '-q', '--hard');
+}
+
+// Unstage a single hunk (10G): stage everything, then remove hunk 1 of 3 again through `git apply --cached --recount`.
+{
+  const f = 'u.txt';
+  const b0 = Array.from({ length: 30 }, (_, i) => `l${i}`).join('\n') + '\n';
+  const w0 = Array.from({ length: 30 }, (_, i) => (i === 2 ? 'X2' : i === 15 ? 'X15' : i === 27 ? 'X27' : `l${i}`)).join('\n') + '\n';
+  writeFileSync(path.join(repo, f), b0); git('add', f); git('commit', '-q', '-m', 'base');
+  writeFileSync(path.join(repo, f), w0); git('add', f);
+  const hs0 = listHunks(b0, w0);
+  const patch = buildUnstagePatch(f, b0, w0, hs0, new Set([1]));
+  const pf = path.join(repo, '.git', 'KK_UNSTAGE');
+  writeFileSync(pf, patch);
+  git('apply', '--cached', '--recount', '--whitespace=nowarn', pf);
+  const idx = execFileSync('git', ['show', ':' + f], { cwd: repo, encoding: 'utf8' });
+  check('real git: unstage middle hunk keeps the others staged', idx.includes('X2') && idx.includes('X27') && !idx.includes('X15'));
+  check('real git: unstaged hunk is still in the working tree', git('diff', '--stat', '--', f).includes(f));
+  cases++;
 }
 console.log(`${cases} real-git apply cases, ${fail} failures`);
 process.exit(fail ? 1 : 0);

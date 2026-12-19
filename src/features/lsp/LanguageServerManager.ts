@@ -1,3 +1,4 @@
+import { isTrusted } from '@/features/trust/trustCore';
 import { platformReady } from '@/app/services';
 import { Emitter } from '@/core/events';
 import { createLogger } from '@/core/log';
@@ -129,6 +130,11 @@ class Manager {
 
   private async launch(): Promise<void> {
     const mySession = ++this.session;
+    if (!isTrusted()) {
+      // Restricted Mode: Roslyn / csharp-ls load analyzers and source generators from the workspace. No retry loop; trusting restarts us.
+      patchServerStatus({ state: 'stopped', error: 'Restricted Mode — trust this workspace to start the C# language server.' });
+      return;
+    }
     patchServerStatus({ state: this.retries ? 'restarting' : 'starting', error: undefined });
     try {
       const platform = await platformReady;

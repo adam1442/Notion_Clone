@@ -1,0 +1,38 @@
+using System.Windows;
+using XamlPreviewHost.Host;
+using XamlPreviewHost.Util;
+
+namespace XamlPreviewHost;
+
+/// <summary>
+/// Entry point. STA thread + WPF Dispatcher (Application.Run) is the render thread; a background reader thread
+/// pumps framed JSON from stdin. No window is ever shown. Exits when stdin closes, on "shutdown", or on --selftest end.
+///   XamlPreviewHost.exe               stdio protocol (see docs/XAML_PREVIEW_PROTOCOL.md)
+///   XamlPreviewHost.exe --selftest    renders a built-in sample to selftest.png (+ selftest.json) and exits
+///                                     [--out &lt;dir&gt;]
+/// </summary>
+internal static class Program
+{
+    [STAThread]
+    private static int Main(string[] args)
+    {
+        AppDomain.CurrentDomain.UnhandledException += (_, e) => Log.Write("unhandled: " + e.ExceptionObject);
+
+        var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+        app.DispatcherUnhandledException += (_, e) =>
+        {
+            Log.Write("dispatcher: " + e.Exception);
+            e.Handled = true;
+        };
+
+        if (args.Any(a => string.Equals(a, "--selftest", StringComparison.OrdinalIgnoreCase)))
+        {
+            SelfTest.Begin(app, args);
+            return app.Run();
+        }
+
+        var server = new HostServer(app, Console.OpenStandardInput(), Console.OpenStandardOutput());
+        server.Start();
+        return app.Run();
+    }
+}

@@ -47,3 +47,6 @@ Entry order cannot be rewritten (“sort” is a view sort). Values with only wh
 
 ## Actions & keys
 `resx.generateDesigner` · `resx.toggleView` (Ctrl+Alt+Shift+G, all schemes) · `resx.findMissing` · `resx.findUnused` · `resx.extractToResource` (Ctrl+Alt+Shift+X, all schemes; no conflicts found in the keymap tables by grep). Menus: Tools ▸ (group “resx”), Explorer ▸ file ▸ *.resx items, editor context menu (Extract to Resource…), lightbulb.
+
+## New-file templates (10H)
+Explorer ▸ New ▸ **Resource File (.resx)** (`config.resx`) and **Localized Resource Set (.resx)** (`config.resxSet`: neutral + `Name.<culture>.resx` for the checked cultures, Persian pre-checked). Text asset: `features/project/templates/text/config/resx.txt` (same header as `NEW_RESX`). Check: `node scripts/run-vite-check.mjs scripts/newitem-checks.ts`.

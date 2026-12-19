@@ -1,3 +1,4 @@
+import { useBookmarks } from '@/features/bookmarks/store';
 import { historyHooks } from '@/features/history/hooks';
 /** File-system operations used by the Explorer (rename / move / copy with "Copy of …" / merge / delete) + open-tab retargeting. */
 import { platformReady } from '@/app/services';
@@ -59,6 +60,7 @@ export async function moveEntry(src: string, destDir: string): Promise<string> {
     await fs.rename(src, target);
     retargetOpenTabs(src, target);
     useBreakpoints.getState().renamePath(src, target);
+    useBookmarks.getState().renamePath(src, target);
     await syncLegacyProjects(src, target);
     void historyHooks.afterMove(src, target);
     return target;
@@ -76,6 +78,7 @@ export async function renameEntry(src: string, newName: string): Promise<string>
   await fs.rename(src, target);
   retargetOpenTabs(src, target);
   useBreakpoints.getState().renamePath(src, target);
+    useBookmarks.getState().renamePath(src, target);
   await syncLegacyProjects(src, target);
   void historyHooks.afterMove(src, target);
   return target;

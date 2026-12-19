@@ -11,9 +11,13 @@ import { MonacoHost } from './MonacoHost';
 import { TAB_DRAG_MIME, TabStrip } from './TabStrip';
 import { Welcome } from './Welcome';
 import { ResxOverlay } from '@/features/resx/Overlay';
+import { EditorConfigOverlay } from '@/features/editorconfig/Overlay';
+import { PreviewSplit } from '@/features/xaml/preview/PreviewSplit';
 import { writeClipboard } from '@/ui/clipboard';
 import { menuSeparator, showContextMenu } from '@/ui/menuStore';
 import { actionItem } from '@/ui/menuHelpers';
+
+import { DocBars } from './docBars';
 
 // ---------------------------------------------------------------- banners
 function DocBanner({ doc }: { doc: DocState }) {
@@ -170,6 +174,7 @@ export function GroupView({ groupId }: { groupId: number }) {
       <TabStrip groupId={groupId} tabs={group.tabs} active={group.active} />
       {settings.showBreadcrumbs && group.active && <Breadcrumbs path={group.active} focused={focused} />}
       {doc && <DocBanner doc={doc} />}
+      {group.active && <DocBars path={group.active} />}
       <div
         className="kk-editor-body"
         onDragOver={(e) => {
@@ -182,6 +187,8 @@ export function GroupView({ groupId }: { groupId: number }) {
       >
         <MonacoHost groupId={groupId} path={group.active} />
         <ResxOverlay path={group.active} />
+        <EditorConfigOverlay path={group.active} />
+        <PreviewSplit path={group.active} />
         {!group.active && <Welcome />}
         {zone && <div className={`kk-drop-zone ${zone}`} />}
       </div>

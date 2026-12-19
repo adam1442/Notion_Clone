@@ -1,0 +1,12 @@
+.kk-sc-kinds { display: flex; flex-direction: column; gap: 4px; }
+.kk-sc-kind { display: flex; justify-content: space-between; padding: 6px 10px; background: transparent; color: var(--text); border: 1px solid var(--border); border-radius: var(--r-control); cursor: pointer; text-align: left; }
+.kk-sc-kind:hover, .kk-sc-kind:focus { background: var(--hover); outline: none; } .kk-sc-kind small { opacity: .55; }
+.kk-sc-bar button { background: transparent; color: var(--text); border: 1px solid var(--border); border-radius: var(--r-control); padding: 1px 8px; cursor: pointer; }
+.kk-sc-bar button:hover { background: var(--hover); }
+.kk-sc-console, .kk-sc-panel { display: flex; flex-direction: column; height: 100%; min-height: 0; font-size: var(--fs-ui); }
+.kk-sc-head { display: flex; align-items: center; gap: 8px; padding: 4px 8px; border-bottom: 1px solid var(--border); } .kk-sc-head span { opacity: .7; font-size: var(--fs-small); } .kk-sc-spacer { flex: 1; }
+.kk-sc-out { flex: 1; margin: 0; padding: 6px 8px; overflow: auto; font-family: var(--font-mono); font-size: var(--fs-small); white-space: pre-wrap; user-select: text; }
+.kk-sc-diags { margin: 0; padding: 4px 8px; list-style: none; max-height: 30%; overflow: auto; border-bottom: 1px solid var(--border); font-size: var(--fs-small); }
+.kk-sc-diags li { cursor: pointer; padding: 1px 0; } .kk-sc-diags li.error code { color: var(--error); } .kk-sc-diags li.warning code { color: var(--warn); }
+.kk-sc-list { flex: 1; overflow: auto; } .kk-sc-row { display: flex; flex-direction: column; padding: 3px 10px; cursor: default; } .kk-sc-row:hover, .kk-sc-row:focus { background: var(--hover); outline: none; }
+.kk-sc-row small { opacity: .6; } .kk-sc-empty { padding: 12px; opacity: .65; font-size: var(--fs-small); }

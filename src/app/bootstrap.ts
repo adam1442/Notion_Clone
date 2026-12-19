@@ -1,4 +1,7 @@
 // Feature registration: each future agent adds exactly one import line here.
+import '@/features/trust/register';
+import '@/features/updates/register';
+import '@/features/spell/register';
 import '@/features/explorer/register';
 import '@/features/git/register';
 import '@/features/terminal/register';
@@ -7,6 +10,11 @@ import '@/features/debug/register';
 import '@/features/problems/register';
 import '@/features/nuget/register';
 import '@/features/search/register';
+import '@/features/bookmarks/register'; // after search: adds a Search Everywhere provider
+import '@/features/postfix/register';
+import '@/features/mvvm/register';
+import '@/features/bindingErrors/register';
+import '@/features/hotreload/register';
 import '@/features/notifications/register';
 import '@/features/statusbar/register';
 import '@/features/editor/register';
@@ -27,6 +35,15 @@ import '@/features/welcome/register';
 import '@/features/project/properties/register';
 import '@/features/resx/register';
 import '@/features/publish/register';
+import '@/features/editorconfig/register';
+import '@/features/assets/register';
+import '@/features/dependencies/register';
+import '@/features/decompile/register';
+import '@/features/generated/register';
+import '@/features/ef/register';
+import '@/features/performance/register';
+import '@/features/externalTools/register';
+import '@/features/scratch/register';
 
 import { hydrateLayout } from '@/state/layout.store';
 import { hydrateSettings } from '@/state/settings.store';

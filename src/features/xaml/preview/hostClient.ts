@@ -1,0 +1,327 @@
+import { isTrusted } from '@/features/trust/trustCore';
+import { platform } from '@/app/services';
+import { createLogger } from '@/core/log';
+import { join } from '@/platform/path';
+import { patchHost, RUNTIME_HELP, RUNTIME_MESSAGE, usePreviewHost } from './hostStore';
+import { CANCELLED, PROTOCOL_VERSION, type HelloInfo, type HitTestResult, type RenderRequest, type RenderResult } from './protocol';
+import { pvEnabled, pvHostPath, pvIdleMinutes } from './settings';
+import { spawnTransport, type HostTransport } from './transport';
+
+const log = createLogger('xaml.preview');
+const HELLO_TIMEOUT_MS = 20_000;
+const MAX_RETRIES = 3;
+const STDERR_KEEP = 4096;
+
+export type StartFailure = 'missing' | 'runtime' | 'start' | 'protocol' | 'disabled' | 'exited' | 'timeout';
+export class PreviewError extends Error {
+  constructor(readonly kind: StartFailure, message: string) {
+    super(message);
+  }
+}
+
+interface Pending { resolve(v: unknown): void; reject(e: Error): void; timer: ReturnType<typeof setTimeout>; type: string }
+
+const exists = async (p: string): Promise<boolean> => {
+  try {
+    return (await platform().fs.stat(p)) !== null;
+  } catch {
+    return false;
+  }
+};
+
+/** setting → <exeDir>/tools/xaml-preview/ → none. */
+export async function locateHost(): Promise<string | null> {
+  const custom = pvHostPath();
+  if (custom && (await exists(custom))) return custom;
+  try {
+    const info = await platform().system.info();
+    const p = join(info.exeDir, 'tools', 'xaml-preview', 'XamlPreviewHost.exe');
+    if (await exists(p)) return p;
+  } catch { /* no system info */ }
+  return null;
+}
+
+function classify(code: number | null, stderr: string): PreviewError {
+  const tail = stderr.trim().slice(-600);
+  const runtimeLike = /\.NET|framework|hostfxr|hostpolicy|runtime/i.test(tail) || code === -2147450749 || code === 0xe0434352 || code === -2147450730 || code === -2147450748;
+  if (runtimeLike) return new PreviewError('runtime', `${RUNTIME_MESSAGE}${tail ? `\n\n${tail}` : ''}`);
+  return new PreviewError('start', `The preview host exited while starting (exit code ${code ?? 'unknown'}). Most often the .NET 8+ Desktop Runtime is missing or the exe is blocked by antivirus.${tail ? `\n\n${tail}` : ''}`);
+}
+
+/** Single-instance client of XamlPreviewHost: lifecycle, request correlation, latest-wins render queue, restarts, idle stop. */
+export class PreviewHostClient {
+  private t: HostTransport | null = null;
+  private nextId = 1;
+  private readonly pending = new Map<number, Pending>();
+  private starting: Promise<HelloInfo> | null = null;
+  private hello: HelloInfo | null = null;
+  private stderr = '';
+  private stopping = false;
+  private visible = false;
+  private idleTimer: ReturnType<typeof setTimeout> | null = null;
+  private retryTimer: ReturnType<typeof setTimeout> | null = null;
+  private queued: { req: RenderRequest; resolve(r: RenderResult): void } | null = null;
+  private pumping = false;
+  private consecutiveFailures = 0;
+  private readonly restartedCbs = new Set<() => void>();
+  private factory: (() => Promise<HostTransport>) | null = null;
+
+  /** Test seam (scripts/xaml-preview-checks.ts): replaces process spawning / the demo renderer. */
+  setTransportFactory(f: (() => Promise<HostTransport>) | null): void {
+    this.factory = f;
+  }
+
+  /** Fired after an automatic restart finished (the controller re-renders). */
+  onRestarted(cb: () => void): () => void {
+    this.restartedCbs.add(cb);
+    return () => void this.restartedCbs.delete(cb);
+  }
+
+  get running(): boolean {
+    return this.t !== null && this.hello !== null;
+  }
+
+  /** The preview window became visible / hidden. Hidden for N minutes ⇒ the host is stopped (no permanent RAM cost). */
+  setVisible(v: boolean): void {
+    this.visible = v;
+    if (this.idleTimer) clearTimeout(this.idleTimer);
+    this.idleTimer = null;
+    if (!v && this.t) this.idleTimer = setTimeout(() => void this.stop('idle'), Math.max(1, pvIdleMinutes()) * 60_000);
+  }
+
+  ensureStarted(): Promise<HelloInfo> {
+    if (this.hello && this.t) return Promise.resolve(this.hello);
+    this.starting ??= this.start().finally(() => (this.starting = null));
+    return this.starting;
+  }
+
+  private async start(): Promise<HelloInfo> {
+    if (!pvEnabled()) {
+      patchHost({ state: 'disabled', message: 'XAML preview is disabled in Settings ▸ Editor ▸ XAML Preview.', help: undefined });
+      throw new PreviewError('disabled', 'XAML preview is disabled.');
+    }
+    if (!isTrusted()) {
+      // Loading the project's assemblies into the preview host executes workspace code.
+      patchHost({ state: 'disabled', message: 'Restricted Mode — the XAML preview loads your project’s assemblies. Trust this workspace to enable it.', help: undefined });
+      throw new PreviewError('disabled', 'XAML preview needs a trusted workspace.');
+    }
+    this.stopping = false;
+    patchHost({ state: usePreviewHost.getState().retries > 0 ? 'restarting' : 'starting', message: undefined, help: undefined });
+    let transport: HostTransport;
+    try {
+      if (this.factory) {
+        transport = await this.factory();
+      } else if (!platform().system.capabilities.nativeFs) {
+        transport = (await import('./demoHost')).createDemoTransport();
+        patchHost({ demo: true, path: '(demo renderer)' });
+      } else {
+        const exe = await locateHost();
+        if (!exe) {
+          const msg = 'XamlPreviewHost.exe was not found. Expected <app folder>\\tools\\xaml-preview\\XamlPreviewHost.exe, or set the path in Settings ▸ Editor ▸ XAML Preview.';
+          patchHost({ state: 'missing', message: msg, help: undefined, demo: false });
+          throw new PreviewError('missing', msg);
+        }
+        patchHost({ demo: false, path: exe });
+        transport = await spawnTransport(exe);
+      }
+    } catch (e) {
+      if (e instanceof PreviewError) throw e;
+      const msg = `Could not start the preview host: ${e instanceof Error ? e.message : String(e)}`;
+      patchHost({ state: 'failed', message: msg });
+      throw new PreviewError('start', msg);
+    }
+    this.t = transport;
+    this.stderr = '';
+    transport.onMessage((j) => this.onMessage(j));
+    transport.onStderr((s) => {
+      this.stderr = (this.stderr + s).slice(-STDERR_KEEP);
+    });
+    transport.onExit((code, reason) => this.onExit(transport, code, reason));
+    try {
+      const h = await this.request<HelloInfo & { ok: boolean }>({ type: 'hello' }, HELLO_TIMEOUT_MS);
+      if (h.protocol !== PROTOCOL_VERSION) throw new PreviewError('protocol', `The preview host speaks protocol ${h.protocol}, this editor needs ${PROTOCOL_VERSION}. Update XamlPreviewHost.exe.`);
+      this.hello = h;
+      this.consecutiveFailures = 0;
+      patchHost({ state: 'ready', pid: h.pid || transport.pid, version: h.version, runtime: h.runtime, wpf: h.wpfVersion, message: undefined, help: undefined, startedAt: Date.now() });
+      log.info(`preview host ready: ${h.version} on ${h.runtime} (pid ${h.pid})`);
+      return h;
+    } catch (e) {
+      const err = e instanceof PreviewError ? e : e instanceof Error && /timed out/i.test(e.message) ? new PreviewError('timeout', 'The preview host did not answer the handshake in time.') : classify(null, this.stderr);
+      this.t = null;
+      void transport.kill();
+      this.consecutiveFailures++;
+      const state = err.kind === 'runtime' ? 'runtimeMissing' : 'failed';
+      patchHost({ state, message: err.message, help: err.kind === 'runtime' ? RUNTIME_HELP : undefined, pid: undefined });
+      throw err;
+    }
+  }
+
+  private onMessage(json: string): void {
+    let m: { id?: number; type?: string };
+    try {
+      m = JSON.parse(json) as { id?: number; type?: string };
+    } catch {
+      return;
+    }
+    const p = m.id !== undefined ? this.pending.get(m.id) : undefined;
+    if (!p || m.id === undefined) return;
+    this.pending.delete(m.id);
+    clearTimeout(p.timer);
+    p.resolve(m);
+  }
+
+  private onExit(t: HostTransport, code: number | null, reason?: string): void {
+    if (this.t !== t) return;
+    this.t = null;
+    const wasReady = this.hello !== null;
+    this.hello = null;
+    patchHost({ pid: undefined });
+    const err = reason ? new PreviewError('exited', `Preview host protocol error: ${reason}`) : wasReady || this.stopping ? new PreviewError('exited', 'The preview host exited.') : classify(code, this.stderr);
+    this.failPending(err);
+    if (this.stopping) return void patchHost({ state: 'stopped' });
+    if (!wasReady) return; // start() reports its own failure
+    log.warn(`preview host exited unexpectedly (code ${code ?? '?'})`);
+    this.scheduleRetry();
+  }
+
+  private scheduleRetry(): void {
+    const n = usePreviewHost.getState().retries + 1;
+    if (n > MAX_RETRIES || !this.visible) {
+      patchHost({ state: n > MAX_RETRIES ? 'failed' : 'stopped', message: n > MAX_RETRIES ? 'The preview host keeps crashing (3 automatic restarts failed). Press “Restart host”.' : undefined });
+      return;
+    }
+    patchHost({ state: 'restarting', retries: n });
+    this.retryTimer = setTimeout(() => {
+      this.retryTimer = null;
+      this.ensureStarted().then(() => this.restartedCbs.forEach((cb) => cb())).catch(() => this.scheduleRetry());
+    }, 500 * 2 ** (n - 1));
+  }
+
+  private failPending(err: Error): void {
+    for (const [id, p] of this.pending) {
+      clearTimeout(p.timer);
+      p.reject(err);
+      this.pending.delete(id);
+    }
+  }
+
+  private request<T>(msg: { type: string } & Record<string, unknown>, timeoutMs: number): Promise<T> {
+    const t = this.t;
+    if (!t) return Promise.reject(new PreviewError('exited', 'The preview host is not running.'));
+    const id = this.nextId++;
+    return new Promise<T>((resolve, reject) => {
+      const timer = setTimeout(() => {
+        this.pending.delete(id);
+        reject(new Error(`${msg.type} timed out after ${timeoutMs} ms`));
+      }, timeoutMs);
+      this.pending.set(id, { resolve: resolve as (v: unknown) => void, reject, timer, type: msg.type });
+      t.send(JSON.stringify({ ...msg, id }));
+    });
+  }
+
+  /** Latest wins: at most one render in flight and one waiting; a newer request replaces (and cancels) the waiting one. */
+  render(req: RenderRequest): Promise<RenderResult> {
+    return new Promise((resolve) => {
+      this.queued?.resolve(CANCELLED);
+      this.queued = { req, resolve };
+      void this.pump();
+    });
+  }
+
+  private async pump(): Promise<void> {
+    if (this.pumping) return;
+    this.pumping = true;
+    try {
+      while (this.queued) {
+        const q = this.queued;
+        this.queued = null;
+        q.resolve(await this.renderNow(q.req));
+      }
+    } finally {
+      this.pumping = false;
+    }
+  }
+
+  private async renderNow(req: RenderRequest): Promise<RenderResult> {
+    try {
+      await this.ensureStarted();
+      const timeoutMs = (req.options?.timeoutMs ?? 10_000) + 5_000;
+      const r = await this.request<RenderResult>({ type: 'render', ...req }, timeoutMs);
+      this.consecutiveFailures = 0;
+      patchHost({ renders: usePreviewHost.getState().renders + 1, lastMs: r.elapsedMs, retries: 0 });
+      if (r.restart) {
+        log.info(`host asked for a restart: ${r.hint ?? ''}`);
+        setTimeout(() => void this.stop('restart-hint'), 0); // lazily started again by the next render
+      }
+      return r;
+    } catch (e) {
+      const err = e instanceof Error ? e : new Error(String(e));
+      if (/timed out/i.test(err.message)) void this.kill('timeout'); // stuck host: next render starts a fresh one
+      return { ok: false, offline: true, error: { kind: 'offline', message: err.message } };
+    }
+  }
+
+  async hitTest(x: number, y: number): Promise<HitTestResult | null> {
+    if (!this.t || !this.hello) return null;
+    try {
+      return await this.request<HitTestResult>({ type: 'hitTest', x, y }, 1500);
+    } catch {
+      return null;
+    }
+  }
+
+  /** Graceful stop (shutdown message, then kill). */
+  async stop(reason = 'stop'): Promise<void> {
+    if (this.retryTimer) clearTimeout(this.retryTimer);
+    this.retryTimer = null;
+    const t = this.t;
+    if (!t) return void patchHost({ state: usePreviewHost.getState().state === 'disabled' ? 'disabled' : 'stopped', pid: undefined });
+    log.info(`stopping preview host (${reason})`);
+    this.stopping = true;
+    try {
+      await this.request({ type: 'shutdown' }, 800);
+    } catch { /* kill below */ }
+    await this.kill(reason);
+  }
+
+  private async kill(reason: string): Promise<void> {
+    const t = this.t;
+    this.stopping = true;
+    this.t = null;
+    this.hello = null;
+    this.failPending(new PreviewError('exited', `The preview host was stopped (${reason}).`));
+    if (t) await t.kill();
+    patchHost({ state: 'stopped', pid: undefined });
+  }
+
+  /** User-triggered: resets the retry budget and starts a fresh host. */
+  async restart(): Promise<void> {
+    await this.stop('restart');
+    patchHost({ retries: 0, message: undefined });
+    this.consecutiveFailures = 0;
+    try {
+      await this.ensureStarted();
+      this.restartedCbs.forEach((cb) => cb());
+    } catch { /* state/message already published */ }
+  }
+
+  /** Settings “Test host”: starts the host if needed and returns its hello (no render). */
+  async test(): Promise<{ ok: boolean; text: string }> {
+    try {
+      const h = await this.ensureStarted();
+      const demo = usePreviewHost.getState().demo ? ' (demo renderer — not WPF)' : '';
+      return { ok: true, text: `Host ${h.version}${demo} · ${h.runtime} · WPF ${h.wpfVersion} · protocol ${h.protocol} · pid ${h.pid}` };
+    } catch (e) {
+      return { ok: false, text: e instanceof Error ? e.message : String(e) };
+    }
+  }
+
+  /** App exit: synchronous best effort (the job object kills the tree anyway). */
+  dispose(): void {
+    this.stopping = true;
+    if (this.t) void this.t.kill();
+  }
+}
+
+export const previewHost = new PreviewHostClient();
+if (typeof window !== 'undefined') window.addEventListener('beforeunload', () => previewHost.dispose());

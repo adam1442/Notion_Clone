@@ -88,6 +88,25 @@ public sealed class GreetingService(string appName)
     }
 }
 `,
+  'src/App/Models/Shapes.cs': String.raw`namespace SampleApp.Models;
+
+public abstract class Shape(string name)
+{
+    public string Name { get; } = name;
+    protected double Scale = 1.0;
+    private int _secret;
+
+    public abstract double Area();
+    public virtual string Describe() => $"{Name}: {Area():F2}";
+}
+
+public sealed class Circle(double radius) : Shape("circle")
+{
+    public double Radius { get; } = radius;
+
+    public override double Area() => Math.PI * Radius * Radius;
+}
+`,
   'src/App/Models/Person.cs': String.raw`namespace SampleApp.Models;
 
 public record Person(string Name, int Age)

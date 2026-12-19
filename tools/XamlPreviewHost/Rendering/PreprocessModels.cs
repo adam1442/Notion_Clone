@@ -1,0 +1,58 @@
+namespace XamlPreviewHost.Rendering;
+
+internal sealed class PreprocessOptions
+{
+    public bool AssignUids = true;
+    public bool PromoteDesign = true;
+    public bool TolerateUnknown = true;
+    /// <summary>Keep pack://application:,,,/Other.Assembly;component/... references (assemblies are loaded and trusted).</summary>
+    public bool AllowExternalPack;
+    /// <summary>Workspace not trusted: elements that can execute code or touch the network (ObjectDataProvider, ...) are removed.</summary>
+    public bool Sandbox;
+    /// <summary>Resource keys whose {StaticResource K} must become {DynamicResource K} (missing resources must not abort the render).</summary>
+    public HashSet<string> ForceDynamic = new(StringComparer.Ordinal);
+}
+
+/// <summary>uid -> range in the ORIGINAL text (offsets; converted to line/col by the renderer).</summary>
+internal sealed class SourceEntry
+{
+    public string Uid = "";
+    public int Start;
+    public int End;
+    public int TagEnd;
+}
+
+internal sealed class PreprocessResult
+{
+    public string Text = "";
+    public EditMap Map = null!;
+    public List<SourceEntry> Sources = new();
+    public List<string> Warnings = new();
+    public string? RootLocal;
+    public string? RootUri;
+    public double? DesignWidth;
+    public double? DesignHeight;
+    /// <summary>Absolute paths of &lt;ResourceDictionary Source="..."/&gt; children that were lifted out of the document.</summary>
+    public List<string> DictionaryRefs = new();
+    /// <summary>Keys of keyed resources that were removed (unresolvable types); references to them become dynamic.</summary>
+    public HashSet<string> RemovedKeys = new(StringComparer.Ordinal);
+    /// <summary>d:DataContext="{d:DesignInstance Type=local:Vm}" on the root: (xmlns uri, type name).</summary>
+    public (string Uri, string Name)? DesignInstance;
+}
+
+internal sealed class NsScope
+{
+    private readonly Dictionary<string, string> map = new(StringComparer.Ordinal);
+    private readonly NsScope? parent;
+
+    public NsScope(NsScope? parent) => this.parent = parent;
+
+    public void Set(string prefix, string uri) => map[prefix] = uri;
+
+    public string? Lookup(string prefix)
+    {
+        for (var s = this; s != null; s = s.parent)
+            if (s.map.TryGetValue(prefix, out var uri)) return uri;
+        return prefix == "xml" ? "http://www.w3.org/XML/1998/namespace" : null;
+    }
+}

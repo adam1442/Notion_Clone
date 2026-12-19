@@ -79,6 +79,7 @@ export function openNode(n: ExpNode): void {
 }
 
 export const beginRename = (n: ExpNode): void => {
+  if (n.data?.generated) return;
   if ((n.kind === 'file' || n.kind === 'dir') && n.path && !n.data?.solutionItem) useExplorer.getState().setEditing(n.id);
 };
 
@@ -119,7 +120,8 @@ export async function commitRename(n: ExpNode, name: string): Promise<void> {
   } catch (e) { fail('Rename failed', e); }
 }
 
-export async function deleteNodes(nodes: ExpNode[]): Promise<void> {
+export async function deleteNodes(all: ExpNode[]): Promise<void> {
+  const nodes = all.filter((n) => !n.data?.generated);
   const paths = nodePaths(nodes);
   if (paths.length === 0) return;
   const label = paths.length === 1 ? `“${basename(paths[0])}”` : `${paths.length} items`;

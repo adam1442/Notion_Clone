@@ -67,6 +67,7 @@ pub fn handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static 
         // system
         crate::system::system_info,
         crate::system::system_memory,
+        crate::system::system_process_stats,
         crate::system::system_env,
         crate::system::system_open_external,
         crate::system::system_reveal_in_explorer,
@@ -94,6 +95,10 @@ pub fn handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static 
         crate::lsp_install::lsp_server_status,
         crate::lsp_install::lsp_install,
         crate::lsp_install::lsp_install_cancel,
+        // self-update (agent 30)
+        crate::update::update_download,
+        crate::update::update_cancel,
+        crate::update::update_apply,
         // search (09B)
         crate::search::search_start,
         crate::search::search_cancel,

@@ -177,3 +177,14 @@ See docs/XAML_PRODUCTIVITY.md (module map, refactoring catalog, formatter rules,
 
 ## Safety net (agent 20) — `features/history`, `features/recovery`, `features/cleanup`
 See `docs/SAFETY_NET.md`. Hooks other features may call: `historyHooks.beforeOperation(label, paths)` (awaitable snapshot before a risky change), `saveEvents.afterSave`, `externalEvents`, `windowLifecycle.requestExit()`. Dialogs are mounted by one `SafetyHost` (lazy, renders nothing when closed); state in `history/uiStore.ts`.
+
+## Postfix, bookmarks, MVVM refactorings (agent 26)
+`features/postfix/` (completion provider, lazy on the first C# model), `features/bookmarks/` (store + gutter + tool window + Search Everywhere provider via the mutable `ALL_ORDER`/`PROVIDERS` of `search/controller.ts`), `features/mvvm/` (pure planners `inpc.ts` / `toolkit.ts` / `engine.ts` over `model.ts` + a private `CsIndex`; Monaco glue in `provider.ts` / `apply.ts`). Pure modules have no Monaco/React imports and are bundled and run under node for the self-checks. See `docs/POSTFIX.md`, `docs/BOOKMARKS.md`, `docs/MVVM_REFACTORINGS.md`.
+
+
+## Agent 27 extension points
+- `registerExplorerMenuContributor(id, fn)` (`features/explorer/menus.ts`): append items to the Explorer node context menu.
+- `registerDocBar(id, Component)` (`features/editor/ui/docBars.tsx`): bars above an editor (decompiled banner, scratch bar). Components return `null` when not applicable.
+- `startCustomRun(opts)` (`features/run/runService.ts`): Run-window session for an arbitrary process.
+- `LspService.rawRequest(method, params)`: custom / metadata JSON-RPC requests.
+- `features/decompile/virtualDocs.ts`: read-only virtual documents (`kk-metadata://` ↔ cache file).

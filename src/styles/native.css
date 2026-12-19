@@ -6,7 +6,7 @@
 
 /* App mark + title in the title bar */
 .app-mark { display: inline-grid; place-items: center; width: 28px; height: 28px; flex: none; margin-right: 2px; }
-.app-mark svg { pointer-events: none; }
+.app-mark svg, .app-mark img { pointer-events: none; }
 .toolbar-title { font-size: 12px; opacity: 0.8; padding: 0 8px; white-space: nowrap; }
 .toolbar-slim { padding-left: 8px; }
 

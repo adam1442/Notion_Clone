@@ -45,7 +45,7 @@ export function roslynOptions(s: LspSettings): Record<string, unknown> {
     'code_lens.dotnet_enable_tests_code_lens': lensOn && lens.tests,
     'symbol_search.dotnet_search_reference_assemblies': true,
     'formatting.dotnet_organize_imports_on_format': s.organizeImportsOnFormat,
-    'navigation.dotnet_navigate_to_decompiled_sources': false,
+    'navigation.dotnet_navigate_to_decompiled_sources': useSettings.getState().values['decompile.serverFirst'] !== false,
     'auto_insert.dotnet_enable_auto_insert': true,
     'projects.dotnet_enable_automatic_restore': true,
   };

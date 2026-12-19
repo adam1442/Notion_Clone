@@ -86,6 +86,19 @@ Two servers are supported; "Settings > Language Servers" shows the state of both
 * Logs: Services > Output > "Language Server" (live), data\logs\kekenik.log (application) and data\lsp-logs\ (server files).
 * The editor works without a language server (syntax highlighting, search, terminal, build and run are unaffected).
 
+XAML preview (real WPF rendering)
+---------------------------------
+tools\xaml-preview\XamlPreviewHost.exe (next to KekenikCode.exe) is a small companion program that renders XAML with the real WPF
+engine and returns a picture plus an element map to the editor. It only runs while a preview is open.
+* Requires a .NET DESKTOP runtime, version 8 or newer (any newer major version such as 9/10/11 works: the host rolls forward).
+  Download "Windows Desktop Runtime" from https://dotnet.microsoft.com/download if it is missing (the .NET SDK includes it).
+* Self-check without the editor: open a terminal in tools\xaml-preview and run   XamlPreviewHost.exe --selftest
+  It writes selftest.png and selftest.json into the current folder (add  --out C:\some\folder  to choose another one).
+* The host is built by an optional, non-blocking CI step ("continue-on-error"). If that step failed, the ZIP simply does not contain
+  tools\xaml-preview and everything else works as usual.
+* Rendering never runs your project's code. Loading your built assemblies (for local:/third-party controls and design-time
+  DataContext) is a separate, opt-in feature and only for trusted workspaces.
+
 Terminal
 --------
 The terminal is a real console (ConPTY): PowerShell 7, Windows PowerShell, cmd, Git Bash and WSL are detected automatically.

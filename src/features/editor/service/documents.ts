@@ -4,6 +4,7 @@ import { platformReady } from '@/app/services';
 import { createLogger } from '@/core/log';
 import { Emitter } from '@/core/events';
 import { normalizeKey, toFileUri } from '@/platform/path';
+import { isVirtualReadOnly } from '@/features/decompile/virtualDocs';
 import { getEditorSettings, type EditorSettings, type LargeMode } from '../editorSettings';
 import { decodeBytes, type EncodingId } from '../io/encoding';
 import { EditorConfigResolver, type EditorConfigProps } from '../io/editorconfig';
@@ -163,7 +164,7 @@ async function loadDoc(path: string): Promise<Doc> {
     docs: {
       ...s.docs,
       [key]: {
-        path, languageId, encoding: decoded.encoding, bom: decoded.bom, eol, dirty: false, readOnly: large === 'huge' || !!st.readonly, large,
+        path, languageId, encoding: decoded.encoding, bom: decoded.bom, eol, dirty: false, readOnly: large === 'huge' || !!st.readonly || isVirtualReadOnly(path), large,
         persian: persianAwareness.has(model), external: 'none', insertSpaces: options.insertSpaces, tabSize: options.tabSize, sizeBytes: bytes.length,
       },
     },

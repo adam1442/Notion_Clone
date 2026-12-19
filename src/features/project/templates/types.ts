@@ -34,6 +34,8 @@ export interface TemplateDef {
   options?: TemplateOption[];
   /** The name is fixed (appsettings.Development.json …): the input starts selected but is rarely edited. */
   fixedName?: boolean;
+  /** The user types the complete file name including its extension ("File" template without a fixed extension). */
+  anyExtension?: boolean;
   /** Created in this sub-folder of the project directory (launchSettings.json → Properties). */
   subdir?: string;
   description?: string;

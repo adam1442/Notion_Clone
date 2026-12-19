@@ -1,0 +1,33 @@
+# Visual .editorconfig editor · WPF Asset Browser · Dependency graph & package health (agent 28)
+
+## Layout
+```
+src/features/editorconfig/  catalog*.ts (curated option catalog, ~130 documented keys) · ecModel.ts (line-based minimal-diff edits)
+                            ecNaming.ts · ecPresets.ts · ecValidate.ts · ecEffective.ts (origin resolver + matched-file counter)
+                            ecStore.ts (live text + serialised write path) · ecFlows.ts (preset/import/create) · Overlay.tsx (Visual/Raw host)
+                            EditorConfigEditor.tsx · OptionRow.tsx · NamingPage.tsx · AnalyzerPage.tsx
+src/features/assets/        assetModel.ts (scan + build-action resolution) · buildAction.ts (csproj edit/preview) · thumbs.ts (LRU ≤300, 2 decodes at once)
+                            imageInfo.ts (header dimensions) · assetActions.ts (URIs, usages, rename, delete) · hover.ts · drop.ts · AssetsPanel.tsx
+src/features/dependencies/  graph.ts (Tarjan + longest-path layering + barycenter) · depModel.ts (graph input, conflicts, SVG body)
+                            dotnetList.ts (JSON parser) · checks.ts (background runs, cancel, 8 MB cap) · depStore.ts (cache) · *View.tsx
+scripts/ec-assets-deps-checks.ts   node scripts/run-ts-check.mjs scripts/ec-assets-deps-checks.ts   (56 checks, pure modules)
+```
+## 1. .editorconfig
+* Raw is the normal editor. A **Visual editor** chip appears on `.editorconfig` tabs (or `editorconfig.openInVisual`); action `editorconfig.toggleVisual` (Ctrl+Alt+Shift+E), Explorer ▸ “Open in Visual .editorconfig Editor”. The overlay sits on top of the still-mounted Monaco host (same pattern as the .resx grid); Raw returns instantly with the model, undo stack and view state intact.
+* **Writes** go through `writeFileText` (Local History snapshot → minimal `pushEditOperations` on the open model → save when the buffer was clean, otherwise left dirty with a toast; closed files are written as bytes). `ecModel.ts` only ever touches the lines it edits: values are replaced in place (inline `# comments`, `key=value` vs `key = value` spacing, own CRLF/LF per line, BOM, Persian comments survive). New keys are inserted after the last key of the section; deleting a section also deletes the comment lines directly above its header (they belong to it).
+* Pages: General, C# formatting, C# code style, .NET code style (all catalog-driven: label, description, allowed values, `:severity` selector, documented default badge, reset = remove line, before/after snippets per value, search across all pages), Naming rules (rules/symbol groups/styles tables, validation, generated lines, examples), Analyzer severities (`dotnet_diagnostic.<ID>.severity`, `dotnet_analyzer_diagnostic.severity`, per-category defaults, docs links, link to Diagnostics Appearance settings).
+* Sections: add / duplicate / rename / delete / reorder, “N files” indicator (indexed files matched by the glob; only the selected section in Power Save Mode), `root = true`, effective value + origin for a chosen file (defaults to the most recently used non-.editorconfig tab).
+* Presets: Microsoft defaults (generated from the catalog’s documented defaults, severity `silent`), Strict, Minimal, WPF/MVVM friendly; Import from another file (add-missing / overwrite); Create for this solution (`editorconfig.createForSolution`).
+* Validation (pill in the toolbar, click a line to jump to Raw): invalid enum/bool/int values, severity suffix on options that do not take one, duplicate keys in a section, duplicate/unbalanced globs, overlapping-glob overrides, naming-rule integrity, bad `dotnet_diagnostic` ids/severities; unknown-key hints are off by default (`editorconfig.hintUnknownKeys`).
+* Apply-live: saving the file is enough — the existing FS watcher (`lsp/watchers.ts`) sends `workspace/didChangeWatchedFiles`, Roslyn reloads analyzer config. No new LSP hook was needed.
+## 2. Assets (“Assets” tool window, Ctrl+Alt+Shift+A)
+* Rows: thumbnail (lazy, only mounted rows; `createImageBitmap` with `resizeWidth/Height` computed from the file header so huge rasters are never decoded at full size; SVG through `<img>` → canvas), size, dimensions, build action. Files > `assets.maxImageMB` (20) are skipped. Thumbnails are object URLs in a 300-entry LRU (revoked on eviction); max two decodes at a time.
+* Build action: dialog with live csproj diff preview and the effective result; writes through `MsbuildXmlEditor` (`editProjectFile`). SDK-style projects get `<None Remove="…"/>` + `<Resource Include="…"/>` (the pair Visual Studio writes). Glob suggestions (`Images\**`, `Images\*.png`, `**\*.png`). “Not in build” banner with one-click “Include as Resource…”.
+* Actions: Copy pack URI / relative URI, Insert `<Image Source="…"/>` at the XAML caret, drag a row into a XAML editor (private MIME, capture-phase listener installed only while the window is mounted; cross-project drops use the pack URI), Reveal, Rename (preview of references; optionally rewrites path references in XAML/C#/project files, bare file names are only listed), Delete (usage check, removes explicit items, recycle bin), Find usages.
+* Hover: `Source="…"`/any quoted image path in XAML and C# string literals → Markdown with a `data:image/png` preview ≤ 256 px + dimensions/size. Registered once, when the first XAML/C# tab becomes active; off in Power Save Mode or with `assets.hoverPreview` off.
+* Not done: Explorer icon thumbnails (setting `assets.explorerThumbnails` is a labelled placeholder, default off); font glyph preview (fonts show “Aa”).
+## 3. Dependencies (tool window, Ctrl+Alt+Shift+D)
+* Graph: in-house layered layout; node colour by kind (app/WPF/library/test), TFM line, red badge = vulnerable package count, cycles (Tarjan SCC) drawn red/dashed and listed, wheel zoom, drag pan, Fit, double-click opens the project, hover tooltip (direct/transitive/dependents, vulnerable/outdated counts), Export SVG/PNG (written next to the solution, then revealed).
+* Packages: declared versions come from the loaded project models (instant, no dotnet), conflicts across projects are highlighted, “Consolidate to X” updates the lower ones through `NuGetService.update` (CPM-aware). “Load resolved versions” runs `dotnet list <sln> package [--include-transitive] --format json`.
+* Health: Check outdated / vulnerable (`--vulnerable --include-transitive`) / deprecated; manual only, background process with cancel (tree kill), timeout (`dependencies.timeoutSec`), 8 MB output cap, offline/restore errors explained, results cached per solution **with timestamps** in the platform store. Header badges and graph badges summarise; Update buttons call `NuGetService.update`.
+* Verified vs assumed: see PROGRESS “Agent 28” and DECISIONS D28-*.

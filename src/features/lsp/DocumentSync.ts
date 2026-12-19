@@ -1,3 +1,4 @@
+import { isDecompiledCachePath } from '@/features/decompile/virtualDocs';
 import type * as M from 'monaco-editor';
 import { Emitter } from '@/core/events';
 import { createLogger } from '@/core/log';
@@ -80,6 +81,7 @@ export class DocumentSync {
 
   private maybeOpen(model: M.editor.ITextModel): void {
     if (model.uri.scheme !== 'file' || !this.languages.has(model.getLanguageId())) return;
+    if (isDecompiledCachePath(modelPath(model))) return;
     const uri = wireUri(model);
     if (this.open.has(uri)) return;
     this.client.notify('textDocument/didOpen', { textDocument: { uri, languageId: model.getLanguageId(), version: model.getVersionId(), text: model.getValue() } });

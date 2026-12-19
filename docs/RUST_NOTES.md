@@ -134,3 +134,23 @@ No Rust changes. Known gap that would need one: the generation MSBuild runs at n
 
 ## Agent 20
 No `src-tauri` changes. The close flow stays in TypeScript (`platform/tauri/shell.ts` → `features/recovery/windowLifecycle.ts`): the handler calls `event.preventDefault()` and `win.destroy()` itself, which needs the existing `core:window:allow-destroy` capability (already used by the previous guard). Data lives under the existing appData/portable `data\` folder (`history\`, `recovery\`, `cleanup-report\`) via the generic fs commands.
+
+
+## Agent 25B
+No `src-tauri` change. The preview host is spawned through the existing `process_spawn` (raw stdout/stderr bytes, `killTreeOnExit` job object, `CREATE_NO_WINDOW` already applied in `process.rs`). Assumed: `SpawnOptions.env` is honoured (`DOTNET_DISABLE_GUI_ERRORS=1`) and `process_write_stdin` accepts binary frames (base64) — verify on device with the checklist (“XAML Preview (25B)”).
+
+
+## Agent 27
+No `src-tauri` change. Assumptions about the existing process commands: `spawn` with `killTreeOnExit:false` leaves GUI programs running after the IDE closes the handle; console programs started detached may open a console window (not verified — see checklist item 9); `which` resolves `.cmd` shims (e.g. `code.cmd`).
+
+
+## Agent 29
+One additive command, **`system_process_stats(pids: Vec<u32>) -> { cpuCount, procs: [{ pid, parent, name, cpu, workingSet, privateBytes }] }`** in `src-tauri/src/system.rs`, registered in `commands.rs`. It keeps its own `static STATS_SYS: OnceLock<Mutex<Option<System>>>` (so CPU deltas are independent of `system_memory`), refreshes processes with `ProcessRefreshKind::nothing().with_memory().with_cpu()` (same call shape as the existing `measure`, `sysinfo` features unchanged: `["system"]`), walks the tree below the given roots (≤ 256 processes) and returns flat rows. `cpu` is percent of ONE core; the first call after start returns 0. `privateBytes` = `Process::virtual_memory()` (commit charge on Windows — verify). **No thread count** (sysinfo has none on Windows). No new permissions needed (app commands). **Risk:** not compiled in this environment (no cargo): uses only APIs already used in this file plus `Process::cpu_usage`, `Process::virtual_memory`, `Process::name`, `System::process`; if the build fails, delete the command — the TypeScript side falls back to `SystemService.memory()` automatically.
+
+
+## Agent 30
+New module `src-tauri/src/update.rs` (+ `mod update;` in `lib.rs`, three entries in `commands.rs`, `lsp_install::download` made `pub(crate)`, and `JOB_OBJECT_LIMIT_BREAKAWAY_OK` added to the job's limit flags in `job.rs`). **Not compiled here (no cargo); ⏭ `cargo check` on the first CI run.**
+* `update_download(url, dest, max_bytes) -> u64` — https-only, `dest` must be a `.zip` under `<data>/cache/updates/`; reuses the resumable `download()`; progress event `update://progress {received,total}`; one download at a time (`BUSY`), `update_cancel` sets a static flag; the size cap is enforced inside the progress callback (cancels and reports).
+* `update_apply(staged_zip) -> log path` — extracts with the `zip` crate already in use (`enclosed_name`, no zip-slip), finds the exe at the root or in one sub-folder, writes `apply.ps1` (UTF-8 BOM) from a constant, starts `powershell.exe -File apply.ps1 …` with `CREATE_NO_WINDOW | CREATE_NEW_PROCESS_GROUP | CREATE_BREAKAWAY_FROM_JOB`; if the OS refuses the breakaway flag it retries without it (then the helper may be killed with the job when the app exits — checklist item 17). Non-Windows: returns an error.
+* **Risk:** `job.rs` now allows breakaway for children created with the explicit flag. Nothing else in the code base passes that flag, so existing behaviour (kill-on-close for every descendant) is unchanged. Compile risk: `windows_sys::Win32::System::JobObjects::JOB_OBJECT_LIMIT_BREAKAWAY_OK` (feature `Win32_System_JobObjects` is already enabled).
+* The SHA-256 check is done in TypeScript with `certutil -hashfile` (no new crate).

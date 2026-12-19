@@ -62,17 +62,23 @@ export interface LspProvisioner {
 }
 export interface LanguageServerHost { createTransport(kind: 'native' | 'demo'): LspTransport; readonly provisioner?: LspProvisioner }
 
-export interface SearchQuery { root: string; pattern: string; isRegex: boolean; caseSensitive: boolean; wholeWord: boolean; include?: string[]; exclude?: string[]; respectGitignore: boolean; maxResults: number; /** Skip files larger than this (bytes). Optional: backends default to 2 MB. */ maxFileSize?: number }
+export interface SearchQuery { root: string; pattern: string; isRegex: boolean; caseSensitive: boolean; wholeWord: boolean; include?: string[]; exclude?: string[]; respectGitignore: boolean; maxResults: number; /** Skip files larger than this (bytes). Optional: backends default to 2 MB. */ maxFileSize?: number; /** Additive (10I): the pattern may span lines (`\n` in the text or regex). Whole-file matching; `SearchMatch.length` then counts `\n` as one char and `preview` is the first line. Backends that ignore it only find single-line matches. */ multiline?: boolean }
 export interface SearchMatch { path: string; line: number; column: number; length: number; preview: string }
 export interface SearchService {
   findInFiles(q: SearchQuery, signal: AbortSignal): AsyncIterable<SearchMatch[]>;
   listFiles(root: string, opts: { exclude?: string[]; respectGitignore: boolean }, signal: AbortSignal): AsyncIterable<string[]>;
 }
 
+/** One process of a sampled tree (Live Performance Monitor). `cpu` is percent of ONE core; `threads` is absent when the host cannot report it. */
+export interface ProcessStat { pid: number; parent?: number | null; name: string; cpu: number; workingSet: number; privateBytes: number; threads?: number | null }
+export interface ProcessStats { cpuCount: number; procs: ProcessStat[] }
+
 export interface SystemService {
   readonly capabilities: { nativeFs: boolean; nativePty: boolean; nativeLsp: boolean };
   info(): Promise<{ os: 'windows' | 'linux' | 'macos' | 'web'; arch: string; appDataDir: string; exeDir: string; portable: boolean; homeDir: string }>;
   memory(): Promise<{ appBytes: number; childBytes: Record<string, number>; totalBytes: number; freeBytes: number }>;
+  /** Per-process CPU / memory of the trees rooted at `pids` (optional: older hosts lack it). The first call returns cpu = 0. */
+  processStats?(pids: number[]): Promise<ProcessStats>;
   env(): Promise<Record<string, string>>;
   openExternal(url: string): Promise<void>;
   revealInOsExplorer(path: string): Promise<void>;
@@ -82,4 +88,12 @@ export interface WindowService { minimize(): Promise<void>; toggleMaximize(): Pr
 export interface HttpService { request(o: { url: string; method?: string; headers?: Record<string, string>; body?: string; timeoutMs?: number }): Promise<{ status: number; headers: Record<string, string>; body: string }> }
 export interface KeyValueStore { get<T>(key: string): Promise<T | undefined>; set<T>(key: string, v: T): Promise<void>; delete(key: string): Promise<void> }
 
-export interface Platform { fs: FileSystemService; process: ProcessService; pty: PtyService; lsp: LanguageServerHost; search: SearchService; system: SystemService; dialog: DialogService; window: WindowService; http: HttpService; store: KeyValueStore }
+/** Portable self-update (desktop only; absent in the browser preview). See docs/UPDATES.md. */
+export interface UpdaterService {
+  /** HTTPS download into `<data>/cache/updates/` with progress, size cap and cancellation (abort => native cancel). */
+  download(o: { url: string; dest: string; maxBytes: number; onProgress(p: { received: number; total: number }): void; signal?: AbortSignal }): Promise<{ size: number }>;
+  /** Extracts the staged ZIP and starts the detached helper. The caller must close the app afterwards. Resolves with the log path. */
+  apply(stagedZip: string): Promise<string>;
+}
+
+export interface Platform { updater?: UpdaterService; fs: FileSystemService; process: ProcessService; pty: PtyService; lsp: LanguageServerHost; search: SearchService; system: SystemService; dialog: DialogService; window: WindowService; http: HttpService; store: KeyValueStore }

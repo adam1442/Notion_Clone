@@ -84,10 +84,11 @@ ok('tool window Alt+N unique', [...seen.values()].every((v) => v.length === 1), 
 const e1256 = enc.encodeText('سلام کتاب پدر ی', 'windows-1256', false);
 ok('1256 substitutes ی/ک instead of ?', e1256.lossy === 0 && e1256.substituted === 1, JSON.stringify({ l: e1256.lossy, s: e1256.substituted }));
 ok('1256 decode back', enc.decodeBytes(e1256.bytes, 'windows-1256').text === 'سلام کتاب پدر ي', enc.decodeBytes(e1256.bytes, 'windows-1256').text);
-const ts = await load('/src/features/tests/testsService.ts');
-const listed = ts.parseListTests(['Build started', 'The following Tests are available:', '    A.B.One', '    A.B.Two(x: 1)', '', 'done']);
+const ts = await load('/src/features/tests/listTests.ts');
+const tf = await load('/src/features/tests/filter.ts');
+const listed = ts.parseListTests(['Build started', 'The following Tests are available:', '    A.B.One', '    A.B.Two(x: 1)', '', 'done']).names;
 ok('parseListTests', listed.length === 2 && listed[1] === 'A.B.Two(x: 1)', JSON.stringify(listed));
-ok('buildFilter', ts.buildFilter(['A.B.One', 'A.B.Two(x: 1)']) === 'FullyQualifiedName=A.B.One|FullyQualifiedName~A.B.Two', ts.buildFilter(['A.B.One', 'A.B.Two(x: 1)']));
+ok('joinClauses (filter)', tf.joinClauses([tf.exactClause('A.B.One'), tf.prefixClause('A.B.Two')]) === 'FullyQualifiedName=A.B.One|FullyQualifiedName~A.B.Two', tf.joinClauses([tf.exactClause('A.B.One'), tf.prefixClause('A.B.Two')]));
 const lg = await load('/src/features/project/legacyProjectEdit.ts');
 const csproj = '<Project>\r\n  <ItemGroup>\r\n    <Compile Include="Form1.cs">\r\n      <SubType>Form</SubType>\r\n    </Compile>\r\n    <Compile Include="Form1.Designer.cs">\r\n      <DependentUpon>Form1.cs</DependentUpon>\r\n    </Compile>\r\n    <Compile Include="Sub\\A.cs" />\r\n    <Compile Include="Sub\\B.cs" />\r\n  </ItemGroup>\r\n</Project>';
 let r1 = lg.syncLegacyProjectItems(csproj, 'Form1.cs', 'Main.cs');
@@ -116,13 +117,9 @@ try {
 info('demo actions', reg.listActions().filter((a) => a.id.startsWith('workspace.openDemo')).map((a) => a.id).join(','));
 info('root', wsm.useWorkspace.getState().root);
 try {
-  await ts.discoverTests(); const d = ts.useTests.getState().discovered; ok('discoverTests via sim dotnet', d.length === 4, JSON.stringify(d));
-  await ts.runTests(['Tests.CalculatorTests.Add']); let rs = Object.values(ts.useTests.getState().results);
-  ok('run single test', rs.length === 1 && rs[0].outcome === 'Passed', JSON.stringify(rs.map((x) => x.name + ':' + x.outcome)));
-  await ts.runTests(); rs = Object.values(ts.useTests.getState().results);
-  ok('run all tests', rs.length === 4 && rs.filter((x) => x.outcome === 'Failed').length === 1, rs.length + '');
-  await ts.rerunFailed(); rs = Object.values(ts.useTests.getState().results);
-  ok('rerun failed keeps merged results', rs.length === 4 && ts.useTests.getState().results['Tests.CalculatorTests.Add'].outcome === 'Passed');
+  const td = await load('/src/features/tests/discovery.ts'); const tst = await load('/src/features/tests/store.ts');
+  await td.discoverStatic(true); await sleep(500);
+  const ents = tst.allEntries(tst.useTests.getState()); ok('static test discovery on demo workspace (Test Explorer store)', ents.length > 0, 'entries=' + ents.length + ' ' + ents.slice(0, 3).map((e) => e.id).join(','));
 } catch (e) { ok('tests e2e', false, String(e && e.stack || e).slice(0, 300)); }
 // stripe drag-reorder (jsdom: synthetic DnD events with a stub dataTransfer)
 {

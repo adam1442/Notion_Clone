@@ -1,0 +1,15 @@
+.kk-xt-form { display: flex; flex-direction: column; gap: 6px; font-size: var(--fs-ui); max-height: 70vh; overflow: auto; }
+.kk-xt-form label { display: flex; flex-direction: column; gap: 2px; }
+.kk-xt-form small { opacity: .65; font-size: var(--fs-small); }
+.kk-xt-inline { display: flex; gap: 6px; } .kk-xt-inline > :first-child { flex: 1; }
+.kk-xt-select, .kk-xt-area { background: transparent; color: var(--text); border: 1px solid var(--border); border-radius: var(--r-control); padding: 3px 6px; font-family: inherit; }
+.kk-xt-checks { display: grid; grid-template-columns: 1fr; gap: 3px; margin-top: 4px; }
+.kk-xt-macros { margin: 4px 0 0; padding-left: 18px; font-size: var(--fs-small); } .kk-xt-macros code { font-family: var(--font-mono); }
+.kk-xt-page { display: flex; flex-direction: column; gap: 8px; font-size: var(--fs-ui); }
+.kk-xt-bar { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; } .kk-xt-spacer { flex: 1; }
+.kk-xt-table { width: 100%; border-collapse: collapse; font-size: var(--fs-small); }
+.kk-xt-table th { text-align: left; font-weight: 600; padding: 3px 6px; border-bottom: 1px solid var(--border); }
+.kk-xt-table td { padding: 3px 6px; border-bottom: 1px solid var(--border); max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kk-xt-table tr.sel td { background: var(--hover); } .kk-xt-table tbody tr { cursor: default; }
+.kk-xt-empty { opacity: .6; text-align: center; padding: 12px !important; }
+.kk-xt-sugg { display: flex; gap: 10px; align-items: center; } .kk-xt-sugg span { flex: 1; opacity: .7; font-family: var(--font-mono); font-size: var(--fs-small); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

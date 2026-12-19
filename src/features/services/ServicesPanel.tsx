@@ -17,6 +17,7 @@ import { fmtBytes, MAX_SAMPLES, pollMemory, useMemorySamples, useServicesUi, typ
 import { useState, useSyncExternalStore } from 'react';
 import '../dotnet/tools.css';
 import { writeClipboard } from '@/ui/clipboard';
+import { usePreviewHost } from '../xaml/preview/hostStore';
 
 function Spark({ data, w = 56, h = 16 }: { data: number[] | undefined; w?: number; h?: number }) {
   if (!data || data.length < 2) return <svg className="kc-spark" width={w} height={h} aria-hidden />;
@@ -47,6 +48,8 @@ function useNodes(): Node[] {
   const terms = useTerminals((s) => s.tabs);
   const lsp = useLanguageServerStatus();
   const tasks = useActiveTasks((s) => s.tasks);
+  const pv = usePreviewHost();
+  const samples = useMemorySamples((s) => s.samples);
   const showWin = (id: string): void => useLayout.getState().showToolWindow(id);
   return useMemo(() => {
     const out: Node[] = [{ id: 'app', title: 'Kekenik Code (application)', status: 'running', kv: [['Process', 'IDE shell + web view']] }];
@@ -58,6 +61,15 @@ function useNodes(): Node[] {
         { title: 'Restart', icon: 'run', run: () => void LanguageServerManager.restart() },
         { title: 'Stop', icon: 'stop', run: () => void LanguageServerManager.stop() },
         { title: 'Show Log', icon: 'info', run: () => { useServicesUi.getState().setTab('output'); useServicesUi.getState().setOutput('lsp'); } },
+      ],
+    });
+    out.push({ id: 'g:xpv', title: 'XAML Preview', group: true });
+    out.push({
+      id: 'xpv', title: pv.demo ? 'XAML preview host (demo renderer)' : 'XamlPreviewHost.exe', status: pv.state === 'ready' ? 'running' : pv.state === 'failed' || pv.state === 'missing' || pv.state === 'runtimeMissing' ? 'failed' : pv.state, pid: pv.pid,
+      kv: [['State', pv.state + (pv.message ? ` — ${pv.message.split('\n')[0]}` : '')], ['Host', pv.version ? `${pv.version} · ${pv.runtime ?? ''}` : '—'], ['PID', pv.pid ? String(pv.pid) : '—'], ['Working set', pv.pid ? fmtBytes(samples[String(pv.pid)]?.at(-1)) : '—'], ['Renders', `${pv.renders}${pv.lastMs !== undefined ? ` (last ${pv.lastMs} ms)` : ''}`], ['Auto-restarts', String(pv.retries)], ['Path', pv.path ?? '—']],
+      actions: [
+        { title: 'Restart', icon: 'run', run: () => void import('../xaml/preview/hostClient').then((m) => m.previewHost.restart()) },
+        { title: 'Stop', icon: 'stop', run: () => void import('../xaml/preview/hostClient').then((m) => m.previewHost.stop('services')) },
       ],
     });
     out.push({ id: 'g:build', title: 'Build', group: true });
@@ -91,7 +103,7 @@ function useNodes(): Node[] {
     if (bg.length) out.push({ id: 'g:tasks', title: `Background tasks (${bg.length})`, group: true });
     for (const t of bg) out.push({ id: `task:${t.id}`, title: t.label, status: 'running', pid: t.pid, kv: [['Kind', t.kind], ['Command', t.commandLine], ['Started', new Date(t.startedAt).toLocaleTimeString()]], actions: [{ title: 'Stop', icon: 'stop', run: () => void taskRegistry.cancel(t.id) }] });
     return out;
-  }, [runs, build, terms, lsp, tasks]);
+  }, [runs, build, terms, lsp, tasks, pv, samples]);
 }
 
 function Tree() {

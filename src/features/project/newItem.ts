@@ -45,6 +45,11 @@ export function validateNewName(input: string, def: TemplateDef): NameCheck {
   }
   if (input.length > 240) return { error: 'The path is too long' };
   const p = parseNewName(input, def);
+  if (def.anyExtension) {
+    const dot = p.stem.lastIndexOf('.');
+    const hasExt = dot > 0 || (dot === 0 && p.stem.length > 1);
+    if (!hasExt) return { warning: `“${p.stem}” has no extension — the file will be created without one (type e.g. ${p.stem}.txt to give it one)` };
+  }
   if (def.nameKind === 'type' && p.stem) {
     if (!isValidIdentifier(p.stem)) {
       return { warning: `“${p.stem}” is not a valid C# identifier — the type will be named ${sanitizeIdentifier(p.stem)}` };
@@ -75,6 +80,7 @@ export async function nameCollisions(req: CreateRequest): Promise<string | undef
   const dir = join(req.targetDir, ...parsed.dirs);
   if (req.template.nameKind === 'folder') return (await fs.stat(join(dir, parsed.stem))) ? `“${parsed.stem}” already exists` : undefined;
   for (const f of req.template.files) {
+    if (f.if && !req.options?.[f.if]) continue;
     const fileName = f.name.replace('$FILE$', parsed.stem);
     if (await fs.stat(join(dir, fileName))) return `“${fileName}” already exists`;
   }

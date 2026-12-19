@@ -70,6 +70,7 @@ export function showRefactorThis(): void {
   openPopup({ kind: 'list', spec: { title: 'Refactor This', hint: 'Type to filter refactorings', empty: 'No refactorings available at the caret', items: async () => [
     { id: 'rename', label: 'Rename…', icon: 'pencil', shortcut: getKeybindingLabel('code.rename'), run: () => void executeAction('code.rename') },
     ...(await import('@/features/xaml/x3/monaco/refactorThis').then((m) => m.xamlRefactorItems()).catch(() => [])),
+    ...(await import('@/features/mvvm/apply').then((m) => m.mvvmRefactorItems()).catch(() => [])),
     ...(await actionItems(['refactor'])),
   ] } });
 }

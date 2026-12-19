@@ -159,6 +159,12 @@ export const LspService = {
       run: () => runCodeAction(c, a),
     }));
   },
+  /** Raw JSON-RPC request to the running server (custom / metadata requests). Throws when no server is available. */
+  async rawRequest<R>(method: string, params: unknown, path?: string): Promise<R> {
+    const c = await client(path);
+    if (!c) throw new Error('No language server is running.');
+    return c.request<R>(method, params, undefined, 15000);
+  },
   async organizeImports(path = EditorService.activePath ?? ''): Promise<boolean> {
     if (!path) return false;
     const acts = await LspService.codeActionsAt(path, { startLine: 1, startColumn: 1, endLine: 1, endColumn: 1 }, ['source.organizeImports']);

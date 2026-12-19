@@ -1,0 +1,44 @@
+.xp { display: flex; flex-direction: column; height: 100%; min-height: 0; min-width: 0; background: var(--bg-panel, var(--bg-canvas)); color: var(--text); font-size: var(--fs-small); }
+.xp-bar { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 2px; padding: 3px 6px; border-bottom: 1px solid var(--border); }
+.xp-bar .btn { height: 24px; padding: 0 8px; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.xp-sep { width: 1px; height: 16px; background: var(--border); margin: 0 4px; }
+.xp-badge { font-size: 11px; padding: 1px 6px; border-radius: 8px; border: 1px solid var(--border); color: var(--text-2); white-space: nowrap; }
+.xp-badge[data-k='warn'] { color: #c9a227; border-color: #c9a227; }
+.xp-badge[data-k='err'] { color: #e5534b; border-color: #e5534b; }
+.xp-badge[data-k='demo'] { color: #b57cf0; border-color: #b57cf0; }
+.xp-stage { position: relative; flex: 1; min-height: 0; overflow: hidden; background: var(--bg-canvas); cursor: grab; user-select: none; touch-action: none; }
+.xp-stage[data-pan='1'] { cursor: grabbing; }
+.xp-img-wrap { position: absolute; left: 0; top: 0; box-shadow: 0 0 0 1px var(--border); }
+.xp-img-wrap img { display: block; width: 100%; height: 100%; pointer-events: none; -webkit-user-drag: none; }
+.xp-img-wrap[data-dim='1'] img { opacity: 0.55; }
+.xp-bg-checker { background-color: #fff; background-image: conic-gradient(#d4d4d4 25%, transparent 0 50%, #d4d4d4 0 75%, transparent 0); background-size: 16px 16px; }
+.xp-bg-white { background: #fff; }
+.xp-bg-dark { background: #1e1e1e; }
+.xp-bg-transparent { background: transparent; }
+.xp-ov { position: absolute; pointer-events: none; box-sizing: border-box; }
+.xp-ov[data-k='hover'] { border: 1.5px solid #3592ff; background: rgba(53, 146, 255, 0.12); }
+.xp-ov[data-k='caret'] { border: 1.5px solid #4cc38a; background: rgba(76, 195, 138, 0.14); }
+.xp-ov[data-k='outline'] { border: 1.5px dashed #f0a030; background: rgba(240, 160, 48, 0.12); }
+.xp-ov[data-k='selected'] { border: 2px solid var(--accent, #3574f0); }
+.xp-label { position: absolute; transform: translateY(-100%); background: #3592ff; color: #fff; font-size: 11px; padding: 0 5px; border-radius: 3px 3px 0 0; white-space: nowrap; pointer-events: none; }
+.xp-grid { position: absolute; inset: 0; pointer-events: none; }
+.xp-cross-x, .xp-cross-y { position: absolute; background: rgba(255, 60, 60, 0.7); pointer-events: none; }
+.xp-cross-x { left: 0; right: 0; height: 1px; }
+.xp-cross-y { top: 0; bottom: 0; width: 1px; }
+.xp-chip { position: absolute; top: 6px; right: 8px; display: flex; gap: 6px; pointer-events: none; }
+.xp-empty { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 24px; text-align: center; color: var(--text-2); cursor: default; }
+.xp-empty pre, .xp-cmd { font-family: var(--font-mono, monospace); background: var(--hover); border: 1px solid var(--border); border-radius: 4px; padding: 4px 8px; user-select: text; white-space: pre-wrap; text-align: left; max-width: 100%; }
+.xp-foot { flex: none; display: flex; gap: 12px; align-items: center; padding: 2px 8px; border-top: 1px solid var(--border); color: var(--text-2); font-size: 11px; white-space: nowrap; overflow: hidden; }
+.xp-list { flex: none; max-height: 34%; overflow: auto; border-top: 1px solid var(--border); }
+.xp-list h4 { margin: 0; padding: 3px 8px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-2); position: sticky; top: 0; background: var(--bg-panel, var(--bg-canvas)); }
+.xp-item { display: flex; gap: 6px; align-items: baseline; padding: 2px 8px; cursor: pointer; }
+.xp-item:hover { background: var(--hover); }
+.xp-item[data-k='err'] { color: #e5534b; }
+.xp-item[data-k='warn'] { color: var(--text); }
+.xp-item .loc { color: var(--text-2); flex: none; }
+.xp-item span.msg { overflow-wrap: anywhere; }
+.xp-split { position: absolute; top: 0; right: 0; bottom: 0; z-index: 3; display: flex; border-left: 1px solid var(--border); background: var(--bg-editor); }
+.xp-split-grip { width: 5px; flex: none; cursor: col-resize; background: transparent; }
+.xp-split-grip:hover { background: var(--accent, #3574f0); opacity: 0.5; }
+.xp-split-body { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.xp-set { display: flex; flex-direction: column; gap: 8px; padding: 6px 0 12px; }

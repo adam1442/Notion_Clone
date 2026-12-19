@@ -1123,6 +1123,130 @@
   ]
  },
  {
+  "id": "config.resx",
+  "title": "Resource File (.resx)",
+  "category": "Config",
+  "icon": "resx",
+  "fileNameDefault": "Strings",
+  "extension": ".resx",
+  "nameKind": "file",
+  "description": "Neutral resource file for localization. Name it Strings.fa to create a Persian satellite file directly.",
+  "files": [
+   {
+    "name": "$FILE$.resx",
+    "text": "config/resx.txt",
+    "main": true
+   }
+  ]
+ },
+ {
+  "id": "config.resxSet",
+  "title": "Localized Resource Set (.resx)",
+  "category": "Config",
+  "icon": "resx",
+  "fileNameDefault": "Strings",
+  "extension": ".resx",
+  "nameKind": "file",
+  "description": "Creates Name.resx plus one Name.<culture>.resx per checked language (multi-language UI).",
+  "options": [
+   {
+    "id": "fa",
+    "label": "Also create Persian (fa) file",
+    "default": true
+   },
+   {
+    "id": "ar",
+    "label": "Also create Arabic (ar) file",
+    "default": false
+   },
+   {
+    "id": "en",
+    "label": "Also create English (en) file",
+    "default": false
+   },
+   {
+    "id": "de",
+    "label": "Also create German (de) file",
+    "default": false
+   },
+   {
+    "id": "fr",
+    "label": "Also create French (fr) file",
+    "default": false
+   },
+   {
+    "id": "tr",
+    "label": "Also create Turkish (tr) file",
+    "default": false
+   },
+   {
+    "id": "ru",
+    "label": "Also create Russian (ru) file",
+    "default": false
+   }
+  ],
+  "files": [
+   {
+    "name": "$FILE$.resx",
+    "text": "config/resx.txt",
+    "main": true
+   },
+   {
+    "name": "$FILE$.fa.resx",
+    "text": "config/resx.txt",
+    "if": "fa"
+   },
+   {
+    "name": "$FILE$.ar.resx",
+    "text": "config/resx.txt",
+    "if": "ar"
+   },
+   {
+    "name": "$FILE$.en.resx",
+    "text": "config/resx.txt",
+    "if": "en"
+   },
+   {
+    "name": "$FILE$.de.resx",
+    "text": "config/resx.txt",
+    "if": "de"
+   },
+   {
+    "name": "$FILE$.fr.resx",
+    "text": "config/resx.txt",
+    "if": "fr"
+   },
+   {
+    "name": "$FILE$.tr.resx",
+    "text": "config/resx.txt",
+    "if": "tr"
+   },
+   {
+    "name": "$FILE$.ru.resx",
+    "text": "config/resx.txt",
+    "if": "ru"
+   }
+  ]
+ },
+ {
+  "id": "general.file",
+  "title": "File",
+  "category": "General",
+  "icon": "file",
+  "fileNameDefault": "",
+  "extension": "",
+  "nameKind": "file",
+  "anyExtension": true,
+  "description": "Type the full file name including its extension, e.g. notes.md, data.csv, .env or Makefile.",
+  "files": [
+   {
+    "name": "$FILE$",
+    "text": "config/empty.txt",
+    "main": true
+   }
+  ]
+ },
+ {
   "id": "general.folder",
   "title": "Folder",
   "category": "General",

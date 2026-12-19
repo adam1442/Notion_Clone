@@ -26,6 +26,7 @@ const VIEWS: { id: ExplorerViewId; title: string }[] = [
   { id: 'solution', title: 'Solution' },
   { id: 'files', title: 'File System' },
   { id: 'packages', title: 'Packages' },
+  { id: 'scratches', title: 'Scratches' },
 ];
 
 const activeEditorPath = (): string | undefined => {

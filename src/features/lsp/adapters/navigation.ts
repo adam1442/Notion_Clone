@@ -4,6 +4,8 @@ import { EditorService } from '@/features/editor/service/EditorService';
 import { fromFileUri, normalize } from '@/platform/path';
 import { coreToken, fromLspRange, guard, monacoUriOf, textDocument, toLspPos } from './convert';
 import { combine, type Adapter } from './context';
+import { getSetting } from '@/features/settings/api';
+import { KK_SCHEME, openMetadataResource, rewriteMetadataLocations } from '@/features/decompile/metadata';
 import type { DocumentHighlight, Location, LocationLink } from '../types';
 
 type Locs = Location | Location[] | LocationLink[] | null;
@@ -29,7 +31,7 @@ const isLink = (l: Location | LocationLink): l is LocationLink => 'targetUri' in
 
 export async function convertLocations(monaco: typeof M, res: Locs): Promise<(M.languages.Location | M.languages.LocationLink)[]> {
   if (!res) return [];
-  const arr = (Array.isArray(res) ? res : [res]) as (Location | LocationLink)[];
+  const arr = await rewriteMetadataLocations(monaco, (Array.isArray(res) ? res : [res]) as (Location | LocationLink)[]);
   await ensureModels(monaco, arr.map((l) => (isLink(l) ? l.targetUri : l.uri)));
   return arr.map((l) =>
     isLink(l)
@@ -47,6 +49,7 @@ export async function convertLocations(monaco: typeof M, res: Locs): Promise<(M.
 export function installEditorOpener(monaco: typeof M): M.IDisposable {
   return monaco.editor.registerEditorOpener({
     async openCodeEditor(_source, resource, sel) {
+      if (resource.scheme === KK_SCHEME) return openMetadataResource(resource, sel as (Partial<M.IRange> & Partial<M.IPosition>) | undefined);
       if (resource.scheme !== 'file') return false;
       const path = normalize(resource.path.replace(/^\/([A-Za-z]:)/, '$1'));
       const s = sel as (Partial<M.IRange> & Partial<M.IPosition>) | undefined;
@@ -63,7 +66,13 @@ export const navigationAdapter: Adapter = ({ monaco, client, languages, sync }) 
   const loc = (method: string) => async (model: M.editor.ITextModel, position: M.Position, token: M.CancellationToken) => {
     if (!client.supports(method)) return null;
     const res = await guard(client.request<Locs>(method, { textDocument: textDocument(model), position: toLspPos(position) }, coreToken(token)), null, method);
-    return convertLocations(monaco, res);
+    const converted = await convertLocations(monaco, res);
+    if (converted.length === 0 && method === 'textDocument/definition' && getSetting<boolean>('decompile.ilspyFallback')) {
+      const { resolveWithIlspy } = await import('@/features/decompile/fallback');
+      const hit = await resolveWithIlspy(monaco, model, position).catch(() => null);
+      if (hit) return [{ uri: hit.uri, range: { startLineNumber: hit.line, startColumn: 1, endLineNumber: hit.line, endColumn: 1 } }];
+    }
+    return converted;
   };
   const l = monaco.languages;
   const ds = [

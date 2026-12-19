@@ -31,6 +31,8 @@ export interface RunConfig {
   children?: string[];
   /** Per-config override of the global “build before run”. */
   buildBeforeRun?: boolean;
+  /** Run through `dotnet watch` (Hot Reload) — project / launch-profile configurations only. */
+  hotReload?: boolean;
   /** Discovered automatically (not saved until edited). */
   auto?: boolean;
   /** Shown but not runnable (e.g. IIS Express profile). */

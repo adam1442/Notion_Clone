@@ -6,6 +6,7 @@ import { Tabs, type TabItem } from '@/ui/Tabs';
 import { UiIcon } from '@/ui/icons/UiIcon';
 import { dirname } from '@/platform/path';
 import { ConsoleView } from './ConsoleView';
+import { HotReloadChip } from '../hotreload/widget';
 import { configById } from './configStore';
 import { getRunRing, isActiveStatus, RunService, useRuns, type RunSessionMeta } from './runService';
 import '../dotnet/tools.css';
@@ -83,6 +84,7 @@ export default function RunPanel() {
         <IconButton icon="structure" title={active.pinned ? 'Unpin Tab' : 'Pin Tab'} size="sm" active={active.pinned} onClick={() => RunService.togglePin(active.id)} />
         <IconButton icon="close" title="Close Tab" size="sm" onClick={() => RunService.close(active.id)} />
         <span className="kc-spacer" />
+        {active.hotReload && <HotReloadChip runId={active.id} />}
         {active.url && (
           <button className="kc-chip" data-tooltip={active.url} onClick={() => void platform().system.openExternal(active.url!)}>
             <UiIcon name="forward" size={12} /> Open in Browser

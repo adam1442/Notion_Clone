@@ -2,7 +2,7 @@
 
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, OnceLock};
 
 use serde::Serialize;
 use sysinfo::{Pid, ProcessRefreshKind, ProcessesToUpdate, System};
@@ -219,4 +219,73 @@ pub async fn system_reveal_in_explorer(path: String) -> Result<(), String> {
         }
     })
     .await
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Live Performance Monitor (agent 29): per-process CPU / memory of a process tree.
+// A dedicated `System` is kept so that the CPU deltas between two samples are independent of `system_memory`.
+// The first sample after start returns cpu = 0 for every process (sysinfo needs two refreshes).
+// ---------------------------------------------------------------------------------------------------------------------
+
+static STATS_SYS: OnceLock<Mutex<Option<System>>> = OnceLock::new();
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ProcStat {
+    pid: u32,
+    parent: Option<u32>,
+    name: String,
+    /// Percent of ONE core (can exceed 100 for multi-threaded processes).
+    cpu: f32,
+    working_set: u64,
+    /// Commit charge / private bytes on Windows (sysinfo `virtual_memory`).
+    private_bytes: u64,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ProcStats {
+    cpu_count: usize,
+    procs: Vec<ProcStat>,
+}
+
+fn collect_stats(roots: Vec<u32>) -> Result<ProcStats, String> {
+    let cell = STATS_SYS.get_or_init(|| Mutex::new(System::new().map_err(|e| log::warn!("sysinfo unavailable: {e}")).ok()));
+    let mut guard = cell.lock().map_err(|_| "system_process_stats: monitor poisoned".to_string())?;
+    let sys = guard.as_mut().ok_or_else(|| "system_process_stats: system information is not available on this machine".to_string())?;
+    sys.refresh_processes_specifics(ProcessesToUpdate::All, true, ProcessRefreshKind::nothing().with_memory().with_cpu());
+
+    let mut kids: HashMap<u32, Vec<u32>> = HashMap::new();
+    for (pid, p) in sys.processes() {
+        if let Some(parent) = p.parent() {
+            kids.entry(parent.as_u32()).or_default().push(pid.as_u32());
+        }
+    }
+    let mut seen: HashSet<u32> = HashSet::new();
+    let mut stack: Vec<u32> = roots;
+    let mut procs: Vec<ProcStat> = Vec::new();
+    while let Some(pid) = stack.pop() {
+        if procs.len() >= 256 || !seen.insert(pid) {
+            continue;
+        }
+        let Some(p) = sys.process(Pid::from_u32(pid)) else { continue };
+        procs.push(ProcStat {
+            pid,
+            parent: p.parent().map(|x| x.as_u32()),
+            name: p.name().to_string_lossy().into_owned(),
+            cpu: p.cpu_usage(),
+            working_set: p.memory(),
+            private_bytes: p.virtual_memory(),
+        });
+        if let Some(c) = kids.get(&pid) {
+            stack.extend(c.iter().copied());
+        }
+    }
+    let cpu_count = std::thread::available_parallelism().map(|n| n.get()).unwrap_or(1);
+    Ok(ProcStats { cpu_count, procs })
+}
+
+#[tauri::command]
+pub async fn system_process_stats(pids: Vec<u32>) -> Result<ProcStats, String> {
+    blocking(move || collect_stats(pids)).await
 }

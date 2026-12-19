@@ -1,4 +1,7 @@
+import { requireTrust } from '@/features/trust/trustCore';
+import { setDebugPid } from '@/features/performance/debugPid';
 import type { LspTransport } from '@/platform/types';
+import { tapDebugOutput, tapDebugStart } from '../bindingErrors/tap';
 import { platform, platformReady } from '@/app/services';
 import { dirname } from '@/platform/path';
 import { useWorkspace } from '@/state/workspace.store';
@@ -101,15 +104,18 @@ async function afterStop(c: DapClient, b: { reason?: string; threadId?: number; 
   }
 }
 function hook(c: DapClient, gen: number): void {
+  tapDebugStart();
   c.on('output', (body) => {
     const o = body as { output?: string; category?: string }; const text = o.output ?? '';
     if (o.category === 'telemetry') return;
+    tapDebugOutput(text);
     // Debugger-authored messages (incl. log points when the adapter reports them as console) go to the Debug Console.
     if (o.category === 'console' || o.category === 'important') pushRepl('adapter', text.replace(/\r?\n$/, '')); else appendOutput(text);
     const url = /Now listening on:\s*(https?:\/\/[^\s]+)/i.exec(text)?.[1];
     if (url) { if (setting<boolean>('autoOpenBrowser')) void platform().system.openExternal(url); else notify({ kind: 'info', title: 'Web application listening', message: url, actions: [{ label: 'Open in browser', run: () => void platform().system.openExternal(url) }] }); }
   });
   c.on('exited', (body) => { const code = (body as { exitCode?: number }).exitCode; useDebug.setState({ exitCode: code }); appendOutput(`\nProcess exited (${code ?? 'unknown'}).\n`); });
+  c.on('process', (body) => { const id = (body as { systemProcessId?: number }).systemProcessId; if (typeof id === 'number' && id > 0) setDebugPid(id); });
   c.on('terminated', () => { if (gen === generation) { notify({ kind: 'info', title: 'Debug session terminated' }); void DebugSession.finish(); } });
   c.on('continued', () => { pausedVersion++; useDebug.setState((s) => ({ status: 'running', frames: [], scopes: [], variables: {}, frameId: undefined, exception: undefined, stopReason: undefined, epoch: s.epoch + 1 })); });
   c.on('stopped', (body) => {
@@ -130,6 +136,7 @@ export const DebugSession = {
     previousConfig = config; temp = opts.runTo; beginDapSession(pid ? `Attach to process ${pid}` : config?.name ?? 'Debug');
     useDebug.setState({ status: 'starting', output: '', exitCode: undefined, attached: !!pid });
     try {
+      requireTrust('Debugging');
       const p = platform(); const demo = !p.system.capabilities.nativeLsp;
       if (!demo && !pid && !config) throw new Error('Select a run configuration.');
       await breakpointsReady(); check(gen);

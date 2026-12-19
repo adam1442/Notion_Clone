@@ -89,6 +89,8 @@ function pickDefaultStartup(): void {
 }
 
 export async function activateWorkspace(d: WorkspaceDescriptor): Promise<void> {
+  // Workspace Trust: decide before anything is loaded (menu, drag & drop, CLI arguments and session restore all arrive here).
+  await (await import('@/features/trust/trustFlow')).resolveTrustForOpen(d.rootDir);
   teardown();
   useWorkspace.setState({ root: d.rootDir, entryFile: d.entryPath, kind: d.kind, name: d.name });
   const session = await loadSession(d.rootDir);
@@ -179,7 +181,7 @@ export async function openFromArgs(args: readonly string[]): Promise<boolean> {
 /** Dropped files/folders: desktop hosts expose `File.path`; browsers cannot, so we say so. */
 export function installDropHandler(): () => void {
   const over = (e: DragEvent): void => {
-    if (e.dataTransfer?.types.includes('Files')) e.preventDefault();
+    if (e.dataTransfer?.types?.includes('Files')) e.preventDefault();
   };
   const drop = (e: DragEvent): void => {
     const files = Array.from(e.dataTransfer?.files ?? []);

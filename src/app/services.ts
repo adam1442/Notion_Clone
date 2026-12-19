@@ -19,6 +19,8 @@ export function startServices(): Promise<void> {
   started ??= (async () => {
     const p = await getPlatform();
     p.store = withSessionCap(p.store);
+    // Workspace Trust: guarded process / pty / language-server services (docs/WORKSPACE_TRUST.md). Before anyone can use `platform()`.
+    (await import('@/features/trust/guards')).installTrustGuards(p);
     current = p;
     ready.resolve(p);
     if (!p.system.capabilities.nativeFs) {

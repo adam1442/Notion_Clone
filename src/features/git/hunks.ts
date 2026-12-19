@@ -69,6 +69,16 @@ export function buildHunkPatch(path: string, base: string, work: string, hunks: 
   return buildPatch([{ path, before: base, after: partial }]);
 }
 
+/**
+ * Patch (forward, against the *index* text) that removes the `selected` staged hunks again: hunks are those between HEAD and the index,
+ * every hunk that is not selected stays staged. Applied with the same `git apply --cached --recount` as staging, so no reverse flag is needed.
+ */
+export function buildUnstagePatch(path: string, head: string, index: string, hunks: readonly Hunk[], selected: ReadonlySet<number>): string {
+  if (selected.size === 0) return '';
+  const keep = new Set(hunks.map((_, i) => i).filter((i) => !selected.has(i)));
+  return buildPatch([{ path, before: index, after: applyHunks(head, hunks, keep) }]);
+}
+
 /** Path of the file a single-file patch targets (`+++ b/…`, or `--- a/…` for deletions). */
 export function patchTargetPath(patch: string): string | null {
   const plus = /^\+\+\+ b\/(.+)$/m.exec(patch);
@@ -98,6 +108,8 @@ export function runHunkSelfTests(): { name: string; ok: boolean }[] {
     t('adding a final newline', applyHunks('a', listHunks('a', 'a\n'), only(0)) === 'a\n'),
     t('Persian text', (() => { const b = 'سلام\nدنیا\n'; const w = 'سلام\nجهان\n'; return applyHunks(b, listHunks(b, w), only(0)) === w; })()),
     t('pure insertion into empty file', applyHunks('', listHunks('', 'x\ny\n'), only(0)) === 'x\ny\n'),
+    t('unstage one of three staged hunks', (() => { const x = buildUnstagePatch('f.txt', base, work, hs, only(1)); const after = applyPatchText(work, x); return after.includes('X2') && after.includes('X27') && !after.includes('X15'); })()),
+    t('unstage everything → HEAD', applyPatchText(work, buildUnstagePatch('f.txt', base, work, hs, only(0, 1, 2))) === base),
     t('target path', patchTargetPath(buildHunkPatch('src/a b.cs', base, work, hs, only(0))) === 'src/a b.cs'),
   ];
 }

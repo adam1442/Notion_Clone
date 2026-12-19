@@ -10,7 +10,8 @@ import { dirname } from '@/platform/path';
 import { EditorService } from '@/features/editor/service/EditorService';
 import { projectService } from '@/features/project/projectService';
 import { searchLimits } from '../settings';
-import { DEFAULT_FIND, buildRegex, parseMask, toSearchQuery, trimPreview, type FindOptions } from './pattern';
+import { findMultiline } from '@/platform/multiline';
+import { DEFAULT_FIND, buildRegex, isMultiline, parseMask, toSearchQuery, trimPreview, type FindOptions } from './pattern';
 
 export interface FMatch { line: number; col: number; len: number; text: string; start: number; excluded: boolean }
 export interface FGroup { path: string; rel: string; matches: FMatch[]; collapsed: boolean; excluded: boolean; project?: string }
@@ -53,6 +54,11 @@ async function* localSearch(o: FindOptions, signal: AbortSignal): AsyncIterable<
     if (o.scope === 'modified' && !(await import('@/features/editor/service/documents')).getDocState(d.path)?.dirty) continue;
     const rel = root ? relative(root, d.path) : d.path;
     if ((include.length && !matchesAny(rel, include)) || matchesAny(rel, exclude)) continue;
+    if (isMultiline(o)) {
+      const hits = findMultiline(d.model.getValue(), re, o.maxResults).map((h): SearchMatch => ({ path: d.path, ...h }));
+      if (hits.length) yield hits;
+      continue;
+    }
     const out: SearchMatch[] = [];
     const lines = d.model.getLinesContent();
     for (let i = 0; i < lines.length && out.length < o.maxResults; i++) {

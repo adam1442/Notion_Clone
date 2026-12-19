@@ -49,6 +49,7 @@ export function RunWidget() {
         onClick={(e) =>
           showMenuBelow(e.currentTarget, [
             { id: 'rerun', label: 'Rerun', shortcut: shortcutOf('run.rerun'), disabled: !current, run: () => void executeAction('run.rerun', undefined, 'toolbar') },
+            { id: 'hot', label: debugStatus === 'idle' ? 'Run with Hot Reload (dotnet watch)' : 'Run with Hot Reload — unavailable while debugging', icon: 'run', shortcut: shortcutOf('run.hotReload'), disabled: !current || debugStatus !== 'idle', run: () => void executeAction('run.hotReload', undefined, 'toolbar') },
             { id: 'stopall', label: 'Stop All', disabled: live.length === 0, run: () => void RunService.stopAll() },
             menuSeparator('a'),
             { id: 'bs', label: 'Build Solution', icon: 'build', shortcut: shortcutOf('build.solution'), run: () => void executeAction('build.solution', undefined, 'toolbar') },

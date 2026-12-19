@@ -18,14 +18,14 @@ export function registerProjectFeatures(ensureHost: () => Promise<unknown>): voi
     await ensureHost();
     await (await import('./runtime/actions')).goRelated(kind);
   };
-  const defs: { id: string; title: string; kind: Related; order: number }[] = [
-    { id: 'xaml.goToRelated', title: 'Go to Related (XAML ↔ Code-Behind ↔ ViewModel)…', kind: 'any', order: 70 },
-    { id: 'xaml.goToCodeBehind', title: 'Go to Code-Behind / XAML', kind: 'codeBehind', order: 71 },
+  const defs: { id: string; title: string; kind: Related; order: number; keys?: Record<'rider' | 'vs' | 'vscode', string[]> }[] = [
+    { id: 'xaml.goToRelated', title: 'Go to Related (XAML ↔ Code-Behind ↔ ViewModel)…', kind: 'any', order: 70, keys: { rider: ['Ctrl+Alt+Home'], vs: ['Ctrl+Alt+Home'], vscode: ['Ctrl+Alt+Home'] } },
+    { id: 'xaml.goToCodeBehind', title: 'Go to Code-Behind / XAML', kind: 'codeBehind', order: 71, keys: { rider: ['Ctrl+Alt+Shift+Home'], vs: ['Ctrl+Alt+Shift+Home'], vscode: ['Ctrl+Alt+Shift+Home'] } },
     { id: 'xaml.goToViewModel', title: 'Go to ViewModel / Views', kind: 'viewModel', order: 72 },
     { id: 'xaml.goToResourceDictionary', title: 'Go to Resource Dictionary', kind: 'dictionary', order: 73 },
   ];
   for (const d of defs) {
-    registerAction({ id: d.id, title: d.title, category: 'Navigate', aliases: ['related', 'code-behind', 'viewmodel', 'xaml'], menu: { path: ['Navigate'], order: d.order, group: 'xaml' }, run: run(d.kind) });
+    registerAction({ id: d.id, title: d.title, category: 'Navigate', aliases: ['related', 'code-behind', 'viewmodel', 'xaml'], ...(d.keys ? { keys: d.keys } : {}), menu: { path: ['Navigate'], order: d.order, group: 'xaml' }, run: run(d.kind) });
   }
   registerAction({
     id: 'xaml.rebuildProjectIndex', title: 'XAML: Rebuild WPF Project Index', category: 'Editor',

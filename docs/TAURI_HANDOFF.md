@@ -192,3 +192,16 @@ No new Rust commands. (1) `src-tauri/src/lsp_frame.rs` must not add `params:null
 ## Agent 10F update
 No new Rust commands. Retest only: with the real Roslyn server the diagnostics `tags` of ordinary errors/warnings must no longer cause strike-through (TypeScript now whitelists tags 1 and 2). If `textDocument/diagnostic` results carry other tag numbers, they are ignored by design (D10F-1). Data-tip behaviour is pure frontend; netcoredbg `evaluate` with `context: "hover"` must answer within ~1 s (otherwise the tip simply appears late).
 
+
+## Agent 10G additions
+- ⏭ External diff tool from the Git window (`externalTools.compare` with `{ path }`) uses the same `NativeProcess` spawn as every external tool: verify with WinMerge / Beyond Compare on Windows (argument templates are user-defined).
+- ⏭ Scratch build diagnostics reach the Problems window only from a real `dotnet run` (`startCustomRun` → `parseDiagnostic`); no new Rust command is needed.
+- ⏭ `git apply --cached --recount` (used by Stage/Unstage Hunks) is spawned through the existing git runner; ensure `.git/KEKENIK_PATCH` is writable (already required by Stage Hunks).
+
+
+## 10H additions (icon)
+* `src-tauri/icons/` now holds the new artwork: `icon.png` (512), `32x32`, `64x64`, `128x128`, `128x128@2x`, `icon.ico` (16–256), `icon.icns`, `Square*Logo.png`, `StoreLogo.png`. `tauri.conf.json > bundle.icon` = icon.png, 32/64/128/128@2x, icon.icns, icon.ico. If a different mark is supplied later, regenerate from `packaging/icon-source.png` (1024²) with `npx tauri icon packaging/icon-source.png` on a machine with the Tauri CLI, or the ImageMagick commands in DECISIONS ▸ D10H-1.
+* The window created from Rust (`create: false` in config) takes the default window icon from the bundle list — no Rust change was needed. Check on Windows: exe icon in Explorer, taskbar, Alt-Tab, title bar (React `AppMark`).
+
+## 10I additions (multi-line Find)
+- `SearchQuery.multiline?: boolean` must be forwarded as `multiline` in the `search_start` request (`src/platform/tauri/search.ts` builds the request — add the field when the Rust side supports it). Rust (`src-tauri/src/search_core.rs`, `LineMatcher`) is line-based: for `multiline == true` read the whole file (still bounded by `maxFileSize`), fold CRLF→LF, compile with `(?m)`, report `line`/`column` of the match start (1-based, same column unit as today), `length` = length of the folded match, `preview` = the first line of the match. The pattern already arrives as a regex (`isRegex: true`) with raw LF characters or `\n`; `\r\n` has been normalised to `\n` by the TypeScript side. Until implemented, multi-line patterns find nothing in the desktop build.

@@ -4,18 +4,20 @@ import { bindingsOf } from '@/actions/keymap/keymap';
 import { formatKeybinding } from '@/actions/keys';
 import { APP_NAME } from '@/app/brand';
 import { BUILD_INFO } from '@/app/buildInfo';
+import { APP_VERSION } from '@/app/version';
+import { useSetting } from '@/features/settings/api';
 import { Dialog } from '@/ui/Dialog';
 import { Input } from '@/ui/Input';
 import { showDialog } from '@/features/project/dialogs';
 import { startupRows, STARTUP_BUDGETS } from '@/features/resources/perf';
-import pkg from '../../../package.json';
 
 function AboutDialog({ close }: { close(): void }) {
+  const channel = useSetting<string>('updates.channel');
   return (
     <Dialog open title={`About ${APP_NAME}`} width={560} onClose={close} buttons={[{ id: 'ok', label: 'Close', primary: true, onClick: close }]}>
       <div style={{ display: 'grid', gap: 6 }}>
         <div style={{ fontSize: 18, fontWeight: 600 }}>{APP_NAME}</div>
-        <div className="st-note">Version {pkg.version} · built {BUILD_INFO.buildDate}</div>
+        <div className="st-note">Version {APP_VERSION} · built {BUILD_INFO.buildDate} · update channel: {channel}</div>
         <div>A lightweight C# / .NET editor with Persian and RTL support, built for modest hardware.</div>
         <div className="st-title" style={{ marginTop: 8 }}>Open-source components</div>
         <div className="st-list" style={{ maxHeight: 220 }}>

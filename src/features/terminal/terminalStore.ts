@@ -1,3 +1,4 @@
+import { checkTrust } from '@/features/trust/trustCore';
 import { create } from 'zustand';
 import { platform } from '@/app/services';
 import { createLogger } from '@/core/log';
@@ -109,6 +110,7 @@ async function defaultCwd(): Promise<string> {
 
 export const terminals = {
   async create(opts: { profileId?: string; cwd?: string; size?: { cols: number; rows: number }; splitFrom?: string } = {}): Promise<string | null> {
+    if (!checkTrust('Terminal')) return null;
     const shells = await loadShells();
     const src = opts.splitFrom ? useTerminals.getState().tabs.find((t) => t.id === opts.splitFrom) : undefined;
     if (src && groupOf(useTerminals.getState().tabs, src.id).length >= MAX_PANES) return null;

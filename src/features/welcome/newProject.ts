@@ -1,3 +1,4 @@
+import { addTrustedPath, runWithTrustBypass } from '@/features/trust/trustCore';
 import { platform } from '@/app/services';
 import { createLogger } from '@/core/log';
 import { dirname, join } from '@/platform/path';
@@ -132,12 +133,13 @@ export async function createFromRequest(r: NewRequest, report: (steps: Step[]) =
   const set = (id: string, state: StepState, detail?: string): void => { const s = steps.find((x) => x.id === id); if (s) { s.state = state; s.detail = detail; } report(steps.map((x) => ({ ...x }))); };
   const run = async (id: string, cmd: ReturnType<typeof dotnetCommands.new>, cwd: string): Promise<void> => {
     set(id, 'running');
-    const res = await DotnetService.capture(cmd, { cwd, label: `dotnet ${cmd.args.slice(0, 2).join(' ')}` });
+    const res = await runWithTrustBypass(() => DotnetService.capture(cmd, { cwd, label: `dotnet ${cmd.args.slice(0, 2).join(' ')}` }));
     if (res.code !== 0) { set(id, 'failed', res.lines.slice(-4).join('\n')); throw new StepError(res.lines.slice(-4).join('\n') || `dotnet exited with ${res.code}`); }
     set(id, 'done');
   };
   report(steps);
   await fs.mkdir(p.solutionDir, true);
+  addTrustedPath(p.solutionDir); // the user just created this folder from a template: it is trusted from the start
   const out: CreateResult = { solutionFile: p.solutionFile };
 
   if (r.mode === 'solution') {

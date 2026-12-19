@@ -38,3 +38,24 @@ See docs/TAURI_HANDOFF.md ▸ “10A additions”, “10B additions”, “10C a
 - If a tip still feels too eager/slow, the three constants are at the top of `debug/dataTip.ts` (`HIDE_MS`, `SWITCH_MS`, `SHOW_MS`).
 - Everything listed under 1–4 above is unchanged.
 
+
+## After Agent 10G (2026-12-20)
+- Done in 10G (removed from the lists above): unstage a single hunk (line-level selection inside a hunk is still open), .csproj problems in the Problems window, Tab ▸ Go to Related, Git ▸ external diff entry.
+- Click-test the “Unstage Hunks…” dialog once a demo/real repo has a staged, modified file; run a scratch with a compile error on Windows to see it in Problems; launch a real external diff tool (⏭).
+- Still open from earlier lists: multi-line Find/Replace, analyzer-by-analyzer toggles, Razor/XML servers (D35), interactive rebase, debugger gaps (hit-count/log points, data breakpoints), P3 XAML stretch items, WPF CodeLens in .xaml.
+- XAML tab-menu shortcut hint is static (`Ctrl+Alt+P`).
+
+
+## After Agent 10H (2026-12-21)
+- Click-test in a browser/desktop: Explorer ▸ right-click folder ▸ New ▸ *Resource File (.resx)*, *Localized Resource Set (.resx)* (opens the Grid editor with Persian column), *File…* (type `notes.md`). Logic is covered by `node scripts/run-vite-check.mjs scripts/newitem-checks.ts` (13/13).
+- Windows: confirm the new icon on the portable exe, taskbar, Alt-Tab and title bar after the next `build-windows-portable` run (see TAURI_HANDOFF ▸ 10H).
+- Run `node scripts/audit.mjs` somewhere with `jsdom` installed (not available in the agent sandbox).
+- Optional: “New ▸ Localized Resource Set” could also run Generate Designer for the neutral file when the project is SDK-style (not done; users use the Grid toolbar button).
+- Everything listed in the earlier sections (multi-line Find/Replace, analyzer toggles, Razor/XML servers, interactive rebase, debugger gaps, Windows retests) is unchanged.
+
+
+## After Agent 10I (2026-12-22)
+- Done in 10I (removed from the lists above): multi-line Find/Replace (preview; the Rust matcher is ⏭, TAURI_HANDOFF ▸ 10I), Structure “Inherited”, contrast audit of colour tokens, browser verification of rename-across-files + undo.
+- Still open: line-level selection inside a hunk; merge auto-merge/per-hunk arrows; interactive rebase; Razor/XML servers; debugger gaps; unit tests grouped by class; click-test of Diagnostics ▸ Codes/Groups as the “analyzer toggle”; Windows retests (earlier sections).
+- Not yet exercised in a browser: chord typing, Windows-1256/UTF-16 reopen dialogs, 25 MB banners, external-change banner (needs a second writer to MemoryFs), session restore.
+- Cosmetic: Monaco's screen-reader alert after rename says “Made 0 edits in 0 files”.

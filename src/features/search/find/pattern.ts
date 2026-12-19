@@ -22,6 +22,9 @@ export const DEFAULT_FIND: FindOptions = {
   respectGitignore: true, maxResults: 20_000, maxFileBytes: 2 * 1024 * 1024,
 };
 
+/** A pattern that can match across lines: a literal line break (Shift+Enter in the field) or, in regex mode, an `\\n`/`\\r` escape. */
+export const isMultiline = (o: Pick<FindOptions, 'pattern' | 'regex'>): boolean => /[\r\n]/.test(o.pattern) || (o.regex && /\\[nr]/.test(o.pattern));
+
 export const escapeRegex = (s: string): string => s.replace(/[.*+?^${}()|[\]\\\/]/g, '\\$&');
 
 const VARIANTS: Array<[string, string]> = [
@@ -61,14 +64,21 @@ export function persianize(source: string, isRegex: boolean): string {
 
 /** The regex source the app will use (Persian classes applied, words handled with Unicode-aware look-arounds only locally). */
 export function regexSource(o: FindOptions): string {
-  return o.persian ? persianize(o.pattern, o.regex) : o.regex ? o.pattern : escapeRegex(o.pattern);
+  const multi = isMultiline(o);
+  const pattern = multi ? normalizeMultilinePattern(o.pattern, o.regex) : o.pattern;
+  return o.persian ? persianize(pattern, o.regex) : o.regex ? pattern : escapeRegex(pattern);
+}
+
+/** Whole-text matching sees `\n` only (CRLF is folded before matching), so `\r\n` / CR in the pattern become `\n`. */
+export function normalizeMultilinePattern(pattern: string, isRegex: boolean): string {
+  return isRegex ? pattern.replace(/\\r\\n/g, '\\n') : pattern.replace(/\r\n?/g, '\n');
 }
 
 export function buildRegex(o: FindOptions, sticky = false): RegExp | { error: string } {
   try {
     let src = regexSource(o);
     if (o.words) src = `(?<![\\p{L}\\p{N}_])(?:${src})(?![\\p{L}\\p{N}_])`;
-    return new RegExp(src, `${sticky ? 'y' : 'g'}u${o.matchCase ? '' : 'i'}`);
+    return new RegExp(src, `${sticky ? 'y' : 'g'}u${o.matchCase ? '' : 'i'}${isMultiline(o) ? 'm' : ''}`);
   } catch (e) {
     return { error: e instanceof Error ? e.message : String(e) };
   }
@@ -103,6 +113,7 @@ export function toSearchQuery(o: FindOptions, root: string, maxResults = o.maxRe
     respectGitignore: o.respectGitignore,
     maxResults,
     maxFileSize: o.maxFileBytes,
+    ...(isMultiline(o) ? { multiline: true } : {}),
   };
 }
 

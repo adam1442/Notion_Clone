@@ -1,0 +1,135 @@
+name: Release Windows portable (x64)
+
+# Manual trigger only. Actions tab -> "Release Windows portable (x64)" -> Run workflow -> enter a version (e.g. 0.2.0).
+# Builds exactly like build-windows-portable.yml, then publishes a GitHub Release containing:
+#   KekenikCode-portable-win10-x64-<version>.zip   and   latest.json  (the update manifest the app reads)
+# Point Settings > Updates > "Update manifest URL" at:
+#   https://github.com/<owner>/<repo>/releases/latest/download/latest.json
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version number without a leading v (e.g. 0.2.0 or 0.2.0-preview.1)"
+        required: true
+      notes:
+        description: "Release notes (shown in the app's update dialog)"
+        required: false
+        default: ""
+      prerelease:
+        description: "Mark the release as a pre-release"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+env:
+  CARGO_INCREMENTAL: "0"
+  CARGO_TERM_COLOR: always
+  CARGO_NET_RETRY: "5"
+
+jobs:
+  release:
+    runs-on: windows-latest
+    timeout-minutes: 70
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate and stamp the version
+        shell: pwsh
+        run: |
+          $v = '${{ inputs.version }}'
+          if ($v -notmatch '^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$') { throw "Invalid version '$v' (expected 1.2.3 or 1.2.3-preview.1)" }
+          (Get-Content src/app/version.ts -Raw) -replace "APP_VERSION = '[^']*'", "APP_VERSION = '$v'" | Set-Content src/app/version.ts -NoNewline
+          (Get-Content src-tauri/tauri.conf.json -Raw) -replace '"version":\s*"[^"]*"', "`"version`": `"$v`"" | Set-Content src-tauri/tauri.conf.json -NoNewline
+          # Only the [package] version line (first match) in Cargo.toml.
+          $c = Get-Content src-tauri/Cargo.toml -Raw
+          $c = [regex]::Replace($c, '(?m)^version = "[^"]*"', "version = `"$v`"", 1)
+          Set-Content src-tauri/Cargo.toml $c -NoNewline
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: "src-tauri -> target"
+
+      - name: Install JS dependencies
+        run: npm ci --no-audit --no-fund --prefer-offline
+
+      - name: Check module name collisions
+        run: node scripts/check-case-collisions.mjs
+
+      - name: Build
+        run: npx tauri build --no-bundle --target x86_64-pc-windows-msvc
+
+      - uses: actions/setup-dotnet@v4
+        continue-on-error: true
+        with:
+          dotnet-version: 8.0.x
+          include-prerelease: false
+
+      - name: Build XAML preview host (optional)
+        continue-on-error: true
+        shell: pwsh
+        run: dotnet publish tools/XamlPreviewHost -c Release -r win-x64 --self-contained false -p:PublishSingleFile=false -o dist-portable/tools/xaml-preview
+
+      - name: Package portable ZIP, hash and manifest
+        id: pack
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $v = '${{ inputs.version }}'
+          $release = Join-Path $env:GITHUB_WORKSPACE 'src-tauri/target/x86_64-pc-windows-msvc/release'
+          $exe = Join-Path $release 'KekenikCode.exe'
+          if (-not (Test-Path $exe)) { throw "KekenikCode.exe not found in $release" }
+          $name  = 'KekenikCode-portable-win10-x64'
+          $out   = Join-Path $env:GITHUB_WORKSPACE 'portable'
+          $stage = Join-Path $out $name
+          New-Item -ItemType Directory -Path $stage -Force | Out-Null
+          Copy-Item $exe (Join-Path $stage 'KekenikCode.exe')
+          Copy-Item (Join-Path $env:GITHUB_WORKSPACE 'packaging/README-portable.txt') $stage
+          foreach ($d in 'settings','webview','tools','logs','cache') { New-Item -ItemType Directory -Path (Join-Path $stage "data/$d") -Force | Out-Null }
+          $xph = Join-Path $env:GITHUB_WORKSPACE 'dist-portable/tools/xaml-preview'
+          if (Test-Path (Join-Path $xph 'XamlPreviewHost.exe')) {
+            $dest = Join-Path $stage 'tools/xaml-preview'
+            New-Item -ItemType Directory -Path $dest -Force | Out-Null
+            Copy-Item (Join-Path $xph '*') $dest -Recurse -Force
+          }
+          $zipName = "$name-$v.zip"
+          $zip = Join-Path $out $zipName
+          # The folder is zipped by its CONTENTS (exe at the archive root) - the in-app updater also accepts one top-level folder.
+          Compress-Archive -Path (Join-Path $stage '*') -DestinationPath $zip -CompressionLevel Optimal -Force
+          $hash = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLower()
+          $size = (Get-Item $zip).Length
+          $repo = $env:GITHUB_REPOSITORY
+          $manifest = [ordered]@{
+            version     = $v
+            notes       = '${{ inputs.notes }}'
+            url         = "https://github.com/$repo/releases/download/v$v/$zipName"
+            sha256      = $hash
+            size        = $size
+            publishedAt = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')
+          }
+          $manifest | ConvertTo-Json | Set-Content (Join-Path $out 'latest.json') -Encoding utf8
+          "{0}: {1:N1} MB, sha256 {2}" -f $zipName, ($size / 1MB), $hash | Write-Host
+          "zip=$zip" >> $env:GITHUB_OUTPUT
+          "manifest=$(Join-Path $out 'latest.json')" >> $env:GITHUB_OUTPUT
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ inputs.version }}
+          name: Kekenik Code ${{ inputs.version }}
+          body: ${{ inputs.notes }}
+          prerelease: ${{ inputs.prerelease }}
+          files: |
+            ${{ steps.pack.outputs.zip }}
+            ${{ steps.pack.outputs.manifest }}
+          fail_on_unmatched_files: true

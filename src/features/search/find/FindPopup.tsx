@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { FindField } from './FindField';
 import { createPortal } from 'react-dom';
 import { useLayout } from '@/state/layout.store';
 import { useWorkspace } from '@/state/workspace.store';
@@ -20,7 +21,7 @@ export default function FindPopup({ replace, initial }: { replace: boolean; init
   const error = useFind((s) => s.error);
   const sel = useFind((s) => s.sel);
   const { rows, active, setActive, listRef, open } = useFindRows();
-  const input = useRef<HTMLInputElement>(null);
+  const input = useRef<HTMLTextAreaElement>(null);
   const root = useWorkspace((s) => s.root);
   const keep = useRef(false);
 
@@ -38,6 +39,7 @@ export default function FindPopup({ replace, initial }: { replace: boolean; init
 
   const toWindow = (): void => { keep.current = true; useFind.getState().run(); /* the debounced run is cancelled by unmount */ closePopup(); useLayout.getState().showToolWindow('find'); };
   const onKey = (e: React.KeyboardEvent): void => {
+    if (e.key === 'Enter' && e.shiftKey) return; // line break in the field
     if (e.key === 'Escape') { e.preventDefault(); closePopup(); }
     else if (e.key === 'ArrowDown') { e.preventDefault(); setActive(Math.min(rows.length - 1, active + 1)); listRef.current?.scrollToIndex(active + 1); }
     else if (e.key === 'ArrowUp') { e.preventDefault(); setActive(Math.max(0, active - 1)); listRef.current?.scrollToIndex(active - 1); }
@@ -49,8 +51,8 @@ export default function FindPopup({ replace, initial }: { replace: boolean; init
     <div className="se-backdrop" onMouseDown={closePopup}>
       <div className="se fi" role="dialog" aria-label={replace ? 'Replace in Files' : 'Find in Files'} onMouseDown={(e) => e.stopPropagation()} onKeyDown={onKey}>
         <div className="se-head"><span className="lp-title">{replace ? 'Replace in Files' : 'Find in Files'}</span><Toggles o={o} set={setOpts} /></div>
-        <input ref={input} className="se-input" dir="auto" spellCheck={false} placeholder="Search text" value={o.pattern} onChange={(e) => setOpts({ pattern: e.target.value })} aria-label="Find" />
-        {replace ? <input className="se-input" dir="auto" spellCheck={false} placeholder="Replace with ($1 for regex groups)" value={o.replace} onChange={(e) => setOpts({ replace: e.target.value })} aria-label="Replace" /> : null}
+        <FindField inputRef={input} className="se-input" placeholder="Search text" value={o.pattern} onChange={(v) => setOpts({ pattern: v })} label="Find" />
+        {replace ? <FindField className="se-input" placeholder="Replace with ($1 for regex groups)" value={o.replace} onChange={(v) => setOpts({ replace: v })} label="Replace" /> : null}
         <div className="fi-opts">
           <label>File mask <input className="fi-mini" value={o.mask} placeholder="*.cs,*.razor,!*.g.cs" spellCheck={false} onChange={(e) => setOpts({ mask: e.target.value })} /></label>
           <label>Scope <select className="fi-mini" value={o.scope} onChange={(e) => setOpts({ scope: e.target.value as typeof o.scope, directory: e.target.value === 'directory' && !o.directory ? root ?? '' : o.directory })}>{SCOPES.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}</select></label>

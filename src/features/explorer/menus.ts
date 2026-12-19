@@ -8,10 +8,14 @@ import { useProjects } from '../project/projectStore';
 import { partitionTemplates } from '../project/templates/library';
 import type { TemplateDef } from '../project/templates/types';
 import type { ExpNode } from './nodes';
+import { generatedNodeMenu } from '../generated/menu';
 import { beginRename, copyNodes, copyPathVariant, copyText, deleteNodes, dirOfNode, dispatch, expandChildren, newFolder, newFromTemplate, nodePaths, openNode, pasteInto, projectOfNode, removeFromSolution, revealInOs, setStartupProject, showProperties, toggleUnload } from './commands';
 
 const sym = (def: TemplateDef): string => def.icon;
 const tItem = (def: TemplateDef, dir: string): MenuItem => ({ id: `new:${def.id}`, label: def.title, symbol: sym(def), run: () => void newFromTemplate(def, dir) });
+
+/** Shown directly in New ▸ (not buried in a category): localization resources and the free-extension file. */
+const TOP_LEVEL: ReadonlySet<string> = new Set(['config.resx', 'config.resxSet', 'general.file']);
 
 /** New ▸ (Rider style): applicable templates by category, then everything else under "More Templates". */
 export function newSubmenu(node: ExpNode): MenuItem[] {
@@ -25,11 +29,13 @@ export function newSubmenu(node: ExpNode): MenuItem[] {
   const csMore = [...cs.slice(7), ...applicable.filter((t) => t.id === 'cs.empty' || t.id === 'cs.globalUsings')];
   if (csMore.length) out.push({ id: 'new:csmore', label: 'More C#', submenu: csMore.map((t) => tItem(t, dir)) });
   for (const c of cats.slice(1)) {
-    const items = applicable.filter((t) => t.category === c);
+    const items = applicable.filter((t) => t.category === c && !TOP_LEVEL.has(t.id));
     if (items.length) out.push({ id: `new:cat:${c}`, label: c, submenu: items.map((t) => tItem(t, dir)) });
   }
-  out.push(menuSeparator('new:s1'), { id: 'new:folder', label: 'Folder', symbol: 'folder', run: () => void newFolder(dir) });
-  if (other.length) out.push(menuSeparator('new:s2'), { id: 'new:other', label: 'Other Templates', submenu: other.filter((t) => t.id !== 'general.folder').map((t) => tItem(t, dir)) });
+  out.push(menuSeparator('new:s1'));
+  for (const id of TOP_LEVEL) { const t = applicable.find((a) => a.id === id); if (t) out.push(tItem(t, dir)); }
+  out.push({ id: 'new:folder', label: 'Folder', symbol: 'folder', run: () => void newFolder(dir) });
+  if (other.length) out.push(menuSeparator('new:s2'), { id: 'new:other', label: 'Other Templates', submenu: other.filter((t) => t.id !== 'general.folder' && !TOP_LEVEL.has(t.id)).map((t) => tItem(t, dir)) });
   return out;
 }
 
@@ -79,7 +85,7 @@ const editItems = (nodes: ExpNode[], node: ExpNode, pasteDir: string | undefined
   ];
 };
 
-export function buildMenu(nodes: ExpNode[]): MenuItem[] {
+function buildBaseMenu(nodes: ExpNode[]): MenuItem[] {
   const node = nodes[0];
   if (!node) return [];
   if (nodes.length > 1) {
@@ -172,7 +178,13 @@ export function buildMenu(nodes: ExpNode[]): MenuItem[] {
           { id: 'resx-miss', label: 'Find Missing Translations…', run: () => dispatch('resx.findMissing', { path: f }, 'resx editor') },
           { id: 'resx-unused', label: 'Find Unused Resources…', run: () => dispatch('resx.findUnused', { path: f }, 'resx editor') },
         ] : []),
-        ...(/\.xaml$/i.test(f) ? [{ id: 'xaml-regen', label: 'Regenerate XAML Code', run: () => dispatch('xaml.regenerateGeneratedCode', { path: f }, 'xaml code-behind') }] : []),
+        ...(/(^|[\\/])\.editorconfig$/i.test(f) ? [
+          { id: 'ec-visual', label: 'Open in Visual .editorconfig Editor', run: () => dispatch('editorconfig.openVisual', { path: f }, 'editorconfig') },
+        ] : []),
+        ...(/\.xaml$/i.test(f) ? [
+          { id: 'xaml-preview', label: 'Preview XAML', run: () => dispatch('xaml.preview.open', { path: f }, 'xaml preview') },
+          { id: 'xaml-regen', label: 'Regenerate XAML Code', run: () => dispatch('xaml.regenerateGeneratedCode', { path: f }, 'xaml code-behind') },
+        ] : []),
         gitMenu(f),
         ...tail(f),
       ];
@@ -211,4 +223,19 @@ function openWithMenu(path: string): MenuItem[] {
     { id: 'system', label: 'System Default Application', run: () => void platform().system.openExternal(`file:///${path.replace(/\\/g, '/')}`) },
     { id: 'reveal', label: 'Show in OS File Manager', run: () => void platform().system.revealInOsExplorer(path) },
   ];
+}
+
+/** Features (decompiler, external tools …) append items to the Explorer context menu without editing the builder above. */
+type MenuContributor = (nodes: ExpNode[]) => MenuItem[];
+const contributors = new Map<string, MenuContributor>();
+export function registerExplorerMenuContributor(id: string, fn: MenuContributor): void { contributors.set(id, fn); }
+
+export function buildMenu(nodes: ExpNode[]): MenuItem[] {
+  if (nodes.length && nodes.every((n) => n.data?.generated || (n.kind === 'generated' && !n.data?.root))) return generatedNodeMenu(nodes);
+  const base = buildBaseMenu(nodes);
+  const extra: MenuItem[] = [];
+  for (const [id, fn] of contributors) {
+    try { const items = fn(nodes); if (items.length) extra.push(menuSeparator(`x:${id}`), ...items); } catch { /* a faulty contributor must not break the menu */ }
+  }
+  return extra.length ? [...base, ...extra] : base;
 }

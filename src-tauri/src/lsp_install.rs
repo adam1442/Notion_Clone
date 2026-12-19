@@ -218,7 +218,7 @@ fn attempt(agent: &ureq::Agent, url: &str, part: &Path, cancel: &AtomicBool, rep
     Ok(())
 }
 
-fn download(url: &str, part: &Path, cancel: &AtomicBool, report: &mut dyn FnMut(u64, u64)) -> Result<(), String> {
+pub(crate) fn download(url: &str, part: &Path, cancel: &AtomicBool, report: &mut dyn FnMut(u64, u64)) -> Result<(), String> {
     let agent = agent();
     let mut last = String::new();
     for n in 1..=3u64 {

@@ -1,0 +1,14 @@
+.kk-dc { display: flex; flex-direction: column; gap: 8px; min-width: 0; font-size: var(--fs-ui); }
+.kk-dc-row { display: flex; gap: 6px; align-items: center; }
+.kk-dc-row > :first-child { flex: 1; min-width: 0; }
+.kk-dc-select { flex: 1; height: 24px; background: var(--input-bg, transparent); color: var(--text); border: 1px solid var(--border); border-radius: var(--r-control); }
+.kk-dc-list { height: 260px; overflow: auto; border: 1px solid var(--border); border-radius: var(--r-control); direction: ltr; }
+.kk-dc-item { display: flex; gap: 8px; width: 100%; text-align: left; padding: 2px 8px; background: transparent; border: 0; color: var(--text); font-family: var(--font-mono); font-size: var(--fs-small); cursor: pointer; }
+.kk-dc-item:hover, .kk-dc-item:focus { background: var(--hover); outline: none; }
+.kk-dc-item em { width: 62px; flex: none; font-style: normal; opacity: .55; }
+.kk-dc-empty { padding: 12px; opacity: .6; }
+.kk-dc-status { font-size: var(--fs-small); opacity: .75; white-space: pre-wrap; }
+.kk-dc-warn { padding: 6px 8px; border: 1px solid var(--warn); border-radius: var(--r-control); font-size: var(--fs-small); display: flex; gap: 8px; align-items: center; }
+.kk-dc-log { margin: 0; max-height: 220px; overflow: auto; padding: 6px; background: var(--hover); border-radius: var(--r-control); font-family: var(--font-mono); font-size: var(--fs-small); white-space: pre-wrap; }
+.kk-dc-bar button { background: transparent; color: var(--text); border: 1px solid var(--border); border-radius: var(--r-control); padding: 1px 8px; cursor: pointer; }
+.kk-dc-bar button:hover { background: var(--hover); }

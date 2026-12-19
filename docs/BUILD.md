@@ -58,3 +58,6 @@ If `data/` is not writable the app uses `%APPDATA%\KekenikCode\` and reports `po
 * The Windows runner is case-insensitive: never add two modules whose names differ only by case (`scripts/check-case-collisions.mjs` runs in the workflow and locally: `node scripts/check-case-collisions.mjs`).
 * `tauri.conf.json` lists only icons that exist (`icons/*.png`, `icons/icon.ico`).
 * Re-run: Actions ▸ "Build Windows portable (x64)" ▸ Run workflow. Artifact: `KekenikCode-portable-win10-x64` (zip). On failure send the full log of the failing step (`Check module name collisions`, `Build`, ...) - for Rust errors the lines starting with `error[E....]` plus the `-->` file:line; for runtime problems send `data\logs\kekenik.log`.
+
+## XAML preview host (agent 25A)
+`tools/XamlPreviewHost` (C#, WPF) is built by two **optional** workflow steps (`actions/setup-dotnet@v4` 8.0.x and `dotnet publish … -r win-x64 --self-contained false -o dist-portable/tools/xaml-preview`), both `continue-on-error: true`: if the host fails to build, the portable ZIP is still produced (without `tools\xaml-preview`). Local build: `dotnet build tools/XamlPreviewHost -c Release` (needs the .NET SDK; on Linux/macOS it compiles thanks to `EnableWindowsTargeting`, but can only run on Windows). Protocol and limits: `docs/XAML_PREVIEW_PROTOCOL.md`.

@@ -60,12 +60,12 @@ export class FakeProcess implements ProcessService {
     const h = new FakeHandle(`${o.command} ${o.args.slice(0, 2).join(' ')}`.trim());
     const cmd = o.command.toLowerCase().replace(/\\/g, '/').replace(/\.exe$/, '').split('/').pop() ?? '';
     setTimeout(() => {
-      if (cmd !== 'dotnet') {
+      if (cmd !== 'dotnet' && cmd !== 'dotnet-ef') {
         h.stderr(`'${o.command}' is not available in the web demo.\n`);
         h.finish(127);
         return;
       }
-      void runSimDotnet(o.args, (o.cwd ?? 'C:/Demo/SampleSolution').replace(/\\/g, '/'), this.fs, {
+      void runSimDotnet(cmd === 'dotnet-ef' ? ['ef', ...o.args] : o.args, (o.cwd ?? 'C:/Demo/SampleSolution').replace(/\\/g, '/'), this.fs, {
         out: (s) => h.stdout(s),
         cancelled: () => h.killed,
         sleep: (ms) => new Promise((r) => setTimeout(r, ms)),

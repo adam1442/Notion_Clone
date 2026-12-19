@@ -11,14 +11,14 @@
   --bg-input: #ffffff;
   --border: #d3d5db;
   --text: #27282e;
-  --text-2: #6c707e;
+  --text-2: #5f6371;
   --text-disabled: #a8adbd;
   --hover: #dfe1e5;
   --pressed: #d3d5db;
   --selection: #d4e2ff;
   --selection-inactive: #dfe1e5;
   --error: #db3b4b;
-  --warn: #c98512;
+  --warn: #a96a00;
   --ok: #369650;
   --stripe-active: #3574f0;
   --tab-active: #dfe1e5;

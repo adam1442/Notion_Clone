@@ -385,9 +385,11 @@ export class FakeGitService implements GitService {
         const base = dec.decode((await this.readFile(root, ':', path)) ?? new Uint8Array());
         const next = applyPatchText(base, op.patch);
         const work = await this.work(r, path);
+        const head = dec.decode((await this.readFile(root, 'HEAD', path)) ?? new Uint8Array());
         r.indexText.set(path, next);
-        Object.assign(e, { x: e.x === '.' ? 'M' : e.x, y: work === next ? '.' : 'M' });
-        if (e.y === '.') r.indexText.delete(path);
+        // Unstaging every staged hunk of a modified file leaves the index equal to HEAD → nothing staged any more.
+        Object.assign(e, { x: e.x === 'M' && next === head ? '.' : e.x === '.' ? 'M' : e.x, y: work === next ? '.' : 'M' });
+        if (e.y === '.' || e.x === '.') r.indexText.delete(path);
         return ok();
       }
       case 'unstage':

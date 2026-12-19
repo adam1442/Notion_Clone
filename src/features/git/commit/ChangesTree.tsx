@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, type Ref } from 'react';
+import { executeAction } from '@/actions/registry';
 import { EditorService } from '@/features/editor/service/EditorService';
 import { join } from '@/platform/path';
 import { FileIcon } from '@/ui/icons/FileIcon';
@@ -52,6 +53,7 @@ function menuFor(files: FileChange[]): MenuItem[] {
   const hasConflict = files.some((f) => f.kind === 'conflicted');
   const items: MenuItem[] = [
     { id: 'diff', label: 'Show Diff', run: () => void openChangeDiff(root, first), disabled: hasConflict },
+    { id: 'xdiff', label: 'Compare with External Diff Tool…', run: () => void executeAction('externalTools.compare', { path: join(root, first.path) }), disabled: hasConflict || first.kind === 'deleted' || files.length !== 1 },
     { id: 'src', label: 'Jump to Source', run: () => void EditorService.openFile(join(root, first.path)), disabled: first.kind === 'deleted' },
   ];
   if (hasConflict) items.push({ id: 'resolve', label: 'Resolve Conflicts…', run: showResolveDialog });
@@ -59,6 +61,9 @@ function menuFor(files: FileChange[]): MenuItem[] {
   if (tracked.length > 0) items.push({ id: 'rb', label: 'Roll Back…', icon: 'undo', shortcut: 'Ctrl+Alt+Z', run: () => void rollbackChanges(files) });
   if (files.length === 1 && first.y !== '.' && !['untracked', 'ignored', 'conflicted', 'deleted', 'added', 'renamed'].includes(first.kind)) {
     items.push({ id: 'hunks', label: 'Stage Hunks…', run: () => void import('../dialogs/HunkStageDialog').then((m) => m.showHunkStageDialog(first.path)) });
+  }
+  if (files.length === 1 && first.x === 'M' && first.kind !== 'conflicted') {
+    items.push({ id: 'unhunks', label: 'Unstage Hunks…', run: () => void import('../dialogs/HunkStageDialog').then((m) => m.showHunkStageDialog(first.path, 'unstage')) });
   }
   if (files.some((f) => f.x === '.' || f.kind === 'untracked')) items.push({ id: 'stage', label: 'Stage (git add)', run: () => void runOp({ t: 'stage', paths: files.map((f) => f.path) }, { label: 'Stage' }) });
   if (files.some((f) => f.x !== '.' && f.kind !== 'untracked' && f.kind !== 'conflicted')) items.push({ id: 'unstage', label: 'Unstage', run: () => void runOp({ t: 'unstage', paths: files.map((f) => f.path) }, { label: 'Unstage' }) });

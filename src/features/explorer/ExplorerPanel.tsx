@@ -19,6 +19,7 @@ import { explorerTree, useTreeVersion } from './tree';
 import './explorer.css';
 
 const PackagesView = lazy(() => import('./PackagesView'));
+const ScratchPanel = lazy(() => import('../scratch/ScratchPanel'));
 const getId = (n: ExpNode): string => n.id;
 const getChildren = (n: ExpNode): readonly ExpNode[] | undefined => n.children;
 const getText = (n: ExpNode): string => n.name;
@@ -212,6 +213,7 @@ export default function ExplorerPanel() {
   const descriptor = useProjects((s) => s.descriptor);
   const kind = useWorkspace((s) => s.kind);
   const view = useExplorer((s) => s.view);
+  if (view === 'scratches') return <Suspense fallback={null}><ScratchPanel /></Suspense>;
   if (!descriptor || kind === 'none') return <EmptyState />;
   if (view === 'packages') return <Suspense fallback={null}><PackagesView /></Suspense>;
   return <TreeView />;

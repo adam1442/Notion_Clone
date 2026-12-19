@@ -21,6 +21,7 @@ export function nodeIcon(n: ExpNode, expanded: boolean, solutionExt: string): { 
       return { symbol: k === 'web' || k === 'blazor' ? 'project-web' : 'project-cs' };
     }
     case 'projectRef': return { symbol: 'project-cs' };
+    case 'generated': return { ui: 'folder' };
     case 'deps': case 'frameworks': case 'packages': case 'projects': case 'framework': case 'package': return { ui: 'package' };
     case 'dir': case 'root': {
       if (n.name.includes('/')) return { symbol: 'namespace' };

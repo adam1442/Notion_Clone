@@ -70,7 +70,7 @@ export default function ProblemsPanel() {
       return (
         <div style={{ paddingLeft: 22, height: '100%', display: 'flex', alignItems: 'center' }}>
           <div style={{ flex: 1, minWidth: 0, height: '100%' }}>
-            <IssueRow severity={p.severity} message={p.message} code={p.code} location={`${p.source === 'build' ? 'build · ' : ''}${locationOf(p.path, p.line, p.column)}`} onOpen={() => open(p)} />
+            <IssueRow severity={p.severity} message={p.message} code={p.code} location={`${p.source === 'lsp' ? '' : `${p.source} · `}${locationOf(p.path, p.line, p.column)}`} onOpen={() => open(p)} />
           </div>
           <IconButton icon="info" title="Show quick fixes (Alt+Enter)" size="sm" onClick={() => showQuickFixes(p)} />
         </div>

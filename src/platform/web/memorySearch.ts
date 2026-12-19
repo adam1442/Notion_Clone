@@ -2,6 +2,7 @@ import { compileIgnore, matchesAny } from '../glob';
 import { readText } from '../fsUtils';
 import { isUnder, normalize, relative } from '../path';
 import type { SearchMatch, SearchQuery, SearchService } from '../types';
+import { findMultiline } from '../multiline';
 import type { MemoryFs } from './memoryFs';
 
 const ALWAYS_SKIP = ['.git', 'bin', 'obj', 'node_modules'];
@@ -45,8 +46,10 @@ export class MemorySearch implements SearchService {
 
   async *findInFiles(q: SearchQuery, signal: AbortSignal): AsyncIterable<SearchMatch[]> {
     if (!q.pattern) return;
-    const src = q.isRegex ? q.pattern : escapeRe(q.pattern);
-    const re = new RegExp(q.wholeWord ? `(?<![\\p{L}\\p{N}_])(?:${src})(?![\\p{L}\\p{N}_])` : src, q.caseSensitive ? 'gu' : 'giu');
+    const multi = q.multiline === true;
+    const pat = multi ? (q.isRegex ? q.pattern.replace(/\\r\\n/g, '\\n') : q.pattern.replace(/\r\n?/g, '\n')) : q.pattern;
+    const src = q.isRegex ? pat : escapeRe(pat);
+    const re = new RegExp(q.wholeWord ? `(?<![\\p{L}\\p{N}_])(?:${src})(?![\\p{L}\\p{N}_])` : src, `${q.caseSensitive ? 'gu' : 'giu'}${multi ? 'm' : ''}`);
     const maxBytes = q.maxFileSize ?? 2 * 1024 * 1024;
     const root = normalize(q.root);
     let total = 0;
@@ -58,6 +61,14 @@ export class MemorySearch implements SearchService {
       if (st && st.size > maxBytes) continue; // binary / huge files are skipped
       const text = await readText(this.fs, path);
       if (text.includes('\u0000')) continue;
+      if (multi) {
+        const hits = findMultiline(text, re, q.maxResults - total).map((h): SearchMatch => ({ path, ...h }));
+        if (hits.length > 0) {
+          total += hits.length;
+          yield hits;
+        }
+        continue;
+      }
       const lines = text.split(/\r?\n/);
       const batch: SearchMatch[] = [];
       for (let i = 0; i < lines.length && total + batch.length < q.maxResults; i++) {

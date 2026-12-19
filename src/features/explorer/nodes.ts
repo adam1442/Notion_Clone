@@ -1,6 +1,6 @@
 export type NodeKind =
   | 'solution' | 'solutionFolder' | 'project' | 'deps' | 'frameworks' | 'packages' | 'projects'
-  | 'framework' | 'package' | 'projectRef' | 'dir' | 'file' | 'member' | 'more' | 'message' | 'root';
+  | 'framework' | 'package' | 'projectRef' | 'dir' | 'file' | 'member' | 'generated' | 'more' | 'message' | 'root';
 
 export interface ExpNode {
   id: string;

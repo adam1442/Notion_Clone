@@ -18,7 +18,7 @@ const BY_EXT: Record<string, SymbolId> = {
   '.cs': 'cs', '.csx': 'cs', '.csproj': 'csproj', '.fsproj': 'fsproj', '.vbproj': 'vbproj', '.sln': 'sln',
   '.slnx': 'slnx', '.props': 'props', '.targets': 'targets', '.json': 'json', '.xml': 'xml', '.xaml': 'xaml',
   '.razor': 'razor', '.cshtml': 'cshtml', '.md': 'md', '.yml': 'yml', '.yaml': 'yml', '.config': 'config',
-  '.txt': 'text', '.http': 'web', '.html': 'web', '.csproj.user': 'config',
+  '.txt': 'text', '.resx': 'resx', '.http': 'web', '.html': 'web', '.csproj.user': 'config',
 };
 
 export function resolveFileIcon(fileName: string): SymbolId {

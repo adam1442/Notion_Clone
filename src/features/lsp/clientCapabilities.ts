@@ -10,6 +10,8 @@ export const STANDARD_TOKEN_MODIFIERS = ['declaration', 'definition', 'readonly'
 export function buildClientCapabilities(extraTokenTypes: readonly string[] = []): Record<string, unknown> {
   const dyn = { dynamicRegistration: true };
   return {
+    /** csharp-ls: serve decompiled metadata under csharp:/ URIs (fetched via csharp/metadata). */
+    experimental: { csharp: { metadataUris: true } },
     general: { positionEncodings: ['utf-16'], regularExpressions: { engine: 'ECMAScript' }, markdown: { parser: 'marked' }, staleRequestSupport: { cancel: true, retryOnContentModified: [] } },
     window: { workDoneProgress: true, showMessage: { messageActionItem: { additionalPropertiesSupport: false } }, showDocument: { support: true } },
     workspace: {

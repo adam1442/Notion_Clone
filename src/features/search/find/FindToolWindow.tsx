@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { FindField } from './FindField';
 import { Dialog } from '@/ui/Dialog';
 import { IconButton } from '@/ui/IconButton';
 import { notify } from '@/state/notifications.store';
@@ -48,8 +49,8 @@ export default function FindToolWindow() {
   return (
     <div className="fw">
       <div className="fw-bar">
-        <input className="fw-input" dir="auto" placeholder="Find" value={o.pattern} spellCheck={false} onChange={(e) => setOpts({ pattern: e.target.value })} onKeyDown={(e) => e.key === 'Enter' && useFind.getState().run()} aria-label="Find" />
-        <input className="fw-input" dir="auto" placeholder="Replace ($1…)" value={o.replace} spellCheck={false} onChange={(e) => setOpts({ replace: e.target.value })} aria-label="Replace" />
+        <FindField className="fw-input" placeholder="Find" value={o.pattern} onChange={(v) => setOpts({ pattern: v })} onEnter={() => useFind.getState().run()} label="Find" />
+        <FindField className="fw-input" placeholder="Replace ($1…)" value={o.replace} onChange={(v) => setOpts({ replace: v })} label="Replace" />
         <Toggles o={o} set={setOpts} />
         <input className="fi-mini" value={o.mask} placeholder="File mask" spellCheck={false} onChange={(e) => setOpts({ mask: e.target.value })} aria-label="File mask" />
         <select className="fi-mini" value={o.scope} onChange={(e) => setOpts({ scope: e.target.value as typeof o.scope })} aria-label="Scope">{SCOPES.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}</select>

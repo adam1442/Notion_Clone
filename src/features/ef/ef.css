@@ -1,0 +1,26 @@
+.ef-pane { min-height: 0; }
+.ef-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 4px 8px; flex: none; }
+.ef-bar label { display: inline-flex; align-items: center; gap: 4px; color: var(--text-2); font-size: var(--fs-small); }
+.ef-bar select { max-width: 210px; }
+.ef-banner { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 2px 8px; padding: 6px 10px; border-radius: 4px; background: var(--hover); border-left: 3px solid var(--accent); font-size: var(--fs-small); }
+.ef-banner.warn { border-left-color: var(--warning, #d9a400); }
+.ef-banner.err { border-left-color: var(--error, #d9534f); }
+.ef-banner b { color: var(--text); }
+.ef-banner .ef-detail { flex: 1 1 260px; color: var(--text-2); }
+.ef-body { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(200px, 1fr) minmax(280px, 1.6fr); gap: 0; border-top: 1px solid var(--border); }
+.ef-mig { overflow: auto; border-right: 1px solid var(--border); font-size: var(--fs-small); }
+.ef-mig-row { display: flex; align-items: center; gap: 8px; padding: 2px 10px; min-height: 22px; white-space: nowrap; }
+.ef-mig-row:hover { background: var(--hover); }
+.ef-mig-row .id { color: var(--text-2); font-variant-numeric: tabular-nums; }
+.ef-chip { padding: 0 6px; border-radius: 8px; font-size: 11px; background: var(--hover); color: var(--text-2); }
+.ef-chip.pending { background: var(--accent-soft); color: var(--accent); }
+.ef-chip.applied { color: var(--success, #3fa34d); }
+.ef-logwrap { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.ef-logbar { display: flex; align-items: center; gap: 4px; padding: 2px 8px; font-size: var(--fs-small); color: var(--text-2); }
+.ef-log { flex: 1; min-height: 0; overflow: auto; margin: 0; padding: 4px 10px; font-family: var(--font-mono, monospace); font-size: var(--fs-small); line-height: 1.45; white-space: pre-wrap; word-break: break-word; }
+.ef-log div { unicode-bidi: plaintext; }
+.ef-form { display: grid; grid-template-columns: 130px 1fr; gap: 8px 10px; align-items: center; font-size: var(--fs-small); }
+.ef-form .full { grid-column: 1 / -1; }
+.ef-form small { color: var(--text-2); }
+.ef-cmd { grid-column: 1 / -1; margin: 0; padding: 6px 8px; background: var(--hover); font-family: var(--font-mono, monospace); font-size: 11px; white-space: pre-wrap; word-break: break-all; }
+.ef-err { color: var(--error, #d9534f); grid-column: 2; font-size: 11px; }

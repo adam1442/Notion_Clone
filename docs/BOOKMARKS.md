@@ -1,0 +1,9 @@
+# Bookmarks (agent 26)
+`src/features/bookmarks/` — store (`store.ts`, per-workspace key `bookmarks:v1:<root>`, cap 500, debounced save + flush), gutter (`gutter.ts`), actions, tool window (`BookmarksPanel.tsx`), Search Everywhere provider.
+
+* **Gutter:** right lane of the glyph margin (breakpoints keep the left lane); numbered bookmarks show a digit badge, named ones are blue. Lines are tracked with Monaco decorations and written back (250 ms after an edit) so save / close / restart keep the position. Deleting the bookmarked line moves the mark to the next line.
+* **Keys** — Rider: `F11` toggle, `Ctrl+F11 <digit>` set numbered, `Ctrl+<digit>` jump, `Shift+F11` show, `Ctrl+Shift+F2` / `Ctrl+Alt+Shift+F2` next / previous. Visual Studio: `Ctrl+K Ctrl+K`, `Ctrl+K Ctrl+W`, `Ctrl+K Ctrl+N` / `Ctrl+K Ctrl+P`. VS Code: `Ctrl+K Ctrl+Alt+K`, `Ctrl+K Ctrl+L`, `Ctrl+K Ctrl+Alt+N` / `P`. (Extension-style `Ctrl+Alt+K` is *not* used: it is “Commit” in the VS / VS Code schemes. `F11` / `Shift+F11` are debug step keys there. Numbered chords exist only for Rider; every `bookmarks.setNumberN` / `gotoN` action can be bound in Settings ▸ Keymap.)
+* **Tool window:** grouped by file or by list, filter, inline description edit (F2 / context menu / action *Edit Bookmark Description*), double-click / Enter navigates, Delete, Delete all, drag to reorder / move between lists (list mode).
+* **Menus:** Navigate ▸ Bookmarks, editor context menu ▸ Toggle Bookmark. **Search Everywhere:** bookmarks appear on the *All* tab.
+* **Rename / move:** the explorer's rename/move updates paths (next to breakpoints). Renames done outside the IDE are not followed.
+* Settings: `bookmarks.showGutterIcons`, `bookmarks.wrapAround`, `bookmarks.confirmDeleteAll`. File-level bookmarks (line 0) exist via *Toggle Bookmark on Current File*; no explorer context-menu entry yet (P2).

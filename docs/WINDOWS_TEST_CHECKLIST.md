@@ -275,3 +275,166 @@ Prepare three tiny solutions: xUnit (`[Fact]`, `[Theory]+[InlineData]`, one fail
 17. Extract to resource in C# (`MessageBox.Show("Hello")`) and XAML (`<Button Content="Save"/>` and a Persian `Content`): lightbulb / Ctrl+Alt+Shift+X; result compiles; XAML gets `xmlns:res`; undo (Ctrl+Z) reverts the code edit in one step.
 18. `{x:Static res:Strings.` shows the keys (first request may be empty while the cache warms; retype one character).
 19. Tools ▸ Find Missing Translations / Find Unused Resources: counts plausible; “jump” opens the grid on the row.
+
+## Agent 25A — XamlPreviewHost (⏭ nothing below has been run on Windows)
+Prerequisite: a CI artifact (or `dotnet publish tools/XamlPreviewHost -c Release -r win-x64 --self-contained false -o out`) and a .NET desktop runtime ≥ 8.
+1. `tools\xaml-preview\XamlPreviewHost.exe --selftest` (from a terminal in that folder): exit code 0, `selftest.png` + `selftest.json` appear. The PNG: blue title “Real WPF rendering”, a “Design-time only text (promoted)” line, the Persian line right-aligned and shaped correctly, a bordered box, a red-tinted ≈160×28 placeholder, OK/Cancel buttons bottom-right on a checker background. JSON `warnings` mention the unknown type placeholder and `MissingBrush`; `ok:true`.
+2. On a machine with only a newer runtime (e.g. .NET 11 desktop, no 8): the same command still starts (RollForward). Without any desktop runtime: Windows shows the standard “install .NET” prompt.
+3. Protocol by hand (PowerShell): pipe `Content-Length: N` framed `{"type":"hello","id":1}` → response with version/runtime/wpfVersion. A `render` with `xamlText` of a plain `<Button Content="Hi"/>` returns a PNG (decode `pngBase64`), `layoutWidth/Height > 0`, one element `kk1`.
+4. Render real files: a `Window`, a `UserControl` (with `d:DesignWidth/Height`), a `Page`, a standalone `ResourceDictionary` (gallery with swatches), `App.xaml` (gallery of Application.Resources).
+5. Resources: a UserControl using `{StaticResource Brush}` from `App.xaml` → renders with the right color; with `MergedDictionaries` (relative `Source`, `pack://application:,,,/Themes/Colors.xaml`) → merged; a deleted dictionary → warning, render still succeeds; `{StaticResource Nope}` → warning “resolved dynamically”, render succeeds.
+6. Error mapping: break the XAML (unclosed tag, unknown property `Foo="1"` on Button, bad `Grid.Row="x"`) → `error.line/col` match the **original** text even when `x:Class` / event handlers / multi-line attributes precede it; the line is correct for a file with CRLF and for one with Persian text.
+7. Hit-test accuracy: render a Grid with nested panels; `hitTest` at a button centre → `chain[0]` is the button’s uid, followed by its panels; on an empty transparent area of a Grid → the Grid (rectangle fallback); `sourceMap[uid]` selects the right element in the editor. With `dpi:192` coordinates must be divided by `scale`.
+8. Persian: `FlowDirection="RightToLeft"` text, a `FontFamily="/Fonts/#Vazirmatn"` (font file in the project) → shaped correctly; a bundled font that is missing falls back silently.
+9. Images: `<Image Source="Assets/logo.png"/>` and `pack://application:,,,/Assets/logo.png` render; an `http://…` image is removed with a warning; after rendering, the PNG file can be deleted/overwritten in Explorer (no lock after the GC).
+10. Unknown/third-party controls without assemblies: placeholders at the right size; the Visual Studio-style `{x:Type local:X}` style is dropped with a warning; no exception.
+11. Cancellation: send 5 `render` requests quickly → only the last returns `ok:true`, the others `cancelled:true`. A `hitTest` sent between them does not cancel a render.
+12. Watchdog: a XAML with an expensive template (e.g. 20 000 TextBlocks) and `options.timeoutMs:1000` → `timeout` error with `restart:true`; if the host does not return within 1.5 s it exits (check Task Manager).
+13. Memory: 50 consecutive renders of a mid-size window (watch Task Manager): working set stays flat (≲ +50 MB after warm-up); after 150 renders (or > 700 MB) `restart:true` is returned.
+14. PNG size: a 3000×2000 render at dpi 96 → `pngPath` in `options.tempDir` (not base64), only the last 3 files remain; 6000×6000 → size capped to 4096 px with a warning.
+15. Untrusted vs trusted: `<ObjectDataProvider …/>` is removed with a warning when `trusted` is absent, and works when `trusted:true`.
+16. **Phase 2 (experimental):** `trusted:true, loadAssemblies:true, assemblyPaths:[…\bin\Debug\net8.0-windows\MyApp.dll]` → a `local:MyControl` renders for real (no placeholder); `bin\…\MyApp.dll` can be rebuilt while the host runs (shadow copy); after a rebuild the next render returns `restart:true`; a path outside the project is refused with a warning; `loadAssemblies:true` without `trusted` loads nothing. `d:DataContext="{d:DesignInstance Type=local:MainViewModel}"` fills bindings; a VM that throws in its constructor gives a warning, not a crash. Report whether `pack://application:,,,/MyApp;component/Themes/X.xaml` and third-party libraries (MaterialDesign/HandyControl) render.
+
+
+## XAML Preview (25B) — on-device tests
+Prereq: portable ZIP from CI containing `tools\xaml-preview\XamlPreviewHost.exe`; .NET 8+ Desktop Runtime installed (except test 2).
+1. **Host start/stop.** Open a WPF project, open `MainWindow.xaml`, press **Ctrl+Alt+P**. Expect the picture within a few seconds (first render is the slowest), Services ▸ *XAML Preview* shows state *ready*, a PID and a working set. Close the preview (hide the tool window), wait `idleStopMinutes` (set 1) → Task Manager shows no `XamlPreviewHost.exe`; Services state *stopped*. Re-open → it starts again. Close the IDE while the preview is open → no host process remains.
+2. **Runtime missing.** On a machine/VM without the desktop runtime (or rename `dotnet` folder): open the preview. Expect **no modal .NET dialog** and the card “.NET Desktop Runtime missing” with `winget install Microsoft.DotNet.DesktopRuntime.8`, *Copy command*, *Download page*. Install, press *Retry* → renders.
+3. **Missing host.** Rename `tools\xaml-preview`. Card “Preview host not found” naming the expected path; set `xaml.preview.hostPath` to the exe elsewhere → *Test host* shows version/runtime.
+4. **Window + UserControl.** Render a `Window` (no chrome, content only) and a `UserControl` with `d:DesignWidth/DesignHeight`; Size ▸ presets / orientation / DPI 150 % change the picture size; *Auto size to content* measures.
+5. **Edit → refresh timing.** Mode *On save*: edit, Ctrl+S → picture updates (“Out of date” badge while dirty). Mode *While typing*: ≈800 ms after the last keystroke; switch **Power Save on** → typing mode behaves like On save. Type quickly for 10 s → no queue build-up, previous picture stays until the new one arrives (no flicker).
+6. **Click-to-source accuracy.** Click a nested Button/TextBlock → exactly that element is selected in the editor; Ctrl+click → only its opening tag; double-click a TextBlock → its `Text` value is selected. Check an element inside a Persian (RTL) text file and one inside a `DataTemplate`.
+7. **Caret / Structure sync.** Move the caret through the XAML → green outline follows (≈100 ms). Hover rows in the Structure window → orange dashed outline.
+8. **Errors.** Break the XML (`<Button` unclosed) and a property (`Width="abc"`): the list shows kind/message with the **original** line:col, click jumps there, a red squiggle appears (owner `xaml-preview`); fixing and saving clears it. Missing `StaticResource` → warning list entry, not an error.
+9. **Dictionaries.** Preview a view that merges `Themes\Colors.xaml`; edit a brush there and save → the preview re-renders without touching the view. Same for App.xaml.
+10. **Assembly loading.** Turn on *Load project assemblies*: the confirmation (“runs project code…”) appears once per workspace; *Cancel* → custom controls stay red placeholders; *Load and run* with an unbuilt project → “Build then preview” button works; after a build, custom controls render. *Forget assembly trust* asks again.
+11. **Memory.** Trigger 100 refreshes (hold Ctrl+Alt+P / Refresh). Services shows host working set; the host restarts itself after its limit (`restart` hint → state returns to *ready* on the next render), IDE stays responsive; no orphan processes.
+12. **Crash recovery.** Kill `XamlPreviewHost.exe` from Task Manager while previewing → state *restarting*, picture returns automatically (max 3 tries, then “Restart host”).
+13. **Split Preview.** Toolbar ▸ columns: pane opens at the right of the editor, resize with the grip, editor stays usable; closing the tab / toggling removes it and the editor returns to full width.
+14. **Export.** Copy image → paste into Paint (transparent areas preserved); Save PNG… writes a valid file (Persian path too).
+
+## Agent 26 — Postfix, Bookmarks, MVVM (on-device tests)
+Postfix
+- [ ] In a `.cs` file type `items.` → list shows `foreach`, `var`, … below the Roslyn members; `items.fo` filters to `foreach`; Enter replaces `items.fo` with `foreach (var item in items) { }` and Tab cycles `item`.
+- [ ] After a call `GetItems().`, an indexer `map["k"][0].`, `await Foo(1).`, `new List<int>().`, `a?.b.`, a generic call `x.Select<int>(y)[0].`, a parenthesized `(a + b).`, a string `"abc".`.
+- [ ] Multi-line chain `items⏎    .Where(x => x.Ok)⏎    .` + `.var` → whole chain moves into `var … = …;` with correct indentation (also in a CRLF file).
+- [ ] `.sel` selects the expression. Inside `// comment.` and `"str.` nothing is offered; Settings toggle changes that. Persian identifier `نام.` works.
+- [ ] Settings ▸ Editor ▸ Postfix Templates: disable `.cw`, add a user template, export / import / reset, “Run self-tests” = 0 failed.
+Bookmarks
+- [ ] F11 toggles (gutter icon right of the breakpoint dot), `Ctrl+F11 3` sets number 3 (badge), `Ctrl+3` jumps; Shift+F11 lists; next/previous wrap.
+- [ ] Type lines above → icon follows; close + reopen IDE → bookmarks and descriptions are back at the right lines; rename the file in Explorer → bookmarks follow; move to another folder too.
+- [ ] Tool window: filter, F2 inline description (Persian text), double-click navigates, drag in list mode, Delete all asks. Search Everywhere finds a bookmark by description.
+MVVM (sample `MainViewModel : ` with `public string Name { get; set; }`, a `Save()` method, a `CanSave()` method)
+- [ ] Lightbulb / `Alt+Enter` / Refactor This: Implement INotifyPropertyChanged → confirm → builds; apply again → no longer offered; Ctrl+Z restores in one step.
+- [ ] Convert to INPC property and back; Convert to [ObservableProperty] in a project **without** CommunityToolkit.Mvvm → package prompt → restore → edit → project builds; and back.
+- [ ] Create [RelayCommand] (toolkit) / ICommand property + RelayCommand class (no toolkit); select `Item` → Generate ObservableCollection; Add partial. File-scoped and block namespaces, CRLF and tab-indented files.
+- [ ] Action *MVVM Refactorings: Run Self-Checks* = 0 failed.
+
+## Agent 28 — Visual .editorconfig · Assets · Dependencies (verify on device)
+**.editorconfig**
+1. Open a real `.editorconfig` with comments, mixed `key=value`/`key = value`, CRLF and a BOM. Click “Visual editor”, change `indent_size`, add `csharp_prefer_braces`, remove one option (reset). Switch to Raw: only those lines changed (check Local History diff); comments, blank lines, spacing, EOL, BOM untouched; Ctrl+Z in Raw undoes the visual edit.
+2. Section list: add `[*.{xaml,axaml}]`, duplicate, rename, reorder, delete (comment above goes with it). “N files” matches the Explorer; `root = true` toggle adds/removes the line at the top.
+3. Pick a `.cs` file in “Effective for”: badges show the correct origin (a parent `.editorconfig`, section, line).
+4. Save the file with `dotnet_diagnostic.CA1707.severity = error` (Analyzer page) → Problems/squiggles update in an open `.cs` file within a few seconds (watcher → Roslyn). Naming rule `_camelCase` private fields flags `Foo` and accepts `_foo`; `dotnet format`/VS honours the same file.
+5. Presets (each of the four), Import from another file, “Create .editorconfig for this solution” in a folder without one. Persian comment lines stay intact.
+**Assets**
+6. In a WPF project with `Images\a.png`: Assets lists it as **None** with the “not in build” banner. Build action ▸ Resource → csproj diff shows `<None Remove>` + `<Resource Include>`; build succeeds; `pack://application:,,,/<Assembly>;component/Images/a.png` loads at runtime (`new BitmapImage(new Uri(...))`). Content + PreserveNewest copies to the output folder. Set back to None removes the lines.
+7. Thumbnails for png/jpg/gif/bmp/ico/webp/svg; a > 20 MB image shows ⚠ and does not spike memory (Task Manager); scroll a 2 000-file folder smoothly.
+8. Copy pack URI / relative URI; Insert `<Image>` at the XAML caret; drag a row into the XAML editor (drop position = caret); hover over `Source="/Images/a.png"` and over a C# `"pack://…"` literal shows the preview.
+9. Rename with “update references” changes XAML/C#/csproj lines and the app still builds; Delete warns about usages and goes to the recycle bin; Find usages lists XAML/C#/csproj lines.
+**Dependencies**
+10. Solution with a cycle A→B→C→B: the graph shows a red dashed cycle and the cycle list; zoom/pan/Fit/export SVG+PNG (files appear next to the .sln and open in a browser).
+11. Add `Newtonsoft.Json 12.0.1` to a project, restore, “Check vulnerable”: severity High, advisory link opens in the browser, badge on the node and in the header; Update → fixed version, re-check clears it. Check JSON parse also with the installed SDK version (`dotnet --version`) – report any shape difference.
+12. Disconnect the network → the check ends with the “NuGet source is unreachable” message (no hang; Cancel works mid-run and kills `dotnet`). Before restore → “not been restored” message.
+13. Two projects referencing different versions of one package → “conflict” badge, Consolidate to the higher version edits both projects (or Directory.Packages.props with CPM).
+
+## Agent 24 — Hot Reload (`dotnet watch`) & WPF Binding Errors (verify on device)
+Run “Hot Reload: Run Pattern Self-Checks” and “Binding Errors: Run Parser Self-Checks” first (both must report 0 failed). Run `dotnet watch --help` and compare with `src/features/hotreload/patterns.ts` (`WATCH_FLAGS`); record differences in DECISIONS.
+**Hot Reload**
+1. WPF sample, Run ▸ *Run with Hot Reload*. Run tab shows `dotnet watch run --project … --no-launch-profile --non-interactive …`; status bar goes building → ready. Note the exact output lines; fix `RULES` if any state is wrong (⏭ strings unverified).
+2. Change a method body (e.g. a `Title` string in a ViewModel), Ctrl+S → “🔥 Hot Reload: applying” then ready; the running window changes without restarting (window handle/PID the same).
+3. Rude edit (rename a property used by XAML or change a method signature), Ctrl+S → with default settings the app restarts (state “building — restarting automatically”). Set `hotReload.rudeEdit = ask`: status item offers *Restart now / Keep running*; both answers work (⏭ stdin) — if not, record it.
+4. Introduce a compile error: state “error”, the error appears in Build/Problems and as an editor squiggle, fixing it returns to ready and clears them.
+5. XAML: change a `Text=` in a window XAML and save. Record whether dotnet watch reacts by itself (status tooltip shows “XAML: handled by dotnet watch” / “not handled”) and whether the live window updated. Try `xamlChangeBehavior` = restart / rebuildOnDemand (*Rebuild & Restart* in the status menu) / ignore.
+6. `saveTrigger = autosaveAfterDelay`: edit a .cs file, do not save — it is saved after the editor autosave delay and applied; an unmodified file is never touched. `manual`: the action `Apply Hot Reload Changes` (Ctrl+Alt+Shift+F9) saves the modified project files so dotnet watch sees them.
+7. Start a debug session, then *Run with Hot Reload* → refused with the explanation; the status bar shows “off while debugging”.
+8. Stop (Ctrl+F2) and close the app: Task Manager shows no leftover `dotnet`/app processes; closing the IDE during a watch session also leaves none.
+9. `hotReload.restartOnly` → command contains `--no-hot-reload`; `hotReload.lowMemory` off → no `--disable-build-servers` (use it if your SDK rejects the flag).
+**Binding errors**
+10. In a WPF app with a deliberately wrong `{Binding UserNam}`: lightbulb on `App.xaml.cs` shows “Enable WPF binding error output”; preview → Insert; Local History has a “Before enabling WPF binding error output” revision; running again says “already enabled”.
+11. Run in Debug configuration: the Binding Errors window (and the status badge) shows “Path not found → TextBlock.Text”, count increments, repeated errors collapse into one row. Release build: no output (guarded by `#if DEBUG`).
+12. Select the row: candidates list shows the XAML line with **High** confidence when the DataContext type matches; double-click opens it at that line. *Go to ViewModel type* opens the class; *Create property in ViewModel* adds the property (undo works).
+13. Debug (F5) the same app: the same errors arrive (via the Run/Debug console); the panel hint says whether DAP forwarding was detected.
+14. Persian: a binding with `Path=نام` / `Name="عنوان"` is listed and linked correctly. Converter failure (bad `ConvertBack`): *Open converter* opens the converter class.
+15. “Ignore this pattern” hides the row and lowers the badge; Settings ▸ Tools ▸ Binding Errors lists the pattern and removing it shows the row again. “Clear on new run” empties the list on the next run.
+
+
+## Agent 27 — Decompiler, External Tools, Scratch files (Windows, ⏭ all unverified)
+**Decompiler**
+1. Tools ▸ Decompiler ▸ *Install ILSpy Command-Line Tool* with the .NET SDK installed: the dialog streams `dotnet tool install ilspycmd --tool-path …\data\tools\ilspycmd`; afterwards `ilspycmd.exe` exists there. With an old SDK the error mentions pinning a version (Settings ▸ Tools ▸ Decompiler). Offline → “NuGet could not be reached”. Run it again → “already installed — use Update”.
+2. In a project, Ctrl+click `Enumerable`/`Where` (`using System.Linq;`): a read-only tab “Enumerable [decompiled]” opens with the banner; typing does nothing; the caret is on the declaration / the `Where` overload; Find (Ctrl+F) and folding work. Repeat with a WPF type (`Window`, `Button`): real method bodies (not `throw null`). Repeat with a NuGet type (e.g. `JsonConvert`). Note which server (Roslyn / csharp-ls) answered and whether the text came from the server or ILSpy (banner text differs).
+3. Run the same navigation a second time: instant (cache); `data\cache\decompiled\<hash>\*.cs` exists. Set cache limit to 10 MB, decompile many types: old files disappear.
+4. Tools ▸ Decompiler ▸ *Decompile Assembly…* → pick a DLL: type list appears with filter; Enter opens the first match. **Export as Project…** → folder `<name>.decompiled` with a `.csproj`. A DLL > 8 MB shows the “Continue anyway” gate. Cancel during export kills `ilspycmd` (Task Manager).
+5. Explorer: right-click a NuGet package node (restored) → Decompile…; right-click a `.dll` in bin → Decompile….
+6. Record the real `ilspycmd -l c -l i …` output format; if the list is empty fix `parseTypeList` (ilspy.ts).
+**External tools**
+7. Settings ▸ Tools ▸ External Tools ▸ *Detect installed tools*: Add Windows Terminal / VS Code / Explorer. Create a tool: program `C:\Windows\System32\where.exe`, args `$FilePath$`, output *Output window*, on a file named `C:\Users\me\پروژه آزمایشی\نمونه فایل.cs`: the Run window prints the path intact (one argument, spaces + Persian).
+8. Same tool with `$Prompt:Pattern$` asks for text; cancelling aborts. `$SelectedText$` containing `"` and `&` arrives unchanged (use `echo`-like tool such as a small .exe printing argv).
+9. Output modes: hidden (toast), terminal (typed into PowerShell and cmd profiles), detached (VS Code opens, IDE stays responsive, no console window flashes — if one does, tell the next agent). “Run through shell” with an argument `a'b`. “Save all” and “Reload after run” (use a formatter).
+10. Tools ▸ External Tools lists the tool; enable the Explorer / editor checkboxes → context menus show it; Keymap page: search “externalTool” and bind `Ctrl+Alt+1`; it runs. A workspace-scope tool asks for trust once.
+11. Check suggestion arguments: `explorer /select,` (backslashes), `code -g file:line:col`, WinMerge/BCompare with the prompt, Snoop start, Notepad++ `-nLINE`.
+**Scratch files**
+12. `Ctrl+Alt+Shift+Insert` → C# Program → file appears under Explorer ▸ Scratches; the bar shows “Run Scratch”. `Ctrl+Shift+F10` runs strategy A (SDK < 10) or B (SDK 10+, after the probe): output incl. Persian text in the Scratch Console and Run window; last-run info is listed in the Scratches view.
+13. Add `#:package Newtonsoft.Json@13.0.3` and use `JsonConvert`: runs under A and B. `//#:package` form works under A. Unknown package → `NU1101` listed in the console diagnostics. Syntax error → `CS…` entry; click jumps to the line.
+14. Settings ▸ Tools ▸ Scratch Files: force A, force B on an old SDK (falls back to A with a note). “Check dotnet run file.cs Support” reports the SDK version and probe result.
+15. Stop button during `while(true)`: process tree dies. Create >20 scratch runs of different files: `data\cache\scratch` keeps ≤ 20 folders. *Clean Up Scratch Build Cache* empties it.
+16. Promote… a class scratch into a project subfolder: namespace equals `<RootNamespace>.<Sub.Folder>`. Delete/rename from the Scratches view; Search Everywhere “Scratch: …”.
+
+
+## Agent 29 — Generated Sources, Entity Framework, Performance Monitor
+**Generated sources**
+1. Open the WPF sample solution, build. Explorer ▸ project ▸ **Generated** ▸ expand: *Markup* lists `MainWindow.g.cs`, `MainWindow.g.i.cs`, *Global usings*, *Assembly info*. Open `MainWindow.g.cs`: read-only, banner “Generated — do not edit”, *Open source markup* opens `MainWindow.xaml`. Typing does nothing; Delete/F2 on the node do nothing.
+2. Rebuild while the node is expanded: list refreshes within ~2 s (no flicker, no CPU spike). Collapse and close the solution: no watcher remains (Resource monitor: no handle on `obj`).
+3. Project context menu ▸ **Emit Generated Files…**: preview shows two `+` lines; accept; csproj keeps comments, BOM and CRLF; build with CommunityToolkit.Mvvm: `Generated/CommunityToolkit.Mvvm.SourceGenerators/…` appears under *Source generators*. Run again: preview shows `-` lines, accept: properties gone, original text restored byte-for-byte (compare in Git).
+4. In a view-model with `[ObservableProperty]`: **Show Generated Code for This Class** (`Ctrl+Alt+Shift+G`) lists/opens the toolkit output; in `MainWindow.xaml.cs` it finds `MainWindow.g.cs`. Go to Definition on `InitializeComponent()` lands in the read-only `.g.cs` with the banner.
+5. (P2) With emit off: Go to Definition on a generated member — if the server returns `roslyn-source-generated:`, text opens read-only; otherwise nothing breaks. Record the actual request/URI in DECISIONS.
+**Entity Framework** (sample: console/WPF project + `Microsoft.EntityFrameworkCore.Sqlite`, an `AppDbContext`, no `Design` package)
+6. Tools ▸ Entity Framework: DbContext project/startup/context are preselected; banner “dotnet-ef is not installed” (if so) → **Install… ▸ Portable**: log shows `dotnet tool install dotnet-ef --tool-path …\data\tools\dotnet-ef`, chip shows version. Settings ▸ Entity Framework ▸ tool location “dotnet ef only” re-detects.
+7. Banner “does not reference …Design” → **Add package**; then **Refresh**: migrations list empty (“No migrations yet.”). Note the EF Core version used for Design = project version.
+8. **Add Migration…** `Initial`: name validation blocks `2fast`; file opens in the editor; Local History has a snapshot of the folder (when files existed). Add a second one, then **Remove Last**: confirmation, files removed, snapshot rolled back.
+9. **Update Database…** (SQLite file): Pending → Applied chips after refresh (check whether the installed tool prints `(Pending)`; whether `--json` was used is visible in the log). **Script…** idempotent to a file, opens it. **Drop Database…** asks twice; database file gone. Connection override is not in settings.json nor in the log (`"***"`).
+10. Error guidance: remove the Design package → command shows the banner with the fix button; add a second DbContext → “More than one DbContext” → *Choose DbContext*; `--no-build` right after a code change → build-related guidance; Cancel during a long `database update` kills the tree.
+11. Persian text in a migration name comment/log line renders correctly (log uses `dir=auto`).
+**Performance**
+12. Run the WPF app; open Tools ▸ Performance Monitor: after ~3 s CPU/working-set/private charts move; compare with Task Manager (CPU relative to machine). Hover shows values; Pause freezes; Copy CSV pastes ≥ 1 row per sample. Threads show n/a.
+13. Hide the window (switch to another bottom tab): Task Manager shows no periodic activity from Kekenik; reopen: history preserved. Close the app: status “Process exited — history kept”, sampler stops. Power Save Mode on: interval ≥ 3 s.
+14. Debug (F5) the app: selection switches to “Debugged process (PID n)” (needs netcoredbg `process` event; else use the PID field). Attach by PID of any exe works.
+15. dotnet-counters: **Install (portable)**; note the mode shown (`monitor-json` / `collect` / `monitor-table`) and paste a few raw lines into DECISIONS. Start counters: GC heap, allocation rate, gen0/1/2, exceptions (throw a few), thread-pool queue move. Stop counters ends the process (no `dotnet-counters.exe` left). Run the *Counter Parser Self-Checks* action: 6 passed.
+
+
+## Agent 30 — Workspace Trust, self-update, spell checker (verify on Windows)
+**Trust**
+1. [ ] Open a folder that is not in `trust.trustedPaths`: the dialog appears *before* the explorer fills; “Open in Restricted Mode” → banner “Restricted Mode — Trust this workspace…”, status-bar badge.
+2. [ ] Restricted: Build/Run/Test/Publish/EF menus are greyed or show “Requires a trusted workspace” with **Trust…**; a new terminal is refused; Output ▸ Language Server says it was not started; XAML preview says “Restricted Mode…”; debug F5 refused; External Tools refuse; Scratch run refused. Editing, Find in Files, Settings, Git log/diff/status still work.
+3. [ ] Restricted + Git: commit works, hooks do **not** run (put `echo HOOK>&2 & exit 1` into `.git\hooks\pre-commit` and confirm the commit succeeds with the one-time toast); with the folder trusted the hook runs and blocks.
+4. [ ] Click **Trust…** → “Trust this folder”: banner disappears, terminal / build / language server start **without restarting the app**.
+5. [ ] Choose “Trust parent folder (D:\Projects)”: a sibling project opened later is trusted without a prompt. A folder named `D:\Projects2\x` still prompts.
+6. [ ] Settings ▸ Security ▸ Workspace Trust: list shows entries; Remove → new builds/terminals are refused at once; running terminal keeps running until closed; after restart the prompt returns.
+7. [ ] `startupPrompt = untrustedOnly`: choose Restricted once, reopen → no prompt; `never` → opens restricted silently; `enabled = off` → everything works, no banner.
+8. [ ] Open via drag & drop, via `KekenikCode.exe D:\path`, via File ▸ Open Recent and via startup restore: all prompt for an untrusted folder.
+9. [ ] Welcome ▸ New Project still works (creates, trusts and opens the folder). Drag a single `.cs` file onto the window: editing works, Run is refused.
+10. [ ] Edit the workspace settings file to contain `"security.workspaceTrust.enabled": false` → no effect (app-level only).
+
+**Updates** (do this on a *copy* of the portable folder)
+11. [ ] Without a manifest URL: Help ▸ Check for Updates… says it is not configured. `http://` URL is refused in Settings and in the dialog.
+12. [ ] Publish a test release with the release workflow (or host `latest.json` + zip): Check shows version, notes, size, the unsigned warning. “Skip this version” silences auto-check; clear the setting to see it again. An older manifest needs the “Install anyway” checkbox.
+13. [ ] Download: progress moves, Cancel stops it and removes `.part`; a manifest with a wrong sha256 → “SHA-256 … does not match”, file deleted; a manifest size larger than Settings ▸ Maximum download size → refused before downloading.
+14. [ ] Restart and update: app closes, restarts as the new version; About shows it; `data\` untouched (settings, tools, logs present); `KekenikCode.exe.old` and `tools.old\` exist; `data\logs\update.log` ends with “done”.
+15. [ ] Rollback: make the package invalid after hashing (e.g. host a zip whose `tools\` contains a locked file, or temporarily deny write on the folder); log shows FAILED + “restored the previous executable”, the old version starts again.
+16. [ ] Antivirus / SmartScreen: note any prompt for `apply.ps1` / powershell (`-ExecutionPolicy Bypass -WindowStyle Hidden`) and for the relaunched exe.
+17. [ ] Run the app from a folder inside a Job-restricted launcher (e.g. started from another tool) and confirm the helper still survives the exit (breakaway fallback path).
+
+**Spell checker**
+18. [ ] Settings ▸ Editor ▸ Spelling ▸ enable: Task Manager shows memory rising by roughly the page’s estimate for English; typos in comments/strings get dotted underlines; quick fix lightbulb offers 5 replacements, add to dictionary, ignore in file.
+19. [ ] Put `fa.aff` + `fa.dic` in `data\dictionaries\fa\`, add `fa` to Languages: Persian comments are checked (ي/ك typed with Arabic letters are accepted as ی/ک); note memory with en + fa loaded and the false-positive rate on verbs.
+20. [ ] Power Save Mode on → underlines disappear; a >2 MB file shows none; idle for the unload time → memory drops (dictionaries listed as nothing loaded).

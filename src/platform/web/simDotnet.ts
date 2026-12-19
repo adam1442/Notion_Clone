@@ -1,5 +1,6 @@
 import { readText, writeText } from '../fsUtils';
 import type { FileSystemService } from '../types';
+import { simWatch } from './simWatch';
 import { simState } from './simRegistry';
 import { isWpfProject, simGenerateMarkup, simRestoreAssets, type NameClash } from './simMarkup';
 
@@ -8,6 +9,8 @@ import { isWpfProject, simGenerateMarkup, simRestoreAssets, type NameClash } fro
  * Shared by `FakeProcess` (ProcessService) and `SimulatedShell` (PtyService). Output mimics MSBuild “minimal”
  * verbosity so that the real parser, Build/Run/Problems windows and editor markers are exercised end to end.
  */
+import { simEf, simTool, simToolManifest } from './simEf';
+
 export interface SimIo {
   out(s: string): void;
   cancelled(): boolean;
@@ -406,10 +409,17 @@ export async function runSimDotnet(args: string[], cwd: string, fs: FileSystemSe
     }
     case 'run':
       return simRun(fs, args, cwd, io);
+    case 'watch':
+      return simWatch(args, io);
     case 'test':
       return simTest(fs, args, cwd, io);
     case 'new':
+      if (args[1] === 'tool-manifest') return simToolManifest(io);
       return simNew(fs, args, cwd, io);
+    case 'ef':
+      return simEf(args, fs, io);
+    case 'tool':
+      return simTool(args, fs, io);
     case 'add':
     case 'remove':
     case 'list':

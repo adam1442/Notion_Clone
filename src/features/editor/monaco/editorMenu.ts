@@ -120,6 +120,7 @@ export function buildEditorMenu(ed: editor.IStandaloneCodeEditor, monaco: Monaco
         actionItem('nav.back', { label: 'Back' }),
         actionItem('nav.forward', { label: 'Forward' }),
         actionItem('nav.lastEditLocation', { label: 'Last Edit Location' }),
+        actionItem('bookmarks.toggle', { label: 'Toggle Bookmark' }),
       ],
     },
     {

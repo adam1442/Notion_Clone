@@ -36,7 +36,7 @@ function NewItemBody({ def, dir, close }: { def: TemplateDef; dir: string; close
     <Dialog open title={`New ${def.title}`} width={440} onClose={() => close(false)} buttons={[{ id: 'c', label: 'Cancel', onClick: () => close(false) }, { id: 'ok', label: 'Create', primary: true, disabled: error !== undefined || busy, onClick: submit }]}>
       <div className="kk-newitem">
         <FileIcon symbol={def.icon as SymbolId} size={18} />
-        <Input ref={ref} value={name} invalid={!!error} onChange={(e) => setName(e.target.value)} placeholder={def.nameKind === 'folder' ? 'Folder' : 'Sub/Folder/Name'} aria-label="Name" dir="auto" />
+        <Input ref={ref} value={name} invalid={!!error} onChange={(e) => setName(e.target.value)} placeholder={def.nameKind === 'folder' ? 'Folder' : def.anyExtension ? 'Name.extension' : 'Sub/Folder/Name'} aria-label="Name" dir="auto" />
       </div>
       <div className="kk-hint" data-kind={error ? 'error' : check.warning ? 'warn' : undefined}>
         {error || check.warning || (def.description ?? (def.nameKind === 'folder' ? 'Use Sub/Folder to create nested folders.' : 'Use Sub/Folder/Name to create the file in sub-folders.'))}

@@ -4,6 +4,8 @@ import { debounce } from '@/core/async';
 import { loadMonaco } from '@/features/editor/monaco/loader';
 import { getDocState, type Doc } from '@/features/editor/service/documents';
 import { markerPipeline } from '@/features/diagnostics/markerPipeline';
+import { setExtraProblems } from '@/features/problems/extra';
+import type { Problem } from '@/features/problems/model';
 import { isPowerSave } from '@/features/resources/powerSave';
 import { getSetting } from '@/features/settings/api';
 import { DotnetService } from '@/features/dotnet/service';
@@ -57,10 +59,15 @@ export async function startMsbuild(): Promise<MsbuildHost> {
     const model = c.doc.model;
     if (model.isDisposed()) return;
     const state = getDocState(c.doc.path);
-    if (!getSetting<boolean>('msbuild.diagnostics') || isPowerSave() || (state && state.large !== 'normal')) { markerPipeline.clearOwner(OWNER, model); return; }
+    if (!getSetting<boolean>('msbuild.diagnostics') || isPowerSave() || (state && state.large !== 'normal')) { markerPipeline.clearOwner(OWNER, model); setExtraProblems(OWNER, c.doc.path, []); return; }
     const opts = await options(c);
     const findings = analyzeMsbuild(model.getValue(), opts);
     markerPipeline.publish(OWNER, model, findings.map((f) => toMarker(model, f)), findings);
+    setExtraProblems(OWNER, c.doc.path, findings.filter((f) => f.severity !== 'hint').map((f): Problem => {
+      const a = model.getPositionAt(f.start);
+      const b = model.getPositionAt(Math.max(f.end, f.start + 1));
+      return { id: `p:${f.code}:${f.start}`, source: 'project', severity: f.severity === 'hint' ? 'info' : f.severity, code: `msbuild.${f.code}`, message: f.message, path: c.doc.path, line: a.lineNumber, column: a.column, endLine: b.lineNumber, endColumn: b.column };
+    }));
   };
 
   const schedule = (c: Controller): void => {
@@ -137,6 +144,7 @@ export async function startMsbuild(): Promise<MsbuildHost> {
       byUri.delete(c.doc.model.uri.toString());
       controllers.delete(key);
       if (!c.doc.model.isDisposed()) markerPipeline.clearOwner(OWNER, c.doc.model);
+      setExtraProblems(OWNER, c.doc.path, []);
     },
   };
 }

@@ -36,3 +36,43 @@ Source: bug report from a real Windows portable build (first desktop run). All i
 | F3 | 10A | Spot-audit of ✅ claims | ✅ no false claims found | 2 | 3 | – | audit 68/0, xaml 198/198 + 85/85, mc3024 4/4, rpc OK, DAP demo OK |
 | F4 | all | Remaining ❌/🟡/⏭ | unchanged | – | – | Windows, Roslyn, netcoredbg, real servers | docs/REMAINING.md |
 
+
+## Agent 10G (2026-12-20)
+
+| id | owner agent | item | status | priority | est. calls | blocked-by | verification plan |
+|---|---|---|---|---|---|---|---|
+| G1 | 10A | keymap conflict VS `Ctrl+Alt+P` (debug.attach vs xaml.preview.open) — a ✅ claim that was false | ✅ | 1 | 2 | – | `node scripts/audit.mjs` 0 FAIL |
+| G2 | 10A | audit harness aborted on a deleted module | ✅ | 1 | 3 | – | audit runs to the end |
+| G3 | 22 | .csproj diagnostics missing from Problems | ✅ | 2 | 4 | – | browser: invalid Nullable + duplicate TargetFramework listed |
+| G4 | 27 | external diff tool not reachable from Git window | ✅ (⏭ real tool) | 2 | 2 | Windows | browser: menu item present |
+| G5 | 27 | scratch diagnostics not in Problems | 🟡 | 3 | 1 | dotnet on Windows | types only |
+| G6 | X2 | Tab menu Go to Related; keymap for Go to Related / Code-Behind | ✅ | 3 | 2 | – | browser: menu + Ctrl+Alt+Home |
+| G7 | 22 | Alt+Enter precedence | ✅ | 2 | 1 | – | browser: Explorer → Alt+Enter opens Project Properties |
+| G8 | 8 | Terminal GPU toggle “missing” | ✅ already present | 3 | 1 | – | browser: Settings search “GPU” |
+| G9 | 6 | Unstage single hunk | ✅ logic / 🟡 dialog | 2 | 4 | – | hunk-git-check 32/0 with real git |
+| G10 | all | everything else ❌/🟡/⏭ | unchanged | – | – | Windows, Roslyn, netcoredbg | docs/REMAINING.md |
+
+## Agent 10H (2026-12-21) — icon swap + New ▸ resx / File + completion
+
+| id | owner agent | item | status | priority | est. calls | blocked-by | verification plan |
+|---|---|---|---|---|---|---|---|
+| H1 | 9/shell | Replace app icon with the user's artwork in every size/format | ✅ | 1 | 4 | Windows build to see the exe icon | `identify` on all files; ico has 7 sizes; icns chunks ic07–ic14; build inlines title-bar PNG |
+| H2 | 4/8 | New ▸ Resource File (.resx) | ✅ | 1 | 3 | – | `scripts/newitem-checks.ts` |
+| H3 | 4/8 | New ▸ Localized Resource Set (.resx + cultures) | ✅ | 1 | 2 | – | `scripts/newitem-checks.ts` (default fa; fa+ar+en = 4 files) |
+| H4 | 4/8 | New ▸ File… (user types name with any extension, none appended) | ✅ | 1 | 2 | – | `scripts/newitem-checks.ts` (verbatim name, warning w/o extension, dotfiles, empty blocks Create) |
+| H5 | 10G note | Static `Ctrl+Alt+P` hint in XAML tab/context menu and wrong hint on Refresh | ✅ | 3 | 2 | – | `shortcutOf()`; tsc |
+| H6 | 10A | `scripts/audit.mjs` re-run | 🟡 | 2 | 0 | `jsdom` not installed (package.json frozen) | run locally with `npm i -D jsdom` outside the agent sandbox |
+| H7 | all | Remaining ❌/🟡/⏭ | unchanged | – | – | Windows, Roslyn, netcoredbg | docs/REMAINING.md |
+
+## Agent 10I (2026-12-22) — remaining items doable in the web preview
+
+| id | owner agent | item | status | priority | est. calls | blocked-by | verification plan |
+|---|---|---|---|---|---|---|---|
+| I0 | 10 | Build/startup health | ✅ green on arrival | 1 | 2 | – | `tsc`, `npm run build`, Chromium boot: 0 console errors |
+| I1 | 7 | Multi-line Find / Replace | ✅ (preview) · ⏭ native Rust | 2 | 10 | Rust `search_core` line matcher | `scripts/multiline-checks.ts` 15/15 + Chromium replace flow |
+| I2 | 7 | Structure “Inherited” | ✅ | 2 | 6 | – | Chromium: `Shapes.cs` → Circle lists Shape members |
+| I3 | 10A | Contrast audit | ✅ (tokens) | 3 | 3 | – | `scripts/contrast-audit.mjs` ALL PASS |
+| I4 | 2/3 | Rename across files + Ctrl+Z (“not exercised in a browser”) | ✅ | 1 | 2 | – | Chromium F2 → 2 files → Ctrl+Z restores |
+| I5 | 8 | Analyzer-by-analyzer toggles | 🟡 reachable via Diagnostics Codes/Groups, not clicked | 3 | – | – | next run: click-test |
+| I6 | 6 | Line-level selection inside a hunk | ❌ not started | 3 | 8 | – | see REMAINING |
+| I7 | 5 | Unit tests grouped by class + debug test | ❌ / ⏭ debug | 3 | – | netcoredbg | see REMAINING |

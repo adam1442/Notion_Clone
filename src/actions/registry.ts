@@ -41,8 +41,15 @@ export function shortcutOf(id: string): string | undefined {
   return shortcutResolver(id);
 }
 
+/** Optional veto (Workspace Trust): returns what is being blocked, or null. Registered by features/trust/register.ts. */
+let actionGate: ((id: string) => string | null) | null = null;
+export function setActionGate(fn: ((id: string) => string | null) | null): void {
+  actionGate = fn;
+}
+
 export function isActionEnabled(a: ActionDescriptor, ctx: ActionContext = { source: 'api' }): boolean {
   if (!contextKeys.evaluate(a.when)) return false;
+  if (actionGate?.(a.id)) return false;
   try {
     return a.enabled ? a.enabled(ctx) : true;
   } catch {
@@ -65,6 +72,11 @@ export async function executeAction(id: string, args?: unknown, source: ActionCo
     return false;
   }
   const ctx: ActionContext = { source, args };
+  const blocked = actionGate?.(id);
+  if (blocked) {
+    void import('@/features/trust/trustCore').then((m) => m.notifyRestricted(blocked));
+    return false;
+  }
   if (!isActionEnabled(a, ctx)) return false;
   if (source !== 'api') useActionUsage.getState().record(id);
   try {

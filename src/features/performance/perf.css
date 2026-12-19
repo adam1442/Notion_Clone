@@ -1,0 +1,15 @@
+.pf-pane { min-height: 0; }
+.pf-scroll { flex: 1; min-height: 0; overflow: auto; padding: 4px 10px 10px; display: flex; flex-direction: column; gap: 8px; }
+.pf-stats { display: flex; flex-wrap: wrap; gap: 8px; }
+.pf-card { min-width: 116px; padding: 5px 10px; border: 1px solid var(--border); border-radius: 4px; background: var(--hover); }
+.pf-card small { display: block; color: var(--text-2); font-size: 11px; }
+.pf-card b { font-size: 15px; font-variant-numeric: tabular-nums; }
+.pf-charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 8px; }
+.pf-chart { border: 1px solid var(--border); border-radius: 4px; padding: 2px; min-width: 0; }
+.pf-h { margin: 6px 0 0; font-size: var(--fs-small); color: var(--text-2); text-transform: uppercase; letter-spacing: .04em; }
+.pf-help { font-size: var(--fs-small); color: var(--text-2); line-height: 1.5; padding: 6px 10px; border-left: 3px solid var(--accent); background: var(--hover); }
+.pf-help code { color: var(--text); }
+.pf-table { width: 100%; border-collapse: collapse; font-size: var(--fs-small); }
+.pf-table td, .pf-table th { text-align: left; padding: 1px 8px; font-weight: normal; }
+.pf-table th { color: var(--text-2); }
+.pf-msg { color: var(--text-2); font-size: var(--fs-small); }

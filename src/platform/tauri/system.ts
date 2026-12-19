@@ -1,4 +1,4 @@
-import type { SystemService } from '../types';
+import type { ProcessStats, SystemService } from '../types';
 import { invoke } from './core';
 
 export class TauriSystem implements SystemService {
@@ -11,6 +11,10 @@ export class TauriSystem implements SystemService {
 
   memory() {
     return invoke<Awaited<ReturnType<SystemService['memory']>>>('system_memory');
+  }
+
+  processStats(pids: number[]): Promise<ProcessStats> {
+    return invoke<ProcessStats>('system_process_stats', { pids });
   }
 
   env(): Promise<Record<string, string>> {

@@ -7,7 +7,7 @@ import { platformReady } from '@/app/services';
 import { debounce } from '@/core/async';
 import { normalizeKey } from '@/platform/path';
 
-export type ExplorerViewId = 'solution' | 'files' | 'packages';
+export type ExplorerViewId = 'solution' | 'files' | 'packages' | 'scratches';
 
 export interface WorkspaceSession {
   v: 1;

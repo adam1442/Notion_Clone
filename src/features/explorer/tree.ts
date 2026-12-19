@@ -4,6 +4,7 @@ import { platformReady } from '@/app/services';
 import { basename, dirname, extname, isUnder, join, normalizeKey } from '@/platform/path';
 import type { DirEntry } from '@/platform/types';
 import { useSettings } from '@/state/settings.store';
+import { getSetting } from '@/features/settings/api';
 import { frameworkFor, highestModernTfm } from '../project/tfm';
 import { modelFor, useProjects } from '../project/projectStore';
 import { projectService } from '../project/projectService';
@@ -171,6 +172,7 @@ class ExplorerTree {
         if (node.kind === 'project') await this.loadProject(node);
         else if (node.kind === 'dir' || node.kind === 'root') await this.loadDir(node);
         else if (node.kind === 'file' && node.data?.members) await this.loadMembers(node);
+        else if (node.kind === 'generated' && node.data?.root) await this.loadGenerated(node);
         node.loaded = true;
       } catch (e) {
         node.children = [this.reg({ id: `err:${node.id}`, kind: 'message', name: e instanceof Error ? e.message : String(e), error: 'error' }, node)];
@@ -182,6 +184,28 @@ class ExplorerTree {
     })();
     this.loading.set(node.id, p);
     return p;
+  }
+
+  /** Read-only “Generated” node (agent 29): obj/ output, lazily scanned; refreshed by `refreshGenerated`. */
+  private async loadGenerated(node: ExpNode): Promise<void> {
+    this.unregDeep(node);
+    const projectPath = node.projectPath as string;
+    const { generatedChildren } = await import('../generated/nodes');
+    const kids = await generatedChildren(projectPath);
+    const reg = (n: ExpNode, p: ExpNode): void => { this.reg(n, p); n.children?.forEach((c) => reg(c, n)); };
+    kids.forEach((k) => reg(k, node));
+    node.children = kids;
+    void import('../generated/watch').then((w) => w.watchGenerated(projectPath));
+  }
+
+  /** Reloads loaded Generated nodes (all, or one project) after a build / obj change. */
+  async refreshGenerated(projectPath?: string): Promise<void> {
+    for (const n of Array.from(this.byId.values())) {
+      if (n.kind !== 'generated' || !n.data?.root || !n.loaded) continue;
+      if (projectPath && n.projectPath !== projectPath) continue;
+      n.loaded = false;
+      await this.load(n);
+    }
   }
 
   /** Members of a C# file from the language server; re-run on every expand so the list follows edits. */
@@ -208,6 +232,7 @@ class ExplorerTree {
       node.error = undefined;
       const deps = this.depsNode(node, model);
       if (deps) kids.push(deps);
+      if (getSetting<boolean>('generated.showNode')) kids.push(this.reg({ id: `gen:${path}`, kind: 'generated', name: 'Generated', projectPath: path, children: [], loaded: false, secondary: 'read-only', data: { root: true } }, node));
     }
     kids.push(...(await this.dirChildren(dirname(path), node, path, [basename(path)])));
     node.children = kids;

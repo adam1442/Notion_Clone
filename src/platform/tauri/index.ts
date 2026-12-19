@@ -8,6 +8,7 @@ import { TauriPty } from './pty';
 import { TauriSearch } from './search';
 import { TauriStore } from './store';
 import { TauriSystem } from './system';
+import { TauriUpdater } from './updater';
 import { TauriWindow } from './window';
 
 /**
@@ -36,5 +37,6 @@ export function createTauriPlatform(): Platform {
     pty,
     lsp,
     search,
+    updater: new TauriUpdater(),
   };
 }

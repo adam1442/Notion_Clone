@@ -16,6 +16,7 @@ import { SearchHost } from '@/features/search/SearchHost';
 import { ErrorBoundary } from '@/ui/ErrorBoundary';
 import { installAppearance } from '@/features/settings/appearance';
 import { SettingsHost } from '@/features/settings/SettingsHost';
+import { RestrictedBanner } from '@/features/trust/RestrictedBanner';
 import { DebugHost } from '@/features/debug/DebugHost';
 import { markOnce } from '@/features/resources/perf';
 import { useWorkspace } from '@/state/workspace.store';
@@ -129,6 +130,7 @@ export default function App() {
           ) : (
             <>
               <ErrorBoundary label="Main toolbar" compact><MainToolbar /></ErrorBoundary>
+              <RestrictedBanner />
               {ready ? <IslandLayout /> : <div className="main-row" />}
             </>
           )}

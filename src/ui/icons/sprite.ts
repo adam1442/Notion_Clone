@@ -47,6 +47,7 @@ export const SYMBOLS = {
   // files
   file: doc(C.gray),
   text: `${doc(C.gray)}<path d="M5.5 7.5h5M5.5 9.5h5M5.5 11.5h3" stroke="${C.gray}" stroke-linecap="round"/>`,
+  resx: `${doc(C.gray)}<circle cx="8" cy="9.2" r="3" fill="none" stroke="${C.teal}" stroke-width="1.1"/><path d="M5 9.2h6M8 6.2c-1.4 1.8-1.4 4.2 0 6M8 6.2c1.4 1.8 1.4 4.2 0 6" fill="none" stroke="${C.teal}" stroke-width="1"/>`,
   cs: badge('C#', C.green),
   csproj: badge('C#', C.green, dot(C.purple)),
   fsproj: badge('F#', C.blue, dot(C.purple)),

@@ -78,3 +78,5 @@
 .menubar { display: flex; align-items: center; gap: 0; -webkit-app-region: no-drag; }
 .menubar-btn { background: none; border: 0; color: var(--text); font: inherit; padding: 3px 8px; border-radius: var(--r-control); cursor: pointer; }
 .menubar-btn:hover { background: var(--hover); }
+.fi-field { resize: none; line-height: 1.4; overflow-y: auto; box-sizing: border-box; display: block; }
+.se-input.fi-field { width: calc(100% - 20px); }
