@@ -17,6 +17,15 @@ internal static class Program
     private static int Main(string[] args)
     {
         AppDomain.CurrentDomain.UnhandledException += (_, e) => Log.Write("unhandled: " + e.ExceptionObject);
+        TaskScheduler.UnobservedTaskException += (_, e) =>
+        {
+            Log.Write("unobserved task: " + e.Exception);
+            e.SetObserved();
+        };
+
+        // Reflection catalog for the editor's XAML IntelliSense: no window, no protocol (see Host/CatalogDump.cs).
+        if (args.Any(a => string.Equals(a, "--dump-catalog", StringComparison.OrdinalIgnoreCase)))
+            return CatalogDump.Run(args);
 
         var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
         app.DispatcherUnhandledException += (_, e) =>

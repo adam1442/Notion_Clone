@@ -19,7 +19,8 @@ export class Emitter<T> {
       try {
         l(e);
       } catch (err) {
-        log.error('listener threw', err);
+        const where = err instanceof Error && err.stack ? err.stack.split('\n').slice(1, 4).map((s) => s.trim()).join(' <- ') : '';
+        log.error(`listener threw ${err instanceof Error ? err.message : String(err)}${where ? ` @ ${where}` : ''}`);
       }
     }
   }

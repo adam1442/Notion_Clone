@@ -76,3 +76,19 @@ Source: bug report from a real Windows portable build (first desktop run). All i
 | I5 | 8 | Analyzer-by-analyzer toggles | 🟡 reachable via Diagnostics Codes/Groups, not clicked | 3 | – | – | next run: click-test |
 | I6 | 6 | Line-level selection inside a hunk | ❌ not started | 3 | 8 | – | see REMAINING |
 | I7 | 5 | Unit tests grouped by class + debug test | ❌ / ⏭ debug | 3 | – | netcoredbg | see REMAINING |
+
+## Agent 10J (2026-12-23) — real-world report: multi-project solutions, false errors, XAML preview/completion
+
+| id | owner agent | item | status | priority | est. calls | blocked-by | verification plan |
+|---|---|---|---|---|---|---|---|
+| J0 | 10 | Build health on arrival (`tsc` failed: leftover `src/utils/cn.ts`) | ✅ | 1 | 2 | – | `tsc`, `npm run build` |
+| J1 | 3/5 | Project fails to load (NETSDK1064 missing package) → bogus errors everywhere, never explained | 🟡 | 1 | 8 | real Roslyn | `agent10j-checks.ts` with the report's log lines; checklist 10J-1/2 |
+| J2 | 3 | Auto-restore + server/XAML reload after a failed load; `projectNeedsRestore` was never handled | 🟡 / ⏭ | 1 | 4 | real dotnet | checklist 10J-1 |
+| J3 | 16 | XAML code generation never restored when `project.assets.json` existed but the package was missing | 🟡 / ⏭ | 1 | 2 | Windows | checklist 10J-1 |
+| J4 | 3 | Semantic tokens not registered (Roslyn advertises only `range`) | 🟡 / ⏭ | 1 | 2 | real Roslyn | checklist 10J-2 |
+| J5 | 3 | documentSymbol sent for non-code files (“Failed to get language”) | 🟡 | 2 | 1 | – | tsc |
+| J6 | 8 | “Illegal value for lineNumber” in an event listener | 🟡 (guarded, not reproduced) | 2 | 2 | – | log line now carries a stack |
+| J7 | X1 | XAML completion missing many tags/properties | ✅ built-in +80 types / 🟡 reflection | 1 | 8 | Windows host rebuild | `agent10j-checks.ts`; checklist 10J-3 |
+| J8 | 25 | Preview fails on valid pages (one rejected property = no picture) | 🟡 / ⏭ | 1 | 3 | Windows host rebuild | checklist 10J-4 |
+| J9 | X2 | Multi-project XAML index: transitive refs, stale projects after workspace switch | 🟡 | 1 | 3 | – | xaml-project-checks 85/85; checklist 10J-5 |
+| J10 | 3 | 60 s request timeouts after solution load (MrTerrain) | ❌ needs server trace | 2 | – | real Roslyn | REMAINING |

@@ -5,7 +5,8 @@ import { markerPipeline } from '@/features/diagnostics/markerPipeline';
 import { sanitizeTags } from '@/features/diagnostics/types';
 import { getDiagnostics, setDiagnostics, subscribeDiagnostics, clearDiagnostics } from '../stores/diagnosticsStore';
 import type { Diagnostic, DocumentDiagnosticReport, WorkspaceDiagnosticReport } from '../types';
-import { guard, monacoUriOf, wireUri, fromLspRangeIn } from './convert';
+import { guard, modelPath, monacoUriOf, wireUri, fromLspRangeIn } from './convert';
+import { filterDiagnostics, loadHealthChanged } from '../loadHealth';
 import type { Adapter, AdapterContext } from './context';
 
 const OWNER = 'lsp';
@@ -37,9 +38,11 @@ export function toMarker(monaco: typeof M, model: M.editor.ITextModel, d: Diagno
 export const diagnosticsAdapter: Adapter = (ctx) => {
   const { monaco, client, sync } = ctx;
   const apply = (model: M.editor.ITextModel): void => {
-    const diags = getDiagnostics(wireUri(model));
-    markerPipeline.publish(OWNER, model, diags.map((d) => toMarker(monaco, model, d)), diags);
+    // Files of a project the server could not load (missing NuGet package …) get ONE hint instead of a flood of cascading errors.
+    const diags = filterDiagnostics(modelPath(model), getDiagnostics(wireUri(model)));
+    markerPipeline.publish(OWNER, model, diags.map((d) => toMarker(monaco, model, d)), diags as Diagnostic[]);
   };
+  const offHealth = loadHealthChanged.event(() => monaco.editor.getModels().forEach(apply));
   const offStore = subscribeDiagnostics('*', (uri) => {
     if (uri === null) return monaco.editor.getModels().forEach(apply);
     const m = monaco.editor.getModel(monacoUriOf(monaco, uri));
@@ -52,6 +55,7 @@ export const diagnosticsAdapter: Adapter = (ctx) => {
   return {
     dispose() {
       offStore();
+      offHealth();
       offPush();
       offOpen();
       pull.dispose();

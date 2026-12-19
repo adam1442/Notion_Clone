@@ -35,7 +35,8 @@ export function registerAdapters(monaco: typeof M, client: LspClient, sync: Docu
     ['rename', 'textDocument/rename', renameAdapter],
     ['codeAction', 'textDocument/codeAction', codeActionAdapter],
     ['formatting', null, formattingAdapter],
-    ['semanticTokens', 'textDocument/semanticTokens/full', semanticTokensAdapter],
+    // Roslyn advertises only `range` (no `full`): the adapter registers whichever of full/range the server offers.
+    ['semanticTokens', null, semanticTokensAdapter],
     ['inlayHints', null, inlayHintsAdapter],
   ];
   const ds: M.IDisposable[] = [];

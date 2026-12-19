@@ -12,6 +12,7 @@ import { JsonRpcConnection, RpcError, ErrorCodes } from './rpc/jsonrpc';
 import { countResult, featureOf, recordConfig, recordRequest, summarizeParams } from './featureTelemetry';
 import { getLspSettings } from './settings';
 import { lspLogStore } from './stores/logStore';
+import { observeLspLog, resetLoadHealth } from './loadHealth';
 import type { Diagnostic, Registration, ServerCapabilities, WorkspaceEdit } from './types';
 
 const log = createLogger('lsp.client');
@@ -92,6 +93,7 @@ export class LspClient {
     readonly ctx: ProfileContext,
   ) {
     this.conn = new JsonRpcConnection(transport);
+    resetLoadHealth();
     this.installHandlers();
     profile.registerHandlers?.(this, ctx);
   }
@@ -314,7 +316,10 @@ export class LspClient {
       lspLogStore.append('info', `[showMessage] ${p.message}`);
       if (p.type <= 3) notify({ kind: p.type === 1 ? 'error' : p.type === 2 ? 'warning' : 'info', title: this.profile.displayName, message: p.message, timeoutMs: p.type === 1 ? 8000 : 5000 });
     });
-    c.onNotification<{ type: number; message: string }>('window/logMessage', (p) => lspLogStore.append(p.type === 1 ? 'error' : p.type === 2 ? 'warn' : p.type === 3 ? 'info' : 'log', p.message));
+    c.onNotification<{ type: number; message: string }>('window/logMessage', (p) => {
+      lspLogStore.append(p.type === 1 ? 'error' : p.type === 2 ? 'warn' : p.type === 3 ? 'info' : 'log', p.message);
+      if (p.type <= 3) observeLspLog(p.message);
+    });
     c.onNotification<{ uri: string; version?: number; diagnostics: Diagnostic[] }>('textDocument/publishDiagnostics', (p) => this.onDiagnostics.fire(p));
     c.onNotification<{ token: string | number; value: unknown }>('$/progress', (p) => {
       const partial = this.partials.get(p.token);

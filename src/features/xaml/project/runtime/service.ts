@@ -171,12 +171,21 @@ export function startWpfRuntime(catalog: Catalog): WpfRuntime {
     const task = (async (): Promise<WpfProject | undefined> => {
       const refs: { root: string; assembly: string }[] = [];
       if (getRuntimeSettings().includeRefs) {
-        for (const r of model.projectRefs) {
-          const raw = r.replace(/\\/g, '/');
-          const abs = isWindowsPath(raw) || raw.startsWith('/') ? raw : join(dirname(model.path), raw);
+        // Transitive project references (A → B → C): types of C must be known to A's XAML. Bounded, cycle-safe.
+        const seen = new Set<string>([normalizeKey(model.path)]);
+        const queue: { from: string; ref: string }[] = model.projectRefs.map((ref) => ({ from: model.path, ref }));
+        while (queue.length > 0 && refs.length < 24) {
+          const next = queue.shift();
+          if (!next) break;
+          const raw = next.ref.replace(/\\/g, '/');
+          const abs = isWindowsPath(raw) || raw.startsWith('/') ? raw : join(dirname(next.from), raw);
+          const k = normalizeKey(abs);
+          if (seen.has(k)) continue;
+          seen.add(k);
           try {
             const m = await projectService.loadProject(abs);
             refs.push({ root: dirname(abs), assembly: m.assemblyName || m.name });
+            for (const r2 of m.projectRefs) queue.push({ from: abs, ref: r2 });
           } catch {
             /* unreadable reference: skip */
           }
@@ -298,6 +307,26 @@ export function startWpfRuntime(catalog: Catalog): WpfRuntime {
     }
   });
   disposers.push(unwatch);
+
+  // Workspace switch: projects of the previous workspace must not stay registered (they were re-indexed against the NEW
+  // workspace's file index and reported "types 0"), and their index jobs must stop.
+  let lastRoot = useWorkspace.getState().root;
+  disposers.push(
+    useWorkspace.subscribe((s) => {
+      if (s.root === lastRoot) return;
+      lastRoot = s.root;
+      for (const [k, p] of Array.from(projects)) {
+        if (s.root && isUnder(s.root, p.info.root, true)) continue;
+        const j = jobs.get(p);
+        if (j) j.cancelled = true;
+        jobs.delete(p);
+        projects.delete(k);
+      }
+      bound.forEach((d) => d());
+      bound.clear();
+      refreshStats();
+    }),
+  );
 
   let prevRoot = useWorkspace.getState().root;
   let prevPower = isPowerSave();

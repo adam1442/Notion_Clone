@@ -31,7 +31,8 @@ internal static class XamlLoader
 {
     private static readonly Regex MissingRes = new(@"Cannot find resource named '([^']+)'", RegexOptions.CultureInvariant);
     private static readonly Regex LinePos = new(@"\s*Line number '\d+' and line position '\d+'\.?", RegexOptions.CultureInvariant);
-    private const int MaxAttempts = 12;
+    private const int MaxAttempts = 24;
+    private const int MaxIgnoredProperties = 8;
 
     public static LoadOutcome Load(
         string text,
@@ -46,6 +47,7 @@ internal static class XamlLoader
         var origIndex = new LineIndex(text);
         o.Sandbox = restrictive;
         PreprocessResult pre = null!;
+        var blanked = new HashSet<int>();
         for (int attempt = 0; attempt < MaxAttempts; attempt++)
         {
             pre = XamlPreprocessor.Run(text, o, tr, paths);
@@ -76,6 +78,7 @@ internal static class XamlLoader
                     warnings.Add("Uid injection was disabled for this document (the parser rejected it); element mapping is unavailable.");
                     continue;
                 }
+                if (blanked.Count < MaxIgnoredProperties && TryIgnoreOffendingProperty(ex, pre, ref text, blanked, warnings)) continue;
                 warnings.AddRange(pre.Warnings);
                 return new LoadOutcome { Pre = pre, OrigIndex = origIndex, Error = Map(ex, pre, origIndex) };
             }
@@ -87,6 +90,83 @@ internal static class XamlLoader
             OrigIndex = origIndex,
             Error = new LoadError { Kind = "parse", Message = "Too many automatic recovery attempts." },
         };
+    }
+
+    private static readonly Regex AttrRx = new(@"(?<=\s)([A-Za-z_][\w.\-]*(?::[A-Za-z_][\w.\-]*)?)\s*=\s*(""[^""]*""|'[^']*')", RegexOptions.CultureInvariant);
+    private static readonly Regex QuotedName = new(@"'([A-Za-z_][\w.:]*)'", RegexOptions.CultureInvariant);
+    private static readonly HashSet<string> Protected = new(StringComparer.Ordinal)
+    {
+        "x:Class", "x:Name", "Name", "x:Key", "x:Uid", "x:Subclass", "x:ClassModifier", "x:FieldModifier", "mc:Ignorable", "x:Shared", "x:TypeArguments",
+    };
+
+    /// <summary>
+    /// Last-resort recovery: a property that fails to apply (bad value, unknown member, converter exception, missing
+    /// attached-property owner ...) must not blank the whole preview of an otherwise valid page. The offending attribute is
+    /// overwritten with spaces IN THE ORIGINAL TEXT (same length, line breaks kept, so every position map stays valid), a
+    /// warning explains what was ignored, and the load is retried. At most <see cref="MaxIgnoredProperties"/> per document;
+    /// malformed XML and failures that cannot be tied to an attribute are still reported as errors.
+    /// </summary>
+    private static bool TryIgnoreOffendingProperty(Exception ex, PreprocessResult pre, ref string text, HashSet<int> blanked, List<string> warnings)
+    {
+        int line = 0, col = 0;
+        for (var e = ex; e != null && line <= 0; e = e.InnerException)
+        {
+            if (e is XmlException) return false;
+            if (e is XamlParseException xp) { line = xp.LineNumber; col = xp.LinePosition; }
+            else if (e is System.Xaml.XamlException xe) { line = xe.LineNumber; col = xe.LinePosition; }
+        }
+        if (line <= 0 || text.Length == 0) return false;
+        int orig = Math.Clamp(pre.Map.ToOriginal(new LineIndex(pre.Text).ToOffset(line, col)), 0, text.Length - 1);
+        int start = text.LastIndexOf('<', orig);
+        if (start < 0 || start + 1 >= text.Length || text[start + 1] is '/' or '!' or '?') return false;
+        int end = TagEnd(text, start);
+        if (end < 0) return false;
+
+        var named = new HashSet<string>(StringComparer.Ordinal);
+        foreach (Match q in QuotedName.Matches(AllMessages(ex))) named.Add(q.Groups[1].Value);
+
+        Match? best = null;
+        int bestScore = 0;
+        foreach (Match m in AttrRx.Matches(text.Substring(start, end - start + 1)))
+        {
+            string an = m.Groups[1].Value;
+            int abs = start + m.Index;
+            if (an.StartsWith("xmlns", StringComparison.Ordinal) || Protected.Contains(an) || blanked.Contains(abs)) continue;
+            int cut = an.LastIndexOfAny(new[] { '.', ':' });
+            string local = cut >= 0 ? an.Substring(cut + 1) : an;
+            int score = 0;
+            if (orig >= abs && orig <= abs + m.Length) score += 10;
+            if (named.Contains(an) || named.Contains(local)) score += 6;
+            if (m.Groups[2].Value.Contains('{')) score += 1;
+            if (score > bestScore) { best = m; bestScore = score; }
+        }
+        if (best == null) return false;
+
+        int absStart = start + best.Index;
+        var sb = new StringBuilder(text);
+        for (int i = absStart; i < absStart + best.Length; i++)
+            if (sb[i] != '\r' && sb[i] != '\n') sb[i] = ' ';
+        text = sb.ToString();
+        blanked.Add(absStart);
+        warnings.Add("Property '" + best.Groups[1].Value + "' was ignored in the preview because it could not be applied: " + Describe(ex));
+        return true;
+    }
+
+    private static int TagEnd(string s, int start)
+    {
+        char quote = '\0';
+        for (int i = start + 1; i < s.Length; i++)
+        {
+            char c = s[i];
+            if (quote != '\0')
+            {
+                if (c == quote) quote = '\0';
+                continue;
+            }
+            if (c == '"' || c == '\'') quote = c;
+            else if (c == '>') return i;
+        }
+        return -1;
     }
 
     private static object Parse(string processed, Uri? baseUri)

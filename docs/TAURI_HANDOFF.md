@@ -205,3 +205,9 @@ No new Rust commands. Retest only: with the real Roslyn server the diagnostics `
 
 ## 10I additions (multi-line Find)
 - `SearchQuery.multiline?: boolean` must be forwarded as `multiline` in the `search_start` request (`src/platform/tauri/search.ts` builds the request — add the field when the Rust side supports it). Rust (`src-tauri/src/search_core.rs`, `LineMatcher`) is line-based: for `multiline == true` read the whole file (still bounded by `maxFileSize`), fold CRLF→LF, compile with `(?m)`, report `line`/`column` of the match start (1-based, same column unit as today), `length` = length of the folded match, `preview` = the first line of the match. The pattern already arrives as a regex (`isRegex: true`) with raw LF characters or `\n`; `\r\n` has been normalised to `\n` by the TypeScript side. Until implemented, multi-line patterns find nothing in the desktop build.
+
+## Agent 10J additions (⏭)
+
+* **Rebuild `tools/XamlPreviewHost` before shipping** — three source changes were never compiled here: `Host/CatalogDump.cs` (+ `--dump-catalog` branch and `TaskScheduler.UnobservedTaskException` handler in `Program.cs`), and `XamlLoader.TryIgnoreOffendingProperty` (property-level recovery). If CI reports a compile error, the only affected features are the reflection catalog and the recovery; the rest of the host is unchanged. The TS client needs no protocol change (the dump is a separate process invocation: `XamlPreviewHost.exe --dump-catalog <file> [--assembly <dll>]…`, exit 0 ok / 1 failure / 2 usage, writes `CatalogFile` JSON; `platform.process.run` and `platform.system.info().appDataDir` are the only Platform members used).
+* **Restore assistant** uses `BuildService.run({kind:'restore'})` (real `dotnet`), `workspace/didChangeWatchedFiles` and a repeated `solution/open`: verify against real Roslyn (checklist 10J-1).
+* **Roslyn semantic tokens** are range-only: verify Rider-style colours appear (checklist 10J-2).

@@ -8,6 +8,7 @@ import { useSettings } from '@/state/settings.store';
 import { useWorkspace } from '@/state/workspace.store';
 import { undoLastWorkspaceEdit } from './applyWorkspaceEdit';
 import { LanguageServerManager } from './LanguageServerManager';
+import { installRestoreAssist } from './restoreAssist';
 import { installOrUpdateServer, selectRoslynFolder } from './provisioning';
 import { getLspSettings } from './settings';
 import { createSymbolSource, LspService } from './service';
@@ -21,6 +22,7 @@ import { LspStatusWidget } from './ui/LspStatusWidget';
 const LANGS = new Set(['csharp', 'razor']);
 
 statusBarWidgets.register({ id: 'lsp', title: 'Language Server', align: 'right', priority: 5, component: LspStatusWidget });
+installRestoreAssist();
 
 registerAction({ id: 'lsp.restart', title: 'Restart Language Server', category: 'Language Server', run: () => LanguageServerManager.restart() });
 registerAction({ id: 'lsp.installCsharpLs', title: 'Install C# Language Server (csharp-ls)', category: 'Language Server', run: () => void installOrUpdateServer('csharp-ls') });

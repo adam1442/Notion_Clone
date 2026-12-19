@@ -175,6 +175,14 @@ export async function startXaml(): Promise<XamlHost> {
     if (r.errors.length) notify({ kind: 'warning', title: 'XAML catalog', message: r.errors.slice(0, 3).join('\n'), timeoutMs: 8000 });
     log.info(`extra catalogs: ${r.loaded.length} loaded, ${r.errors.length} errors`);
     controllers.forEach((c) => schedule(c));
+    // Reflection catalog (Windows + companion host): every real WPF / project / third-party element and property. Deferred so startup stays fast.
+    setTimeout(() => {
+      void import('./reflect/reflectCatalog').then(async (m) => {
+        const rr = await m.loadReflectedCatalogs(catalog, useWorkspace.getState().root);
+        log.info(`xaml reflect: ${rr.message}`);
+        if (rr.types > 0) controllers.forEach((c) => schedule(c));
+      });
+    }, 2500);
     return r.loaded.length;
   };
   await reloadCatalogs();

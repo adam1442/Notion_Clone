@@ -108,8 +108,11 @@ export class DiagnosticsLayer {
     }
     const out: M.editor.IModelDeltaDecoration[] = [];
     const min = RANK[cfg.inline.minSeverity];
+    const lineCount = model.getLineCount();
     for (const line of [...visible].sort((a, b) => a - b)) {
       if (out.length >= MAX_INLINE) break;
+      // Visible ranges can still describe the PREVIOUS model right after a tab switch: "Illegal value for lineNumber".
+      if (line < 1 || line > lineCount) continue;
       const m = perLine.get(line);
       const name = m ? SEV_NAME_OF[m.severity] : undefined;
       if (!m || !name || RANK[name] < min) continue;

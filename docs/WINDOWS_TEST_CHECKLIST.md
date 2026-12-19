@@ -438,3 +438,10 @@ Run “Hot Reload: Run Pattern Self-Checks” and “Binding Errors: Run Parser 
 18. [ ] Settings ▸ Editor ▸ Spelling ▸ enable: Task Manager shows memory rising by roughly the page’s estimate for English; typos in comments/strings get dotted underlines; quick fix lightbulb offers 5 replacements, add to dictionary, ignore in file.
 19. [ ] Put `fa.aff` + `fa.dic` in `data\dictionaries\fa\`, add `fa` to Languages: Persian comments are checked (ي/ك typed with Arabic letters are accepted as ی/ک); note memory with en + fa loaded and the false-positive rate on verbs.
 20. [ ] Power Save Mode on → underlines disappear; a >2 MB file shows none; idle for the unload time → memory drops (dictionaries listed as nothing loaded).
+
+## Agent 10J
+10J-1. Delete `%USERPROFILE%\.nuget\packages\<some package used by a project>` (keep `obj/project.assets.json`), open the solution: within ~5 s a “Restoring NuGet packages…” notification appears, the Build window shows `dotnet restore`, afterwards the project loads (Language Server log: `Successfully completed load of …csproj`), the `KK-LOAD` information hints disappear and the red errors are gone without restarting. Repeat with the network off: an error notification with Retry / Build output / Language server log; no loop. Restricted Mode: a warning explains why nothing was restored.
+10J-2. C# file in a loaded project: identifiers are coloured by the Rider scheme (Language Features dump: Semantic tokens “ADVERTISES … range”, provider registered).
+10J-3. Rebuild the host; run `XamlPreviewHost.exe --dump-catalog %TEMP%\c.json` → file ≈ 0.5–1.5 MB, exit code 0. In a WPF XAML file `<DataGridR` completes `DataGridRow`; `<ListView.` / `<Viewport3D>` children complete; the app log shows `xaml reflect: WPF: N types reflected …` and, in a built project, `Project: …`.
+10J-4. A page with a property WPF rejects (e.g. `Foo="{x:Static local:Missing.Value}"` or a bad `Width="abc"`) still renders; the warning list says “Property 'Foo' was ignored …”.
+10J-5. Solution A → B → C: in A's XAML, types from C complete and bind-check; open a second workspace: the log shows no `indexed <old project>: types 0`.

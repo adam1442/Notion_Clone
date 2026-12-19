@@ -59,3 +59,11 @@ See docs/TAURI_HANDOFF.md ▸ “10A additions”, “10B additions”, “10C a
 - Still open: line-level selection inside a hunk; merge auto-merge/per-hunk arrows; interactive rebase; Razor/XML servers; debugger gaps; unit tests grouped by class; click-test of Diagnostics ▸ Codes/Groups as the “analyzer toggle”; Windows retests (earlier sections).
 - Not yet exercised in a browser: chord typing, Windows-1256/UTF-16 reopen dialogs, 25 MB banners, external-change banner (needs a second writer to MemoryFs), session restore.
 - Cosmetic: Monaco's screen-reader alert after rename says “Made 0 edits in 0 files”.
+
+# After Agent 10J
+
+1. **Server trace for the 60 s timeouts** (MrTerrain: ready at 15:38:44, `documentSymbol` timed out from 15:40). Capture `--logLevel Trace` and a `workspace/diagnostic` timing; suspects: analyzers/source generators on the big solution blocking the request queue; consider capping concurrent per-document requests (documentSymbol/folding/inlay/codeLens/codeAction fire together on every tab switch).
+2. **Setting to disable auto-restore** (`lsp.autoRestore`) + a Settings page row; currently guarded only by trust and Power Save.
+3. **Windows verification** of everything marked ⏭ in the Agent 10J section: checklist 10J-1…10J-5 in WINDOWS_TEST_CHECKLIST.md.
+4. **Reflection catalog polish**: doc strings (read the XML doc files next to the SDK reference assemblies), attached-event members, `Setter.Property` value lists from reflected enums, third-party `xmlns` prefixes in xmlns completion.
+5. Older items unchanged (see sections above).

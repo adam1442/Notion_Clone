@@ -58,7 +58,7 @@ export async function buildReport(): Promise<FeatureReport> {
   };
   const rows = FEATURES.map((f): FeatureRow => {
     const caps = f.methods.map((m): MethodCap => ({ method: m, static: !!client?.hasStatic(m), dynamic: dyn.some((r) => r.method === m) }));
-    return { id: f.id, label: f.label, caps, advertised: !!client && client.supports(f.methods[0]), provider: providers[f.id], editorOption: opt(f.id), setting: setting(f.id), last: lastRequests(f.id) };
+    return { id: f.id, label: f.label, caps, advertised: !!client && f.methods.some((m) => client.supports(m)), provider: providers[f.id], editorOption: opt(f.id), setting: setting(f.id), last: lastRequests(f.id) };
   });
   return {
     server: { running: !!client, name: client?.serverInfo?.name ?? client?.profile.displayName ?? '—', profile: client?.profile.id ?? '—', version: client?.serverInfo?.version ?? 'n/a', ready: !!client?.isReady },

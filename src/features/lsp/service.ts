@@ -78,6 +78,8 @@ export const LspService = {
     return LanguageServerManager.running;
   },
   async documentSymbols(path: string): Promise<LspSymbol[]> {
+    // The Roslyn server answers "Failed to get language" (and may stall) for .editorconfig / .csproj / NuGet.Config …: only ask for code files.
+    if (!/\.(cs|csx|razor|cshtml|vb)$/i.test(path)) return [];
     const c = await client(path);
     if (!c) return [];
     const monaco = await loadMonaco();

@@ -104,6 +104,8 @@ interface Job {
   cts: CancellationTokenSource;
   rerun: boolean;
 }
+/** MSBuild/NuGet errors that a `dotnet restore` can cure (package absent from the cache, stale assets file, …). */
+const isRestoreProblem = (i: MsbuildIssue): boolean => /^(NETSDK1064|NETSDK1004|NETSDK1005|NETSDK1047|NETSDK1085|NU1101|NU1102|NU1103|NU1301)$/i.test(i.code);
 const shellQuote = (a: string): string => (/[\s"]/.test(a) ? `"${a.replace(/"/g, '\\"')}"` : a);
 const jobs = new Map<string, Job>();
 /** Projects whose last generation failed because of the XAML itself, keyed by a signature of the XAML files (path + mtime). */
@@ -178,6 +180,19 @@ async function run(c: ProjectCtx, o: RegenOptions & { forceReload?: boolean }, c
   let used: StrategyId | undefined;
   let after: GeneratedInspection = before;
   let issues: MsbuildIssue[] = [];
+  // Pass 0: the strategies. Pass 1 (only when pass 0 failed because a NuGet package is missing from the local cache — NETSDK1064,
+  // which `obj/project.assets.json` being "ok" does not reveal): `dotnet restore`, then the strategies once more.
+  for (let pass = 0; pass < 2 && !used; pass++) {
+  if (pass === 1) {
+    if (issues.some(isMarkupBlocker) || !issues.some(isRestoreProblem)) break;
+    genStatus.phase('restoring', 'A NuGet package is missing — restoring…', c.key);
+    const rr = await runCmd(restoreCommand(target.csproj, flags), 'dotnet restore (missing package)', cwd, timeoutMs, cts);
+    output.push('$ dotnet restore', ...rr.lines.slice(-60));
+    if (cts.token.isCancellationRequested) return finish(c, o, summary({ message: 'Cancelled.' }), output, true);
+    escalation.push(`NuGet package missing from the cache: ran dotnet restore (exit ${rr.code ?? 'none'}) and retried`);
+    if (rr.code !== 0) break;
+    issues = [];
+  }
   for (const st of strategies(target, flags)) {
     if (cts.token.isCancellationRequested) return finish(c, o, summary({ message: 'Cancelled.' }), output, true);
     genStatus.phase('generating', `Generating XAML code… (${st.label})`, c.key);
@@ -196,6 +211,7 @@ async function run(c: ProjectCtx, o: RegenOptions & { forceReload?: boolean }, c
       break;
     }
   }
+  }
   if (!used) {
     const blocker = issues.find(isMarkupBlocker);
     if (blocker) {
@@ -204,7 +220,10 @@ async function run(c: ProjectCtx, o: RegenOptions & { forceReload?: boolean }, c
       return finish(c, o, sum, output, false);
     }
     const firstErr = issues.find((i) => i.severity === 'error');
-    const base = after.files.length ? 'Generated files exist but do not contain every x:Name — see the log.' : 'The markup compiler produced no files (restore/build problem?) — see the log.';
+    const missingPkg = issues.some(isRestoreProblem);
+    const base = missingPkg
+      ? 'A NuGet package is missing and could not be restored (offline, or a version that no feed has?). Fix the PackageReference or the NuGet source, then run “Restore NuGet Packages”.'
+      : after.files.length ? 'Generated files exist but do not contain every x:Name — see the log.' : 'The markup compiler produced no files (restore/build problem?) — see the log.';
     return finish(c, o, summary({ message: firstErr ? `${base} First error: ${formatIssue(firstErr)}` : base, issues }), output, false);
   }
   for (const x of after.xamls) markVerified(x.xaml, x.xamlMtime);

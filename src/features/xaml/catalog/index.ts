@@ -16,10 +16,10 @@ let builtin: Promise<Catalog> | null = null;
 /** Loads the built-in WPF catalog (lazy chunk) once. */
 export function loadBuiltinCatalog(): Promise<Catalog> {
   builtin ??= (async () => {
-    const [core, controls, graphics, styling, motion, ext] = await Promise.all([
-      import('./data/core'), import('./data/controls'), import('./data/graphics'), import('./data/styling'), import('./data/motion'), import('./data/ext'),
+    const [core, controls, graphics, styling, motion, ext, extra] = await Promise.all([
+      import('./data/core'), import('./data/controls'), import('./data/graphics'), import('./data/styling'), import('./data/motion'), import('./data/ext'), import('./data/extra'),
     ]);
-    return buildCatalog([core.CORE, controls.CONTROLS, graphics.GRAPHICS, styling.STYLING, motion.MOTION], ext.XAML_TYPES, ext.DIRECTIVES);
+    return buildCatalog([core.CORE, controls.CONTROLS, graphics.GRAPHICS, styling.STYLING, motion.MOTION, extra.EXTRA], ext.XAML_TYPES, ext.DIRECTIVES);
   })();
   return builtin;
 }

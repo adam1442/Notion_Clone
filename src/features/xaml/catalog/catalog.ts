@@ -60,6 +60,47 @@ export class Catalog {
     this.version++;
   }
 
+  /**
+   * ADDITIVE merge used for reflected catalogs: types that already exist keep their hand-written docs/values/kinds and only
+   * gain the members, events, base and content property they were missing; unknown types and enums are added.
+   * Returns the number of types added or extended.
+   */
+  merge(file: CatalogFile): number {
+    let touched = 0;
+    const fresh: CatalogType[] = [];
+    for (const t of file.types ?? []) {
+      const prev = this.types.get(`${t.ns}|${t.name}`);
+      if (!prev) {
+        fresh.push(t);
+        touched++;
+        continue;
+      }
+      let changed = false;
+      for (const [n, d] of Object.entries(t.props ?? {})) {
+        prev.props ??= {};
+        if (!(n in prev.props)) {
+          prev.props[n] = d;
+          changed = true;
+        }
+      }
+      for (const [n, d] of Object.entries(t.events ?? {})) {
+        prev.events ??= {};
+        if (!(n in prev.events)) {
+          prev.events[n] = d;
+          changed = true;
+        }
+      }
+      if (!prev.base && t.base) { prev.base = t.base; changed = true; }
+      if (!prev.contentProperty && t.contentProperty) { prev.contentProperty = t.contentProperty; prev.contentKind ??= t.contentKind; changed = true; }
+      if (prev.kind === 'other' && t.kind !== 'other') { prev.kind = t.kind; changed = true; }
+      if (changed) touched++;
+    }
+    const enums: Record<string, string[]> = {};
+    for (const [k, v] of Object.entries(file.enums ?? {})) if (!this.enumMap.has(k)) enums[k] = v;
+    this.add({ name: file.name, xmlns: file.xmlns, types: fresh, enums });
+    return touched;
+  }
+
   /** Maps an xmlns URI to a catalog namespace id (`presentation`, `xaml`, `blend`, `system`, `mc`, `xml` or an extra catalog's key). */
   nsIdForUri(uri: string | undefined): string | null {
     if (!uri) return null;
