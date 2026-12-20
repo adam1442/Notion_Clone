@@ -246,6 +246,8 @@ export function csharpConfiguration(monaco: typeof Monaco): Monaco.languages.Lan
       { beforeText: /^\s*\/\*\*(?!\/)([^*]|\*(?!\/))*$/, afterText: /^\s*\*\/$/, action: { indentAction: IndentAction.IndentOutdent, appendText: ' * ' } },
       { beforeText: /^\s*\/\*\*(?!\/)([^*]|\*(?!\/))*$/, action: { indentAction: IndentAction.None, appendText: ' * ' } },
       { beforeText: /^(\t|( {2}))* \*( ([^*]|\*(?!\/))*)?$/, action: { indentAction: IndentAction.None, appendText: '* ' } },
+      // Enter between `{` and `}` (initializers, lambdas, anything Smart Enter leaves alone): block form with the closer on its own line.
+      { beforeText: /\{\s*$/, afterText: /^\s*\}/, action: { indentAction: IndentAction.IndentOutdent } },
       { beforeText: /\{\s*$/, action: { indentAction: IndentAction.Indent } },
     ],
   };

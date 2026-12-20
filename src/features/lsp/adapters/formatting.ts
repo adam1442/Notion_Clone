@@ -2,6 +2,8 @@ import type * as M from 'monaco-editor';
 import { coreToken, fromLspRange, guard, textDocument, toLspPos, toLspRange } from './convert';
 import { combine, type Adapter } from './context';
 import type { TextEdit } from '../types';
+import { keepInScope, onTypeScope, type LineEdit } from '@/features/editor/intelligence/onType';
+import { intel } from '@/features/editor/intelligence/settings';
 
 const fmtOptions = (o: M.languages.FormattingOptions): Record<string, unknown> => ({ tabSize: o.tabSize, insertSpaces: o.insertSpaces, trimTrailingWhitespace: true, insertFinalNewline: false });
 const convert = (edits: TextEdit[] | null): M.languages.TextEdit[] | undefined => edits?.map((e) => ({ range: fromLspRange(e.range), text: e.newText }));
@@ -10,6 +12,7 @@ export const formattingAdapter: Adapter = ({ monaco, client, languages, settings
   const langs = [...languages];
   const l = monaco.languages;
   const ds: M.IDisposable[] = [];
+  let lastOnTypeKey = '';
   if (client.supports('textDocument/formatting'))
     ds.push(
       l.registerDocumentFormattingEditProvider(langs, {
@@ -36,9 +39,20 @@ export const formattingAdapter: Adapter = ({ monaco, client, languages, settings
       l.registerOnTypeFormattingEditProvider(langs, {
         autoFormatTriggerCharacters: [ot.firstTriggerCharacter, ...(ot.moreTriggerCharacter ?? [])],
         async provideOnTypeFormattingEdits(model, position, ch, options, token) {
-      if (!sync.isOpen(model)) return undefined; // diff / in-memory models are not known to the server
-          if (!settings().formatOnType) return undefined;
-          return convert(await guard(client.request<TextEdit[] | null>('textDocument/onTypeFormatting', { textDocument: textDocument(model), position: toLspPos(position), ch, options: fmtOptions(options) }, coreToken(token)), null, 'onTypeFormatting'));
+          if (!sync.isOpen(model)) return undefined; // diff / in-memory models are not known to the server
+          if (!settings().formatOnType || !intel().formatOnSemicolon) return undefined;
+          let scope: LineEdit | null = null;
+          if (model.getLanguageId() === 'csharp') {
+            // `;` formats the finished statement and `}` the closed block. Newline is owned by Smart Enter / Monaco indentation.
+            if ((ch !== ';' && ch !== '}') || model.getValueLength() > 1_500_000) return undefined;
+            scope = onTypeScope(model.getValue(), model.getOffsetAt(position), ch, (o) => model.getPositionAt(o).lineNumber);
+            if (!scope) return undefined; // inside `for (;;)`, strings, comments, unbalanced parens …
+            const key = `${model.id}:${model.getVersionId()}:${position.lineNumber}:${position.column}`;
+            if (key === lastOnTypeKey) return undefined; // duplicate event for the same keystroke
+            lastOnTypeKey = key;
+          }
+          const edits = convert(await guard(client.request<TextEdit[] | null>('textDocument/onTypeFormatting', { textDocument: textDocument(model), position: toLspPos(position), ch, options: fmtOptions(options) }, coreToken(token)), null, 'onTypeFormatting'));
+          return scope && edits ? keepInScope(edits, scope) : edits;
         },
       }),
     );

@@ -60,6 +60,14 @@ export const EDITOR_SETTING_DEFS: readonly SettingDef[] = [
   E('persianMonospace', 'auto', ['auto', 'always', 'never'], 'Persian alignment mode', 'Disable Monaco monospace optimizations for models with Arabic-script text so caret/selection stay aligned (auto = only those models).', 'Persian'),
   E('bidiMode', 'auto', ['auto', 'ltr-isolate'], 'Line direction', 'auto = browser bidi; ltr-isolate = every token is an isolated LTR run (keeps punctuation next to Persian strings in logical order).', 'Persian'),
   B('showZwnj', false, 'Show ZWNJ / RLM / LRM markers', 'Draw a thin marker at zero-width joiners and direction marks.', 'Persian'),
+  // Editing intelligence (Agent 11). Signature help is controlled by the existing Diagnostics ▸ Display ▸ Parameter hints setting.
+  B('autoParens', true, 'Insert parentheses for methods', 'Accepting a method/constructor completion inserts `()`; the caret goes inside when arguments are needed.', 'Editing intelligence'),
+  B('autoSemicolon', true, 'Insert semicolon after standalone calls', 'Accepting a method completion that forms a complete statement appends `;` (never inside expressions, conditions or declarations).', 'Editing intelligence'),
+  B('autoGenerics', true, 'Insert generic brackets', 'Accepting a generic type (or a generic method whose type arguments cannot be inferred) inserts `<>` and places the caret inside; also pairs `<` in type contexts.', 'Editing intelligence'),
+  B('smartEnter', true, 'Smart Enter', 'Enter after `{` on a header line moves the brace to its own line, adds a missing `}` and indents the block (C#).', 'Editing intelligence'),
+  B('autoBraceCompletion', true, 'Auto-close brackets and quotes', 'Insert the matching closer, type over it, and delete empty pairs with Backspace.', 'Editing intelligence'),
+  B('formatOnSemicolon', true, 'Format statement on `;`', 'Ask the language server to format the current statement when `;` is typed (C#; needs a server with on-type formatting).', 'Editing intelligence'),
+  B('smartIndent', true, 'Smart indentation', 'Indent/outdent automatically after Enter and when typing closing brackets.', 'Editing intelligence'),
 ];
 
 export interface EditorSettings {
@@ -94,6 +102,13 @@ export interface EditorSettings {
   persianMonospace: 'auto' | 'always' | 'never';
   bidiMode: 'auto' | 'ltr-isolate';
   showZwnj: boolean;
+  autoParens: boolean;
+  autoSemicolon: boolean;
+  autoGenerics: boolean;
+  smartEnter: boolean;
+  autoBraceCompletion: boolean;
+  formatOnSemicolon: boolean;
+  smartIndent: boolean;
 }
 
 export const EDITOR_DEFAULTS = Object.fromEntries(EDITOR_SETTING_DEFS.map((d) => [d.key.slice(7), d.default])) as unknown as EditorSettings;
@@ -198,6 +213,17 @@ export function buildEditorOptions(s: EditorSettings, ctx: EditorViewContext): O
     padding: { top: 4, bottom: 4 },
     links: !large,
     colorDecorators: false,
+    // Editing intelligence: Monaco-native pieces (everything else lives in ./intelligence).
+    autoClosingBrackets: s.autoBraceCompletion ? 'languageDefined' : 'never',
+    autoClosingQuotes: s.autoBraceCompletion ? 'languageDefined' : 'never',
+    autoClosingOvertype: s.autoBraceCompletion ? 'always' : 'never',
+    autoClosingDelete: s.autoBraceCompletion ? 'always' : 'never',
+    autoIndent: s.smartIndent ? 'full' : 'keep',
+    formatOnType: s.formatOnSemicolon,
+    acceptSuggestionOnEnter: 'on',
+    acceptSuggestionOnCommitCharacter: true,
+    suggestSelection: 'recentlyUsedByPrefix',
+    suggest: { filterGraceful: true, localityBonus: true, snippetsPreventQuickSuggestions: false, showStatusBar: false },
   };
 }
 

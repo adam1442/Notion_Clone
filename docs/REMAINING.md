@@ -67,3 +67,14 @@ See docs/TAURI_HANDOFF.md ▸ “10A additions”, “10B additions”, “10C a
 3. **Windows verification** of everything marked ⏭ in the Agent 10J section: checklist 10J-1…10J-5 in WINDOWS_TEST_CHECKLIST.md.
 4. **Reflection catalog polish**: doc strings (read the XML doc files next to the SDK reference assemblies), attached-event members, `Setter.Property` value lists from reflected enums, third-party `xmlns` prefixes in xmlns completion.
 5. Older items unchanged (see sections above).
+
+
+## After Agent 11 (editing intelligence) — exact order for the next agent
+1. **Windows retest with real Roslyn** (WINDOWS_TEST_CHECKLIST-style): `override ons` in a WPF `App.xaml.cs` (Enter/Tab/click); open Output ▸ Language Server and confirm `completionItem/resolve` returns `command: roslyn.client.completionComplexEdit`. If Roslyn uses a different shape (e.g. `textEdit` on resolve), adjust only `parseComplexEdit` in `intelligence/complexEdit.ts` + `applyResolved`.
+2. Real-server retest of auto parentheses/generics: confirm the resolved documentation really starts with a ```csharp signature block (`parseSignature` input). If not, add `textDocument/signatureHelp` as a fallback source (no second server).
+3. Format on `;`: confirm Roslyn advertises `documentOnTypeFormattingProvider` (`;`, `}`) and that edits stay inside the statement.
+4. Read `.editorconfig` `csharp_new_line_before_open_brace` in Smart Enter (currently Allman only, D11-5).
+5. Make the *accepted-before-resolve* path atomic for undo (currently 2+ undo steps) — e.g. group via `model.pushEditOperations` inside the accept command after Monaco's after-undo-stop is skipped, or pre-resolve the focused item on list focus with higher priority.
+6. Delegate-invocation callables (variables/properties of delegate type) do not get `()`; needs resolved-type info.
+7. Light-theme visual check of the completion widget; E2E for commit-character acceptance and signature help; unimported-type completion with real `additionalTextEdits`.
+8. Typing `}` outdent / smart-indent has no dedicated test.

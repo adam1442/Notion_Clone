@@ -4,6 +4,7 @@ import { contextKeys } from '@/actions/contextKeys';
 import { notify } from '@/state/notifications.store';
 import { useSettings } from '@/state/settings.store';
 import { showContextMenu } from '@/ui/menuStore';
+import { attachCSharpEditing, registerEditingCommands } from '../intelligence/attach';
 import { applyToEditor, buildEditorOptions, useEditorSettings, type EditorSettings } from '../editorSettings';
 import { buildEditorMenu, registerEditorActions } from '../monaco/editorMenu';
 import { getMonaco, loadMonaco, type MonacoNS } from '../monaco/loader';
@@ -89,7 +90,8 @@ export function MonacoHost({ groupId, path }: Props) {
         theme: themeForApp(useSettings.getState().theme),
       });
       edRef.current = ed;
-      subs.push(EditorService.registerEditorInstance(groupId, ed, monaco), registerEditorActions(ed, monaco));
+      registerEditingCommands(monaco);
+      subs.push(EditorService.registerEditorInstance(groupId, ed, monaco), registerEditorActions(ed, monaco), attachCSharpEditing(monaco, ed));
       subs.push(
         ed.onDidFocusEditorText(() => {
           groupsActions.focusGroup(groupId);

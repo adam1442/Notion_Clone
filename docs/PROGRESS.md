@@ -1124,3 +1124,13 @@ Environment: no `docs/CLEANUP_REPORT.md` ⇒ demo backends exist (extended with 
 * ⏭ On device: everything in checklist “Agent 29”.
 * ❌ Not done: per-thread counts, memory snapshots (by design), EF “applied/pending” from the database without the tool, a Generated node for solution-level `Directory.Build` output paths.
 * `tsc --noEmit` ✅, `npm run build` ✅.
+
+
+## Agent 11 — C# editing intelligence & Rider-style productivity
+Honest status. "(emu)" = verified against `tools/e2e/fakeRoslyn.ts` (Roslyn protocol emulation) in real Monaco; real-Roslyn retest is ⏭ (TAURI_HANDOFF ▸ Agent 11). Full table: docs/EDITOR_INTELLIGENCE_PLAN.md.
+- ✅ (emu) **P0 override completion** — `override ons` → OnStartup inserts the full method via Enter, Tab and mouse, with and without the resolve result being ready. Evidence: `scripts/editor-intel-e2e.mjs` (exact document text + caret, `base.OnStartup(e);` exactly once, single Ctrl+Z restores `override ons` on the resolved path).
+- ✅ (emu) Auto parentheses (params → `(|)`, none/optional-only → `()|`, overloads, existing `(` reused), auto semicolon only for standalone statements, generic `<>` for types and non-inferable generic methods; settings switches stop each feature (E2E).
+- ✅ Smart Enter (6 E2E + undo + setting off, 18 unit), delimiter completion incl. `<>` (E2E), 7 settings (live).
+- ✅ (emu) Format on `;` wiring (edit applied, caret kept, 1 request, none in for-header/string/paste/disabled). ⏭ real Roslyn formatting.
+- ⚠ Smart indentation, popup behaviour, signature help trigger, smart backspace/undo (fallback path not atomic), import dedupe (unit only).
+- Verification: `tsc --noEmit` clean (baseline error in orphan `testsService.ts` fixed) · `npm run build` OK · `editor-intel-checks.ts` 105/105 · `editor-intel-e2e.mjs` 91/91 · production bundle boots in headless Chromium with 0 console errors, demo `Program.cs` opens and typing `new List<` pairs `<>` in the real app build. Not verified in-app: light theme visuals, Smart Enter via the full app shell (covered by the harness only).

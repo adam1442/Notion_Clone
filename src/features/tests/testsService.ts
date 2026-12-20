@@ -7,7 +7,10 @@ import { BuildService } from '../build/buildService';
 import { dotnetCommands } from '../dotnet/commands';
 import { DotnetService } from '../dotnet/service';
 import type { TaskHandle } from '../dotnet/taskRunner';
-import { parseTrx, type TestResult } from './trx';
+import { parseTrx, type TrxTest } from './trx';
+
+/** Legacy shape of this orphaned service: a TRX test keyed by `name` (= TRX `id`). */
+type TestResult = TrxTest & { name: string };
 
 interface TestsState {
   running: boolean;
@@ -68,7 +71,7 @@ export async function runTests(names?: readonly string[]): Promise<void> {
   const r = await task.done;
   let parsed: TestResult[] = [];
   try {
-    parsed = parseTrx(await readText(platform().fs, join(dir, 'kekenik.trx')));
+    parsed = parseTrx(await readText(platform().fs, join(dir, 'kekenik.trx'))).map((t) => ({ ...t, name: t.id }));
   } catch { /* no TRX (build failed / cancelled / nothing matched) */ }
   useTests.setState((s) => {
     const results = { ...s.results };
@@ -81,7 +84,7 @@ export async function runTests(names?: readonly string[]): Promise<void> {
 }
 
 export async function rerunFailed(): Promise<void> {
-  const failed = Object.values(useTests.getState().results).filter((t) => t.outcome === 'Failed').map((t) => t.name);
+  const failed = Object.values(useTests.getState().results).filter((t) => t.outcome === 'failed').map((t) => t.name);
   if (!failed.length) return void notify({ kind: 'info', title: 'No failed tests', message: 'Run the tests first.', timeoutMs: 2500 });
   await runTests(failed);
 }

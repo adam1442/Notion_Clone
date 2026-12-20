@@ -211,3 +211,12 @@ No new Rust commands. Retest only: with the real Roslyn server the diagnostics `
 * **Rebuild `tools/XamlPreviewHost` before shipping** — three source changes were never compiled here: `Host/CatalogDump.cs` (+ `--dump-catalog` branch and `TaskScheduler.UnobservedTaskException` handler in `Program.cs`), and `XamlLoader.TryIgnoreOffendingProperty` (property-level recovery). If CI reports a compile error, the only affected features are the reflection catalog and the recovery; the rest of the host is unchanged. The TS client needs no protocol change (the dump is a separate process invocation: `XamlPreviewHost.exe --dump-catalog <file> [--assembly <dll>]…`, exit 0 ok / 1 failure / 2 usage, writes `CatalogFile` JSON; `platform.process.run` and `platform.system.info().appDataDir` are the only Platform members used).
 * **Restore assistant** uses `BuildService.run({kind:'restore'})` (real `dotnet`), `workspace/didChangeWatchedFiles` and a repeated `solution/open`: verify against real Roslyn (checklist 10J-1).
 * **Roslyn semantic tokens** are range-only: verify Rider-style colours appear (checklist 10J-2).
+
+
+## Agent 11 additions (editing intelligence)
+No Rust or Platform-contract changes (docs/PLATFORM_CONTRACT.md unchanged). Everything is TypeScript on top of the existing single Roslyn process.
+Needs the real desktop + real `Microsoft.CodeAnalysis.LanguageServer` run (the agent sandbox only has the protocol emulation `tools/e2e/fakeRoslyn.ts`):
+- `textDocument/completion` + `completionItem/resolve` for override items must return the `roslyn.client.completionComplexEdit` command (args `[TextDocumentIdentifier, TextEdit, isSnippetString, newPositionOffset|-1]`). Source: dotnet/roslyn `CompletionResultFactory.cs`. Client capability `completionList.itemDefaults` (editRange/commitCharacters/insertTextFormat) is already advertised.
+- Resolved `documentation` should start with a ```csharp signature block for parentheses/generic detection (otherwise: caret inside `()` and no `<>` for generic methods).
+- `textDocument/onTypeFormatting` must be advertised by the server (`firstTriggerCharacter: ';'`, `moreTriggerCharacter: ['}', '\n']`); only `;` and `}` are requested for C#.
+- Retest checklist: WPF `App.xaml.cs` → `override ons` ⏎ / ⇥ / click → expected text in docs/EDITOR_INTELLIGENCE_PLAN.md; `Refre`⏎, `CreateWi`⏎, `List`⏎, `new Dictio`⏎; type `var result=CalculateValue( 10,20 );`; Enter after `class A {`.
