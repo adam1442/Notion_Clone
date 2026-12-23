@@ -1087,3 +1087,11 @@ Markers go through `markerPipeline` only; wiring into `DiagnosticsStore` (Proble
 * **PP05-5 Merge, never override.** Same id in several registries → several results (`<id>@<registry>` keys, registry badge); “verified” only from the trusted default registry.
 * **PP05-6 Recommendations never use the network** (cache/snapshot only); the single automatic request is the optional, throttled update check ≥ 30 s after start.
 * **PP05-7 CLI is one committed bundle** (`tools/kplugin/kplugin.mjs`, built from TS with the app's own validators; CI fails if stale). Scaffolded projects carry a copy so their release workflow needs no install.
+
+## PP06 — GLSL engine front-end (Agent 06)
+* **PP06-1 Words are classified after preprocessing.** `#version`/`#extension` decide what is a keyword (`sample` is an identifier in 330, `float16_t` only with the extension), so the lexer emits identifiers and `postPass.ts` classifies once the final target is known. Cost: one extra Map lookup per identifier.
+* **PP06-2 Trivia is raw text on the next token (`leading`), directives are single tokens with `children`.** Exact round-trip (`printTokens(lex(s)) === s`) is a tested invariant; structured trivia is produced lazily by `splitTrivia`.
+* **PP06-3 Macro output is positioned at the outermost call site; arguments keep their own position.** Diagnostics and AST ranges land in text the user wrote; `SourceMap.resolve` exposes the origin chain.
+* **PP06-4 One diagnostic per mistake.** The parser deduplicates per token index and never lets the expression parser swallow sync tokens (`; } ) ,`) or a keyword that starts the next line — this is what keeps completion-while-typing (`vec3 c = a.` + more code) usable.
+* **PP06-5 The oracle is the Khronos compiler.** All 53 valid fixtures are accepted by `glslangValidator`, and every invalid fixture that we reject is rejected by it too (two documented exceptions). The test skips itself without the binary; CI downloads `glslang-main-linux-x86_64-release.zip` (`main-tot`).
+* **PP06-6 Functions are one symbol with an overload list**; interface-block *type* names have their own namespace; members of unnamed blocks are ordinary names of the enclosing scope.

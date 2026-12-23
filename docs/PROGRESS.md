@@ -1173,3 +1173,6 @@ Settings ▸ Plugins (installed list with query language, detail pane, install r
 
 ## Plugin platform — Agent 05 (Marketplace, install pipeline, SDK)
 Registry client (ETag/TTL/backoff/shards/local folders/bundled snapshot), Persian-aware search (< 15 ms @ 5 000 entries), secure install/update/rollback pipeline with fault-injection tests, update checks (manual + ≤ 1×/24 h), file-type recommendations, developer commands, `kplugin` CLI + 4 templates, SDK typings + schemas, registry workflow, released sample plugin (`plugin-sample-v1`). ≈ 215 new tests.
+
+## Plugin platform — Agent 06 (GLSL engine front-end)
+Pure-TS engine `src/plugins/builtin/glsl/engine/` (lexer with exact trivia round-trip, preprocessor with macros/conditionals/includes/source map, error-tolerant parser, binder) + 53 valid / 92 invalid fixtures + 1 513 tests (glslang oracle included). Not wired into the app yet (Agent 08). See `docs/plugins/glsl/ENGINE.md`.
