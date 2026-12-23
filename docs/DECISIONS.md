@@ -1071,3 +1071,10 @@ Markers go through `markerPipeline` only; wiring into `DiagnosticsStore` (Proble
 * **PP03-2 Page is lazy, startup cost = `register.ts` + a null-rendering status widget**; actions `import()` their implementation. Why: startup budget.
 * **PP03-3 Marketplace is a seam (`PluginCatalogSource`)**; the UI exists and is tested against a fake source, but tabs appear only when a source is registered. Why: no placeholder UI, Agent 05 plugs in without touching the page.
 * **PP03-4 Optimistic toggle with rollback + actionable toast** (reason, Copy diagnostics with `C:\Users\<user>` masked). Why: host calls can take seconds (activation) and fail for understandable reasons.
+
+
+## PP04 — Built-in feature migration
+* **PP04-1 Registration scope.** Registries `track()` their disposers into the active scope; a plugin's `activate` wraps the feature's `register()` in it. Chosen over editing hundreds of `registerX(...)` calls; leaks are caught by the golden "dispose all ⇒ core-only snapshot" test.
+* **PP04-2 Golden registry snapshot.** `tests/golden/registries.main.json` is the equivalence oracle (generated from `main`'s registration path before the migration). It is also Agent 10's regression oracle.
+* **PP04-3 Eager, sequential startup for built-ins; plugin host before layout hydration.** The sidebar migration reads the tool-window registry, so migrated tool windows must be registered before `hydrateLayout`; activation order is the old import order (`BUILTIN_ORDER`).
+* **PP04-4 Order is data.** Tool-window and status-widget order are pinned in `shell/registrationOrder.ts`; `listActions()` uses first-registration rank, so disabling/enabling never reorders menus.

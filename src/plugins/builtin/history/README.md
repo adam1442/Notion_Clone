@@ -26,4 +26,4 @@ Settings ▸ Plugins ▸ search "Local History" and switch it off. Everything th
 
 ## Known limits
 
-Disabling stops new snapshots; existing snapshots stay on disk and reappear when the plugin is enabled again.
+Disabling stops new snapshots, including the automatic ones before Explorer deletes, Git operations and workspace edits; existing snapshots stay on disk and reappear when the plugin is enabled again.

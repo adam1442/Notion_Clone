@@ -1166,3 +1166,7 @@ Plugin host, `.kplugin` packaging (fflate), storage with crash repair, lifecycle
 
 ## Plugin platform — Agent 03 (Plugin Manager UI)
 Settings ▸ Plugins (installed list with query language, detail pane, install review, uninstall/disable with dependents, runtime log), commands/menu/status widget, safe Markdown renderer with XSS corpus, catalog seam + Marketplace/Updates UI (tested with a fake source), sample `.kplugin` packages + generator script.
+
+
+## Plugin platform — Agent 04 (built-in feature migration)
+18 features (spell, postfix, mvvm, bindingErrors, hotreload, history, cleanup, resx, publish, editorconfig, assets, dependencies, decompile, generated, ef, performance, externalTools, scratch) are now built-in plugins with icon + README; registries are disposable; golden snapshot of `main` proves equivalence (`tests/registries.golden.test.ts`). Deferred: git, terminal, run, debug, nuget, tests, xaml, bookmarks, inlay, codelens (`docs/plugins/MIGRATION.md`).

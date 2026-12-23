@@ -165,3 +165,53 @@ npm run verify
 * `ci-check` run **51442308665** — success (lint-workflows, linux incl. 18 vitest files / 614 tests + 16 WPF suites + production build, windows, desktop-preview): https://github.com/adam1442/Notion_Clone/actions/runs/51442308665
 * **Build Windows portable (x64)** run **51443099808** — success: https://github.com/adam1442/Notion_Clone/actions/runs/51443099808
 * Bundle: `dist/index.html` **9,687.32 kB** vs 9,546.07 kB after Agent 02 → **+141 kB (+1.5 %)** (`marked`, Markdown renderer, Plugin Manager chunk). The local 2 GB build was killed by the OOM-killer after “transforming”, so CI is the build authority. Two earlier intermediate pushes (`ef32c28`, `e95fb6d`) had red `ci-check` runs (the `Markdown.tsx` ↔ `markdown.css` case collision flagged by `check-case-collisions` was one cause); the final commit is green.
+
+
+## Agent 04 — Built-in feature migration (strangler)
+
+### Done
+* **Golden snapshot of `main`**: `tests/registrySnapshot.ts` (collector), `tests/golden/registries.main.json` (generated from the unmodified 44-import registration path *before* any feature was touched), `tests/registries.golden.test.ts`, `tests/snapshotDiff.ts`, `tests/coreRegisters.ts`. Runs in jsdom, ≈8 s, no stubs needed.
+* **Registration scope + disposable registries** — `src/core/registrationScope.ts` and the registries listed in `docs/plugins/MIGRATION.md`.
+* **18 features converted to built-in plugins** (`src/plugins/builtin/<name>/{plugin.json,icon.svg,README.md,index.ts}`): spell, postfix, mvvm, bindingerrors, hotreload, history, cleanup, resx, publish, editorconfig, assets, dependencies, decompile, generated, ef, performance, externaltools, scratch. Each `features/<name>/register.ts` now exports `register()`.
+* **Host**: `start({ eagerStartup })` (sequential `onStartup` activation before `start()` resolves), runtime `enable()`/`reload()` activates `onStartup` plugins immediately, fallback `builtin/fallback.ts` if the host cannot start.
+* **Boot order** changed to `hydrateSettings → startPluginHost → hydrateLayout` (`app/bootstrap.ts`).
+* **Docs**: `docs/plugins/MIGRATION.md` (classification of all modules, mechanism, remaining work), `docs/plugins/feature-graph.md` (+ `scripts/feature-graph.mjs`).
+* **Tests**: golden (22), `src/plugins/__tests__/builtinStartup.test.ts` (6). Whole suite: 642 tests, 16 WPF suites, `tsc` 0 errors, case-collision check clean.
+
+### Key decisions (DECISIONS PP04-1…4)
+* *Scope capture instead of rewriting every `registerX` call*: registries `track()` their disposers; the plugin entry just wraps `register()` in a scope. Zero per-call edits, hard to forget one — and the leak test proves it.
+* *All converted plugins use `onStartup`*: the golden proves Find Action/menus/tool windows are identical; lazy `onCommand` needs ~150 manifest command declarations (left for Agent 10). Heavy code stays lazy inside the features.
+* *Order is data*: `shell/registrationOrder.ts`, action first-registration rank.
+* *Core stays core*: shell contracts and safety nets are not converted. `later` list with concrete blockers in MIGRATION.md.
+
+### Deviations from the prompt
+* 18 plugins converted; **high-risk group (git, terminal, run, debug, nuget, tests, xaml) not converted** and also `bookmarks`, `inlay`, `codelens` (need `stop()` work) — documented with blockers.
+* The manifests do not declare `contributes.commands` (see above) and there is no separate `activateAfter` field: the catalog order (`BUILTIN_ORDER`) is the activation order.
+* The golden file contains the *registry* picture; it cannot see runtime behaviour (what a registered action does).
+
+### Known issues / NOT verified (no browser, no Windows, no Rust here)
+* **The app was never started.** Boot order change (`startPluginHost` before `hydrateLayout`) is covered by reasoning + `tsc` + unit tests only. The production build could not be run locally (2 GB); CI is the build authority.
+* Disabling at runtime is proven for *registrations* (golden/leak tests). Behavioural teardown (spell worker released, Monaco providers of postfix/mvvm/bindingErrors/assets removed, scratch completion provider) uses the same disposables but was not exercised in a real editor.
+* `resx` requires a reload when toggled (Monaco hooks). `externalTools`' per-tool actions and `generated` watchers are released through `trackFn`/`adopter` — logic is simple but only the registration side is tested.
+* Menu order of items with equal `order` is by registration; `listActions()` is now ordered by first-registration rank.
+* Settings values of a disabled plugin stay in settings.json but its *definitions* are gone, so Settings ▸ search will not show them until re-enabled.
+
+### Commands to test
+```bash
+npm ci && npm run verify                       # tsc, case collisions, 16 WPF suites, vitest (642 tests)
+npx vitest run tests/registries.golden.test.ts # the equivalence proof (~8 s)
+node scripts/feature-graph.mjs                 # regenerates docs/plugins/feature-graph.md
+```
+### Manual checklist for Windows 10 (portable build)
+1. Start the app: layout, menus, status bar, tool-window stripe look exactly as before (27 tool windows; Rider-like default).
+2. Settings ▸ Plugins: 18 entries under **Built-in**, all enabled, none locked; open one: icon, README with a commands table.
+3. Disable **Spell Checker** (enable spelling first in Settings ▸ Editor ▸ Spelling): squiggles disappear immediately, *Toggle Spell Checker* vanishes from Code menu/Find Action. Re-enable: back, squiggles return.
+4. Disable **Entity Framework Tools**, **Decompiler**, **Scratch Files**, **Performance Monitor**, **Publish**: their menu entries, stripe icons, Explorer context-menu items and settings pages disappear; no error toast; File ▸ New has no *Scratch File…*; Search Everywhere has no *Scratches* tab content. Re-enable → identical again.
+5. Disable **Local History**: *Local History* items vanish; deleting a file in Explorer no longer snapshots. **Resx** shows "Restart required".
+6. Restart: switches persist. Tools ▸ Toggle Plugin Safe Mode + reload: only core features remain (all converted ones are non-core, so they are gone) — turn it off again.
+7. Open a C# solution + XAML file: unchanged behaviour (nothing in editor/XAML code was modified).
+
+### What the next agent must know
+* To convert another feature: wrap its `register.ts` body in `export function register()`, make every subscription tracked (`Emitter.event`, `onDidChange` and registries already are; zustand `subscribe` needs `trackFn`; Monaco `IDisposable`s created after an `await` need `adopter()`; module-level `registerSettings(...)` in helper files must move into `register()`), add the folder + one line in `BUILTIN_ORDER`, remove the import from `bootstrap.ts` **and** `tests/coreRegisters.ts`, then run the golden test. `module-level state` (`let started`) must live inside `register()` so a second activation starts clean.
+* Agents 06–09: the platform path for a first-party plugin is the same (`activateFeature` is for *migrated* code; new plugins implement `activate(ctx)` directly).
+* Never import a converted feature's `register.ts` from app code.

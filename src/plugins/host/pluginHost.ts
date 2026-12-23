@@ -550,6 +550,8 @@ export class PluginHost {
       if (e.manifest.needsReload && e.status === 'disabled') e.requiresReload = true;
       await this.settle(e);
     });
+    // Outside the per-plugin lock: `activate` takes the same lock.
+    await this.activateIfStartup(e);
     for (const other of this.entries.values()) if (id in other.manifest.extensionDependencies && other.status === 'blocked') await this.serial(other.manifest.id, () => this.settle(other));
   }
 
@@ -580,6 +582,17 @@ export class PluginHost {
       }
       await this.settle(e);
     });
+    // Outside the per-plugin lock: `activate` takes the same lock.
+    await this.activateIfStartup(e);
+  }
+
+  /**
+   * A plugin that was enabled (or reloaded) while the app is running has missed the startup trigger: `onStartup` / `*`
+   * plugins must come alive right away, otherwise the switch in the Plugin Manager would appear to do nothing.
+   */
+  private async activateIfStartup(e: Entry): Promise<void> {
+    if (e.status !== 'enabled-inactive' || !manifestListensTo(e.manifest, { type: 'startup' })) return;
+    await this.activate(e.manifest.id, { type: 'startup' }).catch((err) => log.warn(`activation of ${e.manifest.id} failed: ${err instanceof Error ? err.message : String(err)}`));
   }
 
   private async readManifestFromDisk(st: PluginState): Promise<PluginManifest> {

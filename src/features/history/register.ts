@@ -1,3 +1,5 @@
+import { trackFn } from '@/core/registrationScope';
+import { setHistoryHooksActive } from './hooks';
 import { registerHistorySettings } from './settings';
 import { executeAction, registerAction } from '@/actions/registry';
 import { platformReady } from '@/app/services';
@@ -19,6 +21,8 @@ import { openHistory, openRecent } from './uiStore';
  */
 export function register(): void {
   registerHistorySettings();
+  setHistoryHooksActive(true);
+  trackFn(() => setHistoryHooksActive(false));
   /** Local History (agent 20): settings, actions, menus and event wiring. All heavy code is loaded on first use. */
   registerSettingsPage({ path: ['Editor', 'Local History'], title: 'Local History', keywords: ['history', 'revisions', 'snapshots', 'restore', 'recover', 'deleted', 'retention'], load: () => import('./HistorySettingsPage') });
 
