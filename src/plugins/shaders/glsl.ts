@@ -1,6 +1,6 @@
 import type * as Monaco from 'monaco-editor';
 import type { IdePlugin } from '../api';
-import { GLSL_BUILTINS, GLSL_DIRECTIVES, GLSL_KEYWORDS, GLSL_SNIPPETS, GLSL_TYPES, GLSL_VERSIONS, STAGE_BUILTINS, shaderStageFromPath } from './catalog';
+import { GLSL_BUILTINS, GLSL_CONSTANTS, GLSL_DIRECTIVES, GLSL_KEYWORDS, GLSL_SNIPPETS, GLSL_TYPES, GLSL_VERSIONS, STAGE_BUILTINS, shaderStageFromPath } from './catalog';
 import { analyzeShader, collectSymbols, semanticTokens, toMarkers } from './analysis';
 
 let languageRegistered=false;
@@ -27,10 +27,12 @@ function languageOptions(monaco:typeof Monaco){
 function registerDiagnostics(monaco:typeof Monaco, model:Monaco.editor.ITextModel):{dispose():void}{
   const owner='opengl-shader-tools';
   const update=()=>monaco.editor.setModelMarkers(model,owner,toMarkers(model,analyzeShader(model)));
+  let timer:ReturnType<typeof setTimeout>|undefined;
+  const schedule=()=>{if(timer)clearTimeout(timer);timer=setTimeout(update,120);};
   update();
-  const content=model.onDidChangeModelContent(update);
+  const content=model.onDidChangeModelContent(schedule);
   const dispose=model.onWillDispose(()=>monaco.editor.setModelMarkers(model,owner,[]));
-  return{dispose(){content.dispose();dispose.dispose();monaco.editor.setModelMarkers(model,owner,[]);}};
+  return{dispose(){if(timer)clearTimeout(timer);content.dispose();dispose.dispose();monaco.editor.setModelMarkers(model,owner,[]);}};
 }
 export const OpenGLShaderPlugin:IdePlugin={
   manifest:{id:'com.kekenik.opengl-shader-tools',name:'OpenGL Shader Tools',version:'2.0.0',publisher:'Kekenik',description:'Professional GLSL language intelligence: stage-aware completion, diagnostics, navigation, signatures, snippets and semantic highlighting.',icon:'code-2',readme:'src/plugins/shaders/README.md',apiVersion:1,kind:'builtin',permissions:['editor.languageProviders']},
@@ -52,7 +54,7 @@ export const OpenGLShaderPlugin:IdePlugin={
           for(const k of GLSL_KEYWORDS)add(k,monaco.languages.CompletionItemKind.Keyword,'GLSL keyword');
           for(const t of GLSL_TYPES)add(t,monaco.languages.CompletionItemKind.Class,'GLSL type');
           for(const [name,doc] of Object.entries(GLSL_BUILTINS))add(name,monaco.languages.CompletionItemKind.Function,doc.signature,name,'1',doc.description);
-          for(const name of [...STAGE_BUILTINS[stage],...STAGE_BUILTINS.generic])add(name,monaco.languages.CompletionItemKind.Variable,'Built-in for '+stage+' shader stage');
+          for(const name of [...STAGE_BUILTINS[stage],...GLSL_CONSTANTS])add(name,monaco.languages.CompletionItemKind.Variable,'Built-in available to '+stage+' shaders');
           for(const snippet of GLSL_SNIPPETS){if(snippet.stage&&snippet.stage!==stage)continue;add(snippet.label,monaco.languages.CompletionItemKind.Snippet,snippet.detail,snippet.body,'0',undefined,true);}
         }
         return{suggestions};
