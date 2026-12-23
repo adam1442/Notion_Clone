@@ -39,8 +39,8 @@ const LANGUAGE_ID = /^[a-z][a-z0-9-]{1,31}$/;
 const IDENTIFIER = /^[A-Za-z_][A-Za-z0-9_]*$/;
 const VERSION = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
 const RESERVED_EXTENSIONS = new Set([
-  '.cs','.csx','.cake','.razor','.cshtml','.vbhtml','.xml','.xaml','.axaml','.csproj','.fsproj','.vbproj',
-  '.props','.targets','.projitems','.sln','.json','.jsonc','.json5','.webmanifest','.md','.markdown','.yml',
+  '.cs','.csx','.cake','.razor','.cshtml','.vbhtml','.xml','.xaml','.axaml','.resx','.xsd','.xsl','.xslt','.svg','.nuspec','.ruleset','.manifest','.plist','.user','.config','.csproj','.fsproj','.vbproj',
+  '.props','.targets','.projitems','.sln','.slnx','.json','.jsonc','.json5','.webmanifest','.md','.markdown','.yml',
   '.yaml','.ini','.cfg','.conf','.properties','.editorconfig','.gitignore','.gitattributes','.dockerignore',
   '.ps1','.psm1','.psd1','.bat','.cmd','.sh','.bash','.zsh','.sql','.html','.htm','.css','.js','.mjs','.cjs',
   '.jsx','.ts','.tsx','.mts','.glsl','.vert','.frag','.com','.geo','.geom','.tesc','.tese','.comp','.txt',
@@ -69,6 +69,14 @@ function words(value: unknown, label: string, maxItems = 256): string[] {
     if (!IDENTIFIER.test(item)) throw new Error(`${label}[${index}] is not a valid identifier.`);
     return item;
   });
+  if (new Set(result).size !== result.length) throw new Error(`${label} contains duplicate entries.`);
+  return result;
+}
+
+
+function labels(value: unknown, label: string, maxItems = 16): string[] {
+  if (!Array.isArray(value) || value.length > maxItems) throw new Error(`${label} must be an array with at most ${maxItems} entries.`);
+  const result = value.map((entry, index) => text(entry, `${label}[${index}]`, 64));
   if (new Set(result).size !== result.length) throw new Error(`${label} contains duplicate entries.`);
   return result;
 }
@@ -113,7 +121,7 @@ export function parseKPlugin(source: string): KPluginPackage {
       seenExtensions.add(extension);
       return extension;
     });
-    const aliases = item.aliases === undefined ? [] : words(item.aliases, `languages[${index}].aliases`, 16);
+    const aliases = item.aliases === undefined ? [] : labels(item.aliases, `languages[${index}].aliases`, 16);
     const keywords = words(item.keywords ?? [], `languages[${index}].keywords`);
     const types = words(item.types ?? [], `languages[${index}].types`);
     const constants = words(item.constants ?? [], `languages[${index}].constants`);
