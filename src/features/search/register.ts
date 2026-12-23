@@ -128,7 +128,7 @@ function toolWindowItems(): MenuItem[] {
 }
 
 function registerMenus(): void {
-  const act = (path: string[], items: Array<[string, number, string?]>): void => contributeMenu(items.map(([actionId, order, group]) => ({ path, actionId, order, group })));
+  const act = (path: string[], items: Array<[string, number, string?]>): void => { contributeMenu(items.map(([actionId, order, group]) => ({ path, actionId, order, group }))); };
   act(['File'], [['file.newSolution', 10, 'new'], ['workspace.open', 20, 'open'], ['workspace.openFolder', 25, 'open'], ['workspace.openDemo', 28, 'open'], ['workspace.close', 40, 'close'], ['editor.saveAll', 50, 'save'], ['editor.save', 55, 'save'], ['app.settings', 60, 'settings'], ['app.exit', 90, 'exit']]);
   contributeMenu({ path: ['File'], order: 30, group: 'open', label: 'Open Recent', build: openRecent });
   act(['Edit'], [['edit.undo', 10, 'undo'], ['edit.redo', 11, 'undo'], ['edit.cut', 20, 'clip'], ['edit.copy', 21, 'clip'], ['edit.paste', 22, 'clip'], ['edit.selectAll', 23, 'clip'], ['edit.find', 30, 'find'], ['edit.replace', 31, 'find'], ['search.findInFiles', 32, 'find'], ['search.replaceInFiles', 33, 'find'], ['kk.findPersianVariants', 34, 'find'], ['kk.normalizeArabic', 40, 'fa']]);

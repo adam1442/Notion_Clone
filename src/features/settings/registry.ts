@@ -1,4 +1,7 @@
 import { create } from 'zustand';
+import { toDisposable } from '@/core/disposable';
+import { track } from '@/core/registrationScope';
+import type { Disposable } from '@/platform/types';
 import type { SettingDefinition, SettingsPageDefinition } from './types';
 import { pathKey } from './types';
 
@@ -13,9 +16,16 @@ export const useSettingsRegistry = create<RegistryState>(() => ({ version: 0 }))
 const bump = (): void => useSettingsRegistry.setState((s) => ({ version: s.version + 1 }));
 
 /** Called from every feature's `register.ts`. Idempotent by key (the last registration wins). */
-export function registerSettings(list: readonly SettingDefinition[]): void {
+export function registerSettings(list: readonly SettingDefinition[]): Disposable {
   for (const d of list) defs.set(d.key, d);
   bump();
+  return track(
+    toDisposable(() => {
+      // Only remove definitions that are still ours (a later registration of the same key wins).
+      for (const d of list) if (defs.get(d.key) === d) defs.delete(d.key);
+      bump();
+    }),
+  );
 }
 
 /** Removes definitions again (plugin settings disappear when the plugin is disabled). Stored values are kept. */
@@ -24,9 +34,15 @@ export function unregisterSettings(keys: readonly string[]): void {
   bump();
 }
 
-export function registerSettingsPage(p: SettingsPageDefinition): void {
+export function registerSettingsPage(p: SettingsPageDefinition): Disposable {
   pages.set(pathKey(p.path), p);
   bump();
+  return track(
+    toDisposable(() => {
+      if (pages.get(pathKey(p.path)) === p) pages.delete(pathKey(p.path));
+      bump();
+    }),
+  );
 }
 
 export const getDefinition = (key: string): SettingDefinition | undefined => defs.get(key);

@@ -1,3 +1,4 @@
+import { track } from '@/core/registrationScope';
 import type * as M from 'monaco-editor';
 import { Emitter } from '@/core/events';
 import type { CodeLensSettings } from './settings';
@@ -47,7 +48,7 @@ export const codeLensRegistry = {
   register(c: CodeLensContributor): M.IDisposable {
     contributors.set(c.id, c);
     codeLensChanged.fire();
-    return { dispose: () => { if (contributors.get(c.id) === c) contributors.delete(c.id); codeLensChanged.fire(); } };
+    return track({ dispose: () => { if (contributors.get(c.id) === c) contributors.delete(c.id); codeLensChanged.fire(); } });
   },
   list: (): CodeLensContributor[] => Array.from(contributors.values()),
   get: (id: string): CodeLensContributor | undefined => contributors.get(id),

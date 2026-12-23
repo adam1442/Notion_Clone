@@ -14,10 +14,14 @@ export function toDisposable(fn: () => void): Disposable {
 /** Collects disposables and releases them together. Adding after dispose disposes immediately. */
 export class DisposableStore implements Disposable {
   private readonly items = new Set<Disposable>();
-  private disposed = false;
+  private isDisposed = false;
+
+  get disposed(): boolean {
+    return this.isDisposed;
+  }
 
   add<T extends Disposable>(d: T): T {
-    if (this.disposed) d.dispose();
+    if (this.isDisposed) d.dispose();
     else this.items.add(d);
     return d;
   }
@@ -27,8 +31,8 @@ export class DisposableStore implements Disposable {
   }
 
   dispose(): void {
-    if (this.disposed) return;
-    this.disposed = true;
+    if (this.isDisposed) return;
+    this.isDisposed = true;
     for (const d of this.items) d.dispose();
     this.items.clear();
   }

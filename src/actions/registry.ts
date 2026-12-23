@@ -1,6 +1,7 @@
 import { Emitter } from '@/core/events';
 import { createLogger } from '@/core/log';
 import { toDisposable } from '@/core/disposable';
+import { track } from '@/core/registrationScope';
 import type { Disposable } from '@/platform/types';
 import { notify } from '@/state/notifications.store';
 import { contextKeys } from './contextKeys';
@@ -17,10 +18,12 @@ export const onDidChangeActions = changed.event;
 export function registerAction(a: ActionDescriptor): Disposable {
   actions.set(a.id, a);
   changed.fire();
-  return toDisposable(() => {
-    if (actions.get(a.id) === a) actions.delete(a.id);
-    changed.fire();
-  });
+  return track(
+    toDisposable(() => {
+      if (actions.get(a.id) === a) actions.delete(a.id);
+      changed.fire();
+    }),
+  );
 }
 
 export function getAction(id: string): ActionDescriptor | undefined {

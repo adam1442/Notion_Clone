@@ -1,3 +1,6 @@
+import { toDisposable } from '@/core/disposable';
+import { track } from '@/core/registrationScope';
+import type { Disposable } from '@/platform/types';
 import { menuSeparator, type MenuItem } from '@/ui/menuStore';
 import { executeAction, getAction, isActionChecked, listActions } from './registry';
 import { contextKeys } from './contextKeys';
@@ -21,8 +24,17 @@ export const TOP_LEVEL = ['File', 'Edit', 'View', 'Navigate', 'Code', 'Refactor'
 const contributions: MenuContribution[] = [];
 const folderOrder = new Map<string, number>();
 
-export function contributeMenu(c: MenuContribution | MenuContribution[]): void {
-  contributions.push(...(Array.isArray(c) ? c : [c]));
+export function contributeMenu(c: MenuContribution | MenuContribution[]): Disposable {
+  const list = Array.isArray(c) ? c : [c];
+  contributions.push(...list);
+  return track(
+    toDisposable(() => {
+      for (const item of list) {
+        const i = contributions.indexOf(item);
+        if (i >= 0) contributions.splice(i, 1);
+      }
+    }),
+  );
 }
 export function setFolderOrder(path: string[], order: number): void {
   folderOrder.set(path.join('/'), order);

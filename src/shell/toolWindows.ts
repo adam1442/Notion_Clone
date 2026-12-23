@@ -1,5 +1,8 @@
 import type { ComponentType, ReactNode } from 'react';
 import { create } from 'zustand';
+import { toDisposable } from '@/core/disposable';
+import { track } from '@/core/registrationScope';
+import type { Disposable } from '@/platform/types';
 import type { UiIconName } from '@/ui/icons/UiIcon';
 import type { MenuItem } from '@/ui/menuStore';
 
@@ -55,8 +58,16 @@ interface RegistryState {
 export const useToolWindowRegistry = create<RegistryState>(() => ({ items: [] }));
 
 export const toolWindows = {
-  register(d: ToolWindowDescriptor): void {
+  /** Returns a disposer (idempotent; a no-op when the id was re-registered by someone else in the meantime). */
+  register(d: ToolWindowDescriptor): Disposable {
     useToolWindowRegistry.setState((s) => ({ items: [...s.items.filter((x) => x.id !== d.id), d] }));
+    return track(toDisposable(() => toolWindows.unregister(d.id, d)));
+  },
+  unregister(id: string, only?: ToolWindowDescriptor): void {
+    useToolWindowRegistry.setState((s) => {
+      const items = s.items.filter((x) => x.id !== id || (only !== undefined && x !== only));
+      return items.length === s.items.length ? s : { items };
+    });
   },
   list(): readonly ToolWindowDescriptor[] {
     return useToolWindowRegistry.getState().items;
