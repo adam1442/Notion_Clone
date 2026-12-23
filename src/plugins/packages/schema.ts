@@ -82,7 +82,7 @@ function labels(value: unknown, label: string, maxItems = 16): string[] {
 }
 
 export function parseKPlugin(source: string): KPluginPackage {
-  if (source.length > MAX_PACKAGE_CHARS) throw new Error('Package is too large (maximum 256 KiB).');
+  if (new TextEncoder().encode(source).byteLength > MAX_PACKAGE_CHARS) throw new Error('Package is too large (maximum 256 KiB).');
   let parsed: unknown;
   try { parsed = JSON.parse(source); } catch { throw new Error('The .kplugin file is not valid JSON.'); }
 
