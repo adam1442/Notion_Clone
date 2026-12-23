@@ -1,6 +1,7 @@
 import type * as Monaco from 'monaco-editor';
 import type { IdePlugin, PluginRecord } from './api';
-import { getPlugins } from './registry';
+import { getPlugins, unregisterPlugin } from './registry';
+import { uninstallKPlugin } from './packages/store';
 
 const STORAGE_KEY = 'kekenik.plugins.disabled.v1';
 type Disposable = { dispose(): void };
@@ -120,4 +121,25 @@ export async function setPluginEnabled(
   disabledIds.delete(id);
   persistDisabledIds(disabledIds);
   await activateOne(plugin, monaco);
+}
+
+/** Removes an installed declarative extension and disposes its active Monaco providers. */
+export async function uninstallPlugin(id: string): Promise<void> {
+  const plugin = getPlugins().find(candidate => candidate.manifest.id === id);
+  if (!plugin || plugin.manifest.kind !== 'extension') {
+    throw new Error(`Only installed extensions can be uninstalled: ${id}`);
+  }
+
+  try {
+    await plugin.deactivate?.();
+  } finally {
+    disposeAll(active.get(id) ?? []);
+    active.delete(id);
+    errors.delete(id);
+    const disabledIds = getDisabledIds();
+    disabledIds.delete(id);
+    persistDisabledIds(disabledIds);
+    unregisterPlugin(id);
+    uninstallKPlugin(id);
+  }
 }
