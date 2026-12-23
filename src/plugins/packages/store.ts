@@ -61,6 +61,18 @@ export function installedLanguageIdForExtension(extension: string): string | und
   return undefined;
 }
 
+export function installedLanguageInfo(id: string): { id: string; label: string; iconName: string } | undefined {
+  for (const pkg of getInstalledPackages()) {
+    for (const language of pkg.contributes.languages) {
+      const languageId = `ext_${pkg.manifest.id.replace(/\\./g, '_d').replace(/-/g, '_h')}_${language.id}`;
+      if (languageId === id) {
+        return { id, label: language.name, iconName: `a${language.extensions[0]}` };
+      }
+    }
+  }
+  return undefined;
+}
+
 export function exportKPlugin(pkg: KPluginPackage): string {
   return serializeKPlugin(pkg);
 }
