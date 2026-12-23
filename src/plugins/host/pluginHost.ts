@@ -11,7 +11,7 @@ import { satisfies } from '../semver';
 import { WorkerRuntime } from '../sandbox/workerRuntime';
 import { PluginDataStore } from '../storage/pluginData';
 import { PluginRepository, type PluginSource, type PluginState } from '../storage/repository';
-import { budgetExhausted, manifestListensTo, pruneFailures, type ActivationTrigger } from './activation';
+import { budgetExhausted, manifestListensTo, pruneFailures, triggerToEvent, type ActivationTrigger } from './activation';
 import { createContext } from './context';
 import type { HostEnv } from './env';
 import { PluginLog } from './pluginLog';
@@ -39,6 +39,9 @@ interface Entry {
   data: PluginDataStore | null;
   activating: Promise<void> | null;
   requiresReload: boolean;
+  /** Wall-clock time of the last successful activation and the event that caused it (Plugin Manager ▸ Runtime). */
+  activationMs?: number;
+  activatedBy?: string;
   stopWatching?: () => void;
 }
 
@@ -121,7 +124,15 @@ export class PluginHost {
       dependents: this.dependentsOf(id),
       lastError: e.lastError,
       recentFailures: pruneFailures(st?.failures ?? [], Date.now()).length,
+      installedAt: st?.installedAt,
+      activationMs: e.activationMs,
+      activatedBy: e.activatedBy,
     };
+  }
+
+  /** Reads one file of a plugin package (icon, README, changelog, images) — works for every tier and source. */
+  async readAsset(id: string, path: string): Promise<Uint8Array> {
+    return this.readerFor(this.mustGet(id))(path);
   }
 
   private publish(id: string, type: PluginChangeEvent['type'] = 'changed'): void {
@@ -355,10 +366,13 @@ export class PluginHost {
     this.publish(id);
     const active = new DisposableStore();
     e.active = active;
+    const startedAt = Date.now();
     try {
       if (e.manifest.kind === 'code') await this.startCode(e, active);
       else await this.startBuiltin(e, active);
       this.setStatus(e, 'active');
+      e.activationMs = Date.now() - startedAt;
+      e.activatedBy = trigger ? triggerToEvent(trigger) : 'manual';
       e.lastError = undefined;
       e.log.info(`activated${trigger ? ` (${trigger.type})` : ''}`);
     } catch (err) {

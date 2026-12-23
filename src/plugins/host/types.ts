@@ -59,6 +59,11 @@ export interface PluginRecord {
   lastError?: string;
   /** Number of failures within the error-budget window. */
   recentFailures: number;
+  /** Epoch ms of the installation (absent for virtual built-ins without state). */
+  installedAt?: number;
+  /** Duration of the last successful activation and the activation event that triggered it. */
+  activationMs?: number;
+  activatedBy?: string;
 }
 
 export interface PluginChangeEvent {
