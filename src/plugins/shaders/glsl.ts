@@ -22,7 +22,7 @@ const tokenProvider:Monaco.languages.IMonarchLanguage={
   }
 };
 function languageOptions(monaco:typeof Monaco){
-  return{comments:{lineComment:'//',blockComment:['/*','*/']},brackets:[['{','}'],['[',']'],['(',')']],autoClosingPairs:[{open:'{',close:'}'},{open:'[',close:']'},{open:'(',close:')'},{open:'"',close:'"'},{open:"'",close:"'"}],surroundingPairs:[{open:'{',close:'}'},{open:'[',close:']'},{open:'(',close:')'},{open:'"',close:'"'},{open:"'",close:"'"}],indentationRules:{increaseIndentPattern:/^(?!.*\/\/).*\{[^}]*$/,decreaseIndentPattern:/^\s*\}/}};
+  return{comments:{lineComment:'//',blockComment:['/*','*/'] as [string,string]},brackets:[['{','}'],['[',']'],['(',')']],autoClosingPairs:[{open:'{',close:'}'},{open:'[',close:']'},{open:'(',close:')'},{open:'"',close:'"'},{open:"'",close:"'"}],surroundingPairs:[{open:'{',close:'}'},{open:'[',close:']'},{open:'(',close:')'},{open:'"',close:'"'},{open:"'",close:"'"}],indentationRules:{increaseIndentPattern:/^(?!.*\/\/).*\{[^}]*$/,decreaseIndentPattern:/^\s*\}/}};
 }
 function registerDiagnostics(monaco:typeof Monaco, model:Monaco.editor.ITextModel):{dispose():void}{
   const owner='opengl-shader-tools';
@@ -30,7 +30,7 @@ function registerDiagnostics(monaco:typeof Monaco, model:Monaco.editor.ITextMode
   let timer:ReturnType<typeof setTimeout>|undefined;
   const schedule=()=>{if(timer)clearTimeout(timer);timer=setTimeout(update,120);};
   update();
-  const content=model.onDidChangeModelContent(schedule);
+  const content=model.onDidChangeContent(schedule);
   const dispose=model.onWillDispose(()=>monaco.editor.setModelMarkers(model,owner,[]));
   return{dispose(){if(timer)clearTimeout(timer);content.dispose();dispose.dispose();monaco.editor.setModelMarkers(model,owner,[]);}};
 }
