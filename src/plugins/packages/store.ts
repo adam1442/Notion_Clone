@@ -29,6 +29,12 @@ export function installKPlugin(source: string): KPluginPackage {
   if (installed.some(item => item.manifest.id === pkg.manifest.id)) {
     throw new Error(`Plugin "${pkg.manifest.id}" is already installed. Uninstall it before installing another version.`);
   }
+  const existingExtensions = new Set(installed.flatMap(item => item.contributes.languages.flatMap(language => language.extensions)));
+  for (const language of pkg.contributes.languages) {
+    for (const extension of language.extensions) {
+      if (existingExtensions.has(extension)) throw new Error(`File extension "${extension}" is already provided by another installed plugin.`);
+    }
+  }
   const next = [...installed, pkg];
   const serialized = JSON.stringify(next);
   if (serialized.length > MAX_TOTAL_CHARS) throw new Error('Installed plugin storage limit reached (1 MiB).');
