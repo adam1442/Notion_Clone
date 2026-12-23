@@ -37,7 +37,7 @@ export function installKPlugin(source: string): KPluginPackage {
   }
   const next = [...installed, pkg];
   const serialized = JSON.stringify(next);
-  if (serialized.length > MAX_TOTAL_CHARS) throw new Error('Installed plugin storage limit reached (1 MiB).');
+  if (new TextEncoder().encode(serialized).byteLength > MAX_TOTAL_CHARS) throw new Error('Installed plugin storage limit reached (1 MiB).');
   try { localStorage.setItem(STORAGE_KEY, serialized); }
   catch { throw new Error('Could not save the plugin. Browser storage may be full or unavailable.'); }
   return pkg;
