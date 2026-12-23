@@ -66,6 +66,12 @@ export function PluginsPage() {
       setNotice({ kind: 'success', text: `${pkg.manifest.name} ${pkg.manifest.version} installed and enabled.` });
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
+      if (installedId) {
+        // Keep an installed package visibly disabled if Monaco could not initialize.
+        try { await setPluginEnabled(installedId, false); } catch (disableError) {
+          console.error('[plugins] failed to leave an uninitialized package disabled', disableError);
+        }
+      }
       setNotice({ kind: 'error', text: installedId ? `Package installed but could not be activated: ${message}` : message });
       console.error('[plugins] package installation failed', error);
     } finally {
