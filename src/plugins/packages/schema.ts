@@ -96,7 +96,13 @@ export function parseKPlugin(source: string): KPluginPackage {
   if (!VERSION.test(version)) throw new Error('manifest.version must use semantic versioning (for example 1.0.0).');
   const icon = manifest.icon === undefined ? 'puzzle' : manifest.icon;
   if (icon !== 'puzzle' && icon !== 'code-2') throw new Error('manifest.icon must be "puzzle" or "code-2".');
-  const readme = manifest.readme === undefined ? '' : text(manifest.readme, 'manifest.readme', MAX_README_CHARS);
+  let readme = '';
+  if (manifest.readme !== undefined) {
+    if (typeof manifest.readme !== 'string' || manifest.readme.length > MAX_README_CHARS) {
+      throw new Error(`manifest.readme must be a string no longer than ${MAX_README_CHARS} characters.`);
+    }
+    readme = manifest.readme;
+  }
 
   const contributes = object(root.contributes, 'contributes', ['languages']);
   if (!Array.isArray(contributes.languages) || contributes.languages.length < 1 || contributes.languages.length > 8) {
