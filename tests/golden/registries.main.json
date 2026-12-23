@@ -2311,6 +2311,41 @@
       }
     },
     {
+      "id": "plugins.checkForUpdates",
+      "title": "Check for Plugin Updates",
+      "category": "Plugins",
+      "aliases": [
+        "plugin updates",
+        "update plugins"
+      ],
+      "menu": {
+        "path": [
+          "Tools"
+        ],
+        "order": 92,
+        "group": "plugins"
+      }
+    },
+    {
+      "id": "plugins.dev.loadFolder",
+      "title": "Developer: Load Plugin from Folder…",
+      "category": "Plugins",
+      "aliases": [
+        "dev plugin",
+        "load unpacked plugin"
+      ]
+    },
+    {
+      "id": "plugins.dev.openLog",
+      "title": "Developer: Open Plugin Log",
+      "category": "Plugins"
+    },
+    {
+      "id": "plugins.dev.reload",
+      "title": "Developer: Reload Plugin",
+      "category": "Plugins"
+    },
+    {
       "id": "plugins.disableAll",
       "title": "Disable All Third-Party Plugins",
       "category": "Plugins",
@@ -2378,6 +2413,11 @@
       ]
     },
     {
+      "id": "plugins.rollback",
+      "title": "Roll Back a Plugin to its Previous Version…",
+      "category": "Plugins"
+    },
+    {
       "id": "plugins.safeMode.toggle",
       "title": "Toggle Plugin Safe Mode",
       "category": "Plugins",
@@ -2394,6 +2434,11 @@
         "plugin details",
         "show plugin"
       ]
+    },
+    {
+      "id": "plugins.updateAll",
+      "title": "Update All Plugins",
+      "category": "Plugins"
     },
     {
       "id": "postfix.runSelfTests",
@@ -4982,6 +5027,10 @@
         {
           "id": "plugins.installFromFile",
           "label": "Install Plugin from File…"
+        },
+        {
+          "id": "plugins.checkForUpdates",
+          "label": "Check for Plugin Updates"
         }
       ]
     },
@@ -10703,6 +10752,70 @@
       "group": "Security"
     },
     {
+      "key": "plugins.autoCheckUpdates",
+      "type": "boolean",
+      "default": true,
+      "title": "Check for plugin updates automatically",
+      "description": "At most once every 24 hours, shortly after start when the app is idle. Only checks — nothing is installed unless “Update plugins automatically” is on.",
+      "category": [
+        "Tools",
+        "Plugins"
+      ],
+      "scope": "app",
+      "group": "Marketplace"
+    },
+    {
+      "key": "plugins.autoUpdate",
+      "type": "boolean",
+      "default": false,
+      "title": "Update plugins automatically",
+      "description": "Installs updates found by the automatic check, but only when they request no permission you have not already granted.",
+      "category": [
+        "Tools",
+        "Plugins"
+      ],
+      "scope": "app",
+      "group": "Marketplace"
+    },
+    {
+      "key": "plugins.developerMode",
+      "type": "boolean",
+      "default": false,
+      "title": "Plugin developer mode",
+      "description": "Shows the “Developer: …” commands (load a plugin from a folder with hot reload, reload a plugin, open its log).",
+      "category": [
+        "Tools",
+        "Plugins"
+      ],
+      "scope": "app",
+      "group": "Development"
+    },
+    {
+      "key": "plugins.extraRegistries",
+      "type": "string[]",
+      "default": [],
+      "title": "Additional plugin registries (one per line)",
+      "description": "https URLs of a registry index.json, or a local folder that contains an index.json (company / offline use). Packages from additional registries are never labelled “verified”.",
+      "category": [
+        "Tools",
+        "Plugins"
+      ],
+      "scope": "app",
+      "group": "Marketplace"
+    },
+    {
+      "key": "plugins.registries",
+      "type": "custom",
+      "default": [],
+      "title": "Plugin registries",
+      "description": "Advanced: [{ \"id\", \"name\", \"url\", \"enabled\" }]. Use id \"official\" to repoint or disable the built-in registry.",
+      "category": [
+        "Tools",
+        "Plugins"
+      ],
+      "scope": "app"
+    },
+    {
       "key": "plugins.safeMode",
       "type": "boolean",
       "default": false,
@@ -10715,6 +10828,19 @@
       "scope": "app",
       "group": "Security",
       "restartRequired": true
+    },
+    {
+      "key": "plugins.suggestPlugins",
+      "type": "boolean",
+      "default": true,
+      "title": "Suggest plugins for unknown file types",
+      "description": "Shows a dismissible notification when you open a file that an available (or installed but disabled) plugin supports. Uses the downloaded or bundled list only — no network request.",
+      "category": [
+        "Tools",
+        "Plugins"
+      ],
+      "scope": "app",
+      "group": "Marketplace"
     },
     {
       "key": "postfix.disabledBuiltIns",
