@@ -24,6 +24,10 @@ import type { MenuItem } from '@/ui/menuStore';
 type Json = unknown;
 
 const plain = (value: unknown): Json => JSON.parse(JSON.stringify(value ?? null)) as Json;
+
+/** Defaults computed from the machine (CPU count …) would make the golden file differ between sandbox and CI. */
+const MACHINE_DEPENDENT_DEFAULTS = new Set(['build.maxCpuCount']);
+const settingRow = (d: { key: string; default?: unknown }): Json => plain(MACHINE_DEPENDENT_DEFAULTS.has(d.key) ? { ...d, default: '<machine-dependent>' } : d);
 const byId = <T extends { id: string }>(list: readonly T[]): T[] => [...list].sort((a, b) => a.id.localeCompare(b.id));
 
 function menuShape(items: readonly MenuItem[]): Json[] {
@@ -56,7 +60,7 @@ export function collectRegistrySnapshot(): RegistrySnapshot {
     menu: menuShape(buildMainMenuItems()),
     toolWindows: toolWindows.list().map((d) => plain(d)),
     statusBarWidgets: useStatusBarRegistry.getState().items.map((w) => plain(w)),
-    settings: [...listDefinitions()].sort((a, b) => a.key.localeCompare(b.key)).map((d) => plain(d)),
+    settings: [...listDefinitions()].sort((a, b) => a.key.localeCompare(b.key)).map(settingRow),
     settingsPages: [...listPages()].sort((a, b) => a.path.join('/').localeCompare(b.path.join('/'))).map((p) => plain(p)),
     docBars: [...listDocBarIds()].sort(),
     explorerMenuContributors: [...listExplorerMenuContributorIds()].sort(),
