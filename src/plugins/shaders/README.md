@@ -3,7 +3,7 @@
 First-party GLSL language extension for Kekenik Code.
 
 ## File extensions
-`.glsl`, `.vert`, `.frag`, `.com` and `.geo`.
+`.glsl`, `.vert`, `.frag`, `.com`, `.geo`, `.geom`, `.tesc`, `.tese` and `.comp` (the requested `.com` and `.geo` aliases are retained).
 
 ## Features
 - GLSL lexical syntax highlighting and comment/bracket configuration.
