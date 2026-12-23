@@ -130,16 +130,18 @@ export async function uninstallPlugin(id: string): Promise<void> {
     throw new Error(`Only installed extensions can be uninstalled: ${id}`);
   }
 
+  // Persist removal first. If storage fails, leave the in-memory plugin untouched.
+  uninstallKPlugin(id);
+  const disabledIds = getDisabledIds();
+  disabledIds.delete(id);
+  persistDisabledIds(disabledIds);
+
   try {
     await plugin.deactivate?.();
   } finally {
     disposeAll(active.get(id) ?? []);
     active.delete(id);
     errors.delete(id);
-    const disabledIds = getDisabledIds();
-    disabledIds.delete(id);
-    persistDisabledIds(disabledIds);
-    uninstallKPlugin(id);
     unregisterPlugin(id);
   }
 }
