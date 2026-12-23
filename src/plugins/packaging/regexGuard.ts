@@ -46,6 +46,59 @@ const simplify = (body: string): string => body.replace(/\\./g, 'e').replace(/\[
 const hasUnboundedQuantifier = (body: string): boolean => /[+*]|\{\d+,\d*\}/.test(simplify(body));
 const isQuantifierAt = (src: string, i: number): boolean => src[i] === '+' || src[i] === '*' || (src[i] === '{' && /^\{\d+,\d*\}/.test(src.slice(i)));
 
+
+/** Splits `a|b(c|d)|[|]` at the top level only. */
+function splitAlternatives(body: string): string[] {
+  const out: string[] = [];
+  let depth = 0;
+  let inClass = false;
+  let current = '';
+  for (let i = 0; i < body.length; i++) {
+    const ch = body[i];
+    if (ch === '\\') {
+      current += ch + (body[i + 1] ?? '');
+      i++;
+      continue;
+    }
+    if (inClass) {
+      if (ch === ']') inClass = false;
+    } else if (ch === '[') inClass = true;
+    else if (ch === '(') depth++;
+    else if (ch === ')') depth--;
+    else if (ch === '|' && depth === 0) {
+      out.push(current);
+      current = '';
+      continue;
+    }
+    current += ch;
+  }
+  out.push(current);
+  return out;
+}
+
+const PROBES = Array.from({ length: 95 }, (_, i) => String.fromCharCode(32 + i)).concat(['\n', '\t', 'é']);
+
+/** True when no probe character can begin a match of two different branches (ASCII + a few controls). */
+function branchesAreDisjoint(branches: string[]): boolean {
+  const starts = new Set<string>();
+  for (const branch of branches) {
+    let re: RegExp;
+    try {
+      re = new RegExp(`^(?:${branch})`);
+    } catch {
+      return false;
+    }
+    for (const ch of PROBES) {
+      // Continuations let branches that need more than one character (`\\.`, `aa`) match.
+      if (re.test(ch) || re.test(`${ch}x`) || re.test(ch.repeat(3))) {
+        if (starts.has(ch)) return false;
+        starts.add(ch);
+      }
+    }
+  }
+  return true;
+}
+
 function staticCheck(src: string): RegexVerdict {
   if (/\\[1-9]|\\k</.test(src)) return reject('back-references are not allowed');
   let inClass = false;
@@ -70,12 +123,10 @@ function staticCheck(src: string): RegexVerdict {
     const body = src.slice(i + 1, close);
     if (hasUnboundedQuantifier(body)) return reject('nested quantifiers can backtrack catastrophically');
     if (simplify(body).includes('|')) {
-      // `(a|a)*` style: alternation under an unbounded quantifier. Allowed only when every branch is a plain literal
-      // word and the branches start with distinct characters.
-      const branches = body.replace(/^\?:/, '').split('|');
-      const firsts = branches.map((b) => b[0] ?? '');
-      const plain = branches.every((b) => /^[\w\s-]+$/.test(b));
-      if (!plain || new Set(firsts).size !== firsts.length) return reject('quantified alternation with overlapping branches');
+      // `(a|a)*` style: an alternation under an unbounded quantifier is only safe when no input character can start
+      // more than one branch (e.g. the classic string body `([^"\\]|\\.)*`).
+      const branches = splitAlternatives(body.replace(/^\?:/, ''));
+      if (!branchesAreDisjoint(branches)) return reject('quantified alternation with overlapping branches');
     }
   }
   return { ok: true };

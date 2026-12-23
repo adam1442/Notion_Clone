@@ -410,8 +410,8 @@ export class PluginHost {
   }
 
   private async onRuntimeFault(e: Entry, error: Error, fatal: boolean): Promise<void> {
-    // During activation the activation path itself reports the failure (avoids counting it twice).
-    if (e.status === 'activating') return;
+    // A fatal fault during activation is reported by the activation path itself (avoids counting it twice).
+    if (fatal && e.status === 'activating') return;
     e.lastError = error.message;
     e.log.error(error.message);
     await this.recordFailure(e, error);
