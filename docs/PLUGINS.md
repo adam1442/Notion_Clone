@@ -61,8 +61,8 @@ The host generates a fixed tokenizer and completion provider from these fields. 
 
 ## Package limits and storage
 
-- Maximum package file size: 256 KiB.
-- Maximum total installed package data: 1 MiB.
+- Maximum package file size: 256 KiB (UTF-8).
+- Maximum total installed package data: 1 MiB (UTF-8).
 - Up to 8 language contributions per package.
 - Up to 16 extensions per language.
 - Up to 256 keywords, types or constants per language.
