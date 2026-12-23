@@ -1065,3 +1065,9 @@ Markers go through `markerPipeline` only; wiring into `DiagnosticsStore` (Proble
 * **PP02-3 Contributions on enable, code on activate.** Declared commands are palette stubs that activate on first use. Why: `onCommand` activation and a command palette that works before any code is loaded.
 * **PP02-4 Tier C = blob worker running prelude + plugin factory (no eval)**; host side reuses the Tier A context so permissions and disposal have one implementation. A worker is not a perfect boundary — see SECURITY.md.
 * **PP02-5 Language registry stays in `features/editor/languages`**, made dynamic with unchanged built-in behaviour (characterization tests first); user `files.associations` may override built-ins; Monaco language ids are never unregistered.
+
+## PP03 — Plugin Manager UI (Agent 03)
+* **PP03-1 Safe Markdown = `marked` tokens → React**, never `innerHTML`; policy (links, images, size, nesting) in one pure module with an XSS corpus. Why: README/changelog come from untrusted packages; CSP alone is not a design.
+* **PP03-2 Page is lazy, startup cost = `register.ts` + a null-rendering status widget**; actions `import()` their implementation. Why: startup budget.
+* **PP03-3 Marketplace is a seam (`PluginCatalogSource`)**; the UI exists and is tested against a fake source, but tabs appear only when a source is registered. Why: no placeholder UI, Agent 05 plugs in without touching the page.
+* **PP03-4 Optimistic toggle with rollback + actionable toast** (reason, Copy diagnostics with `C:\Users\<user>` masked). Why: host calls can take seconds (activation) and fail for understandable reasons.

@@ -1163,3 +1163,6 @@ C# 14/15 tolerant declaration index (union/closed/extension blocks/field/with), 
 
 ## Plugin platform — Agent 02 (core)
 Plugin host, `.kplugin` packaging (fflate), storage with crash repair, lifecycle/activation/dependencies/error budget, Tier A/B/C runtimes (Tier C = sandboxed blob worker over RPC), dynamic language registry + live re-detection, Monaco bridge, API v1 docs. 496 unit tests. No UI yet (Agent 03). Details: `docs/plugins/HANDOFF.md`.
+
+## Plugin platform — Agent 03 (Plugin Manager UI)
+Settings ▸ Plugins (installed list with query language, detail pane, install review, uninstall/disable with dependents, runtime log), commands/menu/status widget, safe Markdown renderer with XSS corpus, catalog seam + Marketplace/Updates UI (tested with a fake source), sample `.kplugin` packages + generator script.

@@ -110,3 +110,53 @@ Manual on Windows 10 (portable artifact): the app must behave exactly as before 
 * **Agent 05**: `readKPlugin` is DOM-free and returns `sha256`; verify registry hashes *before* calling `host.install`; add the “Load plugin from folder” command → `installFromFolder`; use `recommendationMatches`. Do not give plugins `platform().http`.
 * **Agent 08**: language contributions go through the manifest (`contributes.languages` + `contentSniffer` for `.inc/.h/.com`) or `ctx.languages.registerLanguage`; use `remapSemanticTokens`; Monaco language ids stay registered after disable.
 * Never import `src/plugins/host|sandbox|app|packaging|storage` from application code — use `src/plugins/index.ts` (dynamic `getPluginHost()`).
+
+
+## Agent 03 — Plugin Manager UI (Settings ▸ Plugins), commands, safe Markdown
+
+### Done
+* **Page** `src/features/plugins/*` (see `docs/plugins/UI.md`): Installed tab (search + query language + chips + group counts + “Show built-in” toggle, virtualised 56 px rows, switch with optimistic UI/rollback, context menu, keyboard: ↑↓ Space Enter Delete `/` Ctrl+F Esc), detail pane (README, Features, Changelog, Runtime with log/restart, Dependencies), Settings tab (allow code plugins, safe mode, open folder, reload window), Marketplace + Updates tabs (rendered only when a `PluginCatalogSource` is registered; **no placeholders** otherwise).
+* **Install from file** (native picker, `.kplugin` filter; drag & drop in the page; native desktop drops go through `platform/tauri/shell.ts` → `features/plugins/dropInstall`), review dialog, progress, error with “Copy diagnostics” (user names masked), uninstall dialog (delete data checkbox, dependents warning), disable-with-dependents confirm.
+* **Actions** (`register.ts`): `plugins.manage` (Tools menu), `plugins.show <id>`, `plugins.installFromFile` (Tools menu), `plugins.enableAll/disableAll` (third-party, confirm), `plugins.reloadWindow`, `plugins.openFolder`, `plugins.safeMode.toggle`; Welcome screen has a “Plugins” button; status-bar widget `plugins.attention` only when an error / reload-required / update exists.
+* **Markdown** `src/ui/markdown/` (marked tokens → React, XSS corpus, 256 KiB cap, RTL).
+* **Catalog seam** `features/plugins/catalog.ts` + fake in-memory source in tests only.
+* **Samples**: `docs/plugins/samples/samples.glsl-syntax-0.1.0.kplugin`, `samples.glsl-extras-1.0.0.kplugin` (depends on the first), produced by `node scripts/make-sample-plugins.mjs` (bundles the real `writeKPlugin` with esbuild and re-reads every package with `readKPlugin`).
+* Small host changes: `PluginRecord.installedAt/activationMs/activatedBy`, `host.readAsset`, facade `inspectPluginPackage/pluginErrorCode/compareVersions/PERMISSIONS`; icons `puzzle`, `lock` in `UiIcon`; `Plugins` between Tools and Security in the settings tree; `vitest` includes `*.test.tsx`; devDeps `marked`, `jsdom@26`.
+
+### Decisions (also `docs/DECISIONS.md` PP03-1…4)
+* Dialogs reuse `showDialog/confirmDialog` so global actions (enable all, uninstall from the palette) can confirm without the page being open.
+* Selection follows keyboard focus in the list (Rider style); the first plugin is selected when none is.
+* “Update” data is *pushed* into `usePluginUi.updates` (Agent 05 owns when/how to check); nothing is fetched at startup.
+* The ✓ verified badge is fed by `setVerifiedPublishers`; the field is supported, no data yet.
+* The plugin security settings stay registered under Tools ▸ Plugins (Agent 02) and are mirrored in the page's Settings tab.
+
+### Deviations / not done
+* `host.disable` of dependents and `Update` button inside the detail pane: the button only shows when `updates` contains the plugin; it does not do anything until Agent 05 wires an updater (it is hidden otherwise, so no dead UI today).
+* Markdown code blocks are plain monospace (no Monaco colorize — optional in the prompt).
+* “Open repository / Report issue” use `manifest.repository / bugs` only (disabled when absent).
+* `fileIcons` / `semanticTokenScopes` rendering is still Agent 04/08's.
+* No Rust change.
+
+### Not verified (no browser / Windows here)
+Real layout and visuals (grid sizes inside the 640 px settings dialog), focus rings, theme colours beyond the contrast audit, WebView2 blob-image rendering, native file picker and native drop on Windows, context-menu placement from the keyboard, behaviour of `platform().system.revealInOsExplorer` for the plugin folder. Everything else is covered by 120+ new vitest tests (jsdom).
+
+### Test commands
+```bash
+npx vitest run src/ui/markdown src/features/plugins      # ≈ 8 s
+node scripts/contrast-audit.mjs && node scripts/make-sample-plugins.mjs
+npm run verify
+```
+### Manual Windows 10 checklist (portable build)
+1. Settings (Ctrl+Alt+S) ▸ **Plugins**: list is empty (or built-ins); Welcome screen has a **Plugins** button; Tools ▸ Plugins… opens the same page.
+2. **Install from file…** ▸ `docs/plugins/samples/samples.glsl-syntax-0.1.0.kplugin`: review dialog shows icon, “Declarative (Tier B)”, unsigned warning, README (Persian paragraph right-to-left, logo image, blocked raw HTML shown as text). Install ▸ toast “Open details”.
+3. Open a file `x.frag`: status-bar language shows **GLSL (sample)**; toggle the switch off: the language disappears from the language menu; on again: it returns. Repeat with the Space key in the list.
+4. Install `samples.glsl-extras-…`; disable GLSL Syntax ⇒ “required by … Disable them too?”; Uninstall ⇒ “Also delete data” checkbox.
+5. Features tab lists the language + `.vert .frag .glsl`, snippet, setting; Runtime tab shows state/activation; Dependencies tab shows the dependency.
+6. Drag the `.kplugin` onto the page (web) / onto the window (desktop; needs “Open files dropped from Windows Explorer” on) ⇒ review dialog.
+7. Search: `@disabled`, `@installed @sort:recent`, `glsl`; chips remove filters; `/` focuses search, Esc clears.
+8. Tools ▸ **Toggle Plugin Safe Mode** ⇒ toast with “Reload window”.
+9. Switch to a light theme and check contrast of badges / selected row.
+
+### What the next agent must know
+* Agent 04: built-ins appear with the lock (only `manifest.core`) and cannot be disabled/uninstalled from the UI; provide `assets.icon/readme` (served through `host.readAsset`).
+* Agent 05: see “Hooks for Agent 05” in `docs/plugins/UI.md` (`registerCatalogSource`, `setPluginUpdates`, `setVerifiedPublishers`, `showPluginsPage`). Install ✔ through `host.install`; the manager already handles `consent`, “Allow code plugins” offer and review for *file* installs only — registry installs need their own review (reuse `showInstallReview` from `features/plugins/dialogs.tsx`).

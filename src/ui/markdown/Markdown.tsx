@@ -2,7 +2,7 @@ import { Fragment, memo, useCallback, useId, useMemo, useRef, type ReactNode } f
 import { Lexer, type Token, type Tokens } from 'marked';
 import { writeClipboard } from '../clipboard';
 import { classifyImage, classifyLink, MAX_NESTING_DEPTH, normalizePackagePath, slugify, truncateMarkdown } from './policy';
-import './markdown.css';
+import './markdownView.css';
 
 /**
  * Safe Markdown view. The source is lexed by `marked` (tokens only, its HTML renderer is never used) and every token is turned
