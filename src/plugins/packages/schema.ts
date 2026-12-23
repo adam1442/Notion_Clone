@@ -135,7 +135,10 @@ export function parseKPlugin(source: string): KPluginPackage {
       prefixes.add(prefix);
       return {
         prefix,
-        body: (() => {\n          if (typeof snippet.body !== 'string' || snippet.body.length === 0 || snippet.body.length > 2048) throw new Error('snippet.body must be non-empty and no longer than 2048 characters.');\n          return snippet.body;\n        })(),
+        body: (() => {
+          if (typeof snippet.body !== 'string' || snippet.body.length === 0 || snippet.body.length > 2048) throw new Error('snippet.body must be non-empty and no longer than 2048 characters.');
+          return snippet.body;
+        })(),
         description: snippet.description === undefined ? '' : text(snippet.description, 'snippet.description', 160),
       };
     });
