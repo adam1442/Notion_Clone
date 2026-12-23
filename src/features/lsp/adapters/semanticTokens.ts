@@ -24,6 +24,10 @@ export const semanticTokensAdapter: Adapter = ({ monaco, client, languages, sett
   const caps = client.options('textDocument/semanticTokens/full', (c) => c.semanticTokensProvider);
   if (!caps) return { dispose() {} };
   const map = client.profile.normalizeLegend(caps.legend);
+  // C#: drop the server's generic `keyword` tokens so the per-family Monarch colors stay visible (`keyword - control` is kept).
+  const keywordType = SEMANTIC_LEGEND.tokenTypes.indexOf('keyword');
+  const csharpMap = { ...map, types: map.types.map((t) => (t === keywordType ? -1 : t)) };
+  const mapFor = (languageId: string) => (languageId === 'csharp' ? csharpMap : map);
   const cache = new Map<string, Cached>();
   const changed = new Emitter<void>();
   const fire = throttle(() => changed.fire(), 500);
@@ -59,7 +63,7 @@ export const semanticTokensAdapter: Adapter = ({ monaco, client, languages, sett
             resultId = res.resultId;
           }
           cache.set(uri, { resultId, raw });
-          return { resultId, data: tagLanguage(remapSemanticTokens(raw, map), model.getLanguageId()) };
+          return { resultId, data: tagLanguage(remapSemanticTokens(raw, mapFor(model.getLanguageId())), model.getLanguageId()) };
         },
         releaseDocumentSemanticTokens() {},
       }),
@@ -74,7 +78,7 @@ export const semanticTokensAdapter: Adapter = ({ monaco, client, languages, sett
       if (!sync.isOpen(model)) return undefined; // diff / in-memory models are not known to the server
           if (!settings().semanticHighlighting) return null;
           const res = await guard(client.request<SemanticTokens | null>('textDocument/semanticTokens/range', { textDocument: textDocument(model), range: toLspRange(range) }, coreToken(token)), null, 'semanticTokens/range');
-          return res ? { data: tagLanguage(remapSemanticTokens(res.data, map), model.getLanguageId()) } : null;
+          return res ? { data: tagLanguage(remapSemanticTokens(res.data, mapFor(model.getLanguageId())), model.getLanguageId()) } : null;
         },
       }),
     );

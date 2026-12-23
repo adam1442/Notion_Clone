@@ -69,13 +69,13 @@ export const csharpMonarch: Monaco.languages.IMonarchLanguage = {
       [/\d[\d_]*[eE][+-]?\d+[fFdDmM]?/, 'number.float'],
       [/\d[\d_]*(?:[uU][lL]?|[lL][uU]?|[fFdDmM])?/, 'number'],
       // declarations
-      [/\b(using)(\s+)(static)(\s+)((?:@ident\.)*@ident)(\s*;)/, ['keyword', '', 'keyword', '', 'namespace', 'delimiter']],
-      [/\b(using)(\s+)((?:@ident\.)*@ident)(\s*;)/, ['keyword', '', 'namespace', 'delimiter']],
-      [/\b(namespace)(\s+)((?:@ident\.)*@ident)/, ['keyword', '', 'namespace']],
-      [/\b(record)(\s+)(struct|class)(\s+)(@ident)/, ['keyword', '', 'keyword', '', 'type.identifier']],
-      [/\b(record|class|struct|enum)(\s+)(@ident)/, ['keyword', '', 'type.identifier']],
-      [/\b(interface)(\s+)(@ident)/, ['keyword', '', 'type.interface']],
-      [/\b(delegate)(\s+)(@ident(?:<[^>()]*>)?)(\s+)(@ident)(?=\s*[(<])/, ['keyword', '', 'type.identifier', '', 'method']],
+      [/\b(using)(\s+)(static)(\s+)((?:@ident\.)*@ident)(\s*;)/, ['keyword.declaration', '', 'keyword.declaration', '', 'namespace', 'delimiter']],
+      [/\b(using)(\s+)((?:@ident\.)*@ident)(\s*;)/, ['keyword.declaration', '', 'namespace', 'delimiter']],
+      [/\b(namespace)(\s+)((?:@ident\.)*@ident)/, ['keyword.declaration', '', 'namespace']],
+      [/\b(record)(\s+)(struct|class)(\s+)(@ident)/, ['keyword.declaration', '', 'keyword.declaration', '', 'type.identifier']],
+      [/\b(record|class|struct|enum)(\s+)(@ident)/, ['keyword.declaration', '', 'type.identifier']],
+      [/\b(interface)(\s+)(@ident)/, ['keyword.declaration', '', 'type.interface']],
+      [/\b(delegate)(\s+)(@ident(?:<[^>()]*>)?)(\s+)(@ident)(?=\s*[(<])/, ['keyword.declaration', '', 'type.identifier', '', 'method']],
       [/\bnew\b/, { token: 'keyword', next: '@afterNew' }],
       // type parameter constraints and generic angle brackets
       [/<(?=[\p{L}_][\p{L}\p{N}_\s,.?[\]<>]*>)/u, 'delimiter.angle'],
@@ -97,7 +97,13 @@ export const csharpMonarch: Monaco.languages.IMonarchLanguage = {
       [/@ident(?=\s*(?:<[^<>()]*>)?\s*\()/, { cases: { '@controlKeywords': 'keyword.control', '@keywords': 'keyword', 'nameof|typeof|sizeof': 'keyword', '@default': 'method' } }],
       [/@?@ident/, {
         cases: {
-          'await|yield': 'keyword.control',
+          // Keyword families: themes can color each one; themes without a rule fall back to `keyword`.
+          'async|await': 'keyword.async',
+          'this|base': 'keyword.this',
+          'true|false|null': 'keyword.literal',
+          'public|private|protected|internal|static|readonly|const|sealed|abstract|virtual|override|partial|extern|unsafe|volatile|required': 'keyword.modifier',
+          'class|struct|interface|enum|record|delegate|namespace|using|event|operator': 'keyword.declaration',
+          'yield': 'keyword.control',
           '@controlKeywords': 'keyword.control',
           '@typeKeywords': 'keyword.type',
           '@keywords': 'keyword',

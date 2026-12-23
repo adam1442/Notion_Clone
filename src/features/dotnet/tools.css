@@ -1,5 +1,5 @@
 /* Agent 5 — Terminal / Run / Build / Problems / NuGet / Services shared styles (prefix kc-). Tokens only; no blur/shadows. */
-:root {
+:where(:root) {
   --kc-ansi-0: #4e5157; --kc-ansi-1: #f0524f; --kc-ansi-2: #5fb865; --kc-ansi-3: #e9a642;
   --kc-ansi-4: #548af7; --kc-ansi-5: #c77dbb; --kc-ansi-6: #2aacb8; --kc-ansi-7: #bcbec4;
   --kc-ansi-8: #6f737a; --kc-ansi-9: #ff7b72; --kc-ansi-10: #7ec27f; --kc-ansi-11: #f2c55c;
