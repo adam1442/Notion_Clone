@@ -1,5 +1,5 @@
 {
-  "name": "react-vite-tailwind",
+  "name": "kekenik-code",
   "private": true,
   "version": "0.0.20",
   "type": "module",
@@ -7,7 +7,13 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "tauri": "tauri"
+    "tauri": "tauri",
+    "test": "vitest run",
+    "verify": "node scripts/verify.mjs",
+    "verify:ci": "node scripts/verify.mjs --ci",
+    "lint:workflows": "node scripts/validate-workflows.mjs",
+    "typecheck": "tsc --noEmit",
+    "ci": "node scripts/gh-ci.mjs"
   },
   "dependencies": {
     "@tauri-apps/api": "^2.13.0",
@@ -36,6 +42,8 @@
     "tailwindcss": "4.1.17",
     "typescript": "5.9.3",
     "vite": "7.3.7",
-    "vite-plugin-singlefile": "2.3.0"
+    "vite-plugin-singlefile": "2.3.0",
+    "vitest": "4.0.18",
+    "yaml": "^2.9.1"
   }
 }

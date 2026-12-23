@@ -69,6 +69,9 @@ jobs:
       - name: Check module name collisions
         run: node scripts/check-case-collisions.mjs
 
+      - name: Stamp build (branch + commit)
+        run: node scripts/stamp-build.mjs
+
       - name: Build
         run: npx tauri build --no-bundle --target x86_64-pc-windows-msvc
 
