@@ -1050,3 +1050,11 @@ Markers go through `markerPipeline` only; wiring into `DiagnosticsStore` (Proble
 * **D11-9 — No new runtime dependency.** Bundle effect: +6.8 KB gzip on the single-file build (2,722.00 → 2,728.78 kB). Test tooling (`playwright-core`) lives outside the project (scratch dir) and is not in package.json.
 * **D11-10 — Baseline repair:** `features/tests/testsService.ts` (orphaned legacy file, no importers) failed `tsc`; it now adapts `TrxTest` locally.
 * **D11-11 — E2E harness caveat:** in Vite dev mode `monaco-editor` must be excluded from `optimizeDeps` (core.ts imports contributions by relative path → two Monaco copies otherwise, and no suggest widget). The production build is unaffected.
+
+## Plugin platform program — Agent 01
+
+* **PP01-1 — Workflows are validated before they are pushed.** `scripts/validate-workflows.mjs` (devDependency `yaml`) + `actionlint` in the first CI job. Reason: an invalid workflow file yields a run with zero jobs that looks like an ordinary failure (this hid the fact that `ci-check` never tested anything on `main`).
+* **PP01-2 — `tsc --noEmit` has no accepted baseline.** Dead `xaml/preview/controller.ts` deleted; CI fails on any error.
+* **PP01-3 — Unit tests use vitest 4.0.18 (exact pin), explicit imports, node environment, alias `@`.** Specs live in `tests/` or next to the code as `*.test.ts`. The esbuild-based `scripts/*-checks.ts` suites stay as they are (they run the app code with fake platforms) and are part of `npm run verify`.
+* **PP01-4 — Build provenance without touching `vite.config.ts`.** `src/app/buildStamp.ts` (committed with neutral defaults) is overwritten by `scripts/stamp-build.mjs` in CI before building; About shows `branch @ sha`. The stamped file is never committed.
+* **PP01-5 — Agents never store the GitHub token.** Authentication through `http.extraheader` / `Authorization` header only; `scripts/gh-ci.mjs` for the Actions API.

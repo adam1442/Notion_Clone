@@ -18,6 +18,7 @@ const steps = [
 ];
 if (withBuild) {
   steps.push({ name: 'npm run build', command: process.platform === 'win32' ? 'npm.cmd' : 'npm', args: ['run', 'build'] });
+  steps.push({ name: 'bundle size', command: node, args: ['scripts/report-size.mjs'] });
 }
 
 const results = [];

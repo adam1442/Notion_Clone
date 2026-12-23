@@ -13,7 +13,9 @@
     "verify:ci": "node scripts/verify.mjs --ci",
     "lint:workflows": "node scripts/validate-workflows.mjs",
     "typecheck": "tsc --noEmit",
-    "ci": "node scripts/gh-ci.mjs"
+    "ci": "node scripts/gh-ci.mjs",
+    "size": "node scripts/report-size.mjs",
+    "unreferenced": "node scripts/find-unreferenced.mjs"
   },
   "dependencies": {
     "@tauri-apps/api": "^2.13.0",

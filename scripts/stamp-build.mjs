@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Writes src/app/buildStamp.ts with the branch and commit of the build.
 // CI calls this before `npm run build` / `tauri build`; locally it falls back to `git`, then to the defaults.
-import { execSync } from 'node:child_process';
+import { execFileSync, execSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -32,3 +32,7 @@ export const BUILD_STAMP = {
 `;
 writeFileSync(resolve(root, 'src/app/buildStamp.ts'), source);
 console.log(`build stamp: ${branch} @ ${commit}`);
+
+// Also refresh the build date and the open-source credits (About) from the installed dependencies, so the committed
+// src/app/buildInfo.ts can never show a stale date/package list in a CI-built binary.
+execFileSync(process.execPath, [resolve(root, 'scripts/gen-buildinfo.mjs')], { stdio: 'inherit' });
