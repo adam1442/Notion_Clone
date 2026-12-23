@@ -5,7 +5,7 @@ import type { KPluginPackage, PluginLanguageContribution } from './schema';
 const registeredLanguageIds = new Set<string>();
 
 function internalLanguageId(pkg: KPluginPackage, language: PluginLanguageContribution): string {
-  return `ext_${pkg.manifest.id.replace(/[^a-z0-9]/g, '_')}_${language.id}`;
+  return `ext_${pkg.manifest.id.replace(/\./g, '_d').replace(/-/g, '_h')}_${language.id}`;
 }
 
 function grammarFor(language: PluginLanguageContribution): Monaco.languages.IMonarchLanguage {
