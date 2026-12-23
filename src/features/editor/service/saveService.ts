@@ -1,3 +1,4 @@
+import { track } from '@/core/registrationScope';
 import type { editor, IDisposable } from 'monaco-editor';
 import { Emitter } from '@/core/events';
 import { getSetting } from '@/features/settings/api';
@@ -21,7 +22,7 @@ const formatters: Formatter[] = [];
 /** Format-on-save hook: agent 3 registers the Roslyn formatter here (it applies its edits to `ctx.model`). */
 export function registerFormatter(fn: Formatter): IDisposable {
   formatters.push(fn);
-  return { dispose: () => void formatters.splice(formatters.indexOf(fn), 1) };
+  return track({ dispose: () => void formatters.splice(formatters.indexOf(fn), 1) });
 }
 
 /** Fired after every successful save with the exact bytes written (Local History, format-on-save follow-ups). */

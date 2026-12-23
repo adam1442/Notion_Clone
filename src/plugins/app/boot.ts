@@ -11,7 +11,7 @@ export function bootPluginHost(): Promise<PluginHost> {
     const platform = await platformReady;
     const host = initPluginHost(createAppEnv(platform));
     for (const plugin of BUILTIN_PLUGINS) host.registerBuiltin(plugin);
-    await host.start();
+    await host.start({ eagerStartup: true });
     return host;
   })();
   return booting;

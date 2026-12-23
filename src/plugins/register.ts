@@ -49,8 +49,15 @@ const applyAssociations = (): void => setFileAssociations(getSetting<Record<stri
 applyAssociations();
 onDidChange('files.associations', applyAssociations);
 
-/** Called by the boot sequence after `platformReady` and `hydrateSettings`. Never throws, never awaited by first paint. */
-export function startPluginHost(): void {
+/** Called by the boot sequence after `platformReady` and `hydrateSettings`. Never rejects. Resolves once the enabled built-in plugins are active. */
+export function startPluginHost(): Promise<void> {
   applyAssociations(); // settings are hydrated now
-  void import('./app/boot').then((m) => m.bootPluginHost()).catch((e) => log.error(`plugin host failed to start: ${e instanceof Error ? e.message : String(e)}`));
+  return import('./app/boot')
+    .then((m) => m.bootPluginHost())
+    .then(() => undefined)
+    .catch(async (e) => {
+      // The editor must never lose its features because the plugin platform failed: run the built-ins without the host.
+      log.error(`plugin host failed to start, activating built-in features directly: ${e instanceof Error ? e.message : String(e)}`);
+      await (await import('./builtin/fallback')).activateBuiltinsWithoutHost();
+    });
 }

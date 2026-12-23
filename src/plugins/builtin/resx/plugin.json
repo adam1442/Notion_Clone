@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "id": "kekenik.resx",
+  "name": "resx",
+  "displayName": "Resource Files (.resx)",
+  "version": "1.0.0",
+  "publisher": "Kekenik",
+  "description": "Resx editor integration: designer generation, extract-to-resource and string lookups.",
+  "kind": "builtin",
+  "engines": {
+    "kekenik": ">=0.0.1",
+    "api": 1
+  },
+  "icon": "icon.svg",
+  "readme": "README.md",
+  "categories": [
+    "Productivity"
+  ],
+  "keywords": [
+    "resx",
+    "resources",
+    "localization"
+  ],
+  "activationEvents": [
+    "onStartup"
+  ],
+  "needsReload": true,
+  "core": false,
+  "capabilities": {
+    "untrustedWorkspaces": "supported"
+  }
+}

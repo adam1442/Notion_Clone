@@ -1,3 +1,4 @@
+import type { Disposable } from '@/platform/types';
 import { getSetting } from '@/features/settings/api';
 import { registerSettings } from '@/features/settings/registry';
 import type { SettingDefinition } from '@/features/settings/types';
@@ -26,7 +27,8 @@ export const DEFAULT_PROFILES: CleanupProfile[] = [
 const CAT = ['Editor', 'Code Cleanup'];
 const d = (key: string, type: SettingDefinition['type'], def: unknown, title: string, extra: Partial<SettingDefinition> = {}): SettingDefinition => ({ key, type, default: def, title, category: CAT, scope: 'app', ...extra });
 
-registerSettings([
+/** Called from the plugin's `register()` so the definitions disappear again when the plugin is disabled. */
+export const registerCleanupSettings = (): Disposable => registerSettings([
   d('format.onSave', 'enum', 'off', 'Format on save', {
     enum: ['off', 'lsp', 'lsp+usings', 'dotnetFormatWhitespace'],
     enumLabels: { off: 'Off', lsp: 'Language server (recommended)', 'lsp+usings': 'Language server + optimize usings', dotnetFormatWhitespace: 'dotnet format whitespace (after save, slow)' },

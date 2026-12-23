@@ -1,6 +1,7 @@
 import type { ComponentType } from 'react';
 import { create } from 'zustand';
 import { toDisposable } from '@/core/disposable';
+import { rankIn, STATUS_WIDGET_ORDER } from './registrationOrder';
 import { track } from '@/core/registrationScope';
 import type { Disposable } from '@/platform/types';
 
@@ -33,7 +34,7 @@ export const useStatusBarRegistry = create<StatusBarState>((set) => ({
 
 export const statusBarWidgets = {
   register(w: StatusBarWidgetDescriptor): Disposable {
-    useStatusBarRegistry.setState((s) => ({ items: [...s.items.filter((x) => x.id !== w.id), w].sort((a, b) => a.priority - b.priority) }));
+    useStatusBarRegistry.setState((s) => ({ items: [...s.items.filter((x) => x.id !== w.id), w].sort((a, b) => a.priority - b.priority || rankIn(STATUS_WIDGET_ORDER, a.id) - rankIn(STATUS_WIDGET_ORDER, b.id)) }));
     return track(
       toDisposable(() => {
         useStatusBarRegistry.setState((s) => (s.items.includes(w) ? { items: s.items.filter((x) => x !== w) } : s));

@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "id": "kekenik.dependencies",
+  "name": "dependencies",
+  "displayName": "Dependencies",
+  "version": "1.0.0",
+  "publisher": "Kekenik",
+  "description": "NuGet dependency graph, vulnerable / outdated / deprecated package checks.",
+  "kind": "builtin",
+  "engines": {
+    "kekenik": ">=0.0.1",
+    "api": 1
+  },
+  "icon": "icon.svg",
+  "readme": "README.md",
+  "categories": [
+    "Productivity"
+  ],
+  "keywords": [
+    "nuget",
+    "dependencies",
+    "vulnerable",
+    "outdated"
+  ],
+  "activationEvents": [
+    "onStartup"
+  ],
+  "needsReload": false,
+  "core": false,
+  "capabilities": {
+    "untrustedWorkspaces": "supported"
+  }
+}

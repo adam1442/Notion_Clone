@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "id": "kekenik.performance",
+  "name": "performance",
+  "displayName": "Performance Monitor",
+  "version": "1.0.0",
+  "publisher": "Kekenik",
+  "description": "Live CPU and memory of the running app and `dotnet-counters` based GC metrics.",
+  "kind": "builtin",
+  "engines": {
+    "kekenik": ">=0.0.1",
+    "api": 1
+  },
+  "icon": "icon.svg",
+  "readme": "README.md",
+  "categories": [
+    "Debuggers"
+  ],
+  "keywords": [
+    "performance",
+    "memory",
+    "cpu",
+    "gc"
+  ],
+  "activationEvents": [
+    "onStartup"
+  ],
+  "needsReload": false,
+  "core": false,
+  "capabilities": {
+    "untrustedWorkspaces": "supported"
+  }
+}

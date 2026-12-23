@@ -169,7 +169,12 @@ export class PluginHost {
     else this.pendingBuiltins.push(plugin);
   }
 
-  async start(): Promise<void> {
+  /**
+   * `eagerStartup`: activate every `onStartup` plugin before `start()` resolves (in registration order) instead of
+   * when the app is idle. The application needs this for migrated features: their tool windows must exist before
+   * the layout is restored and their actions before the first user gesture.
+   */
+  async start(options: { eagerStartup?: boolean } = {}): Promise<void> {
     if (this.started) return;
     const root = await this.env.pluginsRoot();
     this.repo = new PluginRepository(this.env.fs, root);
@@ -194,8 +199,9 @@ export class PluginHost {
     this.disposables.add(this.env.documents.onDidOpen((d) => void this.onDocumentOpened(d.path, d.languageId)));
     this.disposables.add(this.env.settings.onDidChange('plugins.allowCodePlugins', () => void this.resettleCodePlugins()));
     this.publish('*', 'changed');
+    if (options.eagerStartup) await this.trigger({ type: 'startup' });
     this.env.idle(() => {
-      void this.trigger({ type: 'startup' });
+      if (!options.eagerStartup) void this.trigger({ type: 'startup' });
       for (const d of this.env.documents.list()) void this.onDocumentOpened(d.path, d.languageId);
       void this.workspaceChanged();
     });
@@ -502,6 +508,14 @@ export class PluginHost {
   /* ------------------------------------------------------------------------------------------ triggers */
 
   async trigger(t: ActivationTrigger): Promise<void> {
+    if (t.type === 'startup') {
+      // Strictly one after the other, in registration order: features rely on it (see `BUILTIN_ORDER`).
+      for (const e of [...this.entries.values()]) {
+        if (e.status !== 'enabled-inactive' || !manifestListensTo(e.manifest, t)) continue;
+        await this.activate(e.manifest.id, t).catch((err) => log.warn(`activation of ${e.manifest.id} failed: ${err instanceof Error ? err.message : String(err)}`));
+      }
+      return;
+    }
     const jobs: Promise<unknown>[] = [];
     for (const e of this.entries.values()) {
       if (e.status !== 'enabled-inactive' || !manifestListensTo(e.manifest, t)) continue;

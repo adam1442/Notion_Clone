@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "id": "kekenik.assets",
+  "name": "assets",
+  "displayName": "WPF Asset Browser",
+  "version": "1.0.0",
+  "publisher": "Kekenik",
+  "description": "Images, fonts and resources of a WPF project, with hover previews and drag-and-drop into XAML.",
+  "kind": "builtin",
+  "engines": {
+    "kekenik": ">=0.0.1",
+    "api": 1
+  },
+  "icon": "icon.svg",
+  "readme": "README.md",
+  "categories": [
+    "Visualization"
+  ],
+  "keywords": [
+    "wpf",
+    "assets",
+    "images",
+    "pack uri"
+  ],
+  "activationEvents": [
+    "onStartup"
+  ],
+  "needsReload": false,
+  "core": false,
+  "capabilities": {
+    "untrustedWorkspaces": "supported"
+  }
+}

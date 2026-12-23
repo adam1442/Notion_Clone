@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "id": "kekenik.cleanup",
+  "name": "cleanup",
+  "displayName": "Code Cleanup",
+  "version": "1.0.0",
+  "publisher": "Kekenik",
+  "description": "Run `dotnet format`, organise usings and format on save for C# code.",
+  "kind": "builtin",
+  "engines": {
+    "kekenik": ">=0.0.1",
+    "api": 1
+  },
+  "icon": "icon.svg",
+  "readme": "README.md",
+  "categories": [
+    "Formatters"
+  ],
+  "keywords": [
+    "format",
+    "cleanup",
+    "dotnet format",
+    "usings"
+  ],
+  "activationEvents": [
+    "onStartup"
+  ],
+  "needsReload": false,
+  "core": false,
+  "capabilities": {
+    "untrustedWorkspaces": "supported"
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "id": "kekenik.mvvm",
+  "name": "mvvm",
+  "displayName": "MVVM Refactorings",
+  "version": "1.0.0",
+  "publisher": "Kekenik",
+  "description": "INotifyPropertyChanged, CommunityToolkit.Mvvm and command refactorings for C# view models.",
+  "kind": "builtin",
+  "engines": {
+    "kekenik": ">=0.0.1",
+    "api": 1
+  },
+  "icon": "icon.svg",
+  "readme": "README.md",
+  "categories": [
+    "Productivity"
+  ],
+  "keywords": [
+    "mvvm",
+    "inpc",
+    "relaycommand",
+    "wpf"
+  ],
+  "activationEvents": [
+    "onStartup"
+  ],
+  "needsReload": false,
+  "core": false,
+  "capabilities": {
+    "untrustedWorkspaces": "supported"
+  }
+}

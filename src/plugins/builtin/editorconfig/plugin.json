@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "id": "kekenik.editorconfig",
+  "name": "editorconfig",
+  "displayName": "EditorConfig Visual Editor",
+  "version": "1.0.0",
+  "publisher": "Kekenik",
+  "description": "A form-based editor for `.editorconfig` files including naming rules.",
+  "kind": "builtin",
+  "engines": {
+    "kekenik": ">=0.0.1",
+    "api": 1
+  },
+  "icon": "icon.svg",
+  "readme": "README.md",
+  "categories": [
+    "Productivity"
+  ],
+  "keywords": [
+    "editorconfig",
+    "code style",
+    "naming rules"
+  ],
+  "activationEvents": [
+    "onStartup"
+  ],
+  "needsReload": false,
+  "core": false,
+  "capabilities": {
+    "untrustedWorkspaces": "supported"
+  }
+}

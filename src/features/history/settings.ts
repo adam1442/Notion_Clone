@@ -1,3 +1,4 @@
+import type { Disposable } from '@/platform/types';
 import { getSetting } from '@/features/settings/api';
 import { registerSettings } from '@/features/settings/registry';
 import type { SettingDefinition } from '@/features/settings/types';
@@ -20,7 +21,8 @@ export const HISTORY_DEFS: readonly SettingDefinition[] = [
   d('history.ignore', 'string[]', DEFAULT_IGNORE, 'Ignored folders / patterns', { multiline: true, group: 'Retention', order: 14, description: 'One entry per line: a folder name (bin) or a file pattern (*.min.js).' }),
 ];
 
-registerSettings(HISTORY_DEFS);
+/** Called from the plugin's `register()` so the definitions disappear again when the plugin is disabled. */
+export const registerHistorySettings = (): Disposable => registerSettings(HISTORY_DEFS);
 
 export interface HistoryConfig {
   enabled: boolean;

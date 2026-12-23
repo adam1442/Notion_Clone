@@ -57,3 +57,16 @@ export function ownLater<A extends unknown[]>(fn: (...args: A) => void): (...arg
     runInScope(scope, () => fn(...args));
   };
 }
+
+/**
+ * For registrations that happen after an `await`: capture the scope now, hand the disposable over later.
+ * When the scope is already disposed the store disposes the late registration immediately (DisposableStore semantics).
+ * Outside a scope the disposable is simply returned (nobody owns it, same as before the plugin migration).
+ */
+export function adopter(): <T extends Disposable>(d: T) => T {
+  const scope = current;
+  return (d) => {
+    scope?.add(d);
+    return d;
+  };
+}

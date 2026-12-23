@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "id": "kekenik.hotreload",
+  "name": "hotreload",
+  "displayName": "Hot Reload",
+  "version": "1.0.0",
+  "publisher": "Kekenik",
+  "description": "Run with `dotnet watch` and apply C# / XAML edits to the running app.",
+  "kind": "builtin",
+  "engines": {
+    "kekenik": ">=0.0.1",
+    "api": 1
+  },
+  "icon": "icon.svg",
+  "readme": "README.md",
+  "categories": [
+    "Debuggers"
+  ],
+  "keywords": [
+    "hot reload",
+    "dotnet watch",
+    "run"
+  ],
+  "activationEvents": [
+    "onStartup"
+  ],
+  "needsReload": false,
+  "core": false,
+  "capabilities": {
+    "untrustedWorkspaces": "supported"
+  }
+}
