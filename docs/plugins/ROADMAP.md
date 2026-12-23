@@ -1,0 +1,28 @@
+# Plugin platform program — roadmap
+
+Eleven agents work **sequentially** on branch `feature/plugin-platform` (never `main`). Each agent reads `HANDOFF.md`, does its part, pushes, appends its section to
+`HANDOFF.md`, and updates the table below. The old prototype branch `feature/plugin-system-opengl-shaders` is a read-only reference
+(`git show origin/feature/plugin-system-opengl-shaders:<path>`); it is **not** built upon.
+
+| # | Title | Status | Last commit | CI (`ci-check`) / portable build |
+|---|---|---|---|---|
+| 01 | Baseline / CI repair / test & verify tooling | ✅ done | `272322b` (+ docs) | ci-check [51427710232](https://github.com/adam1442/Notion_Clone/actions/runs/51427710232) ✔ · portable [51427808128](https://github.com/adam1442/Notion_Clone/actions/runs/51427808128) ✔ |
+| 02 | Plugin host core | ⏳ next | | |
+| 03 | Plugin Manager UI | ⬜ | | |
+| 04 | Built-in feature migration | ⬜ | | |
+| 05 | Marketplace, install pipeline & SDK | ⬜ | | |
+| 06 | GLSL front-end (lexer / preprocessor / parser / binder) | ⬜ | | |
+| 07 | GLSL semantics (catalog, type checker, diagnostics, language-service logic) | ⬜ | | |
+| 08 | GLSL editor integration (Monaco, worker, highlighting, UX) | ⬜ | | |
+| 09 | Shader toolchain & live preview | ⬜ | | |
+| 10 | Final QA / hardening / portable build | ⬜ | | |
+| 11 | Cleanup & merge (only after the human approves the portable build) | ⬜ | | |
+
+Legend: ⬜ not started · ⏳ in progress · ✅ done and pushed with green CI.
+
+## Ground rules every agent inherits
+
+* Verification ladder: `npm run verify` (≈40 s) before each push; `npm run verify:ci` (adds the build — needs ≥ 4 GB, so in the 2 GB sandbox let the `linux` CI job do it).
+* CI: `node scripts/gh-ci.mjs …` — see `CI_TOOLS.md`. After editing a workflow run `npm run lint:workflows`.
+* Baseline numbers to compare against: `BASELINE.md` (bundle 9,424.01 kB, `tsc` 0 errors). Findings and deferred issues: `AUDIT.md`.
+* Security note from the audit (B06): `platform().http` has no host allow-list — plugin-originated network access needs its own permission layer.
