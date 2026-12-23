@@ -1,0 +1,63 @@
+{
+  "schema": 1,
+  "id": "kekenik-samples.hello-language",
+  "displayName": "Hello Language (sample)",
+  "version": "1.0.0",
+  "publisher": "Kekenik Samples",
+  "description": "Sample plugin for the Kekenik Code marketplace: syntax highlighting, brackets and a snippet for .hello files.",
+  "kind": "declarative",
+  "engines": {
+    "kekenik": "^0.0.20",
+    "api": 1
+  },
+  "icon": "icon.svg",
+  "readme": "README.md",
+  "changelog": "CHANGELOG.md",
+  "license": "MIT",
+  "categories": [
+    "Languages"
+  ],
+  "keywords": [
+    "sample",
+    "hello",
+    "demo",
+    "marketplace"
+  ],
+  "contributes": {
+    "languages": [
+      {
+        "id": "hello",
+        "label": "Hello Language (sample)",
+        "extensions": [
+          ".hello"
+        ]
+      }
+    ],
+    "grammars": [
+      {
+        "language": "hello",
+        "path": "syntaxes/hello.monarch.json"
+      }
+    ],
+    "languageConfigurations": [
+      {
+        "language": "hello",
+        "path": "language-configuration.json"
+      }
+    ],
+    "snippets": [
+      {
+        "language": "hello",
+        "path": "snippets/hello.json"
+      }
+    ]
+  },
+  "recommendations": {
+    "fileExtensions": [
+      ".hello"
+    ],
+    "fileNames": []
+  },
+  "preview": false,
+  "repository": "https://github.com/adam1442/Notion_Clone"
+}

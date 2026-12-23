@@ -20,3 +20,18 @@ Static rejection of the classic catastrophic shapes + a size limit + a short exe
 * No CPU/memory quota for workers (see above). No per-plugin network permission yet (`network.registry` is reserved). `platform().http` still has no host allow-list (AUDIT B06) — plugins never get it.
 * Tier A plugins are trusted; `ctx.monaco` gives them the whole editor.
 * SVG icons are validated by a strict string-based check, never "cleaned"; they must still be rendered through `<img>` (not inline) by the UI.
+
+## Marketplace threat model (Agent 05)
+
+| Threat | Mitigation |
+|---|---|
+| Malicious / hijacked registry file | Entries are untrusted input (defensive parser, https-only URLs, caps). A registry can only *point* at packages; it cannot make the app run anything without the install dialog and, for code plugins, the global switch + explicit permission consent. “Verified” labels are honoured only from the built-in registry. |
+| Tampered or swapped package | SHA-256 from the registry must equal the downloaded bytes (constant-time compare) **before** the package is opened; size cap = announced size + 1 KiB (≤ 5 MiB). Staged files live only in `<data>/cache/updates` and are always deleted. |
+| Registry says “harmless”, package asks for more | After unpacking, `id`, `version`, `kind`, `permissions`, `engines` must equal the registry entry — more permissions ⇒ rejected. Updates that add permissions require a new consent (never silent). |
+| Zip-slip / zip bombs / symlinks | The hardened `.kplugin` reader (Agent 02) runs on every package, from every source. |
+| MITM / downgrade | https only (Rust enforces it again); redirects ≤ 5. |
+| Partial installs | `state.json` commit point + staging; fault-injection tests at every stage and a simulated full disk. A failed update rolls back to the previous version. |
+| Tracking | No telemetry, cookies or identifiers. Requests: the index (user-triggered or cached ≥ 6 h), READMEs/icons of the plugin you open, packages you install, and ONE optional update check ≥ 30 s after start (≤ once/24 h, switch `plugins.autoCheckUpdates`). Recommendations use only the cached/bundled list. |
+| Supply-chain via CI (registry workflow) | It downloads and *reads* assets with the hardened reader; it never executes plugin code. |
+
+Residual risks: no HTTP host allow-list for plugin-originated traffic (plugins have no network API); signatures are an unused slot until a publisher key infrastructure exists; the registry is only as trustworthy as its maintainers' review (see PUBLISHING.md checklist). What “verified” means: a maintainer confirmed that the publisher controls the linked repository.

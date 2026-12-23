@@ -2169,8 +2169,8 @@ function writeKPlugin(files) {
 }
 
 // tools/kplugin/src/cli.ts
-var SKIP_DIRS = /* @__PURE__ */ new Set(["node_modules", ".git", ".github", "test", "tests", "dist", ".vscode", ".idea"]);
-var SKIP_FILES = /(\.kplugin|\.log|\.DS_Store|Thumbs\.db)$/i;
+var SKIP_DIRS = /* @__PURE__ */ new Set(["node_modules", "test", "tests", "dist", "tools"]);
+var SKIP_FILES = /^(\..*|.*\.kplugin|.*\.log|Thumbs\.db)$/i;
 var TEMPLATES = ["declarative-language", "snippets", "code-hello", "code-language-server-lite"];
 var UsageError = class extends Error {
 };
@@ -2180,7 +2180,7 @@ function collectFiles(dir) {
     for (const entry of fs.readdirSync(current, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
       const rel = prefix ? `${prefix}/${entry.name}` : entry.name;
       if (entry.isDirectory()) {
-        if (!SKIP_DIRS.has(entry.name)) walk(path.join(current, entry.name), rel);
+        if (!SKIP_DIRS.has(entry.name) && !entry.name.startsWith(".")) walk(path.join(current, entry.name), rel);
       } else if (entry.isFile() && !SKIP_FILES.test(entry.name)) {
         out[rel] = new Uint8Array(fs.readFileSync(path.join(current, entry.name)));
       }
@@ -2326,17 +2326,21 @@ function cmdInit(dir, flags) {
     __NAME__: name,
     __PUBLISHER__: publisher,
     __DESCRIPTION__: flags.get("description") ?? `${name} for Kekenik Code.`,
-    __LANG__: slug.replace(/[^a-z0-9]/g, "") || "mylang",
+    // Language ids and extensions are short (extension ≤ 20 chars incl. validation): keep it to 12.
+    __LANG__: slug.replace(/[^a-z0-9]/g, "").slice(0, 12) || "mylang",
     __KEYWORD__: slug,
     __SNIPPET__: "guard"
   };
-  const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "templates", "plugins", template);
-  if (!fs.existsSync(root)) throw new Error(`Template folder not found: ${root} (run kplugin from the Kekenik Code repository)`);
+  const self = fileURLToPath(import.meta.url);
+  const here = path.dirname(self);
+  const root = [path.resolve(here, "..", "..", "templates", "plugins", template), path.resolve(here, "..", "..", "..", "templates", "plugins", template)].find((c) => fs.existsSync(c));
+  if (!root) throw new Error(`Template folder \u201C${template}\u201D not found next to the CLI (run kplugin from the Kekenik Code repository)`);
+  const bundle = self.endsWith(".mjs") ? self : path.resolve(here, "..", "kplugin.mjs");
   copyTemplate(root, dir, vars);
   fs.mkdirSync(path.join(dir, ".github", "workflows"), { recursive: true });
   fs.writeFileSync(path.join(dir, ".github", "workflows", "release.yml"), RELEASE_WORKFLOW);
   fs.mkdirSync(path.join(dir, "tools"), { recursive: true });
-  fs.copyFileSync(fileURLToPath(import.meta.url), path.join(dir, "tools", "kplugin.mjs"));
+  fs.copyFileSync(bundle, path.join(dir, "tools", "kplugin.mjs"));
   fs.mkdirSync(path.join(dir, "test"), { recursive: true });
   fs.writeFileSync(
     path.join(dir, "test", "validate.test.mjs"),

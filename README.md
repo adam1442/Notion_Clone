@@ -220,3 +220,9 @@ For larger changes, open an issue first to discuss scope and compatibility.
 - **Default branch:** `main`
 - **Desktop product name:** Kekenik Code
 
+
+## Plugins
+
+Kekenik Code has a plugin platform with a built-in **Marketplace** (Settings ▸ Plugins): search, install, update and roll back plugins from a static GitHub-hosted registry — safely (SHA-256 + manifest equality checks, permission consent) and offline-tolerantly (cache + bundled snapshot).
+
+* Use: [docs/plugins/UI.md](docs/plugins/UI.md) · write one: [AUTHORING.md](docs/plugins/AUTHORING.md) (`node tools/kplugin/kplugin.mjs init …`) · publish: [PUBLISHING.md](docs/plugins/PUBLISHING.md) · registry format: [REGISTRY.md](docs/plugins/REGISTRY.md) · security: [SECURITY.md](docs/plugins/SECURITY.md) · contributing: [CONTRIBUTING-PLUGINS.md](docs/plugins/CONTRIBUTING-PLUGINS.md).

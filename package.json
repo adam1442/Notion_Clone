@@ -15,7 +15,12 @@
     "typecheck": "tsc --noEmit",
     "ci": "node scripts/gh-ci.mjs",
     "size": "node scripts/report-size.mjs",
-    "unreferenced": "node scripts/find-unreferenced.mjs"
+    "unreferenced": "node scripts/find-unreferenced.mjs",
+    "test:templates": "vitest run tests/templates.test.ts",
+    "sdk:build": "node scripts/build-sdk.mjs",
+    "registry:build": "node scripts/build-registry.mjs",
+    "registry:verify": "node scripts/verify-registry.mjs",
+    "kplugin": "node tools/kplugin/kplugin.mjs"
   },
   "dependencies": {
     "@tauri-apps/api": "^2.13.0",
