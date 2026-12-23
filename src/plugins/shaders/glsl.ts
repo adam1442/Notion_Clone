@@ -14,11 +14,11 @@ subscriptions.add(monaco.languages.registerDocumentSemanticTokensProvider(id,{
  provideDocumentSemanticTokens(model){
   const source=model.getValue();const tokens:{line:number;column:number;length:number;type:number;modifiers:number}[]=[];
   const add=(re:RegExp,name:string,mods=0)=>{for(const m of source.matchAll(re)){const value=m[1]??m[0];const offset=(m.index??0)+m[0].lastIndexOf(value);const pos=model.getPositionAt(offset);const type=legend.tokenTypes.indexOf(name);if(type>=0)tokens.push({line:pos.lineNumber-1,column:pos.column-1,length:value.length,type,modifiers:mods})}};
-  add(/\\buniform\\s+(?:\\w+\\s+)?(\\w+)\\s*(?:\\[|;)/g,'property',1);
-  add(/\\b(?:in|out|attribute|varying|const|buffer)\\s+(?:\\w+\\s+)?(\\w+)\\s*(?:\\[|;)/g,'variable',1);
-  add(/\\b\\w+\\s+(\\w+)\\s*\\([^)]*\\)\\s*\\{/g,'function',1);
-  add(/\\b(gl_[A-Za-z0-9_]+)\\b/g,'variable',2);
-  add(/#\\s*(version|extension|define|ifdef|ifndef|if|elif|else|endif|pragma)\\b/g,'macro');
+  add(/\buniform\s+(?:\w+\s+)?(\w+)\s*(?:\[|;)/g,'property',1);
+  add(/\b(?:in|out|attribute|varying|const|buffer)\s+(?:\w+\s+)?(\w+)\s*(?:\[|;)/g,'variable',1);
+  add(/\b\w+\s+(\w+)\s*\([^)]*\)\s*\{/g,'function',1);
+  add(/\b(gl_[A-Za-z0-9_]+)\b/g,'variable',2);
+  add(/#\s*(version|extension|define|ifdef|ifndef|if|elif|else|endif|pragma)\b/g,'macro');
   tokens.sort((a,b)=>a.line-b.line||a.column-b.column);const data:number[]=[];let lastLine=0,lastColumn=0;
   for(const t of tokens){const dl=t.line-lastLine;data.push(dl,dl===0?t.column-lastColumn:t.column,t.length,t.type,t.modifiers);lastLine=t.line;lastColumn=t.column}
   return{data:new Uint32Array(data),resultId:String(model.getVersionId())};
