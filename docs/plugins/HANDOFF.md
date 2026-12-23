@@ -215,3 +215,9 @@ node scripts/feature-graph.mjs                 # regenerates docs/plugins/featur
 * To convert another feature: wrap its `register.ts` body in `export function register()`, make every subscription tracked (`Emitter.event`, `onDidChange` and registries already are; zustand `subscribe` needs `trackFn`; Monaco `IDisposable`s created after an `await` need `adopter()`; module-level `registerSettings(...)` in helper files must move into `register()`), add the folder + one line in `BUILTIN_ORDER`, remove the import from `bootstrap.ts` **and** `tests/coreRegisters.ts`, then run the golden test. `module-level state` (`let started`) must live inside `register()` so a second activation starts clean.
 * Agents 06–09: the platform path for a first-party plugin is the same (`activateFeature` is for *migrated* code; new plugins implement `activate(ctx)` directly).
 * Never import a converted feature's `register.ts` from app code.
+
+### CI evidence (branch `feature/plugin-platform`, commit `8857dd1`)
+* `ci-check` run **51447866989** — success (lint-workflows, linux incl. vitest + production build, windows, desktop-preview): https://github.com/adam1442/Notion_Clone/actions/runs/51447866989
+* **Build Windows portable (x64)** run **51447856941** — success: https://github.com/adam1442/Notion_Clone/actions/runs/51447856941
+* Earlier red run `51446576369` (@ `5a7064c`) was my own golden test: `build.maxCpuCount` has a machine-dependent default (1 in the sandbox); the collector now normalizes it (`MACHINE_DEPENDENT_DEFAULTS` in `tests/registrySnapshot.ts`). Add other machine-dependent defaults there if a future CI run shows a `settings:<key>` diff.
+* Bundle size delta was not measured locally (2 GB sandbox); compare `npm run size` output in the linux job log with `BASELINE.md` (9,687 kB after Agent 03).

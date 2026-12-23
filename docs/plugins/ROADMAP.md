@@ -9,7 +9,7 @@ Eleven agents work **sequentially** on branch `feature/plugin-platform` (never `
 | 01 | Baseline / CI repair / test & verify tooling | ✅ done | `272322b` (+ docs) | ci-check [51427710232](https://github.com/adam1442/Notion_Clone/actions/runs/51427710232) ✔ · portable [51427808128](https://github.com/adam1442/Notion_Clone/actions/runs/51427808128) ✔ |
 | 02 | Plugin host core | ✅ done | `8c56503` (+ docs) | ci-check [51435196541](https://github.com/adam1442/Notion_Clone/actions/runs/51435196541) ✔ · portable [51435288496](https://github.com/adam1442/Notion_Clone/actions/runs/51435288496) ✔ |
 | 03 | Plugin Manager UI | ✅ done | `44cd732` (+ docs) | ci-check [51442308665](https://github.com/adam1442/Notion_Clone/actions/runs/51442308665) ✔ · portable [51443099808](https://github.com/adam1442/Notion_Clone/actions/runs/51443099808) ✔ |
-| 04 | Built-in feature migration | ✅ done (18 plugins; high-risk group deferred, see MIGRATION.md) | see HANDOFF | see HANDOFF |
+| 04 | Built-in feature migration | ✅ done (18 plugins; high-risk group deferred, see MIGRATION.md) | `8857dd1` (+ docs) | ci-check [51447866989](https://github.com/adam1442/Notion_Clone/actions/runs/51447866989) ✔ · portable [51447856941](https://github.com/adam1442/Notion_Clone/actions/runs/51447856941) ✔ |
 | 05 | Marketplace, install pipeline & SDK | ⬜ | | |
 | 06 | GLSL front-end (lexer / preprocessor / parser / binder) | ⬜ | | |
 | 07 | GLSL semantics (catalog, type checker, diagnostics, language-service logic) | ⬜ | | |
