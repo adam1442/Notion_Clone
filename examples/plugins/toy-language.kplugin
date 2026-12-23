@@ -1,0 +1,33 @@
+{
+  "format": "kekenik-plugin",
+  "formatVersion": 1,
+  "manifest": {
+    "id": "com.example.toy-language",
+    "name": "Toy Language",
+    "version": "1.0.0",
+    "publisher": "Example Publisher",
+    "description": "A sample data-only language extension.",
+    "icon": "puzzle",
+    "readme": "Example package showing keywords, types, constants and snippets. No executable code is included."
+  },
+  "contributes": {
+    "languages": [
+      {
+        "id": "toy",
+        "name": "Toy",
+        "extensions": [".toy"],
+        "aliases": ["Toy Script"],
+        "keywords": ["let", "fn", "return"],
+        "types": ["Number", "Text", "Boolean"],
+        "constants": ["true", "false", "null"],
+        "snippets": [
+          {
+            "prefix": "main",
+            "body": "fn main() {\n  $0\n}",
+            "description": "Create the main function."
+          }
+        ]
+      }
+    ]
+  }
+}
