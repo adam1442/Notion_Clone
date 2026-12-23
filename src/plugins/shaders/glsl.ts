@@ -1,40 +1,100 @@
 import type * as Monaco from 'monaco-editor';
-import type {IdePlugin} from '../api';
-const keywords='attribute const uniform varying buffer shared coherent volatile restrict readonly writeonly precision lowp mediump highp in out inout invariant layout centroid flat smooth noperspective sample break continue do for while switch case default if else discard return struct void bool int uint float double'.split(' ');
-const types='vec2 vec3 vec4 ivec2 ivec3 ivec4 uvec2 uvec3 uvec4 bvec2 bvec3 bvec4 mat2 mat3 mat4 mat2x2 mat2x3 mat2x4 mat3x2 mat3x3 mat3x4 mat4x2 mat4x3 mat4x4 sampler1D sampler2D sampler3D samplerCube sampler2DShadow isampler2D usampler2D'.split(' ');
-const builtins='radians degrees sin cos tan asin acos atan pow exp log exp2 log2 sqrt inversesqrt abs sign floor trunc round ceil fract mod min max clamp mix step smoothstep length distance dot cross normalize faceforward reflect refract transpose determinant inverse texture textureSize textureLod texelFetch dFdx dFdy fwidth any all not'.split(' ');
-const globals='gl_Position gl_PointSize gl_VertexID gl_InstanceID gl_FragCoord gl_FrontFacing gl_FragDepth gl_PointCoord gl_PrimitiveID gl_Layer gl_GlobalInvocationID gl_LocalInvocationID gl_WorkGroupID gl_NumWorkGroups'.split(' ');
-let languageRegistered = false;
-const grammar:Monaco.languages.IMonarchLanguage={defaultToken:'',tokenizer:{root:[[/\/\/.*$/,'comment'],[/\/\*/, 'comment','@comment'],[/#\s*[a-zA-Z_]\w*/,'keyword.directive'],[/[a-zA-Z_]\w*/,{cases:{'@keywords':'keyword','@types':'type','@default':'identifier'}}],[/[{}()[\]]/,'@brackets'],[/[=><!~?:&|+\-*\/%^]+/,'operator'],[/\d+(?:\.\d+)?(?:[eE][+-]?\d+)?/,'number'],[/"/,'string','@string'],[/'[^']*'/,'string'],[/[;,.]/,'delimiter'],[/\s+/,'white']],comment:[[/[^/*]+/,'comment'],[/\*\//,'comment','@pop'],[/[/*]/,'comment']],string:[[/[^"\\]+/,'string'],[/\\./,'string.escape'],[/"/,'string','@pop']]}};
-const sig:Record<string,string>={normalize:'genType normalize(genType x) — unit vector.',dot:'float dot(genType x, genType y) — dot product.',cross:'vec3 cross(vec3 x, vec3 y) — cross product.',mix:'genType mix(genType x, genType y, genType a) — linear interpolation.',smoothstep:'genType smoothstep(edge0, edge1, x) — smooth Hermite interpolation.',texture:'gvec4 texture(gsampler2D sampler, vec2 P) — texture lookup.',reflect:'genType reflect(genType I, genType N) — reflection direction.',refract:'genType refract(genType I, genType N, float eta) — refraction direction.'};
-function symbols(text:string,monaco:typeof Monaco){const out:{name:string;detail:string;kind:Monaco.languages.CompletionItemKind}[]=[];for(const m of text.matchAll(/\b(uniform|in|out|attribute|varying|const|buffer)\s+(?:(?:lowp|mediump|highp)\s+)?([\w]+)\s+([\w]+)\s*(?:\[[^\]]*\])?\s*;/g))out.push({name:m[3],detail:m[0].trim(),kind:monaco.languages.CompletionItemKind.Variable});for(const m of text.matchAll(/\b([\w]+)\s+([\w]+)\s*\(([^)]*)\)\s*\{/g))if(!keywords.includes(m[1]))out.push({name:m[2],detail:m[0].trim(),kind:monaco.languages.CompletionItemKind.Function});return out}
-export const OpenGLShaderPlugin:IdePlugin={manifest:{id:'com.kekenik.opengl-shader-tools',name:'OpenGL Shader Tools',version:'1.0.0',publisher:'Kekenik',description:'GLSL syntax, document-aware completion, hover help and symbol navigation.',icon:'code-2',readme:'src/plugins/shaders/README.md',apiVersion:1,kind:'builtin',permissions:['editor.languageProviders']},activate({monaco,subscriptions}){const id='glsl';if(!languageRegistered){monaco.languages.register({id,extensions:['.glsl','.vert','.frag','.com','.geo','.geom','.tesc','.tese','.comp'],aliases:['GLSL','OpenGL Shader']});languageRegistered=true;}subscriptions.add(monaco.languages.setMonarchTokensProvider(id,{...grammar,keywords,types} as Monaco.languages.IMonarchLanguage));subscriptions.add(monaco.languages.setLanguageConfiguration(id,{comments:{lineComment:'//',blockComment:['/*','*/']},brackets:[['{','}'],['[',']'],['(',')']],autoClosingPairs:[{open:'{',close:'}'},{open:'[',close:']'},{open:'(',close:')'},{open:'"',close:'"'}],surroundingPairs:[{open:'{',close:'}'},{open:'[',close:']'},{open:'(',close:')'},{open:'"',close:'"'}]}));subscriptions.add(monaco.languages.registerCompletionItemProvider(id,{triggerCharacters:['.','#','('],provideCompletionItems(model,pos){const word=model.getWordUntilPosition(pos);const range={startLineNumber:pos.lineNumber,endLineNumber:pos.lineNumber,startColumn:word.startColumn,endColumn:word.endColumn};const all=symbols(model.getValue(),monaco);const suggestions:Monaco.languages.CompletionItem[]=[];const add=(label:string,kind:Monaco.languages.CompletionItemKind,detail:string)=>suggestions.push({label,kind,detail,insertText:label,range});for(const s of all)add(s.name,s.kind,s.detail);for(const s of keywords)add(s,monaco.languages.CompletionItemKind.Keyword,'GLSL keyword');for(const s of types)add(s,monaco.languages.CompletionItemKind.Class,'GLSL type');for(const s of builtins)add(s,monaco.languages.CompletionItemKind.Function,sig[s]??'GLSL built-in function');for(const s of globals)add(s,monaco.languages.CompletionItemKind.Variable,'GLSL stage built-in');const line=model.getLineContent(pos.lineNumber).slice(0,pos.column-1);if(/^\s*#\s*\w*$/.test(line))for(const s of 'version extension define ifdef ifndef if elif else endif pragma error'.split(' '))add(s,monaco.languages.CompletionItemKind.Keyword,'Preprocessor directive');return{suggestions}}}));subscriptions.add(monaco.languages.registerHoverProvider(id,{provideHover(model,pos){const w=model.getWordAtPosition(pos);if(!w)return null;const local=symbols(model.getValue(),monaco).find(s=>s.name===w.word);const detail=local?.detail??sig[w.word]??(globals.includes(w.word)?'GLSL built-in stage variable.':null);return detail?{range:new monaco.Range(pos.lineNumber,w.startColumn,pos.lineNumber,w.endColumn),contents:[{value:'**'+w.word+'**\n\n'+detail}]}:null}}));subscriptions.add(monaco.languages.registerDocumentSymbolProvider(id,{provideDocumentSymbols(model){const text=model.getValue();const out:Monaco.languages.DocumentSymbol[]=[];const re=/\b([\w]+)\s+([\w]+)\s*\(([^)]*)\)\s*\{/g;for(const m of text.matchAll(re)){const offset=m.index??0;const start=model.getPositionAt(offset);const end=model.getPositionAt(offset+m[0].length);out.push({name:m[2],detail:m[1]+'('+m[3]+')',kind:monaco.languages.SymbolKind.Function,range:new monaco.Range(start.lineNumber,start.column,end.lineNumber,end.column),selectionRange:new monaco.Range(start.lineNumber,start.column+m[0].indexOf(m[2]),start.lineNumber,start.column+m[0].indexOf(m[2])+m[2].length),tags:[]})}return out}}));
-const legend:Monaco.languages.SemanticTokensLegend={tokenTypes:['variable','function','property','macro'],tokenModifiers:['declaration','defaultLibrary']};
-subscriptions.add(monaco.languages.registerDocumentSemanticTokensProvider(id,{
- getLegend:()=>legend,
- provideDocumentSemanticTokens(model){
-  const source=model.getValue();const tokens:{line:number;column:number;length:number;type:number;modifiers:number}[]=[];
-  const add=(re:RegExp,name:string,mods=0)=>{for(const m of source.matchAll(re)){const value=m[1]??m[0];const offset=(m.index??0)+m[0].lastIndexOf(value);const pos=model.getPositionAt(offset);const type=legend.tokenTypes.indexOf(name);if(type>=0)tokens.push({line:pos.lineNumber-1,column:pos.column-1,length:value.length,type,modifiers:mods})}};
-  add(/\buniform\s+(?:\w+\s+)?(\w+)\s*(?:\[|;)/g,'property',1);
-  add(/\b(?:in|out|attribute|varying|const|buffer)\s+(?:\w+\s+)?(\w+)\s*(?:\[|;)/g,'variable',1);
-  add(/\b\w+\s+(\w+)\s*\([^)]*\)\s*\{/g,'function',1);
-  add(/\b(gl_[A-Za-z0-9_]+)\b/g,'variable',2);
-  add(/#\s*(version|extension|define|ifdef|ifndef|if|elif|else|endif|pragma)\b/g,'macro');
-  tokens.sort((a,b)=>a.line-b.line||a.column-b.column||b.length-a.length);
-  const data:number[]=[];
-  let lastLine=0,lastColumn=0,lastEndByLine=-1;
-  for(const t of tokens){
-   // Monaco semantic tokens must be single-line and non-overlapping.
-   if(t.length<=0||t.column<0)continue;
-   if(t.line===lastLine&&t.column<lastEndByLine)continue;
-   const deltaLine=t.line-lastLine;
-   data.push(deltaLine,deltaLine===0?t.column-lastColumn:t.column,t.length,t.type,t.modifiers);
-   lastLine=t.line;
-   lastColumn=t.column;
-   lastEndByLine=t.column+t.length;
+import type { IdePlugin } from '../api';
+import { GLSL_BUILTINS, GLSL_DIRECTIVES, GLSL_KEYWORDS, GLSL_SNIPPETS, GLSL_TYPES, GLSL_VERSIONS, STAGE_BUILTINS, shaderStageFromPath } from './catalog';
+import { analyzeShader, collectSymbols, semanticTokens, toMarkers } from './analysis';
+
+let languageRegistered=false;
+const languageId='glsl';
+const legend:Monaco.languages.SemanticTokensLegend={tokenTypes:['keyword','type','function','variable','string','number','comment','macro'],tokenModifiers:['declaration','defaultLibrary']};
+const tokenProvider:Monaco.languages.IMonarchLanguage={
+  defaultToken:'',tokenizer:{
+    root:[
+      [/\s+/,'white'],[/\/\/.*$/,'comment'],[/\/\*/,'comment','@comment'],
+      [/#\s*[a-zA-Z_]\w*/,'keyword.directive'],
+      [/[a-zA-Z_]\w*/,{cases:{'@keywords':'keyword','@types':'type','@default':'identifier'}}],
+      [/0[xX][0-9a-fA-F]+[uU]?/,'number'],[/\d+(?:\.\d*)?(?:[eE][+-]?\d+)?[fFuU]?/,'number'],
+      [/\.[0-9]+(?:[eE][+-]?\d+)?[fFuU]?/,'number'],
+      [/\/[=]?|[=><!~?:&|+\-*%^]+/,'operator'],[/[{}()[\]]/,'@brackets'],[/[;,.]/,'delimiter'],
+      [/"/,'string','@string'],[/'[^']*'/,'string']
+    ],
+    comment:[[/[^/*]+/,'comment'],[/\*\//,'comment','@pop'],[/[/*]/,'comment']],
+    string:[[/[^"\\]+/,'string'],[/\\./,'string.escape'],[/"/,'string','@pop']]
   }
-  return{data:new Uint32Array(data),resultId:String(model.getVersionId())};
- },
- releaseDocumentSemanticTokens(){}
-}));
-}};
+};
+function languageOptions(monaco:typeof Monaco){
+  return{comments:{lineComment:'//',blockComment:['/*','*/']},brackets:[['{','}'],['[',']'],['(',')']],autoClosingPairs:[{open:'{',close:'}'},{open:'[',close:']'},{open:'(',close:')'},{open:'"',close:'"'},{open:"'",close:"'"}],surroundingPairs:[{open:'{',close:'}'},{open:'[',close:']'},{open:'(',close:')'},{open:'"',close:'"'},{open:"'",close:"'"}],indentationRules:{increaseIndentPattern:/^(?!.*\/\/).*\{[^}]*$/,decreaseIndentPattern/^\s*\}/}};
+}
+function registerDiagnostics(monaco:typeof Monaco, model:Monaco.editor.ITextModel):{dispose():void}{
+  const owner='opengl-shader-tools';
+  const update=()=>monaco.editor.setModelMarkers(model,owner,toMarkers(model,analyzeShader(model)));
+  update();
+  const content=model.onDidChangeModelContent(update);
+  const dispose=model.onWillDispose(()=>monaco.editor.setModelMarkers(model,owner,[]));
+  return{dispose(){content.dispose();dispose.dispose();monaco.editor.setModelMarkers(model,owner,[]);}};
+}
+export const OpenGLShaderPlugin:IdePlugin={
+  manifest:{id:'com.kekenik.opengl-shader-tools',name:'OpenGL Shader Tools',version:'2.0.0',publisher:'Kekenik',description:'Professional GLSL language intelligence: stage-aware completion, diagnostics, navigation, signatures, snippets and semantic highlighting.',icon:'code-2',readme:'src/plugins/shaders/README.md',apiVersion:1,kind:'builtin',permissions:['editor.languageProviders']},
+  activate({monaco,subscriptions}){
+    if(!languageRegistered){monaco.languages.register({id:languageId,extensions:['.glsl','.vert','.frag','.com','.geo','.geom','.tesc','.tese','.comp'],aliases:['GLSL','OpenGL Shading Language','OpenGL Shader']});languageRegistered=true;}
+    subscriptions.add(monaco.languages.setMonarchTokensProvider(languageId,{...tokenProvider,keywords:GLSL_KEYWORDS,types:GLSL_TYPES} as Monaco.languages.IMonarchLanguage));
+    subscriptions.add(monaco.languages.setLanguageConfiguration(languageId,languageOptions(monaco)));
+    subscriptions.add(monaco.languages.registerCompletionItemProvider(languageId,{
+      triggerCharacters:['.','#','(',' '],
+      provideCompletionItems(model,position){
+        const word=model.getWordUntilPosition(position);const range={startLineNumber:position.lineNumber,endLineNumber:position.lineNumber,startColumn:word.startColumn,endColumn:word.endColumn};
+        const stage=shaderStageFromPath(model.uri.path);const line=model.getLineContent(position.lineNumber).slice(0,position.column-1);
+        const suggestions:Monaco.languages.CompletionItem[]=[];const seen=new Set<string>();
+        const add=(label:string,kind:Monaco.languages.CompletionItemKind,detail:string,insertText=label,sortText='2',documentation?:string,isSnippet=false)=>{if(seen.has(label))return;seen.add(label);suggestions.push({label,kind,detail,documentation,insertText,range,sortText,...(isSnippet?{insertTextRules:monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet}:{})});};
+        if(/^\s*#\s*\w*$/.test(line)){for(const d of GLSL_DIRECTIVES)add(d,monaco.languages.CompletionItemKind.Keyword,'Preprocessor directive',' '+d,'0');}
+        else if(/^\s*#\s*version\s+\w*$/.test(line)){for(const v of GLSL_VERSIONS)add(v,monaco.languages.CompletionItemKind.Value,'GLSL version profile',v,'0');}
+        else{
+          for(const s of collectSymbols(model.getValue()))add(s.name,s.kind==='function'?monaco.languages.CompletionItemKind.Function:monaco.languages.CompletionItemKind.Variable,s.detail,s.name,'0');
+          for(const k of GLSL_KEYWORDS)add(k,monaco.languages.CompletionItemKind.Keyword,'GLSL keyword');
+          for(const t of GLSL_TYPES)add(t,monaco.languages.CompletionItemKind.Class,'GLSL type');
+          for(const [name,doc] of Object.entries(GLSL_BUILTINS))add(name,monaco.languages.CompletionItemKind.Function,doc.signature,name,'1',doc.description);
+          for(const name of [...STAGE_BUILTINS[stage],...STAGE_BUILTINS.generic])add(name,monaco.languages.CompletionItemKind.Variable,'Built-in for '+stage+' shader stage');
+          for(const snippet of GLSL_SNIPPETS){if(snippet.stage&&snippet.stage!==stage)continue;add(snippet.label,monaco.languages.CompletionItemKind.Snippet,snippet.detail,snippet.body,'0',undefined,true);}
+        }
+        return{suggestions};
+      }
+    }));
+    subscriptions.add(monaco.languages.registerHoverProvider(languageId,{
+      provideHover(model,position){
+        const word=model.getWordAtPosition(position);if(!word)return null;
+        const builtin=GLSL_BUILTINS[word.word];const symbol=collectSymbols(model.getValue()).find(s=>s.name===word.word);
+        const stage=shaderStageFromPath(model.uri.path);
+        const stageBuiltin=STAGE_BUILTINS[stage].includes(word.word);
+        const content=builtin?'**'+word.word+'**\n\n`'+builtin.signature+'`\n\n'+builtin.description+(builtin.since?'\n\nSince GLSL '+builtin.since:''):symbol?'**'+symbol.name+'**\n\n`'+symbol.detail+'`':stageBuiltin?'**'+word.word+'**\n\nBuilt-in variable for the '+stage+' shader stage.':null;
+        return content?{range:new monaco.Range(position.lineNumber,word.startColumn,position.lineNumber,word.endColumn),contents:[{value:content}]}:null;
+      }
+    }));
+    subscriptions.add(monaco.languages.registerSignatureHelpProvider(languageId,{
+      signatureHelpTriggerCharacters:['(',','],
+      provideSignatureHelp(model,position){
+        const before=model.getValueInRange({startLineNumber:1,startColumn:1,endLineNumber:position.lineNumber,endColumn:position.column});
+        const match=before.match(/([A-Za-z_]\w*)\s*\(([^()]*)$/);if(!match)return null;
+        const doc=GLSL_BUILTINS[match[1]];if(!doc)return null;
+        const params=doc.signature.slice(doc.signature.indexOf('(')+1,-1).split(',').map(p=>p.trim()).filter(Boolean);
+        const active=Math.max(0,match[2].split(',').length-1);
+        return{value:{signatures:[{label:doc.signature,documentation:doc.description,parameters:params.map(p=>({label:p,documentation:p}))}],activeSignature:0,activeParameter:Math.min(active,Math.max(0,params.length-1))},dispose(){}};
+      }
+    }));
+    subscriptions.add(monaco.languages.registerDefinitionProvider(languageId,{
+      provideDefinition(model,position){const word=model.getWordAtPosition(position);if(!word)return null;const symbol=collectSymbols(model.getValue()).find(s=>s.name===word.word);if(!symbol)return null;const start=model.getPositionAt(symbol.nameOffset);const end=model.getPositionAt(symbol.nameOffset+symbol.nameLength);return{uri:model.uri,range:new monaco.Range(start.lineNumber,start.column,end.lineNumber,end.column)};}
+    }));
+    subscriptions.add(monaco.languages.registerReferenceProvider(languageId,{
+      provideReferences(model,position){const word=model.getWordAtPosition(position);if(!word)return[];const re=new RegExp('\\b'+word.word.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\b','g');const locations:Monaco.languages.Location[]=[];for(const match of model.getValue().matchAll(re)){const offset=match.index??0;const start=model.getPositionAt(offset);const end=model.getPositionAt(offset+word.word.length);locations.push({uri:model.uri,range:new monaco.Range(start.lineNumber,start.column,end.lineNumber,end.column)});}return locations;}
+    }));
+    subscriptions.add(monaco.languages.registerDocumentSymbolProvider(languageId,{
+      provideDocumentSymbols(model){return collectSymbols(model.getValue()).filter(s=>s.kind==='function').map(s=>{const start=model.getPositionAt(s.offset),end=model.getPositionAt(s.endOffset),name=model.getPositionAt(s.nameOffset);return{name:s.name,detail:s.detail,kind:monaco.languages.SymbolKind.Function,range:new monaco.Range(start.lineNumber,start.column,end.lineNumber,end.column),selectionRange:new monaco.Range(name.lineNumber,name.column,name.lineNumber,name.column+s.nameLength),tags:[]};});}
+    }));
+    subscriptions.add(monaco.languages.registerFoldingRangeProvider(languageId,{
+      provideFoldingRanges(model){const ranges:Monaco.languages.FoldingRange[]=[];const stack:number[]=[];for(let i=1;i<=model.getLineCount();i++){const line=model.getLineContent(i);if(line.includes('{'))stack.push(i);if(line.includes('}')&&stack.length){const start=stack.pop()!;if(i>start)ranges.push({start,end:i,kind:monaco.languages.FoldingRangeKind.Region});}}return ranges;}
+    }));
+    subscriptions.add(monaco.languages.registerDocumentSemanticTokensProvider(languageId,{
+      getLegend:()=>legend,provideDocumentSemanticTokens(model){return{data:semanticTokens(model,legend),resultId:String(model.getVersionId())};},releaseDocumentSemanticTokens(){}
+    }));
+    for(const model of monaco.editor.getModels())if(model.getLanguageId()===languageId)subscriptions.add(registerDiagnostics(monaco,model));
+    subscriptions.add(monaco.editor.onDidCreateModel(model=>{if(model.getLanguageId()===languageId)subscriptions.add(registerDiagnostics(monaco,model));}));
+  },
+};
