@@ -19,8 +19,19 @@ subscriptions.add(monaco.languages.registerDocumentSemanticTokensProvider(id,{
   add(/\b\w+\s+(\w+)\s*\([^)]*\)\s*\{/g,'function',1);
   add(/\b(gl_[A-Za-z0-9_]+)\b/g,'variable',2);
   add(/#\s*(version|extension|define|ifdef|ifndef|if|elif|else|endif|pragma)\b/g,'macro');
-  tokens.sort((a,b)=>a.line-b.line||a.column-b.column);const data:number[]=[];let lastLine=0,lastColumn=0;
-  for(const t of tokens){const dl=t.line-lastLine;data.push(dl,dl===0?t.column-lastColumn:t.column,t.length,t.type,t.modifiers);lastLine=t.line;lastColumn=t.column}
+  tokens.sort((a,b)=>a.line-b.line||a.column-b.column||b.length-a.length);
+  const data:number[]=[];
+  let lastLine=0,lastColumn=0,lastEndByLine=-1;
+  for(const t of tokens){
+   // Monaco semantic tokens must be single-line and non-overlapping.
+   if(t.length<=0||t.column<0)continue;
+   if(t.line===lastLine&&t.column<lastEndByLine)continue;
+   const deltaLine=t.line-lastLine;
+   data.push(deltaLine,deltaLine===0?t.column-lastColumn:t.column,t.length,t.type,t.modifiers);
+   lastLine=t.line;
+   lastColumn=t.column;
+   lastEndByLine=t.column+t.length;
+  }
   return{data:new Uint32Array(data),resultId:String(model.getVersionId())};
  },
  releaseDocumentSemanticTokens(){}
