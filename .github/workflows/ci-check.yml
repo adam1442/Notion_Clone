@@ -23,6 +23,7 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: node scripts/run-wpf-roadmap-checks.mjs
+      - run: npx tsc --noEmit -p tsconfig.plugins.json
       - run: npx tsc --noEmit
       - run: dotnet test tools/XamlPreviewHost.Tests -c Release
 
