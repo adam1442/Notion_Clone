@@ -1058,3 +1058,10 @@ Markers go through `markerPipeline` only; wiring into `DiagnosticsStore` (Proble
 * **PP01-3 — Unit tests use vitest 4.0.18 (exact pin), explicit imports, node environment, alias `@`.** Specs live in `tests/` or next to the code as `*.test.ts`. The esbuild-based `scripts/*-checks.ts` suites stay as they are (they run the app code with fake platforms) and are part of `npm run verify`.
 * **PP01-4 — Build provenance without touching `vite.config.ts`.** `src/app/buildStamp.ts` (committed with neutral defaults) is overwritten by `scripts/stamp-build.mjs` in CI before building; About shows `branch @ sha`. The stamped file is never committed.
 * **PP01-5 — Agents never store the GitHub token.** Authentication through `http.extraheader` / `Authorization` header only; `scripts/gh-ci.mjs` for the Actions API.
+
+## PP02 — Plugin platform core (Agent 02)
+* **PP02-1 HostEnv seam.** `src/plugins/{host,sandbox,packaging,storage,contributions}` never import application code; the app binds through `HostEnv` (`plugins/app/appEnv.ts`). Why: whole platform unit-testable in Node, no Monaco/DOM in logic.
+* **PP02-2 `state.json` is the only commit point** (atomic write); unreferenced folders are garbage removed at startup; staging purged. Why: crash safety without a journal.
+* **PP02-3 Contributions on enable, code on activate.** Declared commands are palette stubs that activate on first use. Why: `onCommand` activation and a command palette that works before any code is loaded.
+* **PP02-4 Tier C = blob worker running prelude + plugin factory (no eval)**; host side reuses the Tier A context so permissions and disposal have one implementation. A worker is not a perfect boundary — see SECURITY.md.
+* **PP02-5 Language registry stays in `features/editor/languages`**, made dynamic with unchanged built-in behaviour (characterization tests first); user `files.associations` may override built-ins; Monaco language ids are never unregistered.

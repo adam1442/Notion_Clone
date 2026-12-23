@@ -1160,3 +1160,6 @@ The global `usePreview` store / `previewController` singleton are replaced by a 
 
 ## WPF roadmap W5 (final)
 C# 14/15 tolerant declaration index (union/closed/extension blocks/field/with), Monarch keywords, LangVersion 14/15; Rider-class XAML inspections (`xaml.inspections.*`) with Alt+Enter fixes and intentions (virtualization killers, redundant attributes/containers, duplicate Name/Setter, BasedOn cycles, unused resources, Click→Command, Create command, binding intentions); SDK/runtime parsers (`features/dotnet/sdkRuntime.ts`); perf budget + duplicate-id scripts; acceptance pack. See `docs/wpf-roadmap/HANDOFF-W5.md`.
+
+## Plugin platform — Agent 02 (core)
+Plugin host, `.kplugin` packaging (fflate), storage with crash repair, lifecycle/activation/dependencies/error budget, Tier A/B/C runtimes (Tier C = sandboxed blob worker over RPC), dynamic language registry + live re-detection, Monaco bridge, API v1 docs. 496 unit tests. No UI yet (Agent 03). Details: `docs/plugins/HANDOFF.md`.

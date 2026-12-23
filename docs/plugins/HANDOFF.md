@@ -53,3 +53,54 @@ Manual on Windows 10 (portable artifact): start `KekenikCode.exe` → **Help ▸
 * The 2 GB sandbox cannot build the app: push and let CI build; a push cancels a still-running `ci-check` on the same ref.
 * `src/app/buildStamp.ts` is committed with neutral defaults — never commit the stamped version (`git checkout src/app/buildStamp.ts`).
 * Security: plugin network access must not call `platform().http` directly (AUDIT B06).
+
+---
+
+## Agent 02 — Plugin platform core (host, manifest, packaging, lifecycle, storage, API v1)
+
+### Done (all under `src/plugins/`, docs in `docs/plugins/{ARCHITECTURE,MANIFEST,API,SECURITY,PACKAGING}.md`)
+* **API v1** `api/types.ts` (zero app imports; 1-based line/column). **Manifest** + all 11 contribution points validated by hand-written validators (`packaging/{manifest,contributes,contents,validation}.ts`), semver (`semver.ts`), regex guard, SVG/PNG checks.
+* **`.kplugin`** reader/writer on `fflate` (`packaging/kplugin.ts`): own central-directory parse (symlinks, duplicates, case clashes, CRC/size lies, zip-bomb ratio, reserved names…).
+* **Storage** `storage/repository.ts` (installed/, state.json commit point, staging, rollback, GC, crash repair) and `storage/pluginData.ts` (5 MiB quota) — only `platform().fs`.
+* **Host** `host/pluginHost.ts` (+`context.ts`, `env.ts`, `store.ts`, `activation.ts`, `devFolder.ts`, `pluginLog.ts`, `types.ts`): lifecycle state machine, lazy activation events, dependencies, error budget, safe mode, install/uninstall/enable/disable/reload/rollback/pin, `installFromFolder` with hot reload, leak-proof disposal.
+* **Tier C sandbox** `sandbox/{rpc.ts,prelude.worker.js,workerRuntime.ts,providerProxy.ts}`: request/response/notification/cancel/timeouts/size cap; blob-worker source = prelude + plugin factory (no `eval`); capability gating; stale-version dropping; watchdog. Tests execute the **real prelude** in `node:vm`.
+* **Editor dynamic**: `languageRegistry.ts` (dynamic registry, associations, sniffers, conflicts), `documents.ts` (`redetectOpenLanguages`, `markManualLanguage`), `monaco/loader.ts` (`onMonacoLoaded`), `shell/statusBarWidgets.ts` (`unregister`), `settings/registry.ts` (`unregisterSettings`), `statusWidgets.tsx` (language menu lists plugin languages).
+* **App binding** `app/{appEnv,monacoBridge,monacoConvert,statusItems,boot}.ts(x)`, `register.ts` (settings + `startPluginHost()`; imported by `app/bootstrap.ts`, one call after `startPolish()`), `index.ts` facade, empty `builtin/catalog.ts`.
+* **Tests**: 496 vitest tests in `src/plugins/__tests__/*` (+ `builtin/__tests__/fixtures`): semver, manifest matrix, zip hardening, SVG/PNG/regex, storage + simulated crashes, RPC, host lifecycle, leaky plugin, error budget, dependencies, safe mode, dev folder, Tier B package, Tier C end-to-end, permission gating, prelude lock-down, language registry (characterization first, then dynamic).
+
+### Key decisions (also DECISIONS PP02-1…5)
+* **Single `HostEnv` seam** instead of importing app modules: all logic is Node-testable; `app/appEnv.ts` is the only binding.
+* **`state.json` is the commit point** (atomic write); unreferenced folders are garbage. Simpler than journaling and covered by crash tests.
+* **Contributions are applied on *enable*, code on *activate***; declared commands are palette stubs that activate on first run (`CommandBinder`) so `onCommand` works without a second registry.
+* **Tier C reuses the Tier A context** on the host side (the worker's RPC calls `createContext()`), so permission checks/tracking have exactly one implementation.
+* **Plugin keybindings** are implemented by re-registering the target action with extra `defaultKeys` (the keymap has no add-binding extension point); restored on dispose.
+* The explicit user association (`files.associations`) is allowed to override **built-ins** as well (a deliberate deviation: "built-in wins" would make the setting useless for `.h`-like cases).
+
+### Deviations from the prompt
+* `fileIcons` and `semanticTokenScopes` are validated and registered in registries (`plugins/fileIcons.ts`, `ExtraTokenTypes`) but **not yet rendered/used** by the explorer / theme engine — nothing visible was added; Agent 03/04/08 wire them.
+* `needsReload` is surfaced as `requiresReload` on the record only; no restart UI (Agent 03).
+* `files.associations` is registered as a hidden `custom` setting (no editor UI yet).
+* Event-style API (`editor.onDid…`) for Tier C only delivers documents after the first listener registration (`editor.subscribe`), plus on-demand sync before each provider call.
+* No `localStorage`; `platform().store` is not used at all (single source of truth = `state.json`).
+
+### Known issues / NOT verified
+* **Nothing was run in a browser or on Windows.** Unverified there: Monaco bridge registrations (`app/monacoBridge.ts` is only type-checked), `redetectOpenLanguages` against real models, blob-worker + CSP behaviour in WebView2 (the lock-down is tested in `node:vm`), status-bar widgets, the settings registry rows.
+* Bundle size delta was **not measured locally** (build OOMs in 2 GB). By construction the startup cost is `register.ts` + `languageRegistry` growth + a dynamic `import('./app/boot')`; the host/sandbox/bridge are a lazy chunk (`fflate` is imported only from that chunk). Check `npm run report-size`/CI summary vs BASELINE (9,424.01 kB).
+* `W5 perf budgets` (`parse+complete @2000 lines`, 30 ms budget) is flaky on the 2-CPU sandbox (32–35 ms in 2 of 3 runs, also on a tree without UI changes); unrelated to plugins (that suite does not import `src/plugins`). CI is authoritative.
+* The regex "execution budget" cannot interrupt a backtracking regex (see SECURITY.md); the static check is a heuristic. A first draft of the alternation rule let `(a|aa)+$` through and hung the test run — fixed with branch-start probing; keep that test.
+* No CPU/memory quota for workers; `network.registry` is reserved but unused.
+
+### Test commands
+```bash
+npm ci && npm run verify                       # workflows, case collisions, tsc, 16 WPF suites, vitest (496 plugin tests among them)
+npx vitest run src/plugins                     # ≈ 8 s
+node scripts/check-case-collisions.mjs
+```
+Manual on Windows 10 (portable artifact): the app must behave exactly as before (open a C# solution, a XAML file; status-bar **language menu** still lists the 22 languages; Settings ▸ Tools ▸ Plugins shows *Allow code plugins* / *Plugin safe mode*). There is no plugin UI yet — to try the platform use Agent 05's folder command later; before that only the unit tests exercise it.
+
+### What the next agent must know
+* **Agent 03 (UI)**: read `usePluginStore` (`PluginRecord`), call `getPluginHost()` for actions; `host.getLog(id).snapshot()/onDidAppend` for the output view; show `reason`, `requiresReload`, `dependents` (disable returns them — ask, then `cascade`), `lastError`, `recentFailures`; consent dialog must call `install(bytes, {consent})`; build an editor page for `files.associations` and show `listLanguageConflicts()`. Settings rows of plugins are registered under `['Tools','Plugins',<pluginId>]`.
+* **Agent 04**: add descriptors to `builtin/catalog.ts` (`manifest.kind: 'builtin'`, `kekenik.` ids, `core: true` only for what safe mode must keep); use `needsMonaco`; `registerBuiltin` must happen before `start()` (boot reads the catalog).
+* **Agent 05**: `readKPlugin` is DOM-free and returns `sha256`; verify registry hashes *before* calling `host.install`; add the “Load plugin from folder” command → `installFromFolder`; use `recommendationMatches`. Do not give plugins `platform().http`.
+* **Agent 08**: language contributions go through the manifest (`contributes.languages` + `contentSniffer` for `.inc/.h/.com`) or `ctx.languages.registerLanguage`; use `remapSemanticTokens`; Monaco language ids stay registered after disable.
+* Never import `src/plugins/host|sandbox|app|packaging|storage` from application code — use `src/plugins/index.ts` (dynamic `getPluginHost()`).
