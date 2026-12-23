@@ -16,6 +16,10 @@ const sample = parseKPlugin(sampleText);
 assert.equal(sample.manifest.id, 'com.example.toy-language');
 assert.equal(sample.contributes.languages[0].extensions[0], '.toy');
 assert.equal(sample.contributes.languages[0].snippets[0].body, 'fn main() {\n  $0\n}');
+const packageWithoutReadme = structuredClone(sample);
+delete packageWithoutReadme.manifest.readme;
+const normalizedWithoutReadme = parseKPlugin(JSON.stringify(packageWithoutReadme));
+assert.doesNotThrow(() => parseKPlugin(JSON.stringify(normalizedWithoutReadme)));
 
 const rejects = (value) => assert.throws(() => parseKPlugin(JSON.stringify(value)));
 rejects({ ...sample, executable: 'alert(1)' });
