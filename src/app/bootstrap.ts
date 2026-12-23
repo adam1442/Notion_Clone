@@ -45,6 +45,7 @@ import '@/features/ef/register';
 import '@/features/performance/register';
 import '@/features/externalTools/register';
 import '@/features/scratch/register';
+import { startPluginHost } from '@/plugins/register';
 
 import { hydrateLayout } from '@/state/layout.store';
 import { hydrateSettings } from '@/state/settings.store';
@@ -77,6 +78,7 @@ export function bootstrapAsync(): Promise<void> {
     await startThemes();
     mark('state-hydrated');
     startPolish();
+    startPluginHost();
     void startSearchFeature();
     mark('shell-interactive');
     if (getSetting<string>('startup.behavior') !== 'welcome') {

@@ -32,4 +32,8 @@ export const statusBarWidgets = {
   register(w: StatusBarWidgetDescriptor): void {
     useStatusBarRegistry.setState((s) => ({ items: [...s.items.filter((x) => x.id !== w.id), w].sort((a, b) => a.priority - b.priority) }));
   },
+  /** Removes a widget again (plugins can be disabled at runtime). */
+  unregister(id: string): void {
+    useStatusBarRegistry.setState((s) => ({ items: s.items.filter((x) => x.id !== id) }));
+  },
 };

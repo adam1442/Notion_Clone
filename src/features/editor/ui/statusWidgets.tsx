@@ -2,9 +2,9 @@ import { StatusText } from '@/shell/StatusBar';
 import { showMenuBelow, menuSeparator, type MenuItem } from '@/ui/menuStore';
 import { notify } from '@/state/notifications.store';
 import { encodingLabel, ENCODINGS } from '../io/encoding';
-import { LANGUAGES, languageInfo } from '../languages/languageRegistry';
+import { languageInfo, listLanguages } from '../languages/languageRegistry';
 import { getMonaco } from '../monaco/loader';
-import { docKey, getDoc, reloadDoc, useDocs, type DocState } from '../service/documents';
+import { docKey, getDoc, markManualLanguage, reloadDoc, useDocs, type DocState } from '../service/documents';
 import { useGroups } from '../service/groupsStore';
 import { saveDoc } from '../service/saveService';
 import { openGoToLine, useCaret } from '../service/uiState';
@@ -127,14 +127,17 @@ export function LanguageWidget() {
       onClick={(e) =>
         open(
           e,
-          LANGUAGES.map<MenuItem>((l) => ({
+          listLanguages().map<MenuItem>((l) => ({
             id: l.id,
             label: l.label,
             checked: l.id === doc.languageId,
             run: () => {
               const m = getMonaco();
               const model = getDoc(doc.path)?.model;
-              if (m && model) m.editor.setModelLanguage(model, l.id);
+              if (m && model) {
+                markManualLanguage(doc.path);
+                m.editor.setModelLanguage(model, l.id);
+              }
             },
           })),
         )

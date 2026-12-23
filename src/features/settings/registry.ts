@@ -18,6 +18,12 @@ export function registerSettings(list: readonly SettingDefinition[]): void {
   bump();
 }
 
+/** Removes definitions again (plugin settings disappear when the plugin is disabled). Stored values are kept. */
+export function unregisterSettings(keys: readonly string[]): void {
+  for (const k of keys) defs.delete(k);
+  bump();
+}
+
 export function registerSettingsPage(p: SettingsPageDefinition): void {
   pages.set(pathKey(p.path), p);
   bump();
