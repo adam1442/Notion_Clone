@@ -54,7 +54,7 @@ export function installedLanguageIdForExtension(extension: string): string | und
   for (const pkg of getInstalledPackages()) {
     for (const language of pkg.contributes.languages) {
       if (language.extensions.includes(normalized)) {
-        return `ext_${pkg.manifest.id.replace(/[^a-z0-9]/g, '_')}_${language.id}`;
+        return `ext_${pkg.manifest.id.replace(/\./g, '_d').replace(/-/g, '_h')}_${language.id}`;
       }
     }
   }
