@@ -316,4 +316,4 @@ mkdir -p tools-cache && curl -fsSL -o tools-cache/glslang.zip https://github.com
 ### CI evidence (branch `feature/plugin-platform`)
 * `ci-check` run **51460654881** (@ `a4fe123`, all 4 jobs incl. linux verify:ci + production build + oracle) — success: https://github.com/adam1442/Notion_Clone/actions/runs/51460654881
 * Earlier red run 51458906568 (@ `533ed24`): only the unrelated flaky Agent-05 timing test above.
-* **Build Windows portable (x64)** run 51460874809 (dispatched on `152e6de`): see the roadmap row / final message for its conclusion.
+* **Build Windows portable (x64)** run **51460874809** (dispatched on `152e6de`, engine code identical to the final commit) — success: https://github.com/adam1442/Notion_Clone/actions/runs/51460874809
