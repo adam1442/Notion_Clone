@@ -66,4 +66,6 @@ export function registerLanguages(monaco: typeof Monaco): void {
   }
 
   registerSnippetProvider(monaco, ['csharp', 'razor']);
+  // Plugin activation is deferred until Monaco is available.
+  void import('@/plugins/runtime').then(({ activatePlugins }) => activatePlugins(monaco)).catch((error) => console.error('[plugins] activation failed', error));
 }

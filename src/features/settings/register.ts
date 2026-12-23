@@ -14,6 +14,7 @@ const templates = (): Promise<typeof import('./pages/TemplatesPages')> => import
 const system = (): Promise<typeof import('./pages/SystemPages')> => import('./pages/SystemPages');
 const BED = 'Build, Execution, Deployment';
 
+registerSettingsPage({ path: ['Plugins'], title: 'Plugins', keywords: ['extensions', 'shader', 'glsl', 'plugin manager'], load: () => import('@/features/plugins/PluginsPage').then((m) => ({ default: m.PluginsPage })), showForm: false });
 registerSettingsPage({ path: ['Keymap'], title: 'Keymap', keywords: ['shortcut', 'hotkey', 'binding', 'scheme', 'visual studio', 'vs code'], load: () => import('./pages/KeymapPage'), showForm: false });
 registerSettingsPage({ path: ['Appearance & Behavior', 'Themes'], title: 'Themes', keywords: ['theme', 'dark', 'light', 'json', 'colors', 'icons', 'islands'], load: () => import('./pages/ThemesPage').then((m) => ({ default: m.ThemesPage })), showForm: false });
 registerSettingsPage({ path: ['Editor', 'Font'], title: 'Font', keywords: ['jetbrains mono', 'vazirmatn', 'ligatures', 'line height'], load: named(editor, 'FontPreviewPage') });

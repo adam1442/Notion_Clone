@@ -1,4 +1,5 @@
 // Feature registration: each future agent adds exactly one import line here.
+import '@/plugins/register';
 import '@/features/trust/register';
 import '@/features/updates/register';
 import '@/features/spell/register';

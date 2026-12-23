@@ -56,6 +56,7 @@ const BY_EXT: Record<string, string> = {
   '.css': 'css',
   '.js': 'javascript', '.mjs': 'javascript', '.cjs': 'javascript', '.jsx': 'javascript',
   '.ts': 'typescript', '.tsx': 'typescript', '.mts': 'typescript',
+  '.glsl': 'glsl', '.vert': 'glsl', '.frag': 'glsl', '.com': 'glsl', '.geo': 'glsl',
 };
 
 const BY_NAME: Record<string, string> = {
