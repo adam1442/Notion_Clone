@@ -273,3 +273,47 @@ node tools/kplugin/kplugin.mjs init ../demo --template code-hello
 * `registry` workflow run **51453063761** — success (schema + *online* verification of the released sample asset: size, sha256, manifest equality): https://github.com/adam1442/Notion_Clone/actions/runs/51453063761
 * **Build Windows portable (x64)** run **51453131818** — success: https://github.com/adam1442/Notion_Clone/actions/runs/51453131818
 * Bundle: `dist/index.html` **9,785.57 kB** (gzip 2.79 MiB) vs 9,687.32 kB after Agent 03 (BASELINE 9,424.01 kB). The marketplace is lazy (`binding`, search, pipeline, client, snapshot); startup carries only `marketplace/register.ts` + settings/action descriptors. Earlier push `7348d20` was red only because the golden registry snapshot had to learn the new actions/settings (fixed in `599b5da`).
+
+
+## Agent 06 — GLSL front-end (pure TypeScript engine)
+
+### Done
+* `src/plugins/builtin/glsl/engine/` — `source`, `tokens`, `lexer`, `keywords`, `targets`, `diagnostics`, `condExpr`, `macros`, `preprocessor` (+ `preprocessorTypes`, `postPass`), `ast`, `parserCore`/`parserExpr`/`parser`, `astPrinter`, `symbols`, `binder`, `stage`, `index` (public API). Documented in **`docs/plugins/glsl/ENGINE.md`** (API signatures, node/symbol types, diagnostics table, measured timings) and **`docs/plugins/glsl/GRAMMAR_COVERAGE.md`** (construct × version × test, honest gaps).
+* Fixtures: `__fixtures__/valid` (53 files + `include-project/`), `__fixtures__/invalid` (92 files with `// EXPECT: CODE@line:col …` headers).
+* Tests: **1 513** in `src/plugins/builtin/glsl/__tests__/` (whole repo: 2 357, `npm run verify` green): fixtures, lexer, source/positions (CRLF/LF/CR/BOM/emoji/Persian), preprocessor (incl. `#if` fuzz vs a BigInt reference, include graph, source-map round trips), parser (precedence table, ≈130 constructs, printer round trip `parse(print(parse(x)))`, recovery matrix), binder, seeded mutation fuzz (53 fixtures × 24 cases + hostile inputs), perf, stage/targets, engine purity (import graph + no DOM/Node globals), glslang oracle.
+* **Oracle works**: `glslangValidator` (release `main-tot`, asset `glslang-main-linux-x86_64-release.zip`) accepts all 52 compilable valid fixtures (subroutine fixture skipped: "not yet implemented" in glslang) and rejects every invalid fixture we reject (2 documented exceptions). It ran locally *and* in the CI `linux` job (143 oracle tests, step "Fetch glslangValidator (GLSL oracle)", `continue-on-error`, `tools-cache/` is gitignored).
+* `src/plugins/builtin/glsl/index.ts` is a re-export skeleton, **not wired** (no `plugin.json`, no import from app code ⇒ 0 bytes at startup).
+
+### Key decisions (also `docs/DECISIONS.md` PP06-1…6)
+Late keyword classification · trivia as raw `leading` text · macro output positioned at the outermost call site (arguments keep theirs) · one diagnostic per mistake · glslang as the oracle · one function symbol with overload list.
+
+### Deviations from the prompt
+* Three files exceed the ~500-line goal (`parser.ts` 753, `preprocessor.ts` 774, `binder.ts` 780; each one cohesive class; ceiling enforced at 800 by the purity test). `lexer.ts`, `keywords.ts`, `parserExpr.ts` … are 300–440.
+* The prompt's perf targets (lex+preprocess 10 k lines < 30 ms; whole pipeline < 120 ms) are **not met on this sandbox**: measured lex 39 ms, lex+preprocess 63–76 ms, parse 53–58 ms, `analyze` 140–158 ms (CI runner: lex 29 ms, lex+preprocess 81 ms, analyze 187 ms). Tests assert ×3 margins and print the numbers. Nothing was profiled/optimised yet.
+* Error codes: lexer/parser use `GLSL1001…1011`, preprocessor `GLSL11xx`, binder `GLSL2xxx` (listed in ENGINE.md); `GLSL3xxx+` is free for Agent 07.
+* Keyword/extension tables are written from memory of the specs (≈ 250 known extension names). They are accurate enough for the 145 fixtures and glslang agrees on them, but they are *not* exhaustive — Agent 07's catalog should replace `EXTENSION_TABLE`/`KEYWORDS`.
+
+### Known issues / NOT verified
+* Never run inside a real Web Worker / WebView2 (node only; the purity test guards the obvious hazards).
+* No resync at a top-level declaration inside an *unclosed* function body (see GRAMMAR_COVERAGE gaps). Built-ins (`gl_*`, `texture`, `dot`…) are intentionally **unresolved** in the binder (`bind.unresolved`) — Agent 07.
+* `catalog.search.test.ts` ("builds the index for 5 000 entries quickly (< 400 ms)", Agent 05) is timing-flaky on CI runners: it failed once on commit `533ed24` (499 ms) and passed on re-run. Unrelated to this work.
+* Bundle size (CI log) 9,891.55 kB; the engine adds nothing because nothing imports it.
+
+### Exact commands
+```bash
+npm ci && npm run verify                                  # tsc, case collisions, 16 WPF suites, vitest (2 357 tests)
+npx vitest run src/plugins/builtin/glsl                   # the 1 513 engine tests (~25 s; perf test prints timings)
+mkdir -p tools-cache && curl -fsSL -o tools-cache/glslang.zip https://github.com/KhronosGroup/glslang/releases/download/main-tot/glslang-main-linux-x86_64-release.zip && unzip -qo tools-cache/glslang.zip -d tools-cache   # enables oracle.test.ts
+```
+
+### What the next agent (07: semantics) must know
+* Entry points: `analyze(text, options)` / `AnalysisCache` (ENGINE.md has the exact types). Extend `AnalysisResult` with your semantic result; keep the engine folder free of app imports (the purity test will tell you).
+* Everything you need positionally is there: `Reference.access` (read/write/readwrite/call/type), `GlslSymbol.typeName/qualifiers/overloads`, `Identifier.viaMacro`, `bind.unresolved` (built-ins + undeclared), `MemberExpression` (swizzle vs field undecided), `CallExpression.callee` (`TypeSpecifier` = constructor), `InitializerList`, `LayoutQualifier.ids[].value`, `target` (`supports(target, feature)` has 25 feature predicates to build on), `pre.extensions`/`extensionDirectives`.
+* Add diagnostics with `GLSL3xxx` codes; don't change existing codes (fixtures `// EXPECT:` headers depend on them). Add fixtures in the same format; the oracle test will cross-check them automatically.
+* `keywords.ts` decides keyword-ness; if you add built-in *types*, add them there (the parser treats `category === 'type'` keywords as constructors/declarations).
+* `stage.ts` has the pure stage/file-association helpers Agent 08 needs (`inferStage`, `looksLikeGlsl`, `isAmbiguousExtension`, `hasGlslExtension`).
+
+### CI evidence (branch `feature/plugin-platform`)
+* `ci-check` run **51460654881** (@ `a4fe123`, all 4 jobs incl. linux verify:ci + production build + oracle) — success: https://github.com/adam1442/Notion_Clone/actions/runs/51460654881
+* Earlier red run 51458906568 (@ `533ed24`): only the unrelated flaky Agent-05 timing test above.
+* **Build Windows portable (x64)** run 51460874809 (dispatched on `152e6de`): see the roadmap row / final message for its conclusion.
