@@ -87,6 +87,14 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - name: Stamp build (branch + commit)
         run: node scripts/stamp-build.mjs
+      # Oracle for the GLSL engine tests (src/plugins/builtin/glsl/__tests__/oracle.test.ts); the suite skips itself when absent.
+      - name: Fetch glslangValidator (GLSL oracle)
+        continue-on-error: true
+        run: |
+          mkdir -p tools-cache
+          curl -fsSL --retry 3 -o tools-cache/glslang.zip https://github.com/KhronosGroup/glslang/releases/download/main-tot/glslang-main-linux-x86_64-release.zip
+          unzip -qo tools-cache/glslang.zip -d tools-cache
+          tools-cache/bin/glslangValidator --version
       # case collisions + tsc (0 errors, no baseline) + 16 WPF roadmap suites + vitest + production build
       - name: Verify
         run: npm run verify:ci
