@@ -93,7 +93,7 @@ export const STAGE_BUILTINS: Record<ShaderStage, string[]> = {
 
 export const GLSL_DIRECTIVES = ['version','extension','define','undef','if','ifdef','ifndef','elif','else','endif','error','pragma','line'];
 
-export const GLSL_VERSIONS = ['100','110','120','130','140','150','300 es','310 es','320 es','330','400','410','420','430','440','450','460'];
+export const GLSL_VERSIONS = ['100','110','120','130','140','150','150 core','150 compatibility','300 es','310 es','320 es','330','330 core','330 compatibility','400','400 core','400 compatibility','410','410 core','410 compatibility','420','420 core','420 compatibility','430','430 core','430 compatibility','440','440 core','440 compatibility','450','450 core','450 compatibility','460','460 core','460 compatibility'];
 
 export interface ShaderSnippet { label: string; detail: string; body: string; stage?: ShaderStage; }
 export const GLSL_SNIPPETS: ShaderSnippet[] = [
