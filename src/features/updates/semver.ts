@@ -38,12 +38,14 @@ export function compareVersions(a: string, b: string): number | null {
   return comparePre(x.pre, y.pre);
 }
 
+/** Where releases are published (the release workflow attaches `latest.json` to every GitHub Release). Used when the setting is blank. */
+export const DEFAULT_MANIFEST_URL = 'https://github.com/adam1442/Notion_Clone/releases/latest/download/latest.json';
+
 export const isHttps = (u: string): boolean => /^https:\/\//i.test(u.trim());
 
-/** Replaces `{channel}` and enforces HTTPS. */
+/** Replaces `{channel}` and enforces HTTPS. A blank setting falls back to the built-in GitHub Releases manifest. */
 export function resolveManifestUrl(setting: string, channel: string): { url?: string; error?: string } {
-  const raw = setting.trim().replace(/\{channel\}/g, encodeURIComponent(channel));
-  if (!raw) return { error: 'No update manifest URL is configured (Settings ▸ Appearance & Behavior ▸ Updates).' };
+  const raw = (setting ?? '').trim().replace(/\{channel\}/g, encodeURIComponent(channel)) || DEFAULT_MANIFEST_URL;
   if (!isHttps(raw)) return { error: 'The update manifest URL must start with https://.' };
   return { url: raw };
 }
@@ -51,7 +53,7 @@ export function resolveManifestUrl(setting: string, channel: string): { url?: st
 export function parseManifest(text: string, manifestUrl: string): { manifest?: UpdateManifest; error?: string } {
   if (text.length > 256 * 1024) return { error: 'The update manifest is unexpectedly large.' };
   let raw: unknown;
-  try { raw = JSON.parse(text); } catch { return { error: 'The update manifest is not valid JSON.' }; }
+  try { raw = JSON.parse(text.replace(/^\uFEFF/, '')); } catch { return { error: 'The update manifest is not valid JSON.' }; }
   if (!raw || typeof raw !== 'object') return { error: 'The update manifest is not an object.' };
   const o = raw as Record<string, unknown>;
   if (typeof o.version !== 'string' || !parseVersion(o.version)) return { error: 'The manifest has no valid “version” (expected 1.2.3).' };

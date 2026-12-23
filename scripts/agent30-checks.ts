@@ -1,5 +1,5 @@
 // Pure checks for agent 30 (trust matching, semver/manifest, tokenizer). Run: node scripts/run-vite-check.mjs scripts/agent30-checks.ts
-import { compareVersions, parseCertutilHash, parseManifest, resolveManifestUrl } from '../src/features/updates/semver';
+import { DEFAULT_MANIFEST_URL, compareVersions, parseCertutilHash, parseManifest, resolveManifestUrl } from '../src/features/updates/semver';
 import { compileIgnore, extractWords, type SpellScopes } from '../src/features/spell/tokenize';
 import { normalizeFa, scriptOfWord } from '../src/features/spell/langs';
 import { matchTrusted, trustKey } from '../src/features/trust/trustCore';
@@ -29,6 +29,10 @@ ok('rc.2 > rc.1', compareVersions('1.0.0-rc.2', '1.0.0-rc.1') === 1);
 ok('v prefix', compareVersions('v0.2.0', '0.1.9') === 1);
 ok('invalid → null', compareVersions('x', '1.0.0') === null);
 ok('http manifest refused', !!resolveManifestUrl('http://x/latest.json', 'stable').error);
+ok('blank setting falls back to the GitHub manifest', resolveManifestUrl('  ', 'stable').url === DEFAULT_MANIFEST_URL);
+ok('manifest with UTF-8 BOM parses', !!parseManifest('\uFEFF' + JSON.stringify({ version: '0.0.20', url: 'a.zip', sha256: 'a'.repeat(64), size: 5 }), 'https://x/latest.json').manifest);
+ok('0.0.20 is newer than 0.0.13', compareVersions('0.0.20', '0.0.13') === 1);
+ok('0.0.9 is older than 0.0.20 (numeric compare)', compareVersions('0.0.9', '0.0.20') === -1);
 ok('channel substitution', resolveManifestUrl('https://x/{channel}/latest.json', 'preview').url === 'https://x/preview/latest.json');
 const good = JSON.stringify({ version: '0.2.0', notes: 'n', url: 'https://h/z.zip', sha256: 'A'.repeat(64), size: 10 });
 ok('manifest ok', parseManifest(good, 'https://h/latest.json').manifest?.sha256 === 'a'.repeat(64));

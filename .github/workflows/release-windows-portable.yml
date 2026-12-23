@@ -27,7 +27,7 @@ env:
   CARGO_INCREMENTAL: "0"
   CARGO_TERM_COLOR: always
   CARGO_NET_RETRY: "5"
-  NODE_OPTIONS: "--max-old-space-size=4096"
+  NODE_OPTIONS: "--max-old-space-size=6144"
 
 jobs:
   release:
@@ -38,8 +38,10 @@ jobs:
 
       - name: Validate and stamp the version
         shell: pwsh
+        env:
+          RELEASE_VERSION: ${{ inputs.version }}
         run: |
-          $v = '${{ inputs.version }}'
+          $v = $env:RELEASE_VERSION
           if ($v -notmatch '^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$') { throw "Invalid version '$v' (expected 1.2.3 or 1.2.3-preview.1)" }
           (Get-Content src/app/version.ts -Raw) -replace "APP_VERSION = '[^']*'", "APP_VERSION = '$v'" | Set-Content src/app/version.ts -NoNewline
           (Get-Content src-tauri/tauri.conf.json -Raw) -replace '"version":\s*"[^"]*"', "`"version`": `"$v`"" | Set-Content src-tauri/tauri.conf.json -NoNewline
@@ -84,9 +86,13 @@ jobs:
       - name: Package portable ZIP, hash and manifest
         id: pack
         shell: pwsh
+        env:
+          # Passed through the environment so quotes/newlines in the notes can never break the script.
+          RELEASE_NOTES: ${{ inputs.notes }}
+          RELEASE_VERSION: ${{ inputs.version }}
         run: |
           $ErrorActionPreference = 'Stop'
-          $v = '${{ inputs.version }}'
+          $v = $env:RELEASE_VERSION
           $release = Join-Path $env:GITHUB_WORKSPACE 'src-tauri/target/x86_64-pc-windows-msvc/release'
           $exe = Join-Path $release 'KekenikCode.exe'
           if (-not (Test-Path $exe)) { throw "KekenikCode.exe not found in $release" }
@@ -112,13 +118,14 @@ jobs:
           $repo = $env:GITHUB_REPOSITORY
           $manifest = [ordered]@{
             version     = $v
-            notes       = '${{ inputs.notes }}'
+            notes       = [string]$env:RELEASE_NOTES
             url         = "https://github.com/$repo/releases/download/v$v/$zipName"
             sha256      = $hash
             size        = $size
             publishedAt = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')
           }
-          $manifest | ConvertTo-Json | Set-Content (Join-Path $out 'latest.json') -Encoding utf8
+          # UTF-8 WITHOUT BOM (a BOM makes JSON.parse fail in older clients).
+          [System.IO.File]::WriteAllText((Join-Path $out 'latest.json'), ($manifest | ConvertTo-Json), (New-Object System.Text.UTF8Encoding($false)))
           "{0}: {1:N1} MB, sha256 {2}" -f $zipName, ($size / 1MB), $hash | Write-Host
           "zip=$zip" >> $env:GITHUB_OUTPUT
           "manifest=$(Join-Path $out 'latest.json')" >> $env:GITHUB_OUTPUT

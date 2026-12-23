@@ -30,5 +30,8 @@ export default defineConfig({
   build: {
     // Oldest WebView2 we care about is a Chromium 105-era Fixed Version runtime.
     target: "chrome105",
+    // The output is one huge inlined HTML file: gzipping it only to print a size wastes time and memory.
+    reportCompressedSize: false,
+    chunkSizeWarningLimit: 100000,
   },
 });

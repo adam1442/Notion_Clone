@@ -11,6 +11,8 @@ env:
   CARGO_INCREMENTAL: "0"
   CARGO_TERM_COLOR: always
   CARGO_NET_RETRY: "5"
+  # `tauri build` runs `npm run build` (Vite single-file bundle with Monaco); Node's default heap is far too small for it.
+  NODE_OPTIONS: "--max-old-space-size=6144"
 
 jobs:
   build:

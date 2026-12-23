@@ -6,6 +6,7 @@ import { platformReady } from '@/app/services';
 import { Button } from '@/ui/Button';
 import { useSetting } from '@/features/settings/api';
 import { checkAndShow } from './UpdateDialog';
+import { DEFAULT_MANIFEST_URL } from './semver';
 
 /** Settings ▸ Appearance & Behavior ▸ Updates: version / build info + manual check (the generated form follows). */
 export default function UpdatesPage() {
@@ -18,7 +19,7 @@ export default function UpdatesPage() {
     <div style={{ display: 'grid', gap: 6, maxWidth: 640, marginBottom: 12 }}>
       <div style={{ fontSize: 15, fontWeight: 600 }}>{APP_NAME} {APP_VERSION}</div>
       <div className="st-note">Built {BUILD_INFO.buildDate} · channel “{channel}” · {where || '…'}</div>
-      <div className="st-note">{url.trim() ? `Update manifest: ${url}` : 'No update manifest URL is configured; automatic and manual checks are unavailable until you set one below.'}{last ? ` · last check ${new Date(last).toLocaleString()}` : ''}</div>
+      <div className="st-note">{`Update manifest: ${url.trim() || DEFAULT_MANIFEST_URL}`}{last ? ` · last check ${new Date(last).toLocaleString()}` : ''}</div>
       <div><Button onClick={() => void checkAndShow()}>Check for Updates…</Button></div>
     </div>
   );

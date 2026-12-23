@@ -158,7 +158,7 @@ $movedTools = $false
 try {
   Log ('update helper started; waiting for process ' + $ProcId)
   $p = Get-Process -Id $ProcId -ErrorAction SilentlyContinue
-  if ($p) { if (-not $p.WaitForExit(600000)) { throw 'the application did not exit within 10 minutes' } }
+  if ($p) { if (-not $p.WaitForExit(3600000)) { throw 'the application did not exit within 60 minutes' } }
   Start-Sleep -Milliseconds 800
   if (-not (Test-Path -LiteralPath (Join-Path $Source $ExeName))) { throw 'the staged package has no executable' }
   if (Test-Path -LiteralPath $old) { Remove-Item -LiteralPath $old -Force }
@@ -246,7 +246,7 @@ fn spawn_helper(_script: &Path, _exe_dir: &Path, _source: &Path, _exe_name: &str
 }
 
 /// Extracts `staged_zip`, writes the helper script and starts it. Returns the log path. The caller must exit the app
-/// afterwards (the helper waits up to 10 minutes for that).
+/// afterwards (the helper waits up to 60 minutes for that).
 #[tauri::command]
 pub async fn update_apply(paths: State<'_, Arc<AppPaths>>, staged_zip: String) -> Result<String, String> {
     let paths = paths.inner().clone();

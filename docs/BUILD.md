@@ -61,3 +61,7 @@ If `data/` is not writable the app uses `%APPDATA%\KekenikCode\` and reports `po
 
 ## XAML preview host (agent 25A)
 `tools/XamlPreviewHost` (C#, WPF) is built by two **optional** workflow steps (`actions/setup-dotnet@v4` 8.0.x and `dotnet publish … -r win-x64 --self-contained false -o dist-portable/tools/xaml-preview`), both `continue-on-error: true`: if the host fails to build, the portable ZIP is still produced (without `tools\xaml-preview`). Local build: `dotnet build tools/XamlPreviewHost -c Release` (needs the .NET SDK; on Linux/macOS it compiles thanks to `EnableWindowsTargeting`, but can only run on Windows). Protocol and limits: `docs/XAML_PREVIEW_PROTOCOL.md`.
+
+
+## Build memory (`JavaScript heap out of memory`)
+`npm run build` makes one inlined HTML file (Monaco + workers + dictionaries) and needs several GB of V8 heap. `.npmrc` (`node-options=--max-old-space-size=6144`) and the `NODE_OPTIONS` env of the workflows set the limit; `tauri build` runs `npm run build` as `beforeBuildCommand`, so both apply to it. Do not lower these values (1200 MB made the CI build crash with exit code 134).

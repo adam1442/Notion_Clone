@@ -26,6 +26,9 @@ const fail = (error: string): void => set({ phase: 'error', error });
 
 let controller: AbortController | null = null;
 
+/** Background checks run at most this often (a manual check is always possible). */
+const AUTO_CHECK_INTERVAL_MS = 6 * 3600 * 1000;
+
 export const updateChannel = (): string => getSetting<string>('updates.channel') || 'stable';
 
 /** Fetches latest.json through HttpService and classifies it. `silent` = background check (no downgrades, honours “skip”). */
@@ -36,9 +39,9 @@ export async function checkForUpdates(o: { silent?: boolean } = {}): Promise<voi
   if (!u.url) { if (!o.silent) fail(u.error ?? 'No manifest URL.'); return; }
   set({ phase: 'checking', error: undefined });
   try {
-    const res = await platform().http.request({ url: u.url, method: 'GET', headers: { Accept: 'application/json' }, timeoutMs: 15000 });
+    const res = await platform().http.request({ url: u.url, method: 'GET', headers: { Accept: 'application/json', 'Cache-Control': 'no-cache' }, timeoutMs: 20000 });
     useSettings.getState().setValue('updates.lastCheck', Date.now(), 'app');
-    if (res.status !== 200) return void (o.silent ? set({ phase: 'idle' }) : fail(`The update server answered HTTP ${res.status}.`));
+    if (res.status !== 200) return void (o.silent ? set({ phase: 'idle' }) : fail(res.status === 404 ? 'No release with a latest.json has been published yet (HTTP 404).' : `The update server answered HTTP ${res.status}.`));
     const parsed = parseManifest(res.body, u.url);
     if (!parsed.manifest) return void (o.silent ? set({ phase: 'idle' }) : fail(parsed.error ?? 'Invalid manifest.'));
     const m = parsed.manifest;
@@ -112,6 +115,13 @@ export async function applyUpdate(): Promise<void> {
     const log = await p.updater.apply(stagedPath);
     notify({ kind: 'info', title: 'Installing the update', message: `The app closes now and restarts by itself. Log: ${log}`, timeoutMs: 8000 });
     await p.window.close();
+    // Still alive after a while = the user answered "Cancel" in the unsaved-changes prompt. The helper keeps waiting for
+    // the process to exit, so the update is installed as soon as the app is closed later on.
+    setTimeout(() => {
+      if (useUpdates.getState().phase !== 'applying') return;
+      set({ phase: 'ready' });
+      notify({ kind: 'info', title: 'Update is ready', message: 'It will be installed automatically as soon as you close Kekenik Code (within one hour).', timeoutMs: 10000 });
+    }, 8000);
   } catch (e) {
     fail(e instanceof Error ? e.message : String(e));
   }
@@ -125,9 +135,9 @@ export function skipVersion(): void {
 
 /** One-shot background check (called once, shortly after start; never a timer loop). */
 export function autoCheckIfDue(): void {
-  if (!getSetting<boolean>('updates.autoCheck') || !getSetting<string>('updates.manifestUrl').trim()) return;
+  if (!getSetting<boolean>('updates.autoCheck')) return;
   if (getSetting<boolean>('system.powerSave') || document.visibilityState === 'hidden') return;
   const last = getSetting<number>('updates.lastCheck');
-  if (Date.now() - last < 7 * 24 * 3600 * 1000) return;
+  if (Date.now() - last < AUTO_CHECK_INTERVAL_MS) return;
   void checkForUpdates({ silent: true });
 }
