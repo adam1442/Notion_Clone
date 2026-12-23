@@ -83,6 +83,12 @@ Manual on Windows 10 (portable artifact): start `KekenikCode.exe` → **Help ▸
 * Event-style API (`editor.onDid…`) for Tier C only delivers documents after the first listener registration (`editor.subscribe`), plus on-demand sync before each provider call.
 * No `localStorage`; `platform().store` is not used at all (single source of truth = `state.json`).
 
+### CI evidence (branch `feature/plugin-platform`)
+* `ci-check` run **51435196541** @ `8c56503` — success (lint-workflows, linux incl. 496 vitest tests + 16 WPF suites + production build, windows, desktop-preview): https://github.com/adam1442/Notion_Clone/actions/runs/51435196541
+* **Build Windows portable (x64)** run **51435288496** @ `8c56503` — success: https://github.com/adam1442/Notion_Clone/actions/runs/51435288496
+* Bundle (from the linux job log): `dist/index.html` **9,546.07 kB** vs BASELINE 9,424.01 kB → **+122 kB (+1.3 %)** (fflate, validators, host, sandbox, bridge, tests excluded). Because the app ships as ONE inlined HTML file, "lazy chunk" saves *parse/execute time at startup*, not download size — whether Vite really defers evaluation of the inlined dynamic chunk was not measured; Agent 10 should check startup time with the portable build (`mark('bootstrap-done')` in `features/resources/perf`).
+* `W5 perf budgets` passed in CI (the local 2-CPU failure was timing noise).
+
 ### Known issues / NOT verified
 * **Nothing was run in a browser or on Windows.** Unverified there: Monaco bridge registrations (`app/monacoBridge.ts` is only type-checked), `redetectOpenLanguages` against real models, blob-worker + CSP behaviour in WebView2 (the lock-down is tested in `node:vm`), status-bar widgets, the settings registry rows.
 * Bundle size delta was **not measured locally** (build OOMs in 2 GB). By construction the startup cost is `register.ts` + `languageRegistry` growth + a dynamic `import('./app/boot')`; the host/sandbox/bridge are a lazy chunk (`fflate` is imported only from that chunk). Check `npm run report-size`/CI summary vs BASELINE (9,424.01 kB).

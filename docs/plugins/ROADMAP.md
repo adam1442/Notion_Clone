@@ -7,7 +7,7 @@ Eleven agents work **sequentially** on branch `feature/plugin-platform` (never `
 | # | Title | Status | Last commit | CI (`ci-check`) / portable build |
 |---|---|---|---|---|
 | 01 | Baseline / CI repair / test & verify tooling | ✅ done | `272322b` (+ docs) | ci-check [51427710232](https://github.com/adam1442/Notion_Clone/actions/runs/51427710232) ✔ · portable [51427808128](https://github.com/adam1442/Notion_Clone/actions/runs/51427808128) ✔ |
-| 02 | Plugin host core | ✅ done (CI: see HANDOFF) | see HANDOFF | see HANDOFF |
+| 02 | Plugin host core | ✅ done | `8c56503` (+ docs) | ci-check [51435196541](https://github.com/adam1442/Notion_Clone/actions/runs/51435196541) ✔ · portable [51435288496](https://github.com/adam1442/Notion_Clone/actions/runs/51435288496) ✔ |
 | 03 | Plugin Manager UI | ⏳ next | | |
 | 04 | Built-in feature migration | ⬜ | | |
 | 05 | Marketplace, install pipeline & SDK | ⬜ | | |
