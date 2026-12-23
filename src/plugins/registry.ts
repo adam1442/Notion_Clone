@@ -51,3 +51,12 @@ export function registerPlugin(plugin: IdePlugin): void {
 export function getPlugins(): IdePlugin[] {
   return [...plugins.values()];
 }
+
+/** Removes an installed extension from the in-memory registry. Built-ins are immutable. */
+export function unregisterPlugin(id: string): void {
+  const plugin = plugins.get(id);
+  if (plugin?.manifest.kind !== 'extension') {
+    throw new Error(`Only installed extensions can be unregistered: ${id}`);
+  }
+  plugins.delete(id);
+}
