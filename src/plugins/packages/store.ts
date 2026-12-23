@@ -2,7 +2,7 @@ import type { KPluginPackage } from './schema';
 import { parseKPlugin, serializeKPlugin } from './schema';
 
 const STORAGE_KEY = 'kekenik.plugins.packages.v1';
-const MAX_TOTAL_CHARS = 1024 * 1024;
+const MAX_TOTAL_BYTES = 1024 * 1024;
 
 export function getInstalledPackages(): KPluginPackage[] {
   try {
@@ -37,7 +37,7 @@ export function installKPlugin(source: string): KPluginPackage {
   }
   const next = [...installed, pkg];
   const serialized = JSON.stringify(next);
-  if (new TextEncoder().encode(serialized).byteLength > MAX_TOTAL_CHARS) throw new Error('Installed plugin storage limit reached (1 MiB).');
+  if (new TextEncoder().encode(serialized).byteLength > MAX_TOTAL_BYTES) throw new Error('Installed plugin storage limit reached (1 MiB).');
   try { localStorage.setItem(STORAGE_KEY, serialized); }
   catch { throw new Error('Could not save the plugin. Browser storage may be full or unavailable.'); }
   return pkg;
