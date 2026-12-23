@@ -1,4 +1,8 @@
 name: ci-check
+
+concurrency:
+  group: ci-check-${{ github.ref }}
+  cancel-in-progress: true
 # Manual, pull-request and protected-branch checks.
 # ubuntu: headless TypeScript suites + Linux xUnit tests of the WPF-free host logic.
 # windows: builds the real WPF host and runs --selftest / --diagnostics, uploading reports as an artifact.
