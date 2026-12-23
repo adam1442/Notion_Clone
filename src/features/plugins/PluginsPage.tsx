@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import { Code2, Puzzle, Upload, Trash2 } from 'lucide-react';
+import { Code2, Puzzle, Upload, Trash2, Download } from 'lucide-react';
 import { getPlugins, registerPlugin } from '@/plugins/registry';
 import { pluginRecords, setPluginEnabled, uninstallPlugin } from '@/plugins/runtime';
 import { getMonaco, loadMonaco } from '@/features/editor/monaco/loader';
 import { Button } from '@/ui/Button';
 import { createPackagePlugin } from '@/plugins/packages/adapter';
-import { installKPlugin, uninstallKPlugin } from '@/plugins/packages/store';
+import { exportKPlugin, getInstalledPackages, installKPlugin, uninstallKPlugin } from '@/plugins/packages/store';
 import shaderReadme from '@/plugins/shaders/README.md?raw';
 
 export function PluginsPage() {
@@ -82,6 +82,22 @@ export function PluginsPage() {
     }
   };
 
+  const exportPackage = (id: string) => {
+    const pkg = getInstalledPackages().find(item => item.manifest.id === id);
+    if (!pkg) {
+      setNotice({ kind: 'error', text: 'The installed package could not be found in local storage.' });
+      return;
+    }
+    const blob = new Blob([exportKPlugin(pkg)], { type: 'application/json;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = `${id}.kplugin`;
+    anchor.click();
+    URL.revokeObjectURL(url);
+    setNotice({ kind: 'success', text: `${pkg.manifest.name} package exported.` });
+  };
+
   const remove = async (id: string, name: string) => {
     if (!window.confirm(`Uninstall "${name}"? Its language contributions will be removed.`)) return;
     setBusy(id);
@@ -146,9 +162,14 @@ export function PluginsPage() {
             <div className="st-toolbar">
               <Button disabled={busy !== null} onClick={() => void toggle(record.manifest.id, record.state !== 'enabled')}>{actionLabel}</Button>
               {isExtension && (
-                <Button variant="danger" disabled={busy !== null} onClick={() => void remove(record.manifest.id, record.manifest.name)}>
-                  <Trash2 size={14} /> Uninstall
-                </Button>
+                <>
+                  <Button variant="secondary" disabled={busy !== null} onClick={() => exportPackage(record.manifest.id)}>
+                    <Download size={14} /> Export
+                  </Button>
+                  <Button variant="danger" disabled={busy !== null} onClick={() => void remove(record.manifest.id, record.manifest.name)}>
+                    <Trash2 size={14} /> Uninstall
+                  </Button>
+                </>
               )}
             </div>
             {readme && (
