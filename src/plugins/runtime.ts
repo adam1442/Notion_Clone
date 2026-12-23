@@ -1,12 +1,123 @@
 import type * as Monaco from 'monaco-editor';
-import type {IdePlugin,PluginRecord} from './api';
-import {getPlugins} from './registry';
-const KEY='kekenik.plugins.disabled.v1';
-const active=new Map<string,{dispose():void}[]>();
-const errors=new Map<string,string>();
-function disabled():Set<string>{try{const v=JSON.parse(localStorage.getItem(KEY)??'[]');return new Set(Array.isArray(v)?v.filter((x):x is string=>typeof x==='string'):[])}catch{return new Set()}}
-function save(v:Set<string>):void{try{localStorage.setItem(KEY,JSON.stringify([...v]))}catch{/* storage unavailable */}}
-export function pluginRecords():PluginRecord[]{const off=disabled();return getPlugins().map(p=>({manifest:p.manifest,state:errors.has(p.manifest.id)?'error':off.has(p.manifest.id)?'disabled':'enabled',error:errors.get(p.manifest.id)}))}
-async function activateOne(p:IdePlugin,monaco:typeof Monaco):Promise<void>{const id=p.manifest.id;if(active.has(id))return;const resources:{dispose():void}[]=[];try{await p.activate({monaco,subscriptions:{add:d=>resources.push(d)}});active.set(id,resources);errors.delete(id)}catch(e){for(const d of resources.reverse())try{d.dispose()}catch{}errors.set(id,e instanceof Error?e.message:String(e));throw e}}
-export async function activatePlugins(monaco:typeof Monaco):Promise<void>{for(const p of getPlugins())if(!disabled().has(p.manifest.id))try{await activateOne(p,monaco)}catch(e){console.error('[plugin]',p.manifest.id,e)}}
-export async function setPluginEnabled(id:string,enabled:boolean,monaco?:typeof Monaco):Promise<void>{const p=getPlugins().find(x=>x.manifest.id===id);if(!p)throw new Error('Unknown plugin: '+id);const off=disabled();if(!enabled){off.add(id);save(off);try{await p.deactivate?.()}finally{for(const d of(active.get(id)??[]).reverse())try{d.dispose()}catch{}active.delete(id);errors.delete(id)}return}off.delete(id);save(off);if(!monaco)throw new Error('Editor runtime is not ready; reopen Plugins settings and try again.');await activateOne(p,monaco)}
+import type { IdePlugin, PluginRecord } from './api';
+import { getPlugins } from './registry';
+
+const STORAGE_KEY = 'kekenik.plugins.disabled.v1';
+type Disposable = { dispose(): void };
+
+const active = new Map<string, Disposable[]>();
+const errors = new Map<string, string>();
+
+function getDisabledIds(): Set<string> {
+  try {
+    const stored: unknown = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '[]');
+    return new Set(
+      Array.isArray(stored)
+        ? stored.filter((value): value is string => typeof value === 'string')
+        : [],
+    );
+  } catch {
+    return new Set();
+  }
+}
+
+function persistDisabledIds(ids: Set<string>): void {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify([...ids]));
+  } catch {
+    // The plugin host remains usable when browser storage is unavailable.
+  }
+}
+
+function disposeAll(resources: Disposable[]): void {
+  for (const resource of [...resources].reverse()) {
+    try {
+      resource.dispose();
+    } catch (error) {
+      console.error('[plugins] failed to dispose a plugin resource', error);
+    }
+  }
+}
+
+export function pluginRecords(): PluginRecord[] {
+  const disabledIds = getDisabledIds();
+  return getPlugins().map(plugin => {
+    const id = plugin.manifest.id;
+    return {
+      manifest: plugin.manifest,
+      state: errors.has(id) ? 'error' : disabledIds.has(id) ? 'disabled' : 'enabled',
+      error: errors.get(id),
+    };
+  });
+}
+
+async function activateOne(plugin: IdePlugin, monaco: typeof Monaco): Promise<void> {
+  const id = plugin.manifest.id;
+  if (active.has(id)) return;
+
+  const resources: Disposable[] = [];
+  try {
+    await plugin.activate({
+      monaco,
+      subscriptions: {
+        add(resource) {
+          if (!resource || typeof resource.dispose !== 'function') {
+            throw new Error(`Plugin "${id}" registered an invalid disposable resource.`);
+          }
+          resources.push(resource);
+        },
+      },
+    });
+    active.set(id, resources);
+    errors.delete(id);
+  } catch (error) {
+    disposeAll(resources);
+    const message = error instanceof Error ? error.message : String(error);
+    errors.set(id, message);
+    throw error;
+  }
+}
+
+export async function activatePlugins(monaco: typeof Monaco): Promise<void> {
+  const disabledIds = getDisabledIds();
+  for (const plugin of getPlugins()) {
+    if (disabledIds.has(plugin.manifest.id)) continue;
+    try {
+      await activateOne(plugin, monaco);
+    } catch (error) {
+      console.error('[plugins] activation failed:', plugin.manifest.id, error);
+    }
+  }
+}
+
+export async function setPluginEnabled(
+  id: string,
+  enabled: boolean,
+  monaco?: typeof Monaco,
+): Promise<void> {
+  const plugin = getPlugins().find(candidate => candidate.manifest.id === id);
+  if (!plugin) throw new Error(`Unknown plugin: ${id}`);
+
+  const disabledIds = getDisabledIds();
+  if (!enabled) {
+    disabledIds.add(id);
+    persistDisabledIds(disabledIds);
+    try {
+      await plugin.deactivate?.();
+    } finally {
+      disposeAll(active.get(id) ?? []);
+      active.delete(id);
+      errors.delete(id);
+    }
+    return;
+  }
+
+  // Do not persist an enabled state until activation can actually be attempted.
+  if (!monaco) {
+    throw new Error('Editor runtime is not ready; reopen Plugins settings and try again.');
+  }
+
+  disabledIds.delete(id);
+  persistDisabledIds(disabledIds);
+  await activateOne(plugin, monaco);
+}
