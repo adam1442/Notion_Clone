@@ -38,6 +38,14 @@ internal sealed partial class XamlPreprocessor
     private readonly HashSet<string> usedUids = new(StringComparer.Ordinal);
     private readonly HashSet<string> warned = new(StringComparer.Ordinal);
     private int uidCounter;
+    private bool gridPolyfillNoted;
+    private readonly Dictionary<string, IReadOnlyList<string>> fontDirCache = new(StringComparer.OrdinalIgnoreCase);
+
+    private IReadOnlyList<string> FontFamiliesIn(string dir)
+    {
+        if (!fontDirCache.TryGetValue(dir, out var l)) fontDirCache[dir] = l = FontFamilyRewriter.ScanDirectory(dir);
+        return l;
+    }
 
     private XamlPreprocessor(string text, PreprocessOptions options, TypeResolver resolver, PathResolver pathResolver)
     {
@@ -187,6 +195,24 @@ internal sealed partial class XamlPreprocessor
             edits.Add(new Edit(n.NameStart, n.NameEnd - n.NameStart, phName));
             if (n.EndTagStart >= 0) edits.Add(new Edit(n.EndTagStart + 2, n.Name.Length, phName));
             Warn("Unknown type '" + n.Name + "' is shown as a placeholder (enable loading of project assemblies to render it).");
+        }
+
+        if (!unknown && !placeholder && uri == TypeResolver.PresentationNs)
+        {
+            if (o.GridShorthandPolyfill && local == "Grid")
+            {
+                var ge = GridShorthand.Plan(src, n, res.Warnings, out bool expanded);
+                edits.AddRange(ge);
+                if (expanded && !gridPolyfillNoted)
+                {
+                    gridPolyfillNoted = true;
+                    Warn("Grid ColumnDefinitions/RowDefinitions shorthand needs WPF of .NET 10; it is expanded for this preview (the host runs on an older WPF).");
+                }
+            }
+            if (o.StripThemeMode && n.Parent == null && n.Attr("ThemeMode") is { } tm)
+            {
+                RemoveAttr(tm); // the theme itself is merged by Renderer.ApplyTheme
+            }
         }
 
         string? userUid = ProcessAttrs(n, scope, type, placeholder, kept);

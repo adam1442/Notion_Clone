@@ -66,13 +66,20 @@ class ProcessTransport implements HostTransport {
 }
 
 /**
+ * `DOTNET_ROLL_FORWARD=LatestMajor`: with .NET 8 AND 10/11 installed the apphost's `RollForward=Major` keeps .NET 8 (Microsoft: "roll forward to the
+ * next higher major only if the requested major is missing"), so Grid shorthand / ThemeMode would not work. The csproj also says LatestMajor; the
+ * env var wins for hosts built before that change.
+ */
+export const SPAWN_ENV: Record<string, string> = { DOTNET_DISABLE_GUI_ERRORS: '1', DOTNET_CLI_TELEMETRY_OPTOUT: '1', DOTNET_NOLOGO: '1', DOTNET_ROLL_FORWARD: 'LatestMajor' };
+
+/**
  * Spawns the host with framed stdio. `DOTNET_DISABLE_GUI_ERRORS=1` keeps the apphost from showing a modal “.NET required” dialog when the
  * desktop runtime is missing (the message then goes to stderr and the process exits) — assumed behaviour of hostfxr, verify on device.
  */
 export async function spawnTransport(exe: string): Promise<HostTransport> {
   const h = await platform().process.spawn({
     command: exe, args: [], cwd: dirname(exe), killTreeOnExit: true,
-    env: { DOTNET_DISABLE_GUI_ERRORS: '1', DOTNET_CLI_TELEMETRY_OPTOUT: '1', DOTNET_NOLOGO: '1' },
+    env: SPAWN_ENV,
   });
   return new ProcessTransport(h);
 }

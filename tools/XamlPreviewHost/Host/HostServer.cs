@@ -21,6 +21,7 @@ internal sealed class HostServer
     private sealed class Inflight
     {
         public long Id;
+        public string? SessionId;
         public int Answered;
         public volatile bool Done;
     }
@@ -31,15 +32,19 @@ internal sealed class HostServer
     private readonly object gate = new();
     private readonly object writeLock = new();
     private readonly LinkedList<Request> queue = new();
-    private readonly Renderer renderer = new();
+    private readonly Renderer renderer;
     private bool busy;
     private int renderCount;
+    private Request? current;
+    private long cancelFlagId = -1;
+    private readonly FontCatalog fonts = new();
 
     public HostServer(Application app, Stream input, Stream output)
     {
         this.app = app;
         this.input = new BufferedStream(input, 64 * 1024);
         this.output = output;
+        renderer = new Renderer(fonts);
     }
 
     public void Start()
@@ -87,7 +92,13 @@ internal sealed class HostServer
                         return;
                     case "render":
                     case "hittest":
+                    case "listfonts":
+                    case "selfdiagnostics":
+                    case "closesession":
                         Enqueue(req, type);
+                        break;
+                    case "cancel":
+                        Cancel(req);
                         break;
                     default:
                         Send(new Response
@@ -106,34 +117,91 @@ internal sealed class HostServer
         RequestExit();
     }
 
+    private static string Canonical(string lower) => lower switch
+    {
+        "hittest" => "hitTest",
+        "listfonts" => "listFonts",
+        "selfdiagnostics" => "selfDiagnostics",
+        "closesession" => "closeSession",
+        _ => "render",
+    };
+
+    private static bool SameSession(Request a, Request b) => string.Equals(a.SessionId ?? "", b.SessionId ?? "", StringComparison.Ordinal);
+
+    private static bool IsBackground(Request r) => string.Equals(r.Priority, "background", StringComparison.OrdinalIgnoreCase);
+
+    private static Response Cancelled(Request c) => new()
+    {
+        Type = c.Type, Id = c.Id, Ok = false, Cancelled = true, SessionId = c.SessionId,
+        Error = new ErrorDto("cancelled", "Superseded by a newer request."),
+    };
+
     private void Enqueue(Request req, string normalizedType)
     {
-        req.Type = normalizedType == "hittest" ? "hitTest" : "render";
+        req.Type = Canonical(normalizedType);
         var cancelled = new List<Request>();
         lock (gate)
         {
-            // newest wins, per kind: a new render replaces queued renders, a new hitTest replaces queued hitTests
+            // newest wins, per kind AND per session: a new render replaces queued renders of the same session (v1: the implicit session),
+            // a new hitTest replaces queued hitTests of the same session. Other message kinds are never replaced.
+            if (req.Type is "render" or "hitTest")
+            {
+                for (var node = queue.First; node != null;)
+                {
+                    var next = node.Next;
+                    if (node.Value.Type == req.Type && SameSession(node.Value, req))
+                    {
+                        cancelled.Add(node.Value);
+                        queue.Remove(node);
+                    }
+                    node = next;
+                }
+            }
+            if (IsBackground(req)) queue.AddLast(req);
+            else
+            {
+                var n = queue.First;
+                while (n != null && !IsBackground(n.Value)) n = n.Next; // active requests go before queued background work
+                if (n == null) queue.AddLast(req);
+                else queue.AddBefore(n, req);
+            }
+        }
+        foreach (var c in cancelled) Send(Cancelled(c));
+        app.Dispatcher.BeginInvoke(DispatcherPriority.Normal, new Action(Drain));
+    }
+
+    /// <summary>cancel {targetId?} / {sessionId?}: queued requests are answered "cancelled" at once; the running render stops at its next checkpoint.</summary>
+    private void Cancel(Request req)
+    {
+        var removed = new List<Request>();
+        int running = 0;
+        lock (gate)
+        {
             for (var node = queue.First; node != null;)
             {
                 var next = node.Next;
-                if (node.Value.Type == req.Type)
+                var q = node.Value;
+                bool hit = req.TargetId.HasValue ? q.Id == req.TargetId.Value : req.SessionId != null && SameSession(q, req) && q.Type is "render" or "hitTest";
+                if (hit)
                 {
-                    cancelled.Add(node.Value);
+                    removed.Add(q);
                     queue.Remove(node);
                 }
                 node = next;
             }
-            queue.AddLast(req);
-        }
-        foreach (var c in cancelled)
-        {
-            Send(new Response
+            var r = current;
+            if (r != null && (req.TargetId.HasValue ? r.Id == req.TargetId.Value : req.SessionId != null && SameSession(r, req) && r.Type == "render"))
             {
-                Type = c.Type, Id = c.Id, Ok = false, Cancelled = true,
-                Error = new ErrorDto("cancelled", "Superseded by a newer request."),
-            });
+                cancelFlagId = r.Id;
+                running = 1;
+            }
         }
-        app.Dispatcher.BeginInvoke(DispatcherPriority.Normal, new Action(Drain));
+        foreach (var c in removed) Send(Cancelled(c));
+        Send(new Response
+        {
+            Type = "cancel", Id = req.Id, Ok = true, SessionId = req.SessionId,
+            Hint = removed.Count + " queued and " + running + " running request(s) cancelled",
+        });
     }
 
     private void RequestExit()
@@ -186,32 +254,83 @@ internal sealed class HostServer
         }
     }
 
-    private bool IsStale()
+    private bool IsStale(Request running)
     {
         lock (gate)
         {
+            if (cancelFlagId == running.Id) return true;
             foreach (var q in queue)
-                if (q.Type == "render") return true; // only a NEWER RENDER makes the running one obsolete
+                if (q.Type == "render" && SameSession(q, running)) return true; // only a NEWER RENDER OF THE SAME SESSION makes the running one obsolete
             return false;
         }
     }
 
     private void Process(Request req)
     {
-        if (req.Type == "hitTest")
+        lock (gate) current = req;
+        try
         {
-            Response hit;
-            try { hit = renderer.HitTest(req); }
-            catch (Exception e)
+            ProcessCore(req);
+        }
+        finally
+        {
+            lock (gate)
             {
-                hit = new Response { Type = "hitTest", Id = req.Id, Ok = false, Error = new ErrorDto("internal", e.Message) };
+                current = null;
+                if (cancelFlagId == req.Id) cancelFlagId = -1;
             }
-            Send(hit);
-            return;
+        }
+    }
+
+    private static ErrorDto FromException(string kind, Exception e) => new(kind, e.GetType().Name + ": " + e.Message)
+    {
+        ExceptionType = e.GetType().FullName,
+        Detail = XamlLoader.Chain(e),
+    };
+
+    private void ProcessCore(Request req)
+    {
+        switch (req.Type)
+        {
+            case "hitTest":
+            {
+                Response hit;
+                try { hit = renderer.HitTest(req); }
+                catch (Exception e) { hit = new Response { Type = "hitTest", Id = req.Id, Ok = false, Error = FromException("internal", e) }; }
+                hit.SessionId ??= req.SessionId;
+                Send(hit);
+                return;
+            }
+            case "listFonts":
+            {
+                Response r;
+                try { r = fonts.List(req); }
+                catch (Exception e) { r = new Response { Type = "listFonts", Id = req.Id, Ok = false, Error = FromException("font", e) }; }
+                r.SessionId ??= req.SessionId;
+                Send(r);
+                return;
+            }
+            case "selfDiagnostics":
+            {
+                Response r;
+                try { r = Diagnostics.Run(req, fonts); }
+                catch (Exception e) { r = new Response { Type = "selfDiagnostics", Id = req.Id, Ok = false, Error = FromException("host", e) }; }
+                r.SessionId ??= req.SessionId;
+                Send(r);
+                return;
+            }
+            case "closeSession":
+            {
+                bool had = false;
+                try { had = renderer.CloseSession(req.SessionId); }
+                catch (Exception e) { Log.Write("closeSession failed: " + e.Message); }
+                Send(new Response { Type = "closeSession", Id = req.Id, Ok = true, SessionId = req.SessionId, SessionCount = renderer.SessionCount, Hint = had ? "closed" : "unknown session" });
+                return;
+            }
         }
 
         var opt = req.Options ?? new RenderOptions();
-        var inflight = new Inflight { Id = req.Id };
+        var inflight = new Inflight { Id = req.Id, SessionId = req.SessionId };
         int timeoutMs = Math.Clamp(opt.TimeoutMs ?? 10_000, 1_000, 120_000);
 
         Response resp;
@@ -219,12 +338,12 @@ internal sealed class HostServer
         {
             try
             {
-                resp = renderer.Render(req, IsStale);
+                resp = renderer.Render(req, () => IsStale(req));
             }
             catch (Exception e)
             {
                 Log.Write("render crashed: " + e);
-                resp = new Response { Type = "render", Id = req.Id, Ok = false, Error = new ErrorDto("internal", e.GetType().Name + ": " + e.Message) };
+                resp = new Response { Type = "render", Id = req.Id, Ok = false, Error = FromException("internal", e) };
             }
             finally
             {
@@ -232,6 +351,8 @@ internal sealed class HostServer
             }
         }
 
+        resp.SessionId ??= req.SessionId;
+        resp.SessionCount = renderer.SessionCount;
         ApplyMemoryGuard(resp, opt);
         if (Interlocked.Exchange(ref inflight.Answered, 1) == 0) Send(resp);
     }
@@ -240,7 +361,7 @@ internal sealed class HostServer
     {
         renderCount++;
         int maxRenders = Math.Max(5, opt.RestartAfterRenders ?? 150);
-        long maxWs = (long)Math.Max(128, opt.RestartWorkingSetMb ?? 700) * 1024 * 1024;
+        long maxWs = (long)Math.Max(128, opt.RestartWorkingSetMb ?? 450) * 1024 * 1024;
         long ws = 0;
         try
         {
@@ -248,6 +369,7 @@ internal sealed class HostServer
             ws = p.WorkingSet64;
         }
         catch { /* ignore */ }
+        resp.WorkingSetMb = ws / (1024 * 1024);
 
         if (renderCount >= maxRenders)
         {
@@ -268,7 +390,7 @@ internal sealed class HostServer
         if (inflight.Done) return;
         var resp = new Response
         {
-            Type = "render", Id = inflight.Id, Ok = false, Restart = true,
+            Type = "render", Id = inflight.Id, Ok = false, Restart = true, SessionId = inflight.SessionId,
             Hint = "restart: render exceeded the time limit",
             Error = new ErrorDto("timeout", "Rendering took too long and was abandoned."),
         };
@@ -287,16 +409,27 @@ internal sealed class HostServer
 
     // ---------------------------------------------------------------- output
 
+    /// <summary>v1 clients send no "protocol" and require protocol == 1 in the answer; v2 clients announce 2 and get the v2 capability list.</summary>
     private Response Hello(Request req)
     {
+        int proto = Math.Clamp(req.Protocol ?? 1, 1, 2);
+        long ws = 0;
+        try { using var p = Process_Current(); ws = p.WorkingSet64 / (1024 * 1024); } catch { /* ignore */ }
         return new Response
         {
             Type = "hello", Id = req.Id, Ok = true,
             Version = typeof(HostServer).Assembly.GetName().Version?.ToString(3) ?? "1.0.0",
             Runtime = RuntimeInformation.FrameworkDescription,
             WpfVersion = typeof(Window).Assembly.GetName().Version?.ToString() ?? "?",
-            Protocol = 1,
+            Protocol = proto,
             Pid = Environment.ProcessId,
+            MinProtocol = 1,
+            WpfMajor = RuntimeFacts.WpfMajor,
+            ProcessArch = RuntimeFacts.ProcessArch,
+            WorkingSetMb = ws,
+            Capabilities = proto >= 2
+                ? new List<string> { "sessions", "cancel", "priority", "listFonts", "diagnostics", "themeMode", "gridShorthandPolyfill", "errorDetail", "viewOverrides" }
+                : null,
         };
     }
 

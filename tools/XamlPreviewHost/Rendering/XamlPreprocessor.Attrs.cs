@@ -177,7 +177,7 @@ internal sealed partial class XamlPreprocessor
                 }
             }
         }
-        else if (al == "FontFamily" && v.Contains('#') && v[0] != '{')
+        else if ((al == "FontFamily" || al.EndsWith(".FontFamily", StringComparison.Ordinal) || IsFontFamilySetterValue(n, al)) && v.Length > 0 && v[0] != '{')
         {
             nv = RewriteFontFamily(v);
         }
@@ -185,26 +185,18 @@ internal sealed partial class XamlPreprocessor
         if (nv != v) edits.Add(new Edit(a.ValueStart, a.ValueEnd - a.ValueStart, XmlText.Encode(nv)));
     }
 
-    private string RewriteFontFamily(string v)
+    /// <summary><c>&lt;Setter Property="FontFamily" Value="/Fonts/#X"/&gt;</c> (also TextElement.FontFamily / TextBlock.FontFamily).</summary>
+    private static bool IsFontFamilySetterValue(XNode n, string al)
     {
-        var parts = v.Split(',');
-        bool changed = false;
-        for (int i = 0; i < parts.Length; i++)
-        {
-            string p = parts[i].Trim();
-            int h = p.IndexOf('#');
-            if (h <= 0) continue;
-            string pathPart = p.Substring(0, h), family = p.Substring(h);
-            if (pathPart.StartsWith("file:", StringComparison.OrdinalIgnoreCase)) continue;
-            var r = paths.Resolve(pathPart, directory: true);
-            if (r.Kind != ResolveKind.Found || r.Path == null) continue;
-            string dir = r.Path;
-            if (!dir.EndsWith(Path.DirectorySeparatorChar)) dir += Path.DirectorySeparatorChar;
-            parts[i] = PathResolver.ToFileUri(dir) + family;
-            changed = true;
-        }
-        return changed ? string.Join(", ", parts) : v;
+        if (al != "Value" || n.Local != "Setter") return false;
+        var p = n.Attr("Property");
+        if (p == null || !p.HasValue) return false;
+        string pv = XmlText.Decode(p.Value).Trim();
+        return pv == "FontFamily" || pv.EndsWith(".FontFamily", StringComparison.Ordinal);
     }
+
+    private string RewriteFontFamily(string v) =>
+        FontFamilyRewriter.Rewrite(v, paths, o.AllowExternalPack, FontFamiliesIn, res.Warnings, o.UserFontDirFor);
 
     private bool RefersToUnknownPrefix(string v, NsScope scope)
     {

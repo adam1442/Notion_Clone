@@ -19,6 +19,7 @@ export const PREVIEW_DEFINITIONS: SettingDefinition[] = [
   d('xaml.preview.defaultDpi', 'enum', '100', 'Default DPI scale (%)', 'Layout', { enum: ['100', '125', '150', '200'] }),
   d('xaml.preview.defaultBackground', 'enum', 'checker', 'Default background', 'Layout', { enum: ['checker', 'white', 'dark', 'transparent'] }),
   d('xaml.preview.overlays', 'boolean', true, 'Show hovered-element outline by default', 'Layout'),
+  d('xaml.preview.imageCapMb', 'number', 48, 'Picture memory cap (all visible previews)', 'Memory', { min: 8, max: 512, step: 8, unit: 'MB', description: 'Decoded estimate (width × height × 4). Hidden previews keep only the compressed PNG (or nothing); Power Save Mode caps this at 16 MB.' }),
   d('xaml.preview.maxRenderSize', 'number', 4096, 'Maximum render size (DIPs per side)', 'Layout', { min: 256, max: 4096, step: 64 }),
   d('xaml.preview.designPromotion', 'boolean', true, 'Promote design-time d: attributes (d:Width, d:Text …)', 'Rendering'),
   d('xaml.preview.imageThresholdKb', 'number', 192, 'Images larger than this travel through a temp file', 'Rendering', { min: 32, max: 4096, step: 32, unit: 'KB' }),
@@ -48,3 +49,4 @@ export const pvDefaultSize = (): [number, number] => SIZE_PRESETS[read('xaml.pre
 export const pvDefaultDpi = (): number => Number(read('xaml.preview.defaultDpi', '100')) || 100;
 export const pvDefaultBackground = (): PreviewBackground => read<PreviewBackground>('xaml.preview.defaultBackground', 'checker');
 export const pvDefaultOverlays = (): boolean => read('xaml.preview.overlays', true);
+export const pvImageCapMb = (): number => read('xaml.preview.imageCapMb', 48);

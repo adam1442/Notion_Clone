@@ -12,10 +12,33 @@ export interface XamlSettings {
   duplicateNames: Sev;
   duplicateKeys: Sev;
   gridIndexes: Sev;
+  /** `xaml.gridShorthandInvalid` / `xaml.gridShorthandDuplicate`. */
+  gridShorthand: Sev;
+  /** `xaml.attachedNotApplicable` (Grid.Row on a child of StackPanel …). */
+  attachedNotApplicable: Sev;
+  /** `xaml.featureNeedsNet9/10/…`: member newer than the project's WPF version. */
+  featureNeedsNet: Sev;
+  /** `xaml.fontNotInstalled`: FontFamily names missing from the installed-font list of the preview host (only once that list is loaded). */
+  fontNotInstalled: Sev;
+  /** Grid definitions written by snippets/refactorings: `auto` = shorthand only when the owning project targets net10+. */
+  preferGridShorthand: 'auto' | 'always' | 'never';
   misplacedMembers: Sev;
   unusedPrefixes: 'off' | 'hint';
+  /** W5 `xaml.inspections.<id>` severity overrides (Rider-class inspections; defaults live in inspections/inspections.ts). */
+  inspections?: Record<string, Sev>;
+  /** Power Save: only the cheap structural inspections run. */
+  lowPower?: boolean;
   semanticHighlighting: boolean;
   autoCloseTags: boolean;
+  /** Monaco native linked editing (rename the tag pair while typing in one name) for XAML models. */
+  linkedEditing: boolean;
+  /** Deterministic fallback that mirrors name edits into the partner tag (see tagSync.ts). */
+  tagPairSync: boolean;
+  typingEndTagOnSlash: boolean;
+  typingSelfClose: boolean;
+  typingEqualsQuotes: boolean;
+  typingBraceSuggest: boolean;
+  typingAlignAttributes: boolean;
   snippetAttributes: boolean;
   maxFileSizeKB: number;
   extraCatalogPaths: string[];
@@ -29,10 +52,22 @@ export const DEFAULT_SETTINGS: XamlSettings = {
   duplicateNames: 'warning',
   duplicateKeys: 'warning',
   gridIndexes: 'warning',
+  gridShorthand: 'error',
+  attachedNotApplicable: 'hint',
+  featureNeedsNet: 'warning',
+  fontNotInstalled: 'hint',
+  preferGridShorthand: 'auto',
   misplacedMembers: 'warning',
   unusedPrefixes: 'hint',
   semanticHighlighting: true,
   autoCloseTags: true,
+  linkedEditing: true,
+  tagPairSync: true,
+  typingEndTagOnSlash: true,
+  typingSelfClose: true,
+  typingEqualsQuotes: true,
+  typingBraceSuggest: true,
+  typingAlignAttributes: true,
   snippetAttributes: true,
   maxFileSizeKB: 500,
   extraCatalogPaths: [],
@@ -52,6 +87,8 @@ export interface CompletionEntry {
   /** Text that replaces [range.start, caret] on insert and [range.start, range.end] on replace. */
   range: Range;
   commitCharacters?: string[];
+  /** Strike-through in the list (`[Obsolete]` member). */
+  deprecated?: boolean;
   /** Re-open the suggest widget after accepting. */
   retrigger?: boolean;
   preselect?: boolean;

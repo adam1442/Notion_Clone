@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Threading;
+using XamlPreviewHost.Host;
 using XamlPreviewHost.Protocol;
 using XamlPreviewHost.Util;
 using RenderOptions = XamlPreviewHost.Protocol.RenderOptions;
@@ -19,20 +20,69 @@ internal sealed class Renderer : IDisposable
     private const int MaxPixels = 4096;
     private const int MaxSourceMap = 5000;
 
+    private readonly FontCatalog? fonts;
+
+    public Renderer(FontCatalog? fonts = null) => this.fonts = fonts;
+
     private readonly TypeResolver resolver = new();
     private readonly AssemblyContext assemblies = new();
     private readonly ResourceLoader resources = new();
     private readonly Queue<string> tempFiles = new();
 
-    private HostRoot? last;
-    private HashSet<string> lastUids = new();
-    private List<ElementDto> lastElements = new();
+    /// <summary>Per-session last render state (v2). The implicit v1 session has the key "". Resource caches stay global.</summary>
+    private sealed class SessionState
+    {
+        public HostRoot? Last;
+        public HashSet<string> Uids = new();
+        public List<ElementDto> Elements = new();
+        public long Touched;
+    }
+
+    private const int MaxSessions = 6; // each session keeps one rendered visual tree alive; bounded for 4 GB machines
+    private readonly Dictionary<string, SessionState> sessions = new(StringComparer.Ordinal);
+    private SessionState cur = new();
+    private long touchClock;
+
+    public int SessionCount => sessions.Count;
+    public IEnumerable<string> SessionIds => sessions.Keys;
+
+    private SessionState SessionFor(string? id)
+    {
+        string key = id ?? "";
+        if (!sessions.TryGetValue(key, out var s))
+        {
+            s = new SessionState();
+            sessions[key] = s;
+            while (sessions.Count > MaxSessions)
+            {
+                string? oldest = null;
+                long best = long.MaxValue;
+                foreach (var kv in sessions)
+                    if (kv.Key != key && kv.Value.Touched < best) { best = kv.Value.Touched; oldest = kv.Key; }
+                if (oldest == null) break;
+                Release(sessions[oldest]);
+                sessions.Remove(oldest);
+            }
+        }
+        s.Touched = ++touchClock;
+        return s;
+    }
+
+    public bool CloseSession(string? id)
+    {
+        string key = id ?? "";
+        if (!sessions.TryGetValue(key, out var s)) return false;
+        Release(s);
+        sessions.Remove(key);
+        return true;
+    }
 
     public Response Render(Request req, Func<bool> isStale)
     {
         var sw = Stopwatch.StartNew();
         var warnings = new List<string>();
-        var resp = new Response { Type = "render", Id = req.Id };
+        var resp = new Response { Type = "render", Id = req.Id, SessionId = req.SessionId };
+        cur = SessionFor(req.SessionId);
         ReleaseLast();
         try
         {
@@ -60,7 +110,11 @@ internal sealed class Renderer : IDisposable
         {
             Log.Write("render failed: " + e);
             resp.Ok = false;
-            resp.Error = new ErrorDto("internal", e.GetType().Name + ": " + e.Message);
+            resp.Error = new ErrorDto(e is IOException or UnauthorizedAccessException ? "io" : "internal", e.GetType().Name + ": " + e.Message)
+            {
+                ExceptionType = e.GetType().FullName,
+                Detail = XamlLoader.Chain(e),
+            };
         }
         if (!resp.Ok) ReleaseLast();
         resp.Warnings = warnings;
@@ -70,33 +124,84 @@ internal sealed class Renderer : IDisposable
 
     public Response HitTest(Request req)
     {
-        var r = new Response { Type = "hitTest", Id = req.Id };
+        var r = new Response { Type = "hitTest", Id = req.Id, SessionId = req.SessionId };
+        sessions.TryGetValue(req.SessionId ?? "", out var st);
+        var last = st?.Last;
         if (last == null || req.X == null || req.Y == null)
         {
             r.Ok = false;
             r.Error = new ErrorDto("argument", last == null ? "Nothing has been rendered yet." : "x and y are required.");
             return r;
         }
-        r.Chain = HitTester.Hit(last.Outer, new Point(req.X.Value, req.Y.Value), lastUids, lastElements);
+        st!.Touched = ++touchClock;
+        r.Chain = HitTester.Hit(last.Outer, new Point(req.X.Value, req.Y.Value), st.Uids, st.Elements);
         r.Uid = r.Chain.Count > 0 ? r.Chain[0] : null;
         r.Ok = true;
         return r;
     }
 
-    public void Dispose() => ReleaseLast();
-
-    private void ReleaseLast()
+    public void Dispose()
     {
-        bool had = last != null;
-        last?.Dispose();
-        last = null;
-        lastUids = new HashSet<string>();
-        lastElements = new List<ElementDto>();
+        foreach (var s in sessions.Values) Release(s);
+        sessions.Clear();
+    }
+
+    private void ReleaseLast() => Release(cur);
+
+    private static void Release(SessionState s)
+    {
+        bool had = s.Last != null;
+        s.Last?.Dispose();
+        s.Last = null;
+        s.Uids = new HashSet<string>();
+        s.Elements = new List<ElementDto>();
         if (had)
         {
             GC.Collect(2, GCCollectionMode.Forced, true);
             GC.WaitForPendingFinalizers();
             GC.Collect(2, GCCollectionMode.Forced, true);
+        }
+    }
+
+    private static bool GridPolyfillWanted(RenderOptions opt, int wpfMajor) => (opt.GridShorthand ?? "auto").ToLowerInvariant() switch
+    {
+        "always" => true,
+        "never" => false,
+        _ => wpfMajor < 10,
+    };
+
+    /// <summary>ThemeMode (root Window, else Application/App.xaml) → Fluent dictionary merged at the lowest precedence. Mirrors ThemeModes docs.</summary>
+    private static void ApplyTheme(Request req, string text, ResourceDictionary priv, List<string> warnings, int wpfMajor)
+    {
+        string? win = ThemeModes.ReadRaw(text, "Window");
+        string? app = ThemeModes.ReadRaw(text, "Application");
+        if (app == null && !string.IsNullOrWhiteSpace(req.AppXamlPath))
+        {
+            try { if (File.Exists(req.AppXamlPath)) app = ThemeModes.ReadRaw(File.ReadAllText(req.AppXamlPath).TrimStart('\uFEFF'), "Application"); }
+            catch { /* unreadable App.xaml: no theme */ }
+        }
+        foreach (var raw in new[] { win, app })
+            if (raw != null && !raw.StartsWith('{') && ThemeModes.Normalize(raw) == null)
+                warnings.Add("ThemeMode=\"" + raw + "\" is not one of Light, Dark, System, None; ignored.");
+        string mode = ThemeModes.Effective(win, app);
+        string? forced = ViewOverrides.Theme(req.Theme);
+        if (forced != null) mode = forced; // the editor's Theme switch wins over the document
+        if (mode == "None") return;
+        if (wpfMajor < 9)
+        {
+            warnings.Add("ThemeMode=\"" + mode + "\" needs WPF of .NET 9 or newer; this host runs WPF " + wpfMajor + ", so the default Aero2 theme is used.");
+            return;
+        }
+        string? uri = ThemeModes.FluentUri(mode);
+        if (uri == null) return;
+        try
+        {
+            priv.MergedDictionaries.Insert(0, new ResourceDictionary { Source = new Uri(uri, UriKind.Absolute) });
+            if (mode == "System") warnings.Add("ThemeMode=\"System\": Fluent.xaml follows the Windows theme of the machine running the preview.");
+        }
+        catch (Exception e)
+        {
+            warnings.Add("The Fluent theme could not be loaded (" + e.GetType().Name + ": " + e.Message + "); the default Aero2 theme is used.");
         }
     }
 
@@ -145,6 +250,9 @@ internal sealed class Renderer : IDisposable
         bool restrictive = !trusted;
         ThrowIfStale(isStale);
 
+        // ---- runtime facts that drive polyfills (options.emulateWpfMajor lets a newer host act like an older one: self-tests)
+        int wpfMajor = RuntimeFacts.EffectiveWpfMajor(opt.EmulateWpfMajor);
+
         // ---- resources + document
         var priv = new ResourceDictionary();
         var app = Application.Current;
@@ -153,6 +261,7 @@ internal sealed class Renderer : IDisposable
         try
         {
             var session = resources.Begin(priv, paths, resolver, warnings, asmActive, restrictive);
+            ApplyTheme(req, text, priv, warnings, wpfMajor);
             session.AddAppAndListed(req, xamlPath);
             ThrowIfStale(isStale);
 
@@ -171,6 +280,9 @@ internal sealed class Renderer : IDisposable
                 PromoteDesign = opt.PromoteDesignAttributes ?? true,
                 TolerateUnknown = opt.TolerateUnknownTypes ?? true,
                 AllowExternalPack = asmActive,
+                GridShorthandPolyfill = GridPolyfillWanted(opt, wpfMajor),
+                UserFontDirFor = fonts == null ? null : fonts.UserFontDirFor,
+                StripThemeMode = true, // handled by ApplyTheme (the root Window is never shown, so ThemeMode itself is not applied)
             };
             outcome = XamlLoader.Load(docText, po, resolver, paths, BaseUri(xamlPath, projectDir),
                 pre => session.AddRefs(pre.DictionaryRefs), warnings, restrictive);
@@ -189,7 +301,11 @@ internal sealed class Renderer : IDisposable
         {
             priv.MergedDictionaries.Clear();
             resp.Ok = false;
-            resp.Error = new ErrorDto(outcome.Error.Kind, outcome.Error.Message, outcome.Error.Line, outcome.Error.Col);
+            resp.Error = new ErrorDto(outcome.Error.Kind, outcome.Error.Message, outcome.Error.Line, outcome.Error.Col)
+            {
+                ExceptionType = outcome.Error.ExceptionType,
+                Detail = outcome.Error.Detail,
+            };
             return;
         }
         ThrowIfStale(isStale);
@@ -198,7 +314,18 @@ internal sealed class Renderer : IDisposable
         var pre2 = outcome.Pre;
         Brush fg = bg == "dark" ? Brushes.WhiteSmoke : Brushes.Black;
         var host = RootHost.Create(outcome.Root!, priv, pre2, fg, warnings);
-        last = host;
+        cur.Last = host;
+
+        // W4 view switches (capability viewOverrides): both properties inherit down the visual tree
+        var flow = ViewOverrides.Flow(req.FlowDirection);
+        if (flow != null) host.Outer.FlowDirection = flow == "rtl" ? System.Windows.FlowDirection.RightToLeft : System.Windows.FlowDirection.LeftToRight;
+        var lang = ViewOverrides.Language(req.Language);
+        if (lang != null)
+        {
+            try { host.Outer.Language = System.Windows.Markup.XmlLanguage.GetLanguage(lang); }
+            catch (Exception e) { warnings.Add("Language '" + lang + "' was not applied: " + e.Message); }
+        }
+        else if (!string.IsNullOrWhiteSpace(req.Language)) warnings.Add("Language '" + req.Language + "' is not a valid BCP-47 tag; ignored.");
 
         var designInstance = pre2.DesignInstance;
         if (asmActive && (opt.DesignDataContext ?? true) && designInstance.HasValue && host.Outer.DataContext == null)
@@ -276,8 +403,8 @@ internal sealed class Renderer : IDisposable
         var uids = new HashSet<string>(pre2.Sources.Select(s => s.Uid), StringComparer.Ordinal);
         int maxEl = Math.Clamp(opt.MaxElements ?? 5000, 100, 20000);
         var elements = ElementMapper.Collect(outer, uids, maxEl, out bool truncated);
-        lastUids = uids;
-        lastElements = elements;
+        cur.Uids = uids;
+        cur.Elements = elements;
 
         var map = new List<SourceMapDto>(Math.Min(pre2.Sources.Count, MaxSourceMap));
         foreach (var s in pre2.Sources.Take(MaxSourceMap))

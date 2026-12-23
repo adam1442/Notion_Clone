@@ -15,7 +15,7 @@ import { useWorkspace } from '@/state/workspace.store';
 import { dirname, extname, relative, toFileUri } from '@/platform/path';
 import { loadBuiltinCatalog } from './catalog/index';
 import { loadExtraCatalogs } from './catalogLoader';
-import { installProviders, toMarker, watchAutoClose, type AdapterHost } from './monacoAdapter';
+import { installLinkedEditingOption, installProviders, toMarker, watchTyping, type AdapterHost } from './monacoAdapter';
 import { createXamlLanguageService } from './service/index';
 import type { XamlDiagnostic, XamlSymbol } from './service/types';
 import type { SymbolNode } from '@/features/editor/service/EditorService';
@@ -77,6 +77,7 @@ export async function startXaml(): Promise<XamlHost> {
     },
   };
   const providers = installProviders(host);
+  const linkedOption = installLinkedEditingOption(host);
   // X2: project-aware intelligence (C# index, resources, bindings, handlers, navigation) — additive contributors/hooks
   const wpf = startWpfRuntime(catalog);
   const projectProviders = installProjectProviders();
@@ -150,7 +151,7 @@ export async function startXaml(): Promise<XamlHost> {
     const c: Controller = { doc, timers: [], disposables: [] };
     controllers.set(doc.key, c);
     wpf.attach(doc);
-    c.disposables.push(doc.model.onDidChangeContent(() => schedule(c)), watchAutoClose(host, doc.model));
+    c.disposables.push(doc.model.onDidChangeContent(() => schedule(c)), watchTyping(host, doc.model));
     publish(c);
   };
 
@@ -166,6 +167,7 @@ export async function startXaml(): Promise<XamlHost> {
     const now = JSON.stringify(getXamlSettings());
     if (now !== lastSettings) {
       lastSettings = now;
+      linkedOption.reapply();
       refreshAll();
     }
   });
@@ -194,6 +196,7 @@ export async function startXaml(): Promise<XamlHost> {
     }
   });
   void providers;
+  void linkedOption;
   void symbolReg;
   void unsub;
   return { attach, detach, reloadCatalogs };

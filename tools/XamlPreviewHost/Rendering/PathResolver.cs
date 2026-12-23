@@ -115,7 +115,7 @@ internal sealed class PathResolver
             rest = rest.Substring(ci + ";component/".Length);
             projectRelative = true;
         }
-        rest = rest.Replace('/', Path.DirectorySeparatorChar);
+        rest = rest.Replace('/', Path.DirectorySeparatorChar).Replace('\\', Path.DirectorySeparatorChar);
 
         var bases = new List<string?>();
         if (siteRelative) bases.Add(XamlDir);

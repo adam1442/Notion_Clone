@@ -8,12 +8,15 @@ import { projectService } from '@/features/project/projectService';
 import { useProjects } from '@/features/project/projectStore';
 import { workspaceWatcher } from '@/features/project/workspaceWatcher';
 import { isPowerSave } from '@/features/resources/powerSave';
+import { getSetting } from '@/features/settings/api';
+import type { Sev } from '../../service/types';
 import { dirname, extname, fromFileUri, isUnder, isWindowsPath, join, normalizeKey } from '@/platform/path';
 import { useSettings } from '@/state/settings.store';
 import { useWorkspace } from '@/state/workspace.store';
 import type { Catalog } from '../../catalog/catalog';
 import { useWpfStats } from './stats';
 import { docKeys } from '../../service/hooks';
+import { setWpfMajorResolver, wpfMajorFromTfms } from '../../service/wpfVersion';
 import { WpfProject } from '../core/project';
 import { setEnvResolver } from '../providers/envRegistry';
 import { getRuntimeSettings } from './settings';
@@ -191,7 +194,7 @@ export function startWpfRuntime(catalog: Catalog): WpfRuntime {
           }
         }
       }
-      const p = new WpfProject({ path: model.path, root: dirname(model.path), assembly: model.assemblyName || model.name, rootNamespace: model.rootNamespace || model.name, implicitUsings: model.implicitUsings, packages: model.packageRefs.map((x) => x.id) }, refs);
+      const p = new WpfProject({ path: model.path, root: dirname(model.path), assembly: model.assemblyName || model.name, rootNamespace: model.rootNamespace || model.name, implicitUsings: model.implicitUsings, packages: model.packageRefs.map((x) => x.id), tfms: model.targetFrameworks }, refs);
       projects.set(key, p);
       listDocs().forEach(consider);
       if (isPowerSave()) refreshStats();
@@ -261,6 +264,7 @@ export function startWpfRuntime(catalog: Catalog): WpfRuntime {
       bound.clear();
       disposers.forEach((d) => d());
       setEnvResolver(null);
+      setWpfMajorResolver(null);
       refreshStats();
       current = null;
     },
@@ -274,7 +278,12 @@ export function startWpfRuntime(catalog: Catalog): WpfRuntime {
     const p = projectFor(path);
     if (!p) return undefined;
     const s = getRuntimeSettings();
-    return { p, path, doc, cat, settings: { bindingDiagnostics: s.bindingDiagnostics, resourceDiagnostics: s.resourceDiagnostics } };
+    return { p, path, doc, cat, settings: { bindingDiagnostics: s.bindingDiagnostics, resourceDiagnostics: s.resourceDiagnostics, unusedResources: isPowerSave() ? 'off' : (getSetting<Sev>('xaml.inspections.unusedResource') ?? 'hint') } };
+  });
+  setWpfMajorResolver((k) => {
+    if (!k) return undefined;
+    const p = projectFor(k.startsWith('file:') ? fromFileUri(k) : k);
+    return p?.info.tfms?.length ? wpfMajorFromTfms(p.info.tfms) : undefined;
   });
   void catalog;
 

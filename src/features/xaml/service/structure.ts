@@ -3,6 +3,7 @@ import { isNameChar } from '../parser/parse';
 import { elementAt, findAttribute, nodeAt } from '../parser/queries';
 import type { Range, XamlDocument, XamlElement } from '../parser/types';
 import { resolveElement } from './resolve';
+import { planCloseTag, planCompleteEndTag } from './typing';
 import type { FoldingEntry, SymbolKindName, XamlSymbol } from './types';
 
 const MAX_SYMBOLS = 3000;
@@ -141,26 +142,11 @@ export interface AutoCloseEdit {
 }
 
 /**
- * Auto-close edits. `offset` is the caret position right after the typed character (`>` or `/`).
- * `>`: `<Button|>` → insert `</Button>` after the caret. `/` after `<`: `</|` → complete with the nearest open element.
+ * Auto-close edits (API kept for the self-checks; the logic lives in `typing.ts`). `offset` is the caret right after the typed
+ * character (`>` or `/`). `>`: `<Button|>` → insert `</Button>` after the caret. `/` after `<`: `</|` → complete with the nearest open element.
  */
 export function autoCloseEdit(doc: XamlDocument, offset: number, typed: '>' | '/'): AutoCloseEdit | null {
-  const text = doc.text;
-  if (typed === '>') {
-    if (text.charCodeAt(offset - 1) !== 62 || text.charCodeAt(offset - 2) === 47) return null;
-    const el = elementAt(doc, offset - 1);
-    const cand = el && el.startTag.end === offset ? el : doc.elements.find((e) => e.startTag.end === offset);
-    if (!cand || cand.selfClosing || cand.startTagUnterminated || cand.endTag || !cand.name.full) return null;
-    if (text.startsWith(`</${cand.name.full}`, offset)) return null;
-    return { at: offset, text: `</${cand.name.full}>`, caret: offset };
-  }
-  if (text.charCodeAt(offset - 1) !== 47 || text.charCodeAt(offset - 2) !== 60) return null;
-  for (let e = elementAt(doc, offset); e; e = e.parent) {
-    if (e.startTagUnterminated || !e.name.full) continue;
-    if (e.endTag && e.endTag.start < offset) continue;
-    const t = `${e.name.full}>`;
-    if (text.startsWith(t, offset)) return null;
-    return { at: offset, text: t, caret: offset + t.length };
-  }
-  return null;
+  const plan = typed === '>' ? planCloseTag(doc, offset) : planCompleteEndTag(doc, offset);
+  if (!plan || !plan.edits.length) return null;
+  return { at: plan.edits[0].start, text: plan.edits[0].text, caret: plan.caret };
 }

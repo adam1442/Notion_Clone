@@ -31,7 +31,9 @@ const WelcomeScreen = lazy(() => import('@/features/welcome/WelcomeScreen'));
 const DevUi = lazy(() => import('./DevUi'));
 const SemanticDev = lazy(() => import('@/features/editor/dev/SemanticDev'));
 const X3Dev = lazy(() => import('@/features/xaml/x3/dev/X3Dev'));
+const XamlPreviewSessionsDev = lazy(() => import('@/features/xaml/preview/dev/SessionsDev'));
 const XamlDev = lazy(() => import('@/features/xaml/dev/XamlDev'));
+const XamlTypingDev = lazy(() => import('@/features/xaml/dev/typing/TypingDev'));
 const XamlProjectDev = lazy(() => import('@/features/xaml/project/dev/ProjectDev'));
 const LspDev = lazy(() => import('@/features/lsp/dev/LspDev'));
 const ProjectDev = lazy(() => import('@/features/project/dev/ProjectDev'));
@@ -94,6 +96,10 @@ export default function App() {
         <Suspense fallback={null}>
           <SemanticDev />
         </Suspense>
+      ) : hash.startsWith('#/dev/xaml-preview') ? (
+        <Suspense fallback={null}>
+          <XamlPreviewSessionsDev />
+        </Suspense>
       ) : hash.startsWith('#/dev/xaml-format') || hash.startsWith('#/dev/xaml-colors') ? (
         <Suspense fallback={null}>
           <X3Dev />
@@ -101,6 +107,10 @@ export default function App() {
       ) : hash.startsWith('#/dev/xaml-project') ? (
         <Suspense fallback={null}>
           <XamlProjectDev />
+        </Suspense>
+      ) : hash.startsWith('#/dev/xaml-typing') ? (
+        <Suspense fallback={null}>
+          <XamlTypingDev />
         </Suspense>
       ) : hash.startsWith('#/dev/xaml') ? (
         <Suspense fallback={null}>

@@ -9,6 +9,12 @@ internal sealed class PreprocessOptions
     public bool AllowExternalPack;
     /// <summary>Workspace not trusted: elements that can execute code or touch the network (ObjectDataProvider, ...) are removed.</summary>
     public bool Sandbox;
+    /// <summary>Host WPF major &lt; 10: expand <c>Grid ColumnDefinitions="…"</c> shorthand into property elements.</summary>
+    public bool GridShorthandPolyfill;
+    /// <summary>Remove <c>ThemeMode</c> from the root element: the property does not exist on WPF &lt; 9 and the root Window is never shown, so the theme is merged as a Fluent dictionary instead.</summary>
+    public bool StripThemeMode;
+    /// <summary>Family name → folder when the font is installed per-user but invisible to WPF (host font catalog); null = not applicable.</summary>
+    public Func<string, string?>? UserFontDirFor;
     /// <summary>Resource keys whose {StaticResource K} must become {DynamicResource K} (missing resources must not abort the render).</summary>
     public HashSet<string> ForceDynamic = new(StringComparer.Ordinal);
 }

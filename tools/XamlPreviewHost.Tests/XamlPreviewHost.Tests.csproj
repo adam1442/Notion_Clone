@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Linux-runnable tests of the WPF-free logic of the preview host (files are LINKED, not referenced: the host itself is net8.0-windows).
+       dotnet test tools/XamlPreviewHost.Tests -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+    <NuGetAudit>false</NuGetAudit>
+    <LangVersion>latest</LangVersion>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
+    <PackageReference Include="xunit" Version="2.9.2" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="..\XamlPreviewHost\Rendering\GridShorthand.cs" Link="Linked\GridShorthand.cs" />
+    <Compile Include="..\XamlPreviewHost\Rendering\FontNameReader.cs" Link="Linked\FontNameReader.cs" />
+    <Compile Include="..\XamlPreviewHost\Rendering\FontFamilyRewriter.cs" Link="Linked\FontFamilyRewriter.cs" />
+    <Compile Include="..\XamlPreviewHost\Rendering\ViewOverrides.cs" Link="Linked\ViewOverrides.cs" />
+    <Compile Include="..\XamlPreviewHost\Rendering\ThemeModes.cs" Link="Linked\ThemeModes.cs" />
+    <Compile Include="..\XamlPreviewHost\Rendering\PathResolver.cs" Link="Linked\PathResolver.cs" />
+    <Compile Include="..\XamlPreviewHost\Rendering\TextMapping.cs" Link="Linked\TextMapping.cs" />
+    <Compile Include="..\XamlPreviewHost\Rendering\XmlScanner.cs" Link="Linked\XmlScanner.cs" />
+  </ItemGroup>
+
+</Project>

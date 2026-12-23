@@ -1,8 +1,9 @@
-import { CREATE_VM_PROPERTY } from './bindingFix';
+import { CREATE_VM_COMMAND, CREATE_VM_PROPERTY } from './bindingFix';
+import { INSPECTION_ACTIONS } from './inspectionFixes';
 import { ATTR_TO_ELEMENT, ELEMENT_TO_ATTR, GENERATE_NAME } from './convert';
 import { ADD_DESIGN_DATACONTEXT } from './designData';
 import { EXTRACT_RESOURCE, EXTRACT_STYLE } from './extract';
-import { ADD_MISSING_GRID_DEFS, INSERT_GRID_DEFS, NORMALIZE_GRID_LENGTHS } from './grid';
+import { ADD_MISSING_GRID_DEFS, EXPAND_GRID_SHORTHAND, GRID_TO_SHORTHAND, INSERT_GRID_DEFS, NORMALIZE_GRID_LENGTHS } from './grid';
 import type { RefactorAction, RefCtx } from './types';
 import { UNWRAP_ACTION, WRAP_ACTIONS } from './wrap';
 import { ADD_MISSING_XMLNS, REMOVE_UNUSED_XMLNS, SORT_XMLNS } from './xmlns';
@@ -22,8 +23,12 @@ export const REFACTOR_ACTIONS: RefactorAction[] = [
   ADD_MISSING_GRID_DEFS,
   INSERT_GRID_DEFS,
   NORMALIZE_GRID_LENGTHS,
+  GRID_TO_SHORTHAND,
+  EXPAND_GRID_SHORTHAND,
   ADD_DESIGN_DATACONTEXT,
   CREATE_VM_PROPERTY,
+  CREATE_VM_COMMAND,
+  ...INSPECTION_ACTIONS,
 ];
 
 export const actionById = (id: string): RefactorAction | undefined => REFACTOR_ACTIONS.find((a) => a.id === id);

@@ -2,7 +2,7 @@
  * CsIndex data model (agent X2). A tolerant, declaration-only view of C# sources: no method bodies, no expressions.
  * All offsets are UTF-16 code-unit offsets into the file text (identical to Monaco's `getOffsetAt`).
  */
-export type TypeKind = 'class' | 'record' | 'struct' | 'recordStruct' | 'interface' | 'enum' | 'delegate';
+export type TypeKind = 'class' | 'record' | 'struct' | 'recordStruct' | 'interface' | 'enum' | 'delegate' | 'union';
 export type MemberKind = 'property' | 'field' | 'method' | 'event' | 'ctor' | 'enumMember' | 'indexer';
 export type Access = 'public' | 'internal' | 'protected' | 'private';
 /** `declared` = written in source, `generated` = emulated source generator output (CommunityToolkit.Mvvm), `dependency` = DependencyProperty/RoutedEvent registration. */
@@ -47,6 +47,8 @@ export interface CsMember {
   nameEnd: number;
   source: MemberSource;
   owner: CsType;
+  /** C# 14 `extension(Receiver r) { … }` block: receiver type text. The member is NOT a member of `owner`; it extends the receiver. */
+  extensionOf?: string;
 }
 
 /** `DataContext = …` assignments found in a member body of a view (code-behind) class. */
@@ -82,6 +84,10 @@ export interface CsType {
   primaryParams: CsParam[] | undefined;
   dcHints: DataContextHint[];
   info: CsFileInfo;
+  /** C# 15 `closed` class hierarchy root (indexed as an abstract class). */
+  isClosed?: boolean;
+  /** C# 15 `union Pet(Cat, Dog);` case types. */
+  cases?: string[];
 }
 
 export interface UsingDecl {
@@ -103,6 +109,10 @@ export interface CsFileInfo {
   assemblyAttrs: CsAttribute[];
   size: number;
   stamp: string;
+  /** C# 14 extension-block members found in this file (cheap lookup for the project-wide extension map). */
+  extMembers?: CsMember[];
+  /** String keys of `FindResource("K")`, `TryFindResource`, `SetResourceReference(p, "K")`, `Resources["K"]` (dynamic resource usage the XAML cannot show). */
+  resKeys?: string[];
 }
 
 export interface MemberInfo {

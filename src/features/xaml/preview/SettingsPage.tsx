@@ -1,9 +1,12 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { executeAction } from '@/actions/registry';
 import { writeClipboard } from '@/ui/clipboard';
 import { useWorkspace } from '@/state/workspace.store';
 import { previewHost } from './hostClient';
 import { usePreviewHost } from './hostStore';
 import { revokeAssemblyTrust } from './trust';
+import { compareRuntime, runtimeHelp, type DesktopRuntime } from './runtimeCheck';
+import { detectDesktopRuntimes } from './runtimeDetect';
 import './preview.css';
 
 /** Custom block of Settings ▸ Editor ▸ XAML Preview (the generated rows follow it). */
@@ -12,6 +15,9 @@ export default function XamlPreviewSettingsPage() {
   const [busy, setBusy] = useState(false);
   const host = usePreviewHost();
   const root = useWorkspace((s) => s.root);
+  const [runtimes, setRuntimes] = useState<DesktopRuntime[] | null | undefined>(undefined);
+  useEffect(() => void detectDesktopRuntimes().then(setRuntimes), []);
+  const verdict = compareRuntime(host.wpfMajor, host.targetMajor);
   return (
     <div className="xp-set">
       <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
@@ -23,8 +29,15 @@ export default function XamlPreviewSettingsPage() {
       </div>
       {result && <pre className="xp-cmd" style={{ color: result.ok ? 'var(--text)' : '#e5534b' }}>{result.text}</pre>}
       <div style={{ color: 'var(--text-2)' }}>
-        Needs the .NET 8+ Desktop Runtime. <button className="btn" onClick={() => void writeClipboard('winget install Microsoft.DotNet.DesktopRuntime.8')}>Copy install command</button>
+        Needs a .NET Desktop Runtime ≥ 8; the newest installed one is used (RollForward=LatestMajor), so a project targeting net10/net11 previews on WPF 10/11.{' '}
+        <button className="btn" onClick={() => void writeClipboard(runtimeHelp(host.targetMajor).command ?? runtimeHelp(8).command ?? '')}>Copy install command{host.targetMajor ? ` (.NET ${host.targetMajor})` : ''}</button>{' '}
+        <button className="btn" onClick={() => void executeAction('xaml.preview.diagnostics')}>Diagnostics…</button>
       </div>
+      <div style={{ color: 'var(--text-2)' }}>
+        Installed Desktop Runtimes: {runtimes === undefined ? 'checking…' : runtimes === null ? 'could not run “dotnet --list-runtimes”' : runtimes.length ? runtimes.map((r) => r.version).join(', ') : 'none found'}
+        {host.wpfMajor ? ` · the host runs WPF ${host.wpfMajor}` : ''}{host.protocol ? ` · protocol ${host.protocol}` : ''}
+      </div>
+      {verdict.level === 'older' && <div style={{ color: '#e5a03b' }}>{verdict.message}</div>}
     </div>
   );
 }

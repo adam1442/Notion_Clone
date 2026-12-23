@@ -4,8 +4,10 @@ import type { CatalogType, PropDef } from '../catalog/schema';
 import { namespaceScope } from '../parser/queries';
 import type { Range, XamlDocument, XamlElement } from '../parser/types';
 import type { CompletionContext } from './context';
+import { attachedApplicability, attachedParent, isAttachedRelevant } from './attached';
 import { itemTypeOf, resolveElement } from './resolve';
 import type { CompletionEntry, XamlSettings } from './types';
+import { newerThanProject, sinceLabel } from './wpfVersion';
 
 type ElementCtx = Extract<CompletionContext, { kind: 'element' }>;
 type EndTagCtx = Extract<CompletionContext, { kind: 'endTag' }>;
@@ -15,10 +17,30 @@ const POPULAR = new Set([
   'Grid', 'StackPanel', 'Button', 'TextBlock', 'TextBox', 'Border', 'Label', 'ComboBox', 'ListBox', 'CheckBox', 'Image', 'DockPanel', 'WrapPanel', 'ScrollViewer', 'ListView', 'DataGrid',
   'TabControl', 'TabItem', 'Menu', 'MenuItem', 'Setter', 'Style', 'ColumnDefinition', 'RowDefinition', 'ResourceDictionary', 'Canvas', 'Rectangle', 'Ellipse', 'ContentControl', 'ItemsControl',
 ]);
-const COMMON_ATTRS = new Set([
+/** Fallback "common" list for types without an `@common` line in the DSL (ordered). */
+const COMMON_FALLBACK = [
   'x:Name', 'Name', 'Width', 'Height', 'Margin', 'Content', 'Text', 'Grid.Row', 'Grid.Column', 'Background', 'Foreground', 'Padding', 'HorizontalAlignment', 'VerticalAlignment',
   'Visibility', 'IsEnabled', 'Title', 'Header', 'ItemsSource', 'Command', 'FontSize', 'Style', 'x:Key', 'TargetType', 'Source', 'DataContext',
-]);
+];
+const LAYOUT = new Set(['Margin', 'Padding', 'Width', 'Height', 'MinWidth', 'MinHeight', 'MaxWidth', 'MaxHeight', 'HorizontalAlignment', 'VerticalAlignment', 'HorizontalContentAlignment', 'VerticalContentAlignment', 'FlowDirection', 'ClipToBounds', 'LayoutTransform', 'UseLayoutRounding', 'SnapsToDevicePixels', 'Orientation', 'ItemWidth', 'ItemHeight', 'Rows', 'Columns', 'FirstColumn', 'LastChildFill', 'Stretch', 'StretchDirection', 'SizeToContent', 'TextWrapping', 'TextTrimming', 'Left', 'Top']);
+const DATA = new Set(['ItemsSource', 'DataContext', 'ItemTemplate', 'ItemTemplateSelector', 'ItemContainerStyle', 'ItemStringFormat', 'DisplayMemberPath', 'SelectedItem', 'SelectedItems', 'SelectedValue', 'SelectedValuePath', 'SelectedIndex', 'Items', 'ContentTemplate', 'ContentTemplateSelector', 'ContentStringFormat', 'HeaderTemplate', 'HeaderStringFormat', 'Binding', 'GroupStyle', 'IsSynchronizedWithCurrentItem', 'DataType', 'Text', 'Value']);
+const APPEARANCE_RE = /Brush$|^Font|^Stroke|^Fill$|Transform|^Opacity|^Effect$|Template$|^Style$|^Background$|^Foreground$|^Cursor$|^CornerRadius$|^Border|^Clip$|^Visibility$|^Icon$|^Geometry$|^Data$|^Source$|^Padding$/;
+const DESIGN_PROPS = ['Background', 'Foreground', 'Visibility', 'ItemsSource', 'Text', 'Content', 'Width', 'Height', 'MinWidth', 'MinHeight', 'Margin', 'Padding', 'FontSize', 'IsEnabled', 'Opacity', 'Source', 'Header', 'Title', 'HorizontalAlignment', 'VerticalAlignment', 'SelectedItem', 'IsChecked', 'Fill', 'Stroke'];
+
+type Group = '1' | '2' | '3' | '4';
+/** Common → Layout(1) → Appearance(2) → Behavior(3) → Data(4) → Events(5) → Attached(6) → Directives(7) → xmlns(8) → not applicable(9). */
+export function groupOf(name: string): Group {
+  if (DATA.has(name)) return '4';
+  if (LAYOUT.has(name)) return '1';
+  if (APPEARANCE_RE.test(name) && !name.startsWith('ItemTemplate')) return '2';
+  return '3';
+}
+
+function commonFor(cat: Catalog, t: CatalogType | undefined): Map<string, number> {
+  let list: string[] = COMMON_FALLBACK;
+  if (t) for (const x of cat.chain(t).types) if (x.common) { list = x.common; break; }
+  return new Map(list.map((n, i) => [n, i]));
+}
 const ROOT_SNIPPETS: { name: string; extra: string }[] = [
   { name: 'Window', extra: '\n        Title="$1" Height="450" Width="800"' },
   { name: 'Page', extra: '\n      Title="$1"' },
@@ -27,7 +49,8 @@ const ROOT_SNIPPETS: { name: string; extra: string }[] = [
   { name: 'Application', extra: '\n             StartupUri="MainWindow.xaml"' },
 ];
 
-export const CAP = 300;
+/** Hard cap of one answer. Must stay above the element list (≈ 400 catalog types + project types), or `local:` types get cut off. */
+export const CAP = 900;
 const ATTR_COMMIT = ['='];
 const ELEM_COMMIT = [' ', '>', '/'];
 
@@ -69,6 +92,7 @@ export function completeElements(cat: Catalog, doc: XamlDocument, ctx: ElementCt
     }
     return out;
   }
+  if (ctx.prefix.includes('.')) return completePropertyElements(cat, parent, ctx);
   const exp = expectedChild(cat, parent);
   const resCtx = isResourceContext(cat, parent);
   const scope = namespaceScope(parent);
@@ -102,11 +126,12 @@ export function completeElements(cat: Catalog, doc: XamlDocument, ctx: ElementCt
       for (const a of parent.attributes) used.add(a.name.local);
       for (const [name, ref] of cat.props(info.type)) {
         const d = ref.def;
-        if (used.has(name) || d.attached) continue;
-        if (d.kind && d.kind !== 'brush' && !d.type.endsWith('[]')) continue;
+        if (used.has(name) || d.attached || d.readOnlyDP || d.hidden) continue;
+        if (d.kind && d.kind !== 'brush' && d.kind !== 'gridLengthList' && !d.type.endsWith('[]')) continue;
         const label = `${parent.name.full}.${name}`;
         out.push({
-          label, kind: 'property', insertText: label, detail: `property element · ${d.type}`, documentation: d.doc, sortText: `1p${name}`, range, commitCharacters: ['>', ' '],
+          label, kind: 'property', insertText: label, detail: `property element · ${d.type}`, documentation: d.doc, sortText: name === 'Resources' ? `00${name}` : `01${name}`, range, commitCharacters: ['>', ' '],
+          deprecated: d.obsolete,
         });
       }
     }
@@ -136,7 +161,49 @@ function attrEntry(label: string, kind: CompletionEntry['kind'], range: Range, c
   };
 }
 
-export function completeAttributes(cat: Catalog, doc: XamlDocument, ctx: AttrCtx, s: XamlSettings): CompletionEntry[] {
+/** `<Window.|` / `<Grid.|`: only the property elements of that type (+ attached ones that are legal here). */
+function completePropertyElements(cat: Catalog, parent: XamlElement, ctx: ElementCtx): CompletionEntry[] {
+  const out: CompletionEntry[] = [];
+  const dot = ctx.prefix.indexOf('.');
+  const typed = ctx.prefix.slice(0, dot);
+  const colon = typed.indexOf(':');
+  const nsPrefix = colon < 0 ? '' : typed.slice(0, colon);
+  const ownerName = colon < 0 ? typed : typed.slice(colon + 1);
+  const nsId = cat.nsIdForUri(namespaceScope(parent).get(nsPrefix));
+  const owner = nsId ? cat.getType(nsId, ownerName) : undefined;
+  if (!owner) return out;
+  const pinfo = resolveElement(cat, parent);
+  const fits = !parent.isPropertyElement && !!pinfo.type && cat.isSubtype(pinfo.type, owner.name);
+  const used = new Set<string>();
+  for (const c of parent.children) if (c.isPropertyElement) used.add(c.propName);
+  for (const a of parent.attributes) used.add(a.name.local);
+  for (const [name, ref] of cat.props(owner)) {
+    const d = ref.def;
+    if (used.has(name) || d.readOnlyDP || d.hidden) continue;
+    if (d.kind && d.kind !== 'brush' && d.kind !== 'gridLengthList' && !d.type.endsWith('[]')) continue;
+    const label = `${typed}.${name}`;
+    out.push({
+      label, kind: 'property', insertText: label, detail: `property element · ${d.type}${ref.owner === owner ? '' : ` · from ${ref.owner.name}`}`, documentation: d.doc,
+      sortText: `${fits ? '0' : '2'}${name === 'Resources' ? '0' : '1'}${name}`, range: ctx.range, commitCharacters: ['>', ' '], deprecated: d.obsolete,
+    });
+  }
+  for (const ref of cat.allAttached()) {
+    if (ref.owner !== owner || ref.def.readOnlyDP) continue;
+    const ok = attachedApplicability(cat, ref, parent, parent.parent ? attachedParent(cat, parent) : { known: false });
+    out.push({
+      label: `${typed}.${ref.name}`, kind: 'property', insertText: `${typed}.${ref.name}`, detail: `attached property element · ${ref.def.type}${ok.ok ? '' : ' · ⚠ not applicable here'}`, documentation: ref.def.doc,
+      sortText: `${ok.ok ? '3' : '9'}${ref.name}`, range: ctx.range, commitCharacters: ['>', ' '],
+    });
+  }
+  return out;
+}
+
+const verText = (since: CatalogType['since'] | PropDef['since'], major: number | undefined): string => {
+  const v = newerThanProject(since, major);
+  return v === 'yes' && since ? `⚠ needs ${sinceLabel(since)}+ (project targets .NET ${major}) · ` : '';
+};
+
+export function completeAttributes(cat: Catalog, doc: XamlDocument, ctx: AttrCtx, s: XamlSettings, wpfMajor?: number): CompletionEntry[] {
   const out: CompletionEntry[] = [];
   const el = ctx.element;
   const range = ctx.range;
@@ -146,25 +213,53 @@ export function completeAttributes(cat: Catalog, doc: XamlDocument, ctx: AttrCtx
   const add = (e: CompletionEntry): void => {
     if (!ctx.existing.has(e.label)) out.push(e);
   };
-  const sortKey = (group: string, label: string): string => `${group}${COMMON_ATTRS.has(label) ? '0' : '1'}${label}`;
+  const common = commonFor(cat, info.type);
+  const sortKey = (group: string, label: string): string => {
+    const ci = common.get(label);
+    return ci !== undefined ? `0${String(ci).padStart(2, '0')}${label}` : `${group}${label}`;
+  };
+  const typedDot = ctx.prefix.indexOf('.');
+  const typedOwner = typedDot > 0 ? ctx.prefix.slice(0, typedDot) : null;
 
   if (el.isPropertyElement) return out;
   if (info.type) {
+    const usedElems = new Set<string>();
+    for (const c of el.children) if (c.isPropertyElement) usedElems.add(c.propName);
     for (const [name, ref] of cat.props(info.type)) {
-      if (ref.def.type.endsWith('[]')) continue;
-      add(attrEntry(name, 'property', range, ctx, s, { detail: `${ref.def.type} · ${ref.owner.name}`, documentation: ref.def.doc, sortText: sortKey('1', name) }));
+      const d = ref.def;
+      if (d.readOnlyDP || d.hidden) continue;
+      const shorthand = d.kind === 'gridLengthList';
+      if (d.type.endsWith('[]') && !shorthand) continue;
+      if (shorthand && usedElems.has(name)) continue;
+      const from = ref.owner === info.type ? '' : ` · from ${ref.owner.name}`;
+      const warn = verText(shorthand ? d.shorthandSince : d.since, wpfMajor);
+      const e = attrEntry(name, 'property', range, ctx, s, {
+        detail: `${warn}${shorthand ? `string (shorthand)${d.shorthandSince ? ` · ${sinceLabel(d.shorthandSince)}+` : ''}` : d.type}${from}`,
+        documentation: d.doc, sortText: sortKey(groupOf(name), name), deprecated: d.obsolete,
+      });
+      if (shorthand && !ctx.hasEquals && s.snippetAttributes) e.insertText = `${name}="\${1:${name === 'RowDefinitions' ? 'Auto,*' : 'Auto,*'}}"`;
+      add(e);
     }
     for (const [name, ref] of cat.events(info.type)) {
-      add(attrEntry(name, 'event', range, ctx, s, { detail: `⚡ event (${ref.def.args})`, documentation: ref.def.doc ?? `Raised by ${ref.owner.name}.`, sortText: sortKey('2', name) }));
+      add(attrEntry(name, 'event', range, ctx, s, { detail: `⚡ event (${ref.def.args})${ref.owner === info.type ? '' : ` · from ${ref.owner.name}`}`, documentation: ref.def.doc ?? `Raised by ${ref.owner.name}.`, sortText: sortKey('5', name) }));
     }
   }
   if (info.nsId === 'presentation' || !info.nsId || info.type) {
-    const parentInfo = el.parent && !el.parent.isPropertyElement ? resolveElement(cat, el.parent) : null;
+    const parentInfo = attachedParent(cat, el);
     for (const a of cat.allAttached()) {
+      if (a.def.readOnlyDP || a.def.hidden) continue;
       const label = `${a.owner.name}.${a.name}`;
-      const relevant = parentInfo?.type ? cat.isSubtype(parentInfo.type, a.owner.name) : false;
+      const explicit = typedOwner !== null && typedOwner === a.owner.name;
+      const verdict = attachedApplicability(cat, a, el, parentInfo);
+      if (!explicit && (!verdict.ok || !isAttachedRelevant(cat, a, el))) continue;
+      const kids = a.def.attachedFor?.children;
+      const applies = kids?.length ? `Applies to ${a.def.attachedFor?.descendants ? 'descendants' : 'children'} of ${kids.join(' / ')}.` : '';
+      const direct = !!kids?.length && verdict.ok && parentInfo.known;
+      const ord = Object.keys(a.owner.props ?? {}).indexOf(a.name);
       add(attrEntry(label, 'property', range, ctx, s, {
-        detail: `attached · ${a.def.type}`, documentation: `${a.def.doc ?? ''}${a.def.doc ? '\n\n' : ''}Attached property of ${a.owner.name}.`, sortText: sortKey(relevant ? '1' : '3', label),
+        detail: `${verdict.ok ? '' : '⚠ not applicable here · '}attached · ${a.def.type}`,
+        documentation: [a.def.doc, applies, `Attached property of ${a.owner.name}.`, verdict.ok ? '' : verdict.reason].filter(Boolean).join('\n\n'),
+        sortText: verdict.ok ? (direct ? `0${String(50 + ord).padStart(2, '0')}${label}` : sortKey('6', label)) : `9${label}`,
       }));
     }
   }
@@ -177,14 +272,23 @@ export function completeAttributes(cat: Catalog, doc: XamlDocument, ctx: AttrCtx
         if (nsId === 'mc' && !isRoot) continue;
         if (nsId === 'blend' && (name === 'DesignWidth' || name === 'DesignHeight') && !isRoot) continue;
         const label = `${prefix}:${name}`;
-        add(attrEntry(label, 'keyword', range, ctx, s, { detail: 'directive', documentation: d.doc, sortText: sortKey('1', label) }));
+        add(attrEntry(label, 'keyword', range, ctx, s, { detail: 'directive', documentation: d.doc, sortText: sortKey('7', label) }));
+      }
+      if (nsId === 'blend' && info.type) {
+        // design-time override of any common property: d:Background, d:Visibility, d:ItemsSource, d:Text …
+        const props = cat.props(info.type);
+        for (const n of DESIGN_PROPS) {
+          const ref = props.get(n);
+          if (!ref || ref.def.readOnlyDP || ref.def.type.endsWith('[]')) continue;
+          add(attrEntry(`${prefix}:${n}`, 'property', range, ctx, s, { detail: `design-time value · ${ref.def.type}`, documentation: `Value used only in the designer instead of ${n}.`, sortText: `7d${n}` }));
+        }
       }
     } else if (nsId !== 'presentation' && nsId !== 'system') {
       for (const t of cat.typesIn(nsId)) {
         for (const [name, d] of Object.entries(t.props ?? {})) {
           if (!d.attached) continue;
           const label = `${prefix}:${t.name}.${name}`;
-          add(attrEntry(label, 'property', range, ctx, s, { detail: `attached · ${d.type}`, documentation: d.doc, sortText: sortKey('3', label) }));
+          add(attrEntry(label, 'property', range, ctx, s, { detail: `attached · ${d.type}`, documentation: d.doc, sortText: `9${label}` }));
         }
       }
     }

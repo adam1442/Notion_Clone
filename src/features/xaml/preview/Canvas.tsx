@@ -1,56 +1,67 @@
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent } from 'react';
-import { previewController } from './controller';
-import { elementLabel, patchPreview, usePreview, uidAtPoint } from './store';
+import { showContextMenu, menuSeparator, type MenuItem } from '@/ui/menuStore';
+import { writeClipboard } from '@/ui/clipboard';
+import { useLayout } from '@/state/layout.store';
+import { copyPreviewImage } from './exportImage';
+import { sessionManager } from './runtime';
+import { getSession, patchSession, sessionKey, useSession } from './sessions';
+import { elementLabel, nextInChain, uidAtPoint } from './store';
+import { clamp, fitZoom, MARGIN, MAX_ZOOM, MIN_ZOOM, stageSizes, stepZoom } from './viewMath';
 
-const MARGIN = 12;
 const MAX_BOUNDS = 1500;
-const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
 
-/** Pannable / zoomable picture + overlays. Image CSS size = pixels / devicePixelRatio × zoom (1 image pixel = 1 device pixel at 100 %). */
-export const PreviewCanvas = memo(function PreviewCanvas() {
-  const image = usePreview((s) => s.image);
-  const zoomMode = usePreview((s) => s.zoomMode);
-  const zoomVal = usePreview((s) => s.zoom);
-  const background = usePreview((s) => s.background);
-  const status = usePreview((s) => s.status);
-  const stale = usePreview((s) => s.stale);
-  const showHover = usePreview((s) => s.showHover);
-  const showBounds = usePreview((s) => s.showBounds);
-  const showGrid = usePreview((s) => s.showGrid);
-  const showRulers = usePreview((s) => s.showRulers);
-  const index = usePreview((s) => s.index);
-  const elements = usePreview((s) => s.elements);
-  const hoverUid = usePreview((s) => s.hoverUid);
-  const caretUid = usePreview((s) => s.caretUid);
-  const selectedUid = usePreview((s) => s.selectedUid);
-  const outlineUid = usePreview((s) => s.outlineUid);
+/** Pannable / zoomable picture of ONE session + overlays. Image CSS size = pixels / devicePixelRatio × zoom (1 image pixel = 1 device pixel at 100 %). */
+export const PreviewCanvas = memo(function PreviewCanvas({ path }: { path: string }) {
+  const key = sessionKey(path);
+  const image = useSession(path, (s) => s.image);
+  const zoomMode = useSession(path, (s) => s.zoomMode);
+  const zoomVal = useSession(path, (s) => s.zoom);
+  const background = useSession(path, (s) => s.background);
+  const status = useSession(path, (s) => s.status);
+  const stale = useSession(path, (s) => s.stale);
+  const showHover = useSession(path, (s) => s.showHover);
+  const showBounds = useSession(path, (s) => s.showBounds);
+  const showGrid = useSession(path, (s) => s.showGrid);
+  const showRulers = useSession(path, (s) => s.showRulers);
+  const index = useSession(path, (s) => s.index);
+  const elements = useSession(path, (s) => s.elements);
+  const hoverUid = useSession(path, (s) => s.hoverUid);
+  const caretUid = useSession(path, (s) => s.caretUid);
+  const selectedUid = useSession(path, (s) => s.selectedUid);
+  const outlineUid = useSession(path, (s) => s.outlineUid);
+  const panX = useSession(path, (s) => s.panX);
+  const panY = useSession(path, (s) => s.panY);
   const box = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ w: 0, h: 0 });
-  const [pan, setPan] = useState({ x: 0, y: 0 });
   const [cross, setCross] = useState<{ x: number; y: number; dx: number; dy: number } | null>(null);
   const drag = useRef<{ sx: number; sy: number; px: number; py: number; moved: boolean } | null>(null);
+  const lastPoint = useRef<{ dx: number; dy: number } | null>(null);
   const [panning, setPanning] = useState(false);
 
   useLayoutEffect(() => {
     const el = box.current;
     if (!el) return undefined;
-    const measure = (): void => setSize({ w: el.clientWidth, h: el.clientHeight });
+    const measure = (): void => {
+      const s = { w: el.clientWidth, h: el.clientHeight };
+      stageSizes.set(key, s);
+      setSize(s);
+    };
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
+    return () => { ro.disconnect(); stageSizes.delete(key); };
+  }, [key]);
 
   const dpr = window.devicePixelRatio || 1;
   const baseW = image ? image.pixelWidth / dpr : 0;
   const baseH = image ? image.pixelHeight / dpr : 0;
-  const fit = baseW && size.w ? Math.min(1, (size.w - MARGIN * 2) / baseW, (size.h - MARGIN * 2) / baseH) : 1;
-  const z = zoomMode === 'fit' ? Math.max(0.05, fit) : zoomMode === '100' ? 1 : zoomMode === '200' ? 2 : zoomVal;
+  const fit = fitZoom(size.w, size.h, baseW, baseH);
+  const z = zoomMode === 'fit' ? Math.max(MIN_ZOOM, fit) : zoomMode === '100' ? 1 : zoomMode === '200' ? 2 : zoomVal;
   const w = baseW * z;
   const h = baseH * z;
   const place = (v: number, boxLen: number, len: number): number => (len + MARGIN * 2 <= boxLen || zoomMode === 'fit' ? (boxLen - len) / 2 : clamp(v, boxLen - len - MARGIN, MARGIN));
-  const x = place(pan.x, size.w, w);
-  const y = place(pan.y, size.h, h);
+  const x = place(panX, size.w, w);
+  const y = place(panY, size.h, h);
   const k = image ? (image.scale / dpr) * z : 1; // CSS px per DIP
   const live = useRef({ x, y, z, k, w, h });
   live.current = { x, y, z, k, w, h };
@@ -65,16 +76,16 @@ export const PreviewCanvas = memo(function PreviewCanvas() {
         const r = el.getBoundingClientRect();
         const px = e.clientX - r.left;
         const py = e.clientY - r.top;
-        const nz = clamp(L.z * Math.pow(1.0015, -e.deltaY), 0.05, 16);
+        const nz = clamp(L.z * Math.pow(1.0015, -e.deltaY), MIN_ZOOM, MAX_ZOOM);
         const ix = (px - L.x) / L.z;
         const iy = (py - L.y) / L.z;
-        setPan({ x: px - ix * nz, y: py - iy * nz });
-        patchPreview({ zoomMode: 'custom', zoom: nz });
-      } else setPan({ x: L.x - (e.shiftKey ? e.deltaY : e.deltaX), y: L.y - (e.shiftKey ? 0 : e.deltaY) });
+        sessionManager.setPan(path, px - ix * nz, py - iy * nz);
+        sessionManager.setView(path, { zoomMode: 'custom', zoom: nz });
+      } else sessionManager.setPan(path, L.x - (e.shiftKey ? e.deltaY : e.deltaX), L.y - (e.shiftKey ? 0 : e.deltaY));
     };
     el.addEventListener('wheel', onWheel, { passive: false });
     return () => el.removeEventListener('wheel', onWheel);
-  }, []);
+  }, [path]);
 
   const toDip = (e: { clientX: number; clientY: number }): { dx: number; dy: number; px: number; py: number } => {
     const r = box.current?.getBoundingClientRect();
@@ -86,6 +97,7 @@ export const PreviewCanvas = memo(function PreviewCanvas() {
 
   const onDown = (e: RPointerEvent): void => {
     if (e.button !== 0) return;
+    box.current?.focus({ preventScroll: true });
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
     drag.current = { sx: e.clientX, sy: e.clientY, px: live.current.x, py: live.current.y, moved: false };
   };
@@ -96,15 +108,16 @@ export const PreviewCanvas = memo(function PreviewCanvas() {
         d.moved = true;
         setPanning(true);
       }
-      if (d.moved) setPan({ x: d.px + e.clientX - d.sx, y: d.py + e.clientY - d.sy });
+      if (d.moved) sessionManager.setPan(path, d.px + e.clientX - d.sx, d.py + e.clientY - d.sy);
       return;
     }
     if (!image) return;
     const p = toDip(e);
+    lastPoint.current = { dx: p.dx, dy: p.dy };
     if (showRulers) setCross({ x: p.px, y: p.py, dx: p.dx, dy: p.dy });
     if (showHover || showBounds) {
       const uid = uidAtPoint(elements, p.dx, p.dy).uid;
-      if (uid !== usePreview.getState().hoverUid) patchPreview({ hoverUid: uid });
+      if (uid !== getSession(key)?.hoverUid) patchSession(key, { hoverUid: uid });
     }
   };
   const onUp = (e: RPointerEvent): void => {
@@ -113,13 +126,63 @@ export const PreviewCanvas = memo(function PreviewCanvas() {
     setPanning(false);
     if (d && !d.moved && image) {
       const p = toDip(e);
-      void previewController.clickAt(p.dx, p.dy, e.ctrlKey || e.metaKey ? 'tag' : 'element');
+      lastPoint.current = { dx: p.dx, dy: p.dy };
+      void sessionManager.clickAt(path, p.dx, p.dy, e.ctrlKey || e.metaKey ? 'tag' : 'element', e.altKey);
     }
   };
-  const onDouble = (e: RPointerEvent | React.MouseEvent): void => {
+  const onDouble = (e: React.MouseEvent): void => {
     if (!image) return;
     const p = toDip(e);
-    void previewController.clickAt(p.dx, p.dy, 'attribute');
+    void sessionManager.clickAt(path, p.dx, p.dy, 'attribute');
+  };
+
+  const onKey = (e: React.KeyboardEvent): void => {
+    const L = live.current;
+    const step = e.shiftKey ? 120 : 40;
+    const zoomAround = (nz: number): void => {
+      const cx = size.w / 2;
+      const cy = size.h / 2;
+      sessionManager.setPan(path, cx - ((cx - L.x) / L.z) * nz, cy - ((cy - L.y) / L.z) * nz);
+      sessionManager.setView(path, { zoomMode: 'custom', zoom: nz });
+    };
+    switch (e.key) {
+      case '+': case '=': zoomAround(stepZoom(L.z, 1)); break;
+      case '-': case '_': zoomAround(stepZoom(L.z, -1)); break;
+      case '0': sessionManager.setView(path, { zoomMode: 'fit' }); sessionManager.setPan(path, 0, 0); break;
+      case '1': sessionManager.setView(path, { zoomMode: '100' }); sessionManager.setPan(path, 0, 0); break;
+      case 'ArrowLeft': sessionManager.setPan(path, L.x + step, L.y); break;
+      case 'ArrowRight': sessionManager.setPan(path, L.x - step, L.y); break;
+      case 'ArrowUp': sessionManager.setPan(path, L.x, L.y + step); break;
+      case 'ArrowDown': sessionManager.setPan(path, L.x, L.y - step); break;
+      case 'Escape': sessionManager.select(path, null); patchSession(key, { hoverUid: null }); break;
+      case 'Tab': {
+        const p = lastPoint.current;
+        if (!p) return;
+        const chain = uidAtPoint(elements, p.dx, p.dy).chain.filter((u) => index?.spans.has(u));
+        const next = nextInChain(chain, getSession(key)?.selectedUid ?? null, e.shiftKey);
+        if (!next) return;
+        void sessionManager.reveal(path, next, 'element');
+        break;
+      }
+      default: return;
+    }
+    e.preventDefault();
+  };
+
+  const onContext = (e: React.MouseEvent): void => {
+    if (!image) return;
+    const p = toDip(e);
+    const uid = uidAtPoint(elements, p.dx, p.dy).uid ?? selectedUid;
+    const span = uid ? index?.spans.get(uid) : undefined;
+    const items: MenuItem[] = [
+      { id: 'goto', label: 'Go to XAML', disabled: !span, run: () => uid && void sessionManager.reveal(path, uid, 'element') },
+      { id: 'copyxaml', label: 'Copy Element XAML', disabled: !span, run: () => { const t = uid ? sessionManager.elementText(path, uid) : null; if (t) void writeClipboard(t); } },
+      { id: 'copyimg', label: 'Copy as Image', run: () => void copyPreviewImage(path) },
+      menuSeparator('c1'),
+      { id: 'isolate', label: 'Isolate Element', disabled: !span, run: () => span && sessionManager.isolate(path, { line: span.startLine, col: span.startCol, label: elementLabel(index?.byUid.get(uid ?? '')) }) },
+      { id: 'structure', label: 'Show in Structure', disabled: !span, run: () => { useLayout.getState().showToolWindow('structure'); if (uid) void sessionManager.reveal(path, uid, 'tag'); } },
+    ];
+    showContextMenu(e, items);
   };
 
   const rect = (uid: string | null): { left: number; top: number; width: number; height: number } | null => {
@@ -137,9 +200,9 @@ export const PreviewCanvas = memo(function PreviewCanvas() {
 
   return (
     <div
-      ref={box} className="xp-stage" data-pan={panning ? 1 : undefined} role="img" aria-label="XAML preview"
-      onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onDoubleClick={onDouble}
-      onPointerLeave={() => { if (!drag.current) { patchPreview({ hoverUid: null }); setCross(null); } }}
+      ref={box} className="xp-stage" data-pan={panning ? 1 : undefined} role="img" aria-label="XAML preview" tabIndex={0}
+      onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onDoubleClick={onDouble} onKeyDown={onKey} onContextMenu={onContext}
+      onPointerLeave={() => { if (!drag.current) { patchSession(key, { hoverUid: null }); setCross(null); } }}
     >
       {image && (
         <div className={`xp-img-wrap xp-bg-${background}`} data-dim={status === 'offline' || status === 'error' ? 1 : undefined} style={{ transform: `translate(${x}px, ${y}px)`, width: w, height: h }}>
@@ -165,6 +228,7 @@ export const PreviewCanvas = memo(function PreviewCanvas() {
         {status === 'rendering' && <span className="xp-badge">Rendering…</span>}
         {stale && status !== 'rendering' && <span className="xp-badge" data-k="warn">Out of date</span>}
         {status === 'offline' && <span className="xp-badge" data-k="err">Host offline</span>}
+        {status === 'error' && image && <span className="xp-badge" data-k="err">Last good picture</span>}
       </div>
       {showRulers && cross && image && <div className="xp-chip" style={{ top: 'auto', bottom: 6 }}><span className="xp-badge">{Math.round(cross.dx)}, {Math.round(cross.dy)} DIP · {Math.round(cross.dx * image.scale)}, {Math.round(cross.dy * image.scale)} px</span></div>}
     </div>

@@ -22,6 +22,8 @@ export interface RefSettings {
   extractDestination: 'ask' | 'element' | 'root' | 'app';
   /** Height/Width written for rows/columns added by the Grid helpers. */
   gridDefaultLength: string;
+  /** `auto` = shorthand (`ColumnDefinitions="*,Auto"`, .NET 10) only when the owning project targets net10.0+. */
+  preferGridShorthand?: 'auto' | 'always' | 'never';
 }
 
 export const DEFAULT_REF_SETTINGS: RefSettings = {
@@ -29,6 +31,7 @@ export const DEFAULT_REF_SETTINGS: RefSettings = {
   resourceReference: 'static',
   extractDestination: 'ask',
   gridDefaultLength: '*',
+  preferGridShorthand: 'auto',
 };
 
 export interface RefCtx {
@@ -75,6 +78,8 @@ export interface RefactorAction {
   /** Cheap, synchronous test (runs on every lightbulb request). */
   available(ctx: RefCtx): boolean;
   plan(ctx: RefCtx, io: RefIO): Promise<Plan | null> | Plan | null;
+  /** When `available` is false but the action nearly applies: the reason to show in a disabled menu entry. */
+  explain?(ctx: RefCtx): string | null;
 }
 
 /** Applies the changes of one file (ties at one offset keep the listed order). */

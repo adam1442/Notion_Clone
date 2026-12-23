@@ -63,7 +63,7 @@ export const METADATA_DOCS: Readonly<Record<string, string>> = {
 };
 
 export const BOOL_VALUES = ['true', 'false'] as const;
-export const LANGVERSIONS = ['latest', 'preview', 'default', 'latestMajor', '13.0', '12.0', '11.0', '10.0', '9.0', '8.0', '7.3'] as const;
+export const LANGVERSIONS = ['latest', 'preview', 'default', 'latestMajor', '15.0', '14.0', '13.0', '12.0', '11.0', '10.0', '9.0', '8.0', '7.3'] as const;
 export const SDK_NAMES = ['Microsoft.NET.Sdk', 'Microsoft.NET.Sdk.Web', 'Microsoft.NET.Sdk.Razor', 'Microsoft.NET.Sdk.WindowsDesktop', 'Microsoft.NET.Sdk.Worker', 'Microsoft.NET.Sdk.BlazorWebAssembly', 'Microsoft.NET.Sdk.Web.ProjectSystem', 'MSTest.Sdk'] as const;
 export const COPY_VALUES = ['PreserveNewest', 'Always', 'Never'] as const;
 export const COMMON_RIDS = ['win-x64', 'win-x86', 'win-arm64', 'linux-x64', 'linux-arm64', 'linux-musl-x64', 'osx-x64', 'osx-arm64'] as const;

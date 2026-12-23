@@ -16,10 +16,10 @@ let builtin: Promise<Catalog> | null = null;
 /** Loads the built-in WPF catalog (lazy chunk) once. */
 export function loadBuiltinCatalog(): Promise<Catalog> {
   builtin ??= (async () => {
-    const [core, controls, graphics, styling, motion, ext, extra] = await Promise.all([
-      import('./data/core'), import('./data/controls'), import('./data/graphics'), import('./data/styling'), import('./data/motion'), import('./data/ext'), import('./data/extra'),
+    const [core, controls, graphics, styling, motion, ext, extra, modern] = await Promise.all([
+      import('./data/core'), import('./data/controls'), import('./data/graphics'), import('./data/styling'), import('./data/motion'), import('./data/ext'), import('./data/extra'), import('./data/modern'),
     ]);
-    return buildCatalog([core.CORE, controls.CONTROLS, graphics.GRAPHICS, styling.STYLING, motion.MOTION, extra.EXTRA], ext.XAML_TYPES, ext.DIRECTIVES);
+    return buildCatalog([core.CORE, controls.CONTROLS, graphics.GRAPHICS, styling.STYLING, motion.MOTION, extra.EXTRA, modern.MODERN], ext.XAML_TYPES, ext.DIRECTIVES);
   })();
   return builtin;
 }
@@ -28,7 +28,8 @@ export function loadBuiltinCatalog(): Promise<Catalog> {
 export function buildCatalog(dsl: string[], extraTypes: CatalogType[], directives: CatalogFile['directives']): Catalog {
   const enumNames = new Set(Object.keys(ENUMS));
   const types: CatalogType[] = [];
-  for (const src of dsl) types.push(...compileDsl(src, 'presentation', enumNames));
+  const known = new Map<string, CatalogType>();
+  for (const src of dsl) types.push(...compileDsl(src, 'presentation', enumNames, known));
   const c = new Catalog();
   c.add({ name: 'wpf', types: [...types, ...extraTypes], enums: { ...ENUMS, Colors: COLOR_NAMES, Cursors: CURSOR_NAMES }, statics: STATICS, directives });
   return c;

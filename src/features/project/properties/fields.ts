@@ -41,7 +41,7 @@ export const FORM_PAGES: readonly PageDef[] = [
     id: 'build', title: 'Build', fields: [
       { prop: 'Nullable', label: 'Nullable reference types', kind: 'enum', options: ['enable', 'disable', 'warnings', 'annotations'] },
       { prop: 'ImplicitUsings', label: 'Implicit global usings', kind: 'enum', options: ['enable', 'disable'] },
-      { prop: 'LangVersion', label: 'Language version', kind: 'enum', options: ['latest', 'preview', 'default', '13.0', '12.0', '11.0', '10.0', '9.0', '8.0', '7.3'] },
+      { prop: 'LangVersion', label: 'Language version', kind: 'enum', options: ['latest', 'preview', 'default', 'latestMajor', '15.0', '14.0', '13.0', '12.0', '11.0', '10.0', '9.0', '8.0', '7.3'] },
       bool('TreatWarningsAsErrors', 'Treat warnings as errors'),
       { prop: 'WarningsAsErrors', label: 'Warnings as errors', kind: 'chips', hint: 'Warning codes, e.g. CS8600 or nullable.' },
       { prop: 'NoWarn', label: 'Suppress warnings', kind: 'chips', hint: 'Warning codes, e.g. CS1591.' },

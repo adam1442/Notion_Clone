@@ -56,3 +56,12 @@ A type whose `base` is not in any catalog disables schema warnings for that elem
 * Accuracy beats volume: leave a property out rather than guess; unknown attributes only produce a *hint*.
 * Put `ns` exactly as written in `xmlns:` (a `;assembly=` suffix is ignored for `clr-namespace:` URIs).
 * Reload with the action after editing; open XAML files are re-validated automatically.
+
+## W2 additions (all optional fields — older catalogs keep working)
+`PropDef`: `since` / `shorthandSince` (`net9.0`…), `attachedFor` (`children[]`, `descendants`, `types[]`, `whenAttribute`, `relevant[]`), `target` (type of the getter's first parameter), `isDP`, `readOnlyDP` (offered in `Trigger/Condition Property`, never as an attribute), `obsolete` (strike-through), `hidden` (excluded), `kind` ∈ `gridLengthList | cornerRadius | point | size | rect | duration | geometry` besides the old ones. `CatalogType`: `since`, `common[]` (attribute names offered first), `obsolete`, `hidden`.
+
+Attached-property rules (`service/attached.ts`): `target` must be a base of the element (DependencyObject/IInputElement never filter); `attachedFor.types` (ForType); `attachedFor.children` = direct children of the listed owner types (`descendants` = any depth, e.g. `ToolBar.OverflowMode`); parents that cannot be judged (unknown/third-party types, templates, resources, a property element that is not a UIElement collection, a UserControl/Page root) never filter and never produce diagnostics. `relevant[]` is a completion-only heuristic (ScrollViewer.* on items controls, …).
+
+Reflection dump (`--dump-catalog`): `attachedFor`/`target` come from the Get method's `AttachedPropertyBrowsableForChildren|ForType|WhenAttributePresent` attributes (read as `CustomAttributeData`), `readOnlyDP` from a public `XProperty` field whose `DependencyProperty.ReadOnly` is true.
+
+Source of the hand-written rules: getter signatures in dotnet/wpf (Grid/DockPanel/Canvas/InkCanvas → `UIElement` + ForChildren; Panel.ZIndex, Grid.IsSharedSizeScope → `UIElement`; ToolBar.OverflowMode → ForChildren(IncludeDescendants); Selector.IsSelected → ForChildren; SpellCheck.* → `TextBoxBase`; JumpList.JumpList → `Application`; ToolTipService/ContextMenuService/Validation/KeyboardNavigation/RenderOptions/InputMethod/TextSearch → ForType(DependencyObject)).

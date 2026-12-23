@@ -1,3 +1,4 @@
+import { evaluateFontFamily } from './fontIndex';
 import type { Catalog, MemberRef } from '../catalog/catalog';
 import type { CatalogType, EventDef, PropDef } from '../catalog/schema';
 import { markupHitAt, parseMarkup, isMarkupValue } from '../parser/markup';
@@ -5,6 +6,8 @@ import { nodeAt, resolveNamespace } from '../parser/queries';
 import type { Range, XamlDocument, XamlElement } from '../parser/types';
 import { resolveAttribute, resolveElement } from './resolve';
 import type { HoverResult } from './types';
+import { expandedXml, parseGridLengthList } from './gridLength';
+import { sinceLabel } from './wpfVersion';
 
 const inR = (r: Range | null, o: number): boolean => !!r && o >= r.start && o <= r.end;
 const code = (s: string): string => `\`${s}\``;
@@ -35,6 +38,15 @@ function propMd(cat: Catalog, ref: MemberRef<PropDef>, attached: boolean): strin
   if (members) lines.push(`Values: ${members.slice(0, 12).map(code).join(' | ')}${members.length > 12 ? ' …' : ''}`);
   else if (d.kind === 'thickness') lines.push('Format: `all` · `horizontal,vertical` · `left,top,right,bottom`');
   else if (d.kind === 'gridlength') lines.push('Format: `Auto` · `*` · `2*` · pixels');
+  else if (d.kind === 'gridLengthList') {
+    const axis = ref.name === 'RowDefinitions' ? 'Row' : 'Column';
+    lines.push(`**String shorthand** (${d.shorthandSince ? `${sinceLabel(d.shorthandSince)}+` : 'newer WPF'}): \`${ref.name}="Auto, *, 2*, 100"\` — entries separated by comma or space; each is \`Auto\`, \`*\`, \`N*\` or a number (optional \`px\`/\`in\`/\`cm\`/\`pt\`). Sets only ${axis === 'Row' ? 'Height' : 'Width'}: use <${'Grid.' + ref.name}> for MinWidth, MaxWidth, SharedSizeGroup or names.`);
+    lines.push('```xml\n' + expandedXml(axis, ['Auto', '*', '2*']) + '\n```');
+  }
+  if (d.since) lines.push(`Requires WPF of ${sinceLabel(d.since)} or newer.`);
+  const af = d.attachedFor;
+  if (attached && af?.children?.length) lines.push(`Applies to ${af.descendants ? 'descendants' : 'direct children'} of **${af.children.join(' / ')}** only${d.target ? ` (target: ${code(d.target)})` : ''}.`);
+  else if (attached && d.target) lines.push(`Target: ${code(d.target)}.`);
   return lines.join('\n\n');
 }
 
@@ -102,6 +114,26 @@ export function hoverAt(cat: Catalog, doc: XamlDocument, offset: number): HoverR
       return null;
     }
     const def = ai.prop?.def;
+    if (def?.kind === 'gridLengthList' && ai.prop) {
+      const r = parseGridLengthList(a.raw);
+      const axis = ai.prop.name === 'RowDefinitions' ? 'Row' : 'Column';
+      if (r.ok && r.tokens.length) return { range: a.valueRange, markdown: `**${r.tokens.length} ${axis.toLowerCase()}${r.tokens.length === 1 ? '' : 's'}** — equivalent to:\n\n\`\`\`xml\n${expandedXml(axis, r.tokens.map((t) => (t.kind === 'auto' ? 'Auto' : t.kind === 'star' && t.value === 1 ? '*' : t.text)))}\n\`\`\`` };
+      if (!r.ok) return { range: a.valueRange, markdown: `⚠ ${r.error}` };
+    }
+    if (def?.kind === 'font') {
+      const ev = evaluateFontFamily(a.value);
+      const rel = offset - a.valueRange.start;
+      const hit = ev?.parts.find((p) => rel >= p.part.start && rel <= p.part.end);
+      if (ev && hit && hit.status.state !== 'unknown') {
+        const r = { start: a.valueRange.start + hit.part.start, end: a.valueRange.start + hit.part.end } as Range;
+        if (hit.status.state === 'installed') {
+          const f = hit.status.font;
+          const kind = f.isMonospace ? ' · monospace' : f.isSymbol ? ' · symbols' : '';
+          return { range: r, markdown: `✔ **${f.name}** — installed (${f.source}${kind})${f.name.toLowerCase() !== hit.part.text.toLowerCase() ? `\n\nmatched by its localized name '${hit.part.text}'` : ''}` };
+        }
+        return { range: r, markdown: `⚠ **${hit.part.text}** — not installed. ${ev.effective ? `WPF will use '${ev.effective}' (next installed font of the list).` : 'WPF will fall back to its default font (Segoe UI / Global User Interface).'}` };
+      }
+    }
     const enumName = def?.enum;
     if (enumName) {
       const m = cat.enumMembers(enumName)?.find((x) => x.toLowerCase() === a.value.trim().toLowerCase());

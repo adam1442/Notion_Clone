@@ -117,9 +117,13 @@ export const xamlMonarch: Monaco.languages.IMonarchLanguage = {
   },
 };
 
+export const XAML_WORD_PATTERN = /[\w.:\-\u00C0-\uFFFF]+/g;
+
 export const xamlConfiguration: Monaco.languages.LanguageConfiguration = {
   comments: { blockComment: ['<!--', '-->'] },
   brackets: [['<!--', '-->'], ['<', '>'], ['{', '}'], ['(', ')'], ['[', ']']],
+  /** Also pair `{` / `'` / `[` right before a closing quote (typing `{` inside `""` must give `"{}"`). */
+  autoCloseBefore: ';:.,=}])>\'" \n\t',
   autoClosingPairs: [
     { open: '{', close: '}' },
     { open: '[', close: ']' },
@@ -130,7 +134,8 @@ export const xamlConfiguration: Monaco.languages.LanguageConfiguration = {
   ],
   surroundingPairs: [{ open: '"', close: '"' }, { open: "'", close: "'" }, { open: '{', close: '}' }, { open: '<', close: '>' }],
   colorizedBracketPairs: [],
-  wordPattern: /(-?\d*\.\d\w*)|([^\s`~!@#$%^&*()=+[{\]}\\|;:'",<>/?]+)/g,
+  /** Same grammar as the XAML name token (`[\w.:\-]+` + non-ASCII letters): double-click, linked editing and the tag-pair sync agree. */
+  wordPattern: XAML_WORD_PATTERN,
   onEnterRules: [
     {
       beforeText: new RegExp('<([_:\\w][_:\\w-.\\d]*)([^/>]*(?!/)>)[^<]*$', 'i'),

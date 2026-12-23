@@ -13,7 +13,39 @@ export interface PropDef {
   /** Literal suggestions / the full set for string-like props. */
   values?: string[];
   doc?: string;
-  kind?: 'brush' | 'thickness' | 'gridlength' | 'double' | 'bool' | 'color' | 'font' | 'uri' | 'string' | 'int';
+  kind?: 'brush' | 'thickness' | 'gridlength' | 'gridLengthList' | 'cornerRadius' | 'point' | 'size' | 'rect' | 'duration' | 'geometry' | 'double' | 'bool' | 'color' | 'font' | 'uri' | 'string' | 'int';
+  /** First WPF major (`net9.0`…) that has this member. Items are never hidden; they are flagged (W2 WP-D). */
+  since?: WpfVersion;
+  /** For `kind: 'gridLengthList'`: first version whose XAML accepts the string form (`ColumnDefinitions="*,Auto"`; .NET 10). */
+  shorthandSince?: WpfVersion;
+  /** Attached properties: where the getter is browsable (mirrors `AttachedPropertyBrowsable*` attributes). */
+  attachedFor?: AttachedFor;
+  /** Attached properties: type of the getter's first parameter (`UIElement`, `DependencyObject`, `TextBoxBase`…). */
+  target?: string;
+  /** Backed by a dependency property (settable or not). */
+  isDP?: boolean;
+  /** Read-only dependency property (`IsMouseOver`): offered in Trigger/Condition `Property`, never as an attribute. */
+  readOnlyDP?: boolean;
+  /** `[Obsolete]` / completion shows a strike-through. */
+  obsolete?: boolean;
+  /** `[EditorBrowsable(Never)]` — excluded from completion. */
+  hidden?: boolean;
+}
+
+export type WpfVersion = 'net8.0' | 'net9.0' | 'net10.0' | 'net11.0';
+export const wpfMajorOf = (v: WpfVersion): number => Number(/^net(\d+)/.exec(v)?.[1] ?? 0);
+
+/** Applicability of an attached property (see service/attached.ts `isAttachedApplicable`). */
+export interface AttachedFor {
+  /** `[AttachedPropertyBrowsableForChildren]`: only on direct children of these owner types (`descendants`: any depth). */
+  children?: string[];
+  descendants?: boolean;
+  /** `[AttachedPropertyBrowsableForType]`: element must derive from one of these. */
+  types?: string[];
+  /** `[AttachedPropertyBrowsableWhenAttributePresent]`: attribute type name (informational, never filters). */
+  whenAttribute?: string;
+  /** Heuristic (NOT enforced by WPF): the property is only worth suggesting on these types (`VirtualizingPanel.*` → ItemsControl). */
+  relevant?: string[];
 }
 
 export interface EventDef {
@@ -39,6 +71,11 @@ export interface CatalogType {
   props?: Record<string, PropDef>;
   events?: Record<string, EventDef>;
   doc?: string;
+  since?: WpfVersion;
+  /** Attribute names offered first (in this order) for elements of this type (searched along the base chain). */
+  common?: string[];
+  obsolete?: boolean;
+  hidden?: boolean;
 }
 
 /** One catalog file / bundle. */

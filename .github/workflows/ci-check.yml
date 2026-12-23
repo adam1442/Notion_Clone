@@ -1,0 +1,46 @@
+name: ci-check
+# Manual + push. ubuntu: headless TS suites + Linux xunit tests of the WPF-free host logic.
+# windows: builds the real WPF host and runs --selftest / --diagnostics, uploading PNG + reports as an artifact
+# (so the real WPF output can be downloaded without installing anything).
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+    paths: ['src/**', 'scripts/**', 'tools/**', 'package*.json', '.github/workflows/ci-check.yml']
+
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20, cache: npm }
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: 8.0.x }
+      - run: npm ci
+      - run: node scripts/run-wpf-roadmap-checks.mjs
+      - run: npx tsc --noEmit
+      - run: dotnet test tools/XamlPreviewHost.Tests -c Release
+
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: |
+            8.0.x
+            10.0.x }
+      - name: Build the WPF host
+        run: dotnet build tools/XamlPreviewHost -c Release -o out/host
+      - name: Self-test (render + Grid polyfill + font probe) and diagnostics
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force out/selftest | Out-Null
+          $p = Start-Process out/host/XamlPreviewHost.exe -ArgumentList '--selftest','--out','out/selftest' -Wait -PassThru
+          "selftest exit code: $($p.ExitCode)" | Tee-Object out/selftest/exit-code.txt
+          $d = Start-Process out/host/XamlPreviewHost.exe -ArgumentList '--diagnostics','--font','Segoe UI','--font','Consolas','--out','out/selftest' -Wait -PassThru
+          "diagnostics exit code: $($d.ExitCode)" | Tee-Object -Append out/selftest/exit-code.txt
+          dotnet --list-runtimes | Tee-Object out/selftest/runtimes.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: preview-host-selftest, path: out/selftest }

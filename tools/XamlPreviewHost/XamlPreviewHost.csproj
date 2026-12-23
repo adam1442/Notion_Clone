@@ -1,11 +1,12 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!-- Kekenik Code XAML preview companion. Renders XAML with the real WPF engine and returns PNG + element map.
-       Framework-dependent: any .NET desktop runtime >= 8 works (RollForward=Major). -->
+       Framework-dependent: any .NET desktop runtime >= 8 works; the NEWEST installed one is used (RollForward=LatestMajor). -->
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net8.0-windows</TargetFramework>
-    <RollForward>Major</RollForward>
+    <!-- LatestMajor (not Major): "Major" keeps .NET 8 when 8 AND 10/11 are installed (Minor policy applies if the requested major exists). LatestMajor always picks the highest installed runtime. -->
+    <RollForward>LatestMajor</RollForward>
     <UseWPF>true</UseWPF>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
@@ -15,7 +16,8 @@
     <StartupObject>XamlPreviewHost.Program</StartupObject>
     <Version>1.0.0</Version>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
-    <InvariantGlobalization>true</InvariantGlobalization>
+    <!-- false on purpose (W3): WPF resolves localized font family names (e.g. Persian) through CultureInfo; invariant mode only allows predefined cultures. Windows uses NLS, so no ICU memory cost. -->
+    <InvariantGlobalization>false</InvariantGlobalization>
     <TieredPGO>false</TieredPGO>
     <ServerGarbageCollector>false</ServerGarbageCollector>
     <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>

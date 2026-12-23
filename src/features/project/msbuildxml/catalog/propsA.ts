@@ -121,7 +121,7 @@ export const PROPS_A: readonly PropDef[] = [
   B(N, 'RunAnalyzersDuringLiveAnalysis', 'Run analyzers in the IDE.', 'true'),
   B(N, 'RunAnalyzers', 'Run analyzers at all.', 'true'),
   p(N, 'CodeAnalysisRuleSet', 'path', 'Path of a .ruleset file.'),
-  p(L, 'LangVersion', 'string', 'C# language version: latest, preview, default, or a number like 12.0.', ['latest', 'preview', 'default', 'latestMajor', '13.0', '12.0', '11.0', '10.0', '9.0', '8.0', '7.3'], 'default'),
+  p(L, 'LangVersion', 'string', 'C# language version: latest, preview, default, or a number like 12.0.', ['latest', 'preview', 'default', 'latestMajor', '15.0', '14.0', '13.0', '12.0', '11.0', '10.0', '9.0', '8.0', '7.3'], 'default'),
   p(L, 'Nullable', 'enum', 'Nullable reference types context.', ['enable', 'disable', 'warnings', 'annotations']),
   B(L, 'ImplicitUsings', 'Add global usings for the SDK (use enable/disable).'),
   B(L, 'AllowUnsafeBlocks', 'Allow unsafe code.'),

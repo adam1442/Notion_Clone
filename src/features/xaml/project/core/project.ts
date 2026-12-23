@@ -11,6 +11,8 @@ import { xAttr } from '../xutil';
 export interface ProjectSettings {
   bindingDiagnostics: Sev;
   resourceDiagnostics: Sev;
+  /** W5 `xaml.inspections.unusedResource` (undefined = off; the runtime service turns it on, never in Power Save). */
+  unusedResources?: Sev;
 }
 
 export const DEFAULT_PROJECT_SETTINGS: ProjectSettings = { bindingDiagnostics: 'hint', resourceDiagnostics: 'warning' };
@@ -23,6 +25,8 @@ export interface ProjectInfo {
   rootNamespace: string;
   implicitUsings: boolean;
   packages: string[];
+  /** `<TargetFramework(s)>` of the project (`net8.0-windows`, …); drives WPF version gating (service/wpfVersion.ts). */
+  tfms?: string[];
 }
 
 interface XamlEntry {

@@ -3,6 +3,8 @@ import { buildCatalog, validateCatalogFile } from '../catalog/index';
 import { CORE } from '../catalog/data/core';
 import { CONTROLS } from '../catalog/data/controls';
 import { GRAPHICS } from '../catalog/data/graphics';
+import { EXTRA } from '../catalog/data/extra';
+import { MODERN } from '../catalog/data/modern';
 import { STYLING } from '../catalog/data/styling';
 import { MOTION } from '../catalog/data/motion';
 import { DIRECTIVES, XAML_TYPES } from '../catalog/data/ext';
@@ -10,7 +12,7 @@ import { createXamlLanguageService, completionContributors, DEFAULT_SETTINGS, ty
 import { BROKEN, FIXTURES, MATERIAL_CATALOG_JSON, MATERIAL_USAGE, PERSIAN, bigValidDocument } from './fixtures';
 import { caret, eq, first, truthy, type Report } from './checkKit';
 
-export const makeCatalog = () => buildCatalog([CORE, CONTROLS, GRAPHICS, STYLING, MOTION], XAML_TYPES, DIRECTIVES);
+export const makeCatalog = () => buildCatalog([CORE, CONTROLS, GRAPHICS, STYLING, MOTION, EXTRA, MODERN], XAML_TYPES, DIRECTIVES);
 export const makeService = (over: Partial<XamlSettings> = {}) => createXamlLanguageService({ catalog: makeCatalog(), settings: () => ({ ...DEFAULT_SETTINGS, ...over }) });
 
 const P = 'http://schemas.microsoft.com/winfx/2006/xaml/presentation';
@@ -35,7 +37,8 @@ export function runServiceChecks(report: Report): { catalogTypes: number } {
 
   const comp: [string, string, string[], string[]][] = [
     ['children of Grid', '<Grid>\n  <|', ['Button', 'StackPanel', 'Grid.RowDefinitions'], []],
-    ['attributes of Button', '<Button |', ['Content', 'Click', 'Grid.Row', 'x:Name', 'IsDefault', 'Canvas.Left'], []],
+    ['attributes of Button', '<Button |', ['Content', 'Click', 'x:Name', 'IsDefault'], ['Grid.Row', 'Canvas.Left']],
+    ['attributes of Button inside a Grid (W2: attached props are parent-aware)', '<Grid><Button |', ['Grid.Row', 'Grid.Column', 'Content'], ['DockPanel.Dock', 'Canvas.Left']],
     ['xmlns declarations on the root', `<Window xmlns="${P}" xmlns:x="${X}" |`, ['xmlns:d', 'xmlns:mc', 'xmlns:sys', 'x:Class'], []],
     ['existing attributes excluded', '<Button Width="3" |', ['Height'], ['Width']],
     ['partial attribute', '<Button Con|', ['Content', 'Command'], []],

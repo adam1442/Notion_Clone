@@ -3,6 +3,9 @@ import { SEMANTIC_LEGEND, SEMANTIC_TOKEN_TYPES } from '@/features/editor/monaco/
 import type { Range } from './parser/types';
 import type { SemType, SymbolKindName, XamlDiagnostic, XamlLanguageServiceLike } from './adapterTypes';
 import type { XamlSettings } from './service/types';
+import { XAML_WORD_PATTERN } from './highlight/monarch';
+import { applyEdits, isTypingCandidate, planTyping, resolveCarets, typingNeedsParse, type Edit, type PlannedCaret, type TypingSettings } from './service/typing';
+import { TagPairSync, touchesNameToken } from './tagSync';
 
 type M = typeof Monaco;
 type Model = Monaco.editor.ITextModel;
@@ -53,7 +56,7 @@ function symbolKind(m: M, k: SymbolKindName): Monaco.languages.SymbolKind {
   }
 }
 
-export function installProviders(host: AdapterHost): Monaco.IDisposable[] {
+export function installProviders(host: AdapterHost, lang: string = LANG): Monaco.IDisposable[] {
   const { monaco: m, service: svc } = host;
   const L = m.languages;
   const parse = (model: Model) => svc.parse(model.getValue(), model.getVersionId(), model.uri.toString());
@@ -64,7 +67,7 @@ export function installProviders(host: AdapterHost): Monaco.IDisposable[] {
   };
   const out: Monaco.IDisposable[] = [];
 
-  out.push(L.registerCompletionItemProvider(LANG, {
+  out.push(L.registerCompletionItemProvider(lang, {
     triggerCharacters: ['<', ' ', ':', '.', '{', '=', '"', "'", '/', ',', '\n'],
     provideCompletionItems(model, position, _ctx, token) {
       if (!host.featuresOn(model)) return { suggestions: [] };
@@ -87,6 +90,7 @@ export function installProviders(host: AdapterHost): Monaco.IDisposable[] {
             insertTextRules: e.isSnippet ? L.CompletionItemInsertTextRule.InsertAsSnippet : undefined,
             documentation: e.documentation ? { value: e.documentation } : undefined,
             commitCharacters: e.commitCharacters,
+            tags: e.deprecated ? [L.CompletionItemTag.Deprecated] : undefined,
             command: e.command ? { id: e.command.id, title: '', arguments: [e.command.args] } : e.retrigger ? { id: 'editor.action.triggerSuggest', title: '' } : undefined,
             additionalTextEdits: e.additionalEdits?.map((x) => ({ range: toRange(m, model, x.range), text: x.text })),
           };
@@ -95,7 +99,7 @@ export function installProviders(host: AdapterHost): Monaco.IDisposable[] {
     },
   }));
 
-  out.push(L.registerHoverProvider(LANG, {
+  out.push(L.registerHoverProvider(lang, {
     provideHover(model, position) {
       if (!host.featuresOn(model)) return null;
       const h = svc.hover(parse(model), model.getOffsetAt(position));
@@ -103,7 +107,7 @@ export function installProviders(host: AdapterHost): Monaco.IDisposable[] {
     },
   }));
 
-  out.push(L.registerDocumentSymbolProvider(LANG, {
+  out.push(L.registerDocumentSymbolProvider(lang, {
     displayName: 'XAML',
     provideDocumentSymbols(model) {
       if (!host.featuresOn(model)) return [];
@@ -114,7 +118,7 @@ export function installProviders(host: AdapterHost): Monaco.IDisposable[] {
     },
   }));
 
-  out.push(L.registerFoldingRangeProvider(LANG, {
+  out.push(L.registerFoldingRangeProvider(lang, {
     provideFoldingRanges(model) {
       if (!host.featuresOn(model)) return [];
       return svc.folding(parse(model)).map((f) => ({
@@ -124,7 +128,7 @@ export function installProviders(host: AdapterHost): Monaco.IDisposable[] {
     },
   }));
 
-  out.push(L.registerSelectionRangeProvider(LANG, {
+  out.push(L.registerSelectionRangeProvider(lang, {
     provideSelectionRanges(model, positions) {
       if (!host.featuresOn(model)) return [];
       const doc = parse(model);
@@ -132,15 +136,15 @@ export function installProviders(host: AdapterHost): Monaco.IDisposable[] {
     },
   }));
 
-  out.push(L.registerLinkedEditingRangeProvider(LANG, {
+  out.push(L.registerLinkedEditingRangeProvider(lang, {
     provideLinkedEditingRanges(model, position) {
       if (!host.featuresOn(model)) return null;
       const r = svc.linkedEditing(parse(model), model.getOffsetAt(position));
-      return r ? { ranges: r.map((x) => toRange(m, model, x)), wordPattern: /[\w.:\-]+/ } : null;
+      return r ? { ranges: r.map((x) => toRange(m, model, x)), wordPattern: XAML_WORD_PATTERN } : null;
     },
   }));
 
-  out.push(L.registerDocumentSemanticTokensProvider(LANG, {
+  out.push(L.registerDocumentSemanticTokensProvider(lang, {
     getLegend: () => SEMANTIC_LEGEND,
     provideDocumentSemanticTokens(model) {
       const s = host.settings();
@@ -165,28 +169,138 @@ export function installProviders(host: AdapterHost): Monaco.IDisposable[] {
   return out;
 }
 
-/** Applies the single-character auto-close edit after typing `>` or `/` (see service.autoClose). */
-export function watchAutoClose(host: AdapterHost, model: Model): Monaco.IDisposable {
+export function typingSettings(s: XamlSettings): TypingSettings {
+  return {
+    closeTag: s.autoCloseTags,
+    completeEndTag: s.autoCloseTags && s.typingEndTagOnSlash,
+    selfClose: s.typingSelfClose,
+    equalsQuotes: s.typingEqualsQuotes,
+    braceSuggest: s.typingBraceSuggest,
+    alignAttributes: s.typingAlignAttributes,
+  };
+}
+
+/**
+ * Smart typing for one model: auto-close (`>`, `</`, `/`), `=""`, markup-extension suggest, align-attributes on Enter, and the
+ * TagPairSync fallback for renaming tag pairs. Works from `model.onDidChangeContent` (there is no `onDidType` in Monaco 0.58) and
+ * applies the result in a MICROTASK with `editor.executeEdits` on the editor that produced the change (found by comparing the
+ * selections with the change, so there is no focus requirement: split panes, tests and IME work). `executeEdits` pushes no undo
+ * stop, so the planned edit normally joins the keystroke's undo step (verified on the dev route `#/dev/xaml-typing`).
+ * Undo/redo/flush and multi-character insertions (paste, completion items) are ignored. All decisions are made by the pure planners
+ * in `service/typing.ts` and `tagSync.ts`.
+ */
+export function watchTyping(host: AdapterHost, model: Model): Monaco.IDisposable {
   const m = host.monaco;
+  let snapshot = model.getValue(); // text AFTER the last change we saw (immutable strings: slices are cheap ropes)
+  let snapshotVersion = model.getVersionId();
+  let busy = false;
+  const sync = new TagPairSync();
+
+  const run = (ed: Monaco.editor.ICodeEditor, list: Edit[], target: { start: number; end: number; rtl: boolean }[], retrigger: boolean): void => {
+    busy = true;
+    try {
+      const ops = list.map((x) => {
+        const a = model.getPositionAt(x.start);
+        const b = model.getPositionAt(x.end);
+        return { range: new m.Range(a.lineNumber, a.column, b.lineNumber, b.column), text: x.text };
+      });
+      ed.executeEdits('xaml.typing', ops, () =>
+        target.map((t) => {
+          const a = model.getPositionAt(t.start);
+          const b = model.getPositionAt(t.end);
+          return t.rtl ? new m.Selection(b.lineNumber, b.column, a.lineNumber, a.column) : new m.Selection(a.lineNumber, a.column, b.lineNumber, b.column);
+        }),
+      );
+    } finally {
+      busy = false;
+    }
+    if (retrigger) ed.trigger('xaml.typing', 'editor.action.triggerSuggest', {});
+  };
+
   return model.onDidChangeContent((e) => {
-    if (e.isUndoing || e.isRedoing || e.isFlush || e.changes.length !== 1) return;
-    const c = e.changes[0];
-    if (c.text !== '>' && c.text !== '/') return;
-    if (!host.settings().autoCloseTags || !host.featuresOn(model)) return;
-    const typed = c.text as '>' | '/';
-    const after = c.rangeOffset + 1;
-    setTimeout(() => {
-      if (model.isDisposed()) return;
-      const ed = m.editor.getEditors().find((x) => x.getModel() === model && x.hasTextFocus());
-      const sel = ed?.getSelection();
-      if (!ed || !sel || !sel.isEmpty() || model.getOffsetAt(sel.getStartPosition()) !== after) return;
-      const edit = host.service.autoClose(host.service.parse(model.getValue(), model.getVersionId(), model.uri.toString()), after, typed);
-      if (!edit) return;
-      const p = model.getPositionAt(edit.at);
-      const col = p.column + (edit.caret - edit.at); // post-edit caret column (the inserted text is single-line)
-      ed.executeEdits('xaml.autoclose', [{ range: new m.Range(p.lineNumber, p.column, p.lineNumber, p.column), text: edit.text, forceMoveMarkers: edit.caret !== edit.at }], [
-        new m.Selection(p.lineNumber, col, p.lineNumber, col),
-      ]);
-    }, 0);
+    if (e.isFlush) {
+      snapshot = model.getValue();
+      snapshotVersion = e.versionId;
+      return;
+    }
+    const prev = snapshot;
+    const prevVersion = snapshotVersion;
+    snapshotVersion = e.versionId;
+    let post = prev;
+    for (const c of e.changes) post = post.slice(0, c.rangeOffset) + c.text + post.slice(c.rangeOffset + c.rangeLength); // changes arrive end→start
+    if (post.length !== model.getValueLength()) post = model.getValue();
+    snapshot = post;
+    if (busy || e.isUndoing || e.isRedoing || !host.featuresOn(model)) return;
+    const s = host.settings();
+    const changes = e.changes;
+    const nameEdit = s.tagPairSync && changes.every((c) => touchesNameToken(prev, { offset: c.rangeOffset, removed: c.rangeLength, text: c.text }));
+    if (!nameEdit) sync.reset();
+    if (!nameEdit && !changes.every((c) => isTypingCandidate(c.text))) return;
+    const version = e.versionId;
+    // changed spans in post-change coordinates, ascending
+    let shift = 0;
+    const spans = [...changes]
+      .sort((a, b) => a.rangeOffset - b.rangeOffset)
+      .map((c) => {
+        const start = c.rangeOffset + shift;
+        shift += c.text.length - c.rangeLength;
+        return { start, end: start + c.text.length, text: c.text };
+      });
+    queueMicrotask(() => {
+      if (busy || model.isDisposed() || model.getVersionId() !== version) return;
+      const editors = m.editor.getEditors().filter((x) => x.getModel() === model);
+      const offsetOf = (sel: Monaco.Selection, end: boolean): number => model.getOffsetAt(end ? sel.getEndPosition() : sel.getStartPosition());
+      if (nameEdit) {
+        const out = sync.plan(prev, (t) => host.service.parse(t, prevVersion, model.uri.toString()), changes.map((c) => ({ offset: c.rangeOffset, removed: c.rangeLength, text: c.text })));
+        if (!out) return;
+        const ed = editors.find((x) => (x.getSelections() ?? []).some((sel) => spans.some((sp) => offsetOf(sel, true) >= sp.start && offsetOf(sel, true) <= sp.end)));
+        if (!ed) return;
+        const map = applyEdits(post, out).map;
+        run(ed, out, (ed.getSelections() ?? []).map((sel) => ({ start: map(offsetOf(sel, false)), end: map(offsetOf(sel, true)), rtl: sel.getDirection() === m.SelectionDirection.RTL })), false);
+        return;
+      }
+      const ts = typingSettings(s);
+      const planned: PlannedCaret[] = spans.map((sp) => ({ at: sp.text === '{}' ? sp.start + 1 : sp.end, plan: null }));
+      if (!spans.some((sp, i) => typingNeedsParse(post, { offset: planned[i].at, text: sp.text }))) return;
+      const doc = host.service.parse(post, version, model.uri.toString());
+      spans.forEach((sp, i) => (planned[i].plan = planTyping(doc, { offset: planned[i].at, text: sp.text }, ts)));
+      if (!planned.some((p) => p.plan)) return;
+      const res = resolveCarets(planned);
+      if (!res) return;
+      const ed = editors.find((x) => {
+        const sl = x.getSelections() ?? [];
+        return sl.length === planned.length && sl.every((sel) => sel.isEmpty() && planned.some((p) => p.at === offsetOf(sel, false)));
+      });
+      if (!ed) return;
+      const target = (ed.getSelections() ?? []).map((sel) => {
+        const i = planned.findIndex((p) => p.at === offsetOf(sel, false));
+        return { start: res.carets[i], end: res.carets[i], rtl: false };
+      });
+      run(ed, res.edits, target, planned.some((p) => p.plan?.retrigger));
+    });
   });
+}
+
+/**
+ * Turns Monaco's native linked editing on for XAML models only (the option is editor-wide and off by default, which is why tag
+ * renaming never worked). Other languages keep the default (off), so their LSP providers are unaffected.
+ */
+export function installLinkedEditingOption(host: AdapterHost, isXaml: (model: Model) => boolean = (x) => x.getLanguageId() === LANG): { reapply(): void; dispose(): void } {
+  const m = host.monaco;
+  const hooked = new WeakSet<object>();
+  const subs: Monaco.IDisposable[] = [];
+  const apply = (ed: Monaco.editor.ICodeEditor): void => {
+    const model = ed.getModel();
+    const on = !!model && isXaml(model) && host.settings().linkedEditing && host.featuresOn(model);
+    if (ed.getOption(m.editor.EditorOption.linkedEditing) !== on) ed.updateOptions({ linkedEditing: on });
+  };
+  const hook = (ed: Monaco.editor.ICodeEditor): void => {
+    if (hooked.has(ed)) return;
+    hooked.add(ed);
+    apply(ed);
+    subs.push(ed.onDidChangeModel(() => apply(ed)));
+  };
+  m.editor.getEditors().forEach(hook);
+  subs.push(m.editor.onDidCreateEditor(hook));
+  return { reapply: () => m.editor.getEditors().forEach(apply), dispose: () => subs.forEach((x) => x.dispose()) };
 }

@@ -87,6 +87,11 @@ export const csharpMonarch: Monaco.languages.IMonarchLanguage = {
       [/\b(?:file|scoped|required|record|field|managed|unmanaged|notnull|when|with|and|or|not|alias)\b(?=\s+[\p{L}_@([{"])/u, 'keyword'],
       [/\bfield\b(?=\s*[;).,\]]|\s*=>?)/, 'keyword'],
       [/\bglobal(?=::)/, 'keyword'],
+      // C# 14/15 contextual keywords, only where they unambiguously start a declaration (identifiers named union/closed/extension stay identifiers)
+      [/\bunion\b(?=\s+@ident\s*[(<{])/, 'keyword'],
+      [/\bclosed\b(?=\s+(?:abstract|partial|sealed|static|record|class|struct)\b)/, 'keyword'],
+      [/\bextension\b(?=\s*(?:<[^<>()]*>)?\s*\([^()]*\)\s*(?:where\b[^{;]*)?(?:\{|$))/, 'keyword'],
+      [/(\[)(\s*)(with)(?=\s*\()/, ['delimiter.square', '', 'keyword']],
       [/\b(?:select|from|orderby|group|into|join|let|on|equals|by|ascending|descending)\b(?=\s+[\p{L}_@([])/u, 'keyword.query'],
       // identifiers
       [/@ident(?=\s*(?:<[^<>()]*>)?\s*\()/, { cases: { '@controlKeywords': 'keyword.control', '@keywords': 'keyword', 'nameof|typeof|sizeof': 'keyword', '@default': 'method' } }],

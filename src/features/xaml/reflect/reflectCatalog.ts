@@ -1,5 +1,6 @@
 import { platform } from '@/app/services';
 import { createLogger } from '@/core/log';
+import { highestDesktopMajor } from '../preview/runtimeDetect';
 import { isPowerSave } from '@/features/resources/powerSave';
 import { isTrusted } from '@/features/trust/trustCore';
 import { join } from '@/platform/path';
@@ -23,6 +24,8 @@ export interface ReflectResult { ok: boolean; types: number; message: string }
 const KIND_OF_TYPE: Record<string, PropDef['kind']> = {
   bool: 'bool', 'bool?': 'bool', double: 'double', int: 'int', string: 'string', Brush: 'brush', Thickness: 'thickness', GridLength: 'gridlength',
   Color: 'color', FontFamily: 'font', Uri: 'uri', ImageSource: 'uri',
+  // W2 WP-E: well-known WPF value types whose TypeConverter grammar we can validate (service/values.ts)
+  CornerRadius: 'cornerRadius', Point: 'point', Size: 'size', Rect: 'rect', Duration: 'duration', TimeSpan: 'duration', KeyTime: 'duration', Geometry: 'geometry', StreamGeometry: 'geometry', PathGeometry: 'geometry',
 };
 const SKIP_DLL = /^(System\.|Microsoft\.|Presentation|WindowsBase|netstandard|mscorlib|UIAutomation|ReachFramework|DirectWriteForwarder|Accessibility|api-ms|clrcompression|clrjit|coreclr|hostfxr|hostpolicy|createdump|D3DCompiler|vcruntime|msvcp|ucrt|WindowsFormsIntegration)/i;
 const MAX_DLLS = 60;
@@ -127,7 +130,9 @@ export function loadReflectedCatalogs(catalog: Catalog, root: string | undefined
     const dir = join(info.appDataDir, 'xaml-catalog');
     await platform().fs.mkdir(dir, true).catch(() => undefined);
     const st = await platform().fs.stat(host).catch(() => null);
-    const hostKey = `${host}|${st?.mtimeMs ?? 0}|${st?.size ?? 0}`;
+    // the runtime the dump will run on (newest installed Desktop Runtime, host RollForward=LatestMajor) is part of the key: a new runtime ⇒ re-dump
+    const rt = await highestDesktopMajor().catch(() => undefined);
+    const hostKey = `${host}|${st?.mtimeMs ?? 0}|${st?.size ?? 0}|rt${rt ?? '?'}`;
     const msgs: string[] = [];
     let total = 0;
     const wpf = await reflectOne(catalog, host, join(dir, `wpf-${hash(hostKey)}.json`), hostKey, [], 'WPF');

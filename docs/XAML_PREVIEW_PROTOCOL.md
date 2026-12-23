@@ -1,6 +1,6 @@
 # XAML Preview Host — protocol, pipeline, limits (agent 25A, series part 8/14)
 
-`tools/XamlPreviewHost` is a small WPF companion process (`net8.0-windows`, `RollForward=Major`, framework-dependent, ≈0.3 MB).
+`tools/XamlPreviewHost` is a small WPF companion process (`net8.0-windows`, `RollForward=LatestMajor` since W3, framework-dependent, ≈0.3 MB).
 It renders XAML with the **real WPF engine** and returns a PNG, an element map and a source map. The editor integration is part 25B.
 It runs **only while a preview is open** (no permanent RAM cost), shows no window, and never writes to stdout except framed messages.
 
@@ -166,3 +166,44 @@ dotnet publish tools/XamlPreviewHost -c Release -r win-x64 --self-contained fals
 ```
 CI: `actions/setup-dotnet@v4` (8.0.x, no prerelease) + the publish step, both `continue-on-error: true`; the packaging step copies `dist-portable/tools/xaml-preview` into `tools\xaml-preview` of the ZIP if `XamlPreviewHost.exe` exists.
 A build on a non-Windows machine needs `-p:EnableWindowsTargeting=true` (already set in the csproj).
+
+
+## 8. Protocol v2 (W3) — additive, negotiated, v1 stays valid
+
+**Negotiation.** The client's `hello` carries `protocol: 2`. The host answers `min(client, 2)` (a client that sends nothing is v1 and gets `1`, so an old editor keeps working). The v2 client accepts any host protocol in `1…2`; a v1 host has no `capabilities`, and the client then strips `sessionId`/`priority` and reports `listFonts`/`diagnostics`/`cancel` as unavailable (`null`/`false`, never an error).
+
+`hello` response (v2 additions): `capabilities: ['sessions','cancel','priority','listFonts','diagnostics','themeMode','gridShorthandPolyfill','errorDetail','viewOverrides']` (W4: `inspect` was advertised by W3 but never implemented — removed; see §11 for the status of the inspector), `minProtocol`, `wpfMajor` (the WPF major the host REALLY runs on), `processArch`, `workingSetMb`.
+
+**Sessions.** `render`, `hitTest`, `closeSession`, `cancel` take an optional `sessionId` (string); every response echoes it. The host keeps one `SessionState` per id (visual tree, uid set, element map; LRU-bounded at 6 sessions, the evicted tree is disposed); resource-dictionary caches stay global. Absent `sessionId` = the implicit v1 session `""`.
+* **Latest wins is per session**: a new `render` replaces *queued* renders of the same session only; a running render is aborted only by a newer render of the same session (or `cancel`). Different sessions never cancel each other. One render is in flight at a time (single STA dispatcher).
+* `priority: 'active' | 'background'` — queued active requests are served before queued background ones (no preemption of the running one).
+* `closeSession {sessionId}` → `{ok, sessionCount, hint:'closed'|'unknown session'}`; frees the tree immediately.
+* `cancel {targetId?}` or `cancel {sessionId?}` → queued matches are answered at once with `{ok:false, cancelled:true, error.kind:'cancelled'}`, the running one stops at its next checkpoint; the `cancel` itself is answered `{ok:true, hint:'N queued and M running request(s) cancelled'}`.
+* Responses of `render` also carry `sessionCount` and `workingSetMb`. Default memory guard `restartWorkingSetMb` is now **450 MB** (was 700) for 4 GB machines.
+* After a host crash the editor keeps its session id list (`previewHost.sessionIds()`); the host state is rebuilt by re-rendering each session.
+
+**listFonts** `{refresh?, projectDir?}` → `{families:[{name, localizedNames?, isSymbol?, isMonospace?, source:'system'|'user'|'project', faces:[{weight,style,stretch}]}], signature, elapsedMs, notes?}`. `signature` = SHA-1 (16 hex) of the font folders' file counts + newest mtimes, the HKCU/HKLM font registry value counts and the project font files — the editor's persisted cache key. `source:'user'` = per-user fonts WPF did not list itself (read from `%LOCALAPPDATA%\Microsoft\Windows\Fonts` + HKCU font registry); the preprocessor then rewrites a plain `FontFamily="X"` to `file:///…/#X`.
+
+**selfDiagnostics** `{fonts?:[names], projectDir?}` → `{diagnostics:[{section,key,value,status}], probes:[{font,width,baselineWidth,applied,resolved,note}]}`; the same report is printed by `XamlPreviewHost.exe --diagnostics [--font "Name"]…`.
+
+**Render options (v2).** `options.gridShorthand: 'auto'|'always'|'never'` (auto = expand `ColumnDefinitions="…"` only when WPF < 10), `options.emulateWpfMajor` (act like an older WPF for polyfills/themes; self-tests).
+
+**Errors.** `error.kind` gains `font | io | host`; `error.exceptionType` and `error.detail` ("Type: message ← Type: message") carry the ORIGINAL exception chain verbatim. `ThemeMode` (root Window or App.xaml Application) is mapped to a Fluent dictionary merged at the lowest precedence when WPF ≥ 9 (`Light`→`Fluent.Light.xaml`, `Dark`→`Fluent.Dark.xaml`, `System`→`Fluent.xaml`), otherwise a warning and Aero2.
+
+## 11. W4 additions — view overrides (capability `viewOverrides`)
+
+`render` accepts three optional string fields (anything else/invalid is ignored; a bad value never fails a render):
+
+| field | values | effect on the host root (`HostRoot.Outer`, so it inherits down the tree) |
+|---|---|---|
+| `flowDirection` | `ltr` \| `rtl` | `FlowDirection` |
+| `language` | BCP-47 tag (`fa-IR`, `en-US`, `zh-Hans-CN`) | `Language = XmlLanguage.GetLanguage(tag)` (culture of `StringFormat`, date/number bindings, localized font names). An invalid tag adds a warning. |
+| `theme` | `light` \| `dark` | forces the Fluent theme (WPF 9+) and wins over the document's `ThemeMode`; on WPF < 9 a warning says the default Aero2 theme is used |
+
+Normalisation is WPF-free (`Rendering/ViewOverrides.cs`, unit-tested: `XamlPreviewHost.Tests/ViewOverridesTests.cs`). The editor sends the fields only when the session's switch is not “default”, and the toolbar disables the **Theme** switch unless the host announced `viewOverrides` (a v1/v2 host without it simply ignores the fields).
+
+Sessions are addressed by `kk:<normalised path>` (one per XAML file, created lazily by its first render, `closeSession` on tab close/delete, re-created after a rename).
+
+**Isolate element** is purely client side (no protocol change): `xamlText` = the original text with everything outside the element replaced by whitespace (so every source position stays valid) and the inherited `xmlns`/`mc:Ignorable` inserted into the element's start tag; the editor undoes the column shift of that one line when it maps the source map/error back.
+
+**Inspector (`inspect`) — NOT implemented.** The planned request/response (uid → type, name, `ActualWidth/Height`, `Margin/Padding/Alignment`, `Grid.Row/Column`, `DataContext` type, value source per set property via `DependencyPropertyHelper.GetValueSource`) is left for a later agent; the capability name `inspect` is reserved for it.

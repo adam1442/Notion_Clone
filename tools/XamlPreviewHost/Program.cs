@@ -9,7 +9,8 @@ namespace XamlPreviewHost;
 /// pumps framed JSON from stdin. No window is ever shown. Exits when stdin closes, on "shutdown", or on --selftest end.
 ///   XamlPreviewHost.exe               stdio protocol (see docs/XAML_PREVIEW_PROTOCOL.md)
 ///   XamlPreviewHost.exe --selftest    renders a built-in sample to selftest.png (+ selftest.json) and exits
-///                                     [--out &lt;dir&gt;]
+///                                     [--out &lt;dir&gt;]  (also: Grid-shorthand polyfill render + font probe)
+///   XamlPreviewHost.exe --diagnostics [--font "Name"]... [--out &lt;dir&gt;]   prints/writes the Preview Diagnostics report
 /// </summary>
 internal static class Program
 {
@@ -27,6 +28,7 @@ internal static class Program
         if (args.Any(a => string.Equals(a, "--dump-catalog", StringComparison.OrdinalIgnoreCase)))
             return CatalogDump.Run(args);
 
+        bool diag = args.Any(a => string.Equals(a, "--diagnostics", StringComparison.OrdinalIgnoreCase));
         var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
         app.DispatcherUnhandledException += (_, e) =>
         {
@@ -37,6 +39,12 @@ internal static class Program
         if (args.Any(a => string.Equals(a, "--selftest", StringComparison.OrdinalIgnoreCase)))
         {
             SelfTest.Begin(app, args);
+            return app.Run();
+        }
+
+        if (diag)
+        {
+            SelfTest.BeginDiagnostics(app, args);
             return app.Run();
         }
 

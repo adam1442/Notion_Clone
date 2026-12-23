@@ -481,3 +481,64 @@ Do each test in **Islands Dark and Islands Light**, at Windows scaling **100 %, 
 * 32-13 **Monaco widgets:** completion list, hover, parameter hints, Ctrl+F widget, rename box: rounded corners, border, shadow and UI font consistent with menus; selected completion row readable in both themes.
 * 32-14 **Contrast:** inactive-panel selection (select a tree row, click into the editor) still visible but dim; links/accent text readable in both themes; primary button with each accent preset.
 * 32-15 **Tabs:** active indicator under the active tab; modified dot becomes ✕ on hover; Persian names; drag a tab (drop marker still visible).
+
+## WPF roadmap W1 — XAML typing (needs the real desktop app / WebView2)
+Everything below was proven in headless Chromium 161 + Monaco 0.58 and in the simulator; WebView2 (Windows) is UNVERIFIED.
+1. [ ] Open `#/dev/xaml-typing` (dev route; in the desktop app via the dev menu or by setting the hash) → the table must end with **ALL PASSED**.
+2. [ ] In a `.xaml` file type `<Grid` then `>` → `</Grid>` appears after the caret; Ctrl+Z once removes both `>` and `</Grid>`.
+3. [ ] Put the caret in `Button` of `<Button>…</Button>`, **immediately** type `x` (no pause) → both tags show `Buttonx`; Ctrl+Z once reverts both. Repeat from the end tag.
+4. [ ] Select the whole name with a double-click and type `Border` → both tags renamed (also for `local:Foo` and `Grid.RowDefinitions`).
+5. [ ] Backspace the whole name, then type a new one → both tags follow.
+6. [ ] `<Button Content="x" ` + `/` → `/>`; `<Button` + `/` → `<Button/>`; `/` inside `Source="a/b"` stays a plain slash.
+7. [ ] `Content` + `=` → `Content=""` with the caret inside and the suggest list open; `{` inside the quotes → `{}` with markup extensions listed.
+8. [ ] Inside `<Button Content="a" Width="2"` press Enter → the new line starts under `Content`.
+9. [ ] Type `</` below an unclosed element with an existing `</Grid>` on the next line → the unclosed element's name is completed.
+10. [ ] Settings ▸ Editor ▸ XAML ▸ Typing: switch each toggle off → the matching behaviour stops (no reload).
+11. [ ] Ctrl+/ on two selected XAML lines → one `<!-- … -->` around the selection (documented behaviour); a second Ctrl+/ unwraps.
+12. [ ] A C# file in the same window: tag rename does not appear (linkedEditing stays off for non-XAML editors).
+
+## WPF roadmap W2 (XAML language core)
+1. **Grid shorthand, net10 project**: in a `net10.0-windows` WPF project type `<Grid ` → `ColumnDefinitions` / `RowDefinitions` appear (detail "string (shorthand) · .NET 10+"). Accept it, type `*, Auto, 2*`: the list offers tokens and the detail counts definitions. Build + run the app: the window loads with those columns.
+2. **Same file in a `net8.0-windows` project**: warning `xaml.featureNeedsNet10` on the attribute name (and the completion entry shows "⚠ needs .NET 10+"); the app really fails at load time (XamlParseException) — confirms the gating text.
+3. `Grid.Column="5"` with `ColumnDefinitions="*,*"` → warning "outside the declared columns (2 defined)". `ColumnDefinitions="*,,*"` → error on the empty entry. Attribute + `<Grid.ColumnDefinitions>` together → error (WPF reports a duplicate property).
+4. Lightbulb on a Grid: "Convert Grid definitions to shorthand (.NET 10)" (only when every definition has just Width/Height) and "Expand shorthand Grid definitions"; undo restores the text in one step. Settings ▸ Editor ▸ XAML ▸ "Grid definitions: shorthand" = always/never/auto changes snippets (`grid2x2`, `gridrc`) and "Add missing Row/Column definitions".
+5. `<StackPanel><Button ` → no `Grid.Row`, `DockPanel.Dock`, `Canvas.Left`; inside `<Grid>` they are at the top; typing `Grid.` inside the StackPanel lists them with "⚠ not applicable here". `Grid.Row="1"` under a StackPanel gets a hint.
+6. `<Style TargetType="Button"><Style.Triggers><Trigger Property="` lists `IsMouseOver`, `IsPressed`, `IsKeyboardFocused`; `<Window.` lists only property elements; `ThemeMode="Dark"` on Window works in a net9+ project (Fluent look) and completes `None/Light/Dark/System`.
+7. **Reflection dump** (needs the real host): `XamlPreviewHost.exe --dump-catalog out.json` → in `out.json` `Grid.Row` has `"target":"UIElement","attachedFor":{"children":["Grid"]}`, `ToolBar.OverflowMode` has `"descendants":true`, `IsMouseOver` has `"readOnlyDP":true`; an `[Obsolete]` property has `"obsolete":true` and is struck through in completion. Record dump time and file size in HANDOFF-W3.
+8. FontFamily completion still lists the static fallback until W3 registers a font provider.
+
+
+## WPF roadmap W3 — preview engine (needs Windows 10 + .NET Desktop Runtimes)
+1. Install .NET 8 **and** 10 Desktop Runtimes. Open a project with `<Grid ColumnDefinitions="Auto,*">` → preview renders two columns; Settings ▸ XAML Preview shows "the host runs WPF 10". With only .NET 8 installed the Grid still renders (polyfill; a warning says so).
+2. Project `net10.0-windows` previewed on a machine with only .NET 8: yellow banner "Preview runs on WPF 8 but this project targets net10.0-windows …", **Fix** opens the .NET 10 download page, **Copy command** = `winget install Microsoft.DotNet.DesktopRuntime.10`. Uninstall all runtimes → the red card names the project's major.
+3. `ThemeMode="Dark"` on the Window (and on `Application` in App.xaml) with WPF ≥ 9: controls use the Fluent dark style; on WPF 8 a warning, Aero2.
+4. Fonts: install a font **for the current user only** (double-click ▸ Install), type `FontFamily="` → the family is listed; hover shows ✔ installed; a misspelled family gets a hint "not installed"; the preview shows the font (a "installed for the current user only" warning may appear). Persian family names (localized) are accepted.
+5. Project fonts: `/Fonts/#Vazirmatn`, `./Fonts/#Vazirmatn`, `pack://application:,,,/Fonts/#Vazirmatn`, `pack://application:,,,/MyApp;component/Fonts/#Vazirmatn`, `<Setter Property="FontFamily" Value="/Fonts/#Vazirmatn"/>` render with the font; a wrong family/folder gives a clear warning.
+6. **XAML Preview: Diagnostics…** — copy the report (steps and meaning of each line: HANDOFF-W3 "Preview Diagnostics"). Probe an installed font ⇒ APPLIED; a missing one ⇒ "same as fallback".
+7. Two editor tabs (W4 will use sessions): `previewHost` v2 — no UI yet; just verify nothing regressed (preview, hit-test, restart after killing the host process in Task Manager).
+8. `XamlPreviewHost.exe --selftest --out out` → exit code 0, `selftest.png`, `selftest-grid.png` (3 columns), `selftest-fonts.txt`; `--diagnostics --font "Segoe UI"` prints the report. Or download the artifact of the GitHub workflow `ci-check`.
+9. First `Fonts` completion after opening the preview: list contains the user/project fonts; the cache file `xaml-catalog\fonts.json` appears in the app-data folder.
+
+
+## WPF roadmap W4 — preview sessions & design surface (browser: `#/dev/xaml-preview`; Windows for the host items)
+1. Open two `.xaml` files; in each tab click **Split** (top-right `Code | Split | Design`). Zoom one to 200 %, change its background/size, click an element in it → the other tab's picture, zoom and selection are unchanged. Switch tabs back and forth: each pane shows its own state instantly (no re-render when the file is unchanged).
+2. Close a tab and reopen it: layout (Split/Design, side/stacked, pane width), zoom, size, DPI, background, theme/flow/culture are restored. Restart the IDE: same.
+3. Rename a `.xaml` in the Explorer while its tab shows a split preview: the pane keeps its picture/zoom, re-renders under the new name; no leftover pane for the old name.
+4. Tool window: *Follow active editor* switches with the tab; **Pin to this file** keeps showing that file while other files are edited; a file shown in a pane **and** the tool window renders once (Services ▸ XAML Preview ▸ *Preview sessions* counts one).
+5. **Design** mode hides the code (Monaco comes back intact with caret/undo when you return to Code); **Stacked** puts the pane below; drag the grip.
+6. Breadcrumb: select an element → `Window › Grid › … › Button#Save`; click a crumb → selection in the editor; **Zoom to**; **Isolate** (a nested element with `d:` attributes and an inherited `xmlns:local`): picture shows only that element, clicking it still selects the right source range; *show all* returns.
+7. **View ▸ Flow Direction ▸ RTL** and **Language ▸ fa-IR** on a Persian UI: layout mirrors, numbers/dates in bindings follow the culture (needs the rebuilt `XamlPreviewHost.exe`). **Theme ▸ Dark** on WPF 9+/10: Fluent dark; on WPF 8 the item is disabled/warning.
+8. Memory: open 6 large XAML files in split, watch Services ▸ *Preview sessions* (decoded MB ≤ cap, hidden sessions drop to 0 live). Task manager: the IDE does not grow while switching tabs for 2 minutes; hidden window ⇒ no preview CPU.
+9. Keyboard on the focused surface: `+`/`-`/`0`/`1`, arrows, `Esc`, `Tab` cycling of overlapping elements; right-click menu: Go to XAML, Copy Element XAML, Copy as Image, Isolate, Show in Structure.
+10. Kill `XamlPreviewHost.exe` while two panes are visible: both re-render once (active first); a hidden tab re-renders only when shown.
+
+## WPF roadmap W5
+Full numbered script with expected results and "what to send": `docs/wpf-roadmap/ACCEPTANCE.md`. Items that only a Windows 10 22H2 machine can confirm:
+- [ ] Lightbulb (Alt+Enter) shows the W5 fixes on `xaml.virtualizationKiller`, `xaml.redundantAttribute`, `xaml.unusedResource`, duplicate `Name`/`x:Name`, Click→Command, Create command; each applies and Ctrl+Z undoes it in one step.
+- [ ] Settings ▸ Editor ▸ XAML ▸ Diagnostics lists `xaml.inspections.*`; changing a severity/off updates markers without reopening the file.
+- [ ] Power Save: emptyText/gridOverlap/unused-resource markers disappear; virtualization/redundant ones stay.
+- [ ] C# 15 view model (`union`, `closed`, extension block, `field`) → no false XAML binding warnings; Roslyn LS shows no errors for them on SDK 11 (LangVersion preview).
+- [ ] `net11.0-windows` WPF project: build, run, hot reload, breakpoint, bindings panel.
+- [ ] `dotnet --list-sdks` with 8 + 11 installed → New Item/global.json uses the 11.x SDK actually installed (never an uninstalled one).
+- [ ] Task Manager ceilings with 3 previews in Power Save (ACCEPTANCE §5).
+- [ ] `npm run build` on a ≥ 3 GB machine (sandbox OOM, same as W2/W4 baseline); then `node scripts/check-bundle.mjs`.

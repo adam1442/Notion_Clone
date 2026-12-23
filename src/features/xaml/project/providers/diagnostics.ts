@@ -9,6 +9,7 @@ import { elementXType } from '../core/xtypes';
 import { fkey } from '../resources/resourceIndex';
 import { clrNamespaceOf, nameOf, xAttr } from '../xutil';
 import { eventOfAttribute } from './completeEvents';
+import { unusedResourcesIn } from '../../inspections/unusedResources';
 
 const CAP = 120;
 const sev = (s: Sev, floor: DiagSeverityName = 'hint'): DiagSeverityName | null => (s === 'off' ? null : s === 'hint' && floor !== 'hint' ? floor : s);
@@ -162,6 +163,7 @@ export function projectDiagnose(env: ProjEnv, base: XamlDiagnostic[]): XamlDiagn
   checkHandlers(env, out);
   checkMarkup(env, out);
   checkMerged(env, out);
+  for (const u of unusedResourcesIn(env)) out.add(u.range, `Resource '${u.key}' is never used (no StaticResource/DynamicResource in XAML, no FindResource("${u.key}") in C#).`, 'xaml.unusedResource', sev(env.settings.unusedResources ?? 'off'));
   return [...kept, ...out.list];
 }
 

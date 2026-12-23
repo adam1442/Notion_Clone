@@ -11,6 +11,8 @@ internal sealed class LoadError
     public int? Line;
     public int? Col;
     public string Kind = "parse";
+    public string? ExceptionType;
+    public string? Detail;
 }
 
 internal sealed class LoadOutcome
@@ -189,7 +191,7 @@ internal static class XamlLoader
 
     private static LoadError Map(Exception ex, PreprocessResult pre, LineIndex origIndex)
     {
-        var err = new LoadError { Message = Describe(ex), Kind = Classify(ex) };
+        var err = new LoadError { Message = Describe(ex), Kind = Classify(ex), ExceptionType = Leaf(ex).GetType().FullName, Detail = Chain(ex) };
         for (var e = ex; e != null; e = e.InnerException)
         {
             int line = 0, col = 0;
@@ -208,6 +210,27 @@ internal static class XamlLoader
         }
         return err;
     }
+
+    private static Exception Leaf(Exception ex)
+    {
+        var leaf = ex;
+        while (leaf.InnerException != null) leaf = leaf.InnerException;
+        return leaf;
+    }
+
+    /// <summary>"Type: message ← Type: message …" — the original exceptions, verbatim (WP-C: never replaced by a generic text).</summary>
+    public static string Chain(Exception ex)
+    {
+        var sb = new StringBuilder();
+        for (var e = ex; e != null; e = e.InnerException)
+        {
+            if (sb.Length > 0) sb.Append(" \u2190 ");
+            sb.Append(e.GetType().FullName).Append(": ").Append(e.Message.Trim());
+        }
+        return sb.ToString();
+    }
+
+    private static readonly Regex FontLike = new(@"\b(font|typeface|glyph)", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
 
     private static string Clean(string s) => LinePos.Replace(s, "").Trim();
 
@@ -229,7 +252,10 @@ internal static class XamlLoader
             if (e is XmlException) return "xml";
         if (all.Contains("unknown type", StringComparison.OrdinalIgnoreCase) || all.Contains("Cannot create unknown", StringComparison.Ordinal)) return "type";
         if (all.Contains("resource named", StringComparison.OrdinalIgnoreCase)) return "resource";
+        if (!all.Contains("assembly", StringComparison.OrdinalIgnoreCase) && FontLike.IsMatch(all)) return "font";
         if (all.Contains("assembly", StringComparison.OrdinalIgnoreCase)) return "assembly";
+        for (var e = ex; e != null; e = e.InnerException)
+            if (e is IOException or UnauthorizedAccessException) return "io";
         return "parse";
     }
 }

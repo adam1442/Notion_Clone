@@ -116,13 +116,73 @@ export function itemTypeOf(type: string): string | null {
   return type.endsWith('[]') ? type.slice(0, -2) : null;
 }
 
-/** For `<Setter Property="…">`: the property definition on the TargetType of the enclosing Style/Template. */
+const TYPE_REF = /^\s*(?:\{\s*(?:x:)?Type\s+)?(?:[\w]+:)?([A-Za-z_][\w]*)\s*\}?\s*$/;
+
+function findKeyed(root: XamlElement, key: string): XamlElement | undefined {
+  const stack: XamlElement[] = [root];
+  let n = 0;
+  while (stack.length && n++ < 5000) {
+    const e = stack.pop() as XamlElement;
+    if (e.attributes.some((a) => a.name.full.endsWith(':Key') && a.value.trim() === key)) return e;
+    for (const c of e.children) stack.push(c);
+  }
+  return undefined;
+}
+
+/** `TargetType` of a Style, following `BasedOn={StaticResource Key}` chains inside the document (≤ 6 hops). */
+function styleTarget(cat: Catalog, style: XamlElement, hops = 0): CatalogType | undefined {
+  const t = style.attributes.find((a) => a.name.full === 'TargetType');
+  if (t) {
+    const m = TYPE_REF.exec(t.value);
+    return m ? cat.findType(m[1]) : undefined;
+  }
+  const b = style.attributes.find((a) => a.name.full === 'BasedOn');
+  const key = b ? /^\{\s*(?:StaticResource|DynamicResource)\s+(?:ResourceKey\s*=\s*)?([^\s}]+)\s*\}$/.exec(b.value.trim())?.[1] : undefined;
+  if (!key || hops > 5) return undefined;
+  let root = style;
+  while (root.parent) root = root.parent;
+  const target = findKeyed(root, key);
+  return target && target !== style ? styleTarget(cat, target, hops + 1) : undefined;
+}
+
+/** Elements with a name (x:Name / Name) inside the nearest enclosing template (targets of `Setter TargetName`, `Trigger SourceName`). */
+export function templateNames(el: XamlElement): { name: string; el: XamlElement }[] {
+  let tpl: XamlElement | null = null;
+  for (let p: XamlElement | null = el.parent; p; p = p.parent) if (!p.isPropertyElement && /Template$/.test(p.name.local)) { tpl = p; break; }
+  const out: { name: string; el: XamlElement }[] = [];
+  if (!tpl) return out;
+  const stack: XamlElement[] = [tpl];
+  while (stack.length) {
+    const e = stack.pop() as XamlElement;
+    const n = e.attributes.find((a) => a.name.local === 'Name' && !a.value.startsWith('{'))?.value.trim();
+    if (n) out.push({ name: n, el: e });
+    for (const c of e.children) stack.push(c);
+  }
+  return out;
+}
+
+/**
+ * For `<Setter Property="…">`, `Trigger`, `Condition`, `MultiTrigger`, `DataTrigger` …: the type whose properties are meant — the
+ * `TargetType` of the enclosing Style/ControlTemplate (also through `Style.Triggers`/`ControlTemplate.Triggers`, `{x:Type}` forms,
+ * `BasedOn` chains), a template's `DataType`, or the element named by `TargetName`/`SourceName` inside the template.
+ */
 export function setterTargetType(cat: Catalog, setter: XamlElement): CatalogType | undefined {
+  const named = setter.attributes.find((a) => a.name.full === 'TargetName' || a.name.full === 'SourceName')?.value.trim();
+  if (named && !named.startsWith('{')) {
+    const hit = templateNames(setter).find((x) => x.name === named);
+    if (hit) return resolveElement(cat, hit.el).type;
+  }
   for (let p: XamlElement | null = setter.parent; p; p = p.parent) {
-    const t = p.attributes.find((a) => a.name.full === 'TargetType');
+    if (p.isPropertyElement) continue;
+    if (p.name.local === 'Style') {
+      const t = styleTarget(cat, p);
+      if (t) return t;
+      continue;
+    }
+    const t = p.attributes.find((a) => a.name.full === 'TargetType') ?? (p.name.local.endsWith('DataTemplate') ? p.attributes.find((a) => a.name.full === 'DataType') : undefined);
     if (t) {
-      const m = /^\s*(?:\{\s*x:Type\s+)?(?:[\w]+:)?([A-Za-z_][\w]*)\s*\}?\s*$/.exec(t.value);
-      if (m) return cat.findType(m[1]);
+      const m = TYPE_REF.exec(t.value);
+      return m ? cat.findType(m[1]) : undefined;
     }
   }
   return undefined;

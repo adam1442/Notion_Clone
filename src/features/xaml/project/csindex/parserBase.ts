@@ -1,7 +1,7 @@
 import { intern, K_ID, K_PUNCT, tokenize, type Tok } from './tokenizer';
 import type { Access, CsAttribute, CsFileInfo, CsMember, CsParam, CsType, MemberKind } from './types';
 
-export const MODS = new Set(['public', 'private', 'protected', 'internal', 'static', 'abstract', 'sealed', 'partial', 'override', 'virtual', 'async', 'readonly', 'const', 'new', 'extern', 'unsafe', 'required', 'volatile', 'file', 'ref', 'fixed']);
+export const MODS = new Set(['public', 'private', 'protected', 'internal', 'static', 'abstract', 'sealed', 'partial', 'override', 'virtual', 'async', 'readonly', 'const', 'new', 'extern', 'unsafe', 'required', 'volatile', 'file', 'ref', 'fixed', 'closed']);
 export const STRONG_MODS = new Set(['public', 'private', 'protected', 'internal', 'static', 'abstract', 'sealed', 'override', 'virtual', 'readonly', 'const', 'extern', 'unsafe', 'volatile']);
 export const TYPE_KW = new Set(['class', 'struct', 'interface', 'enum', 'delegate', 'record']);
 export const PARAM_MODS = new Set(['this', 'ref', 'out', 'in', 'params', 'scoped', 'readonly']);
@@ -33,6 +33,8 @@ export const escapeRe = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, 
 export abstract class ParserBase {
   readonly toks: Tok[];
   readonly info: CsFileInfo;
+  /** Receiver type text while parsing the body of a C# 14 `extension(...)` block, else ''. */
+  protected extRecv = '';
 
   constructor(readonly path: string, readonly src: string, stamp: string) {
     void intern;
@@ -161,6 +163,10 @@ export abstract class ParserBase {
       required: m.has('required'), canRead: true, canWrite: kind === 'field' ? !m.has('readonly') && !m.has('const') : false, initOnly: false, isAsync: m.has('async'), attached: false,
       params: [], attrs, doc: summarize(doc), nameStart: nameTok.s, nameEnd: nameTok.e, source: 'declared', owner,
     };
+    if (this.extRecv) {
+      member.extensionOf = this.extRecv;
+      (this.info.extMembers ??= []).push(member);
+    }
     owner.members.push(member);
     return member;
   }

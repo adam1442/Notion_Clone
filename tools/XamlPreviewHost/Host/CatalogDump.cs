@@ -230,6 +230,30 @@ internal static class CatalogDump
                 w.WriteString("type", kv.Value.Type);
                 if (kv.Value.Attached) w.WriteBoolean("attached", true);
                 if (kv.Value.Enum != null) w.WriteString("enum", kv.Value.Enum);
+                if (kv.Value.Target != null) w.WriteString("target", kv.Value.Target);
+                if (kv.Value.IsDP) w.WriteBoolean("isDP", true);
+                if (kv.Value.ReadOnlyDP) w.WriteBoolean("readOnlyDP", true);
+                if (kv.Value.Obsolete) w.WriteBoolean("obsolete", true);
+                if (kv.Value.Children != null || kv.Value.Types != null || kv.Value.WhenAttribute != null)
+                {
+                    // W2: mirrors [AttachedPropertyBrowsableForChildren / ForType / WhenAttributePresent] on the getter (schema: AttachedFor)
+                    w.WriteStartObject("attachedFor");
+                    if (kv.Value.Children != null)
+                    {
+                        w.WriteStartArray("children");
+                        foreach (var c in kv.Value.Children) w.WriteStringValue(c);
+                        w.WriteEndArray();
+                        if (kv.Value.Descendants) w.WriteBoolean("descendants", true);
+                    }
+                    if (kv.Value.Types != null)
+                    {
+                        w.WriteStartArray("types");
+                        foreach (var c in kv.Value.Types) w.WriteStringValue(c);
+                        w.WriteEndArray();
+                    }
+                    if (kv.Value.WhenAttribute != null) w.WriteString("whenAttribute", kv.Value.WhenAttribute);
+                    w.WriteEndObject();
+                }
                 w.WriteEndObject();
             }
             w.WriteEndObject();
@@ -303,7 +327,70 @@ internal static class CatalogDump
         }
     }
 
-    private sealed record PropInfoDto(string Type, bool Attached, string? Enum);
+    private sealed record PropInfoDto(string Type, bool Attached, string? Enum)
+    {
+        public string? Target { get; init; }
+        public bool IsDP { get; init; }
+        public bool ReadOnlyDP { get; init; }
+        public bool Obsolete { get; init; }
+        public string[]? Children { get; init; }
+        public bool Descendants { get; init; }
+        public string[]? Types { get; init; }
+        public string? WhenAttribute { get; init; }
+    }
+
+    private static bool IsObsolete(MemberInfo m)
+    {
+        try { return m.GetCustomAttributesData().Any(a => a.AttributeType == typeof(ObsoleteAttribute)); }
+        catch { return false; }
+    }
+
+    private static bool HiddenMethod(MethodInfo m)
+    {
+        try
+        {
+            return m.GetCustomAttributesData().Any(a => a.AttributeType == typeof(EditorBrowsableAttribute)
+                && a.ConstructorArguments.Count == 1 && Convert.ToInt32(a.ConstructorArguments[0].Value) == (int)EditorBrowsableState.Never);
+        }
+        catch { return false; }
+    }
+
+    /// <summary>Applicability of an attached property, read from the attributes of its GETTER (CustomAttributeData: nothing is instantiated).</summary>
+    private static PropInfoDto AttachedInfo(Type owner, string n, Type vt, MethodInfo? getter, SortedDictionary<string, string[]> enums)
+    {
+        string[]? children = null, types = null;
+        string? when = null, target = null;
+        bool descendants = false;
+        try
+        {
+            if (getter != null)
+            {
+                target = Strip(getter.GetParameters()[0].ParameterType);
+                foreach (var a in getter.GetCustomAttributesData())
+                {
+                    string an = a.AttributeType.Name;
+                    if (an == "AttachedPropertyBrowsableForChildrenAttribute")
+                    {
+                        children = new[] { owner.Name };
+                        descendants = a.NamedArguments.Any(x => x.MemberName == "IncludeDescendants" && x.TypedValue.Value is true);
+                    }
+                    else if (an == "AttachedPropertyBrowsableForTypeAttribute" && a.ConstructorArguments.Count == 1 && a.ConstructorArguments[0].Value is Type tt)
+                        types = (types ?? Array.Empty<string>()).Append(Strip(tt)).ToArray();
+                    else if (an == "AttachedPropertyBrowsableWhenAttributePresentAttribute" && a.ConstructorArguments.Count == 1 && a.ConstructorArguments[0].Value is Type at)
+                        when = Strip(at);
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            Log.Write("catalog: attached applicability of " + owner.FullName + "." + n + ": " + ex.Message);
+        }
+        return new PropInfoDto(TypeName(vt, enums), true, vt.IsEnum ? vt.Name : null)
+        {
+            Target = target, IsDP = true, Children = children, Descendants = descendants, Types = types, WhenAttribute = when,
+            Obsolete = getter != null && IsObsolete(getter),
+        };
+    }
 
     private static SortedDictionary<string, PropInfoDto> CollectProps(Type t, SortedDictionary<string, string[]> enums)
     {
@@ -315,8 +402,16 @@ internal static class CatalogDump
                 if (p.GetIndexParameters().Length > 0 || Hidden(p)) continue;
                 var pt = p.PropertyType;
                 bool settable = p.SetMethod != null && p.SetMethod.IsPublic;
-                if (!settable && !IsCollection(pt)) continue;
-                props[p.Name] = new PropInfoDto(TypeName(pt, enums), false, pt.IsEnum ? pt.Name : null);
+                var dpField = t.GetField(p.Name + "Property", Declared | BindingFlags.Static);
+                bool isDp = dpField != null && dpField.FieldType == typeof(DependencyProperty);
+                bool roDp = false;
+                if (isDp && !settable)
+                {
+                    try { roDp = ((DependencyProperty?)dpField!.GetValue(null))?.ReadOnly == true; } catch { roDp = false; }
+                }
+                // W2: read-only dependency properties (IsMouseOver, IsPressed, HasItems …) are kept: triggers need them
+                if (!settable && !IsCollection(pt) && !roDp) continue;
+                props[p.Name] = new PropInfoDto(TypeName(pt, enums), false, pt.IsEnum ? pt.Name : null) { IsDP = isDp, ReadOnlyDP = roDp, Obsolete = IsObsolete(p) };
             }
             var methods = t.GetMethods(Declared | BindingFlags.Static);
             foreach (var f in t.GetFields(Declared | BindingFlags.Static))
@@ -324,10 +419,12 @@ internal static class CatalogDump
                 if (f.FieldType != typeof(DependencyProperty) || f.Name.Length <= 8 || !f.Name.EndsWith("Property", StringComparison.Ordinal)) continue;
                 string n = f.Name.Substring(0, f.Name.Length - 8);
                 if (props.ContainsKey(n)) continue;
-                Type? vt = methods.FirstOrDefault(m => m.Name == "Get" + n && m.GetParameters().Length == 1)?.ReturnType
+                var getter = methods.FirstOrDefault(m => m.Name == "Get" + n && m.GetParameters().Length == 1);
+                Type? vt = getter?.ReturnType
                     ?? methods.FirstOrDefault(m => m.Name == "Set" + n && m.GetParameters().Length == 2)?.GetParameters()[1].ParameterType;
                 if (vt == null) continue;
-                props[n] = new PropInfoDto(TypeName(vt, enums), true, vt.IsEnum ? vt.Name : null);
+                if (getter != null && HiddenMethod(getter)) continue; // [EditorBrowsable(Never)] getter
+                props[n] = AttachedInfo(t, n, vt, getter, enums);
             }
         }
         catch (Exception ex)

@@ -2,8 +2,9 @@ import { isTrusted } from '@/features/trust/trustCore';
 import { platform } from '@/app/services';
 import { createLogger } from '@/core/log';
 import { join } from '@/platform/path';
-import { patchHost, RUNTIME_HELP, RUNTIME_MESSAGE, usePreviewHost } from './hostStore';
-import { CANCELLED, PROTOCOL_VERSION, type HelloInfo, type HitTestResult, type RenderRequest, type RenderResult } from './protocol';
+import { patchHost, usePreviewHost } from './hostStore';
+import { runtimeHelp, runtimeMessage, wpfMajorOfHello } from './runtimeCheck';
+import { CANCELLED, MIN_PROTOCOL_VERSION, PROTOCOL_VERSION, type DiagnosticsResult, type HelloInfo, type HitTestResult, type ListFontsResult, type RenderRequest, type RenderResult } from './protocol';
 import { pvEnabled, pvHostPath, pvIdleMinutes } from './settings';
 import { spawnTransport, type HostTransport } from './transport';
 
@@ -44,8 +45,8 @@ export async function locateHost(): Promise<string | null> {
 function classify(code: number | null, stderr: string): PreviewError {
   const tail = stderr.trim().slice(-600);
   const runtimeLike = /\.NET|framework|hostfxr|hostpolicy|runtime/i.test(tail) || code === -2147450749 || code === 0xe0434352 || code === -2147450730 || code === -2147450748;
-  if (runtimeLike) return new PreviewError('runtime', `${RUNTIME_MESSAGE}${tail ? `\n\n${tail}` : ''}`);
-  return new PreviewError('start', `The preview host exited while starting (exit code ${code ?? 'unknown'}). Most often the .NET 8+ Desktop Runtime is missing or the exe is blocked by antivirus.${tail ? `\n\n${tail}` : ''}`);
+  if (runtimeLike) return new PreviewError('runtime', `${runtimeMessage(usePreviewHost.getState().targetMajor)}${tail ? `\n\n${tail}` : ''}`);
+  return new PreviewError('start', `The preview host exited while starting (exit code ${code ?? 'unknown'}). Most often the .NET Desktop Runtime is missing or the exe is blocked by antivirus.${tail ? `\n\n${tail}` : ''}`);
 }
 
 /** Single-instance client of XamlPreviewHost: lifecycle, request correlation, latest-wins render queue, restarts, idle stop. */
@@ -60,7 +61,8 @@ export class PreviewHostClient {
   private visible = false;
   private idleTimer: ReturnType<typeof setTimeout> | null = null;
   private retryTimer: ReturnType<typeof setTimeout> | null = null;
-  private queued: { req: RenderRequest; resolve(r: RenderResult): void } | null = null;
+  private readonly waiting = new Map<string, { req: RenderRequest; resolve(r: RenderResult): void }>();
+  private readonly sessions = new Set<string>();
   private pumping = false;
   private consecutiveFailures = 0;
   private readonly restartedCbs = new Set<() => void>();
@@ -138,11 +140,11 @@ export class PreviewHostClient {
     });
     transport.onExit((code, reason) => this.onExit(transport, code, reason));
     try {
-      const h = await this.request<HelloInfo & { ok: boolean }>({ type: 'hello' }, HELLO_TIMEOUT_MS);
-      if (h.protocol !== PROTOCOL_VERSION) throw new PreviewError('protocol', `The preview host speaks protocol ${h.protocol}, this editor needs ${PROTOCOL_VERSION}. Update XamlPreviewHost.exe.`);
+      const h = await this.request<HelloInfo & { ok: boolean }>({ type: 'hello', protocol: PROTOCOL_VERSION }, HELLO_TIMEOUT_MS);
+      if (!(h.protocol >= MIN_PROTOCOL_VERSION && h.protocol <= PROTOCOL_VERSION)) throw new PreviewError('protocol', `The preview host speaks protocol ${h.protocol}, this editor supports ${MIN_PROTOCOL_VERSION}–${PROTOCOL_VERSION}. Update XamlPreviewHost.exe.`);
       this.hello = h;
       this.consecutiveFailures = 0;
-      patchHost({ state: 'ready', pid: h.pid || transport.pid, version: h.version, runtime: h.runtime, wpf: h.wpfVersion, message: undefined, help: undefined, startedAt: Date.now() });
+      patchHost({ state: 'ready', pid: h.pid || transport.pid, version: h.version, runtime: h.runtime, wpf: h.wpfVersion, protocol: h.protocol, capabilities: h.capabilities ?? [], wpfMajor: wpfMajorOfHello(h), message: undefined, help: undefined, startedAt: Date.now() });
       log.info(`preview host ready: ${h.version} on ${h.runtime} (pid ${h.pid})`);
       return h;
     } catch (e) {
@@ -151,7 +153,7 @@ export class PreviewHostClient {
       void transport.kill();
       this.consecutiveFailures++;
       const state = err.kind === 'runtime' ? 'runtimeMissing' : 'failed';
-      patchHost({ state, message: err.message, help: err.kind === 'runtime' ? RUNTIME_HELP : undefined, pid: undefined });
+      patchHost({ state, message: err.message, help: err.kind === 'runtime' ? runtimeHelp(usePreviewHost.getState().targetMajor) : undefined, pid: undefined });
       throw err;
     }
   }
@@ -219,23 +221,53 @@ export class PreviewHostClient {
     });
   }
 
-  /** Latest wins: at most one render in flight and one waiting; a newer request replaces (and cancels) the waiting one. */
+  /** v2 host? (sessions, listFonts, diagnostics need it; a v1 host ignores unknown fields, so everything degrades to the implicit session.) */
+  private get v2(): boolean {
+    return (this.hello?.protocol ?? 1) >= 2;
+  }
+
+  hasCapability(c: string): boolean {
+    return this.v2 && (this.hello?.capabilities ?? []).includes(c);
+  }
+
+  /** Sessions that were rendered at least once; survives host crashes/restarts (the host state is rebuilt by the next render of each). */
+  sessionIds(): string[] {
+    return [...this.sessions];
+  }
+
+  /**
+   * Per-session latest wins: a newer render of the SAME session cancels the waiting one; different sessions never cancel each other.
+   * One render is in flight at a time; `active` sessions are served before `background` ones.
+   */
   render(req: RenderRequest): Promise<RenderResult> {
+    const key = req.sessionId ?? '';
+    if (req.sessionId) this.sessions.add(req.sessionId);
     return new Promise((resolve) => {
-      this.queued?.resolve(CANCELLED);
-      this.queued = { req, resolve };
+      this.waiting.get(key)?.resolve(CANCELLED);
+      this.waiting.delete(key); // re-insert: Map order = recency
+      this.waiting.set(key, { req, resolve });
       void this.pump();
     });
+  }
+
+  private nextWaiting(): [string, { req: RenderRequest; resolve(r: RenderResult): void }] | null {
+    let background: [string, { req: RenderRequest; resolve(r: RenderResult): void }] | null = null;
+    for (const e of this.waiting) {
+      if (e[1].req.priority !== 'background') return e;
+      background ??= e;
+    }
+    return background;
   }
 
   private async pump(): Promise<void> {
     if (this.pumping) return;
     this.pumping = true;
     try {
-      while (this.queued) {
-        const q = this.queued;
-        this.queued = null;
-        q.resolve(await this.renderNow(q.req));
+      for (;;) {
+        const n = this.nextWaiting();
+        if (!n) break;
+        this.waiting.delete(n[0]);
+        n[1].resolve(await this.renderNow(n[1].req));
       }
     } finally {
       this.pumping = false;
@@ -246,7 +278,10 @@ export class PreviewHostClient {
     try {
       await this.ensureStarted();
       const timeoutMs = (req.options?.timeoutMs ?? 10_000) + 5_000;
-      const r = await this.request<RenderResult>({ type: 'render', ...req }, timeoutMs);
+      const { sessionId, priority, ...v1 } = req;
+      void sessionId;
+      void priority;
+      const r = await this.request<RenderResult>({ type: 'render', ...(this.v2 ? req : v1) }, timeoutMs);
       this.consecutiveFailures = 0;
       patchHost({ renders: usePreviewHost.getState().renders + 1, lastMs: r.elapsedMs, retries: 0 });
       if (r.restart) {
@@ -261,13 +296,67 @@ export class PreviewHostClient {
     }
   }
 
-  async hitTest(x: number, y: number): Promise<HitTestResult | null> {
+  async hitTest(x: number, y: number, sessionId?: string): Promise<HitTestResult | null> {
     if (!this.t || !this.hello) return null;
     try {
-      return await this.request<HitTestResult>({ type: 'hitTest', x, y }, 1500);
+      return await this.request<HitTestResult>({ type: 'hitTest', x, y, ...(this.v2 && sessionId ? { sessionId } : {}) }, 1500);
     } catch {
       return null;
     }
+  }
+
+  /** Forgets a session (waiting render is cancelled) and, on a v2 host, frees its visual tree. */
+  async closeSession(sessionId: string): Promise<boolean> {
+    this.sessions.delete(sessionId);
+    this.waiting.get(sessionId)?.resolve(CANCELLED);
+    this.waiting.delete(sessionId);
+    if (!this.t || !this.hello || !this.v2) return true;
+    try {
+      const r = await this.request<{ ok: boolean }>({ type: 'closeSession', sessionId }, 3000);
+      return r.ok;
+    } catch {
+      return false;
+    }
+  }
+
+  /** Cancels a queued/running request by id, or every request of a session. No-op (false) on a v1 host. */
+  async cancel(target: { targetId?: number; sessionId?: string }): Promise<boolean> {
+    if (!this.t || !this.hello || !this.v2) return false;
+    try {
+      return (await this.request<{ ok: boolean }>({ type: 'cancel', ...target }, 3000)).ok;
+    } catch {
+      return false;
+    }
+  }
+
+  /** Installed fonts as the host sees them; null when no v2 host is running (never starts one). */
+  async listFonts(o: { projectDir?: string; refresh?: boolean } = {}): Promise<ListFontsResult | null> {
+    if (!this.t || !this.hello || !this.hasCapability('listFonts')) return null;
+    try {
+      const r = await this.request<ListFontsResult>({ type: 'listFonts', ...o }, 30_000);
+      return r.ok ? r : null;
+    } catch {
+      return null;
+    }
+  }
+
+  /** Preview Diagnostics (user triggered, so the host may be started). null = host unavailable or too old. */
+  async diagnostics(o: { fonts?: string[]; projectDir?: string } = {}): Promise<DiagnosticsResult | null> {
+    try {
+      await this.ensureStarted();
+    } catch {
+      return null;
+    }
+    if (!this.hasCapability('diagnostics')) return null;
+    try {
+      return await this.request<DiagnosticsResult>({ type: 'selfDiagnostics', ...o }, 60_000);
+    } catch {
+      return null;
+    }
+  }
+
+  getHello(): HelloInfo | null {
+    return this.hello;
   }
 
   /** Graceful stop (shutdown message, then kill). */

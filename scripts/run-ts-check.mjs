@@ -13,8 +13,10 @@ await build({
   alias: { '@': resolve('src') },
   plugins: [{ name: 'stub', setup(b) {
     b.onResolve({ filter: /\?(worker|url|raw)/ }, (a) => ({ path: a.path, namespace: 'stub' }));
+    // W5: only the bare `monaco-editor` import is external; deep `monaco-editor/esm/...` paths are bundled (the Monarch compiler is pure).
+    b.onResolve({ filter: /^monaco-editor$/ }, (a) => ({ path: a.path, external: true }));
     b.onLoad({ filter: /.*/, namespace: 'stub' }, () => ({ contents: 'export default class {}', loader: 'js' }));
   } }],
-  external: ['monaco-editor', '*.css'],
+  external: ['*.css'],
 });
 process.exit(spawnSync(process.execPath, [out], { stdio: 'inherit' }).status ?? 1);

@@ -8,7 +8,9 @@ import { colorPresentations, findXamlColors, fromMonacoColor, parseWpfColor, toM
 import { formatXaml, formatXamlRange, type FormatOptions } from '../format';
 import { availableActions } from '../refactor/registry';
 import { colorsEnabled, csharpColorsEnabled, formatOnSave, getFormatSettings } from '../settings';
-import { XAML_SNIPPETS } from '../snippets/xamlSnippets';
+import { snippetBody, XAML_SNIPPETS } from '../snippets/xamlSnippets';
+import { getXamlSettings } from '../../settings';
+import { resolveWpfMajorFor } from '../../service/wpfVersion';
 import { buildCtx, type RunEnv } from './runner';
 
 type M = typeof Monaco;
@@ -145,13 +147,16 @@ function snippetProvider(env: RunEnv): Monaco.IDisposable[] {
       const rootOk = !doc.root && at.location === 'outside';
       const elementOk = at.location === 'content' && !!at.element;
       if (!rootOk && !elementOk) return { suggestions: [] };
+      const pref = getXamlSettings().preferGridShorthand;
+      const major = resolveWpfMajorFor(model.uri.toString());
+      const shorthand = pref === 'always' || (pref === 'auto' && major !== undefined && major >= 10);
       const lt = typed[0].startsWith('<');
       const range = new m.Range(position.lineNumber, position.column - typed[0].length, position.lineNumber, position.column);
       return {
         suggestions: XAML_SNIPPETS.filter((s) => (s.kind === 'root') === rootOk).map((s) => ({
           label: { label: s.prefix, description: s.name },
           kind: m.languages.CompletionItemKind.Snippet,
-          insertText: s.body.join('\n'),
+          insertText: snippetBody(s, shorthand),
           insertTextRules: m.languages.CompletionItemInsertTextRule.InsertAsSnippet,
           documentation: s.description,
           detail: `${s.name} (XAML snippet)`,

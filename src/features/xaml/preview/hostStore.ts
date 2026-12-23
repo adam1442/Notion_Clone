@@ -12,6 +12,12 @@ export interface HostStatus {
   wpf?: string;
   /** True for the browser-preview demo renderer (not the real WPF host). */
   demo: boolean;
+  /** hello (v2): negotiated protocol, host capabilities, WPF major the host really runs on. */
+  protocol?: number;
+  capabilities?: string[];
+  wpfMajor?: number;
+  /** WPF major of the project that owns the previewed file (`resolveWpfMajorFor`), set by the controller. */
+  targetMajor?: number;
   path?: string;
   message?: string;
   help?: HostHelp;

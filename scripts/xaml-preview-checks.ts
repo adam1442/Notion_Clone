@@ -8,6 +8,10 @@ import { buildIndex, uidAtPoint, uidAtPosition } from '../src/features/xaml/prev
 import { previewHost } from '../src/features/xaml/preview/hostClient';
 import { usePreviewHost } from '../src/features/xaml/preview/hostStore';
 import type { HostTransport } from '../src/features/xaml/preview/transport';
+import { useTrust } from '../src/features/trust/trustCore';
+
+// headless run: the client refuses to start in Restricted Mode — mark the (fake) workspace trusted
+useTrust.setState({ trusted: true, reason: 'trusted-path' });
 
 let fail = 0;
 const eq = (name: string, a: unknown, b: unknown): void => {

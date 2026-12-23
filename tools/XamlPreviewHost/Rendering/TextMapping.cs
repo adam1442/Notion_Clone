@@ -43,12 +43,16 @@ internal sealed class LineIndex
 /// <summary>A replacement of [Start, Start+Length) in the ORIGINAL text by Text (Length 0 = pure insertion).</summary>
 internal sealed class Edit
 {
-    public Edit(int start, int length, string text)
+    public Edit(int start, int length, string text, int? mapTo = null)
     {
         Start = start;
         Length = length;
         Text = text;
+        MapTo = mapTo;
     }
+
+    /// <summary>Original offset reported for positions INSIDE the inserted text (default: the start of the edit).</summary>
+    public int? MapTo { get; }
 
     public int Start { get; }
     public int Length { get; }
@@ -65,9 +69,11 @@ internal sealed class EditMap
     private readonly int[] origLen;
     private readonly int[] procStart;
     private readonly int[] procLen;
+    private readonly int[] mapTo;
 
-    private EditMap(int[] os, int[] ol, int[] ps, int[] pl)
+    private EditMap(int[] os, int[] ol, int[] ps, int[] pl, int[] mt)
     {
+        mapTo = mt;
         origStart = os;
         origLen = ol;
         procStart = ps;
@@ -95,6 +101,7 @@ internal sealed class EditMap
         var ol = new int[kept.Count];
         var ps = new int[kept.Count];
         var pl = new int[kept.Count];
+        var mt = new int[kept.Count];
         int pos = 0;
         for (int i = 0; i < kept.Count; i++)
         {
@@ -104,11 +111,12 @@ internal sealed class EditMap
             ol[i] = e.Length;
             ps[i] = sb.Length;
             pl[i] = e.Text.Length;
+            mt[i] = e.MapTo ?? e.Start;
             sb.Append(e.Text);
             pos = e.Start + e.Length;
         }
         sb.Append(source, pos, source.Length - pos);
-        map = new EditMap(os, ol, ps, pl);
+        map = new EditMap(os, ol, ps, pl, mt);
         return sb.ToString();
     }
 
@@ -129,7 +137,7 @@ internal sealed class EditMap
         if (found < 0) return processedOffset;
         int into = processedOffset - procStart[found];
         if (into < procLen[found])
-            return origStart[found]; // inside inserted/replaced text -> start of the edit
+            return mapTo[found]; // inside inserted/replaced text -> start of the edit (or the explicit MapTo, e.g. the removed attribute)
         return origStart[found] + origLen[found] + (processedOffset - (procStart[found] + procLen[found]));
     }
 }

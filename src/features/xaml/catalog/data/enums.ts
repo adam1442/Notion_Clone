@@ -77,6 +77,19 @@ const E: Record<string, string> = {
     'F1 F2 F3 F4 F5 F6 F7 F8 F9 F10 F11 F12 OemPlus OemMinus OemComma OemPeriod OemQuestion OemTilde',
 };
 
+Object.assign(E, {
+  ThemeMode: 'None Light Dark System',
+  DataGridRowDetailsVisibilityMode: 'Collapsed Visible VisibleWhenSelected',
+  TaskbarItemProgressState: 'None Indeterminate Normal Error Paused',
+  FlowDocumentReaderViewingMode: 'Page TwoPage Scroll',
+  InkCanvasEditingMode: 'None Ink GestureOnly InkAndGesture Select EraseByPoint EraseByStroke',
+  TickBarPlacement: 'Left Top Right Bottom',
+  ResizeGripDirection: 'None Left Top Right Bottom TopLeft TopRight BottomLeft BottomRight Caption',
+  TextMarkerStyle: 'None Disc Circle Square Box LowerRoman UpperRoman LowerLatin UpperLatin Decimal',
+  FigureHorizontalAnchor: 'PageLeft PageCenter PageRight ContentLeft ContentCenter ContentRight ColumnLeft ColumnCenter ColumnRight',
+  FigureVerticalAnchor: 'PageTop PageCenter PageBottom ContentTop ContentCenter ContentBottom ParagraphTop',
+  WrapDirection: 'None Left Right Both',
+});
 export const ENUMS: Record<string, string[]> = Object.fromEntries(Object.entries(E).map(([k, v]) => [k, v.split(' ')]));
 
 /** All 140+ WPF named colors (System.Windows.Media.Colors / Brushes). */
@@ -110,13 +123,6 @@ export const STATICS: Record<string, string[]> = {
   EditingCommands: cmds('ToggleBold ToggleItalic ToggleUnderline AlignLeft AlignCenter AlignRight AlignJustify IncreaseFontSize DecreaseFontSize ToggleBullets ToggleNumbering Backspace Delete EnterParagraphBreak EnterLineBreak'),
   MediaCommands: cmds('Play Pause Stop Record NextTrack PreviousTrack FastForward Rewind TogglePlayPause IncreaseVolume DecreaseVolume MuteVolume'),
   ComponentCommands: cmds('MoveDown MoveUp MoveLeft MoveRight MoveToEnd MoveToHome MoveToPageDown MoveToPageUp ScrollPageDown ScrollPageUp SelectToEnd SelectToHome ExtendSelectionDown ExtendSelectionUp'),
-  SystemColors: cmds(
-    'ActiveBorderBrush ActiveCaptionBrush ActiveCaptionTextBrush AppWorkspaceBrush ControlBrush ControlDarkBrush ControlDarkDarkBrush ControlLightBrush ControlLightLightBrush ControlTextBrush ' +
-      'DesktopBrush GradientActiveCaptionBrush GrayTextBrush HighlightBrush HighlightTextBrush HotTrackBrush InactiveBorderBrush InactiveCaptionBrush InactiveCaptionTextBrush InfoBrush InfoTextBrush ' +
-      'MenuBrush MenuBarBrush MenuHighlightBrush MenuTextBrush ScrollBarBrush WindowBrush WindowFrameBrush WindowTextBrush ' +
-      'ControlColor ControlTextColor HighlightColor HighlightTextColor WindowColor WindowTextColor GrayTextColor AccentColor ' +
-      'ControlBrushKey ControlTextBrushKey HighlightBrushKey HighlightTextBrushKey WindowBrushKey WindowTextBrushKey GrayTextBrushKey',
-  ),
   SystemFonts: cmds('MessageFontFamily MessageFontSize MessageFontStyle MessageFontWeight CaptionFontFamily CaptionFontSize MenuFontFamily MenuFontSize StatusFontFamily StatusFontSize IconFontFamily IconFontSize'),
   SystemParameters: cmds('PrimaryScreenWidth PrimaryScreenHeight VirtualScreenWidth VirtualScreenHeight WorkArea FullPrimaryScreenWidth FullPrimaryScreenHeight CaptionHeight BorderWidth VerticalScrollBarWidth HorizontalScrollBarHeight MenuHeight IsGlassEnabled'),
   Environment: cmds('NewLine MachineName UserName CurrentDirectory'),
@@ -126,6 +132,7 @@ export const STATICS: Record<string, string[]> = {
   Boolean: cmds('TrueString FalseString'),
   DateTime: cmds('Now Today UtcNow MinValue MaxValue'),
   TimeSpan: cmds('Zero MaxValue MinValue'),
+  SystemColors: cmds('AccentColor AccentColorKey AccentColorBrush AccentColorBrushKey AccentColorLight1 AccentColorLight1Key AccentColorLight1Brush AccentColorLight1BrushKey AccentColorLight2 AccentColorLight2Key AccentColorLight2Brush AccentColorLight2BrushKey AccentColorLight3 AccentColorLight3Key AccentColorLight3Brush AccentColorLight3BrushKey AccentColorDark1 AccentColorDark1Key AccentColorDark1Brush AccentColorDark1BrushKey AccentColorDark2 AccentColorDark2Key AccentColorDark2Brush AccentColorDark2BrushKey AccentColorDark3 AccentColorDark3Key AccentColorDark3Brush AccentColorDark3BrushKey ControlBrush ControlBrushKey ControlColor ControlTextBrush ControlTextBrushKey ControlTextColor ControlLightBrush ControlLightBrushKey ControlDarkBrush ControlDarkBrushKey ControlLightLightBrush ControlDarkDarkBrush WindowBrush WindowBrushKey WindowColor WindowTextBrush WindowTextBrushKey WindowTextColor WindowFrameBrush WindowFrameBrushKey HighlightBrush HighlightBrushKey HighlightColor HighlightTextBrush HighlightTextBrushKey HighlightTextColor GrayTextBrush GrayTextBrushKey GrayTextColor InactiveCaptionBrush InactiveCaptionTextBrush ActiveCaptionBrush ActiveCaptionTextBrush ActiveBorderBrush InactiveBorderBrush MenuBrush MenuTextBrush MenuBarBrush ScrollBarBrush InfoBrush InfoTextBrush DesktopBrush HotTrackBrush AppWorkspaceBrush GradientActiveCaptionBrush MenuHighlightBrush'),
   Visibility: ENUM_VISIBILITY(),
   HorizontalAlignment: cmds('Left Center Right Stretch'),
   VerticalAlignment: cmds('Top Center Bottom Stretch'),

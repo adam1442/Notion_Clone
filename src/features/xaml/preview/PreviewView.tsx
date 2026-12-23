@@ -5,21 +5,40 @@ import { EditorService } from '@/features/editor/service/EditorService';
 import { writeClipboard } from '@/ui/clipboard';
 import { basename } from '@/platform/path';
 import { PreviewCanvas } from './Canvas';
+import { Crumbs } from './Crumbs';
 import { PreviewToolbar } from './Toolbar';
-import { previewController } from './controller';
 import { previewHost } from './hostClient';
 import { usePreviewHost } from './hostStore';
-import { elementLabel, usePreview } from './store';
+import type { Role } from './manager';
+import { sessionManager } from './runtime';
+import { compareRuntime } from './runtimeCheck';
+import { useSession } from './sessions';
+import { elementLabel, warningPosition } from './store';
 import './preview.css';
 
-function Empty() {
-  const path = usePreview((s) => s.path);
-  const status = usePreview((s) => s.status);
-  const image = usePreview((s) => s.image);
-  const notice = usePreview((s) => s.notice);
-  const error = usePreview((s) => s.error);
+/** Non-blocking: the host runs an older WPF than the project targets (WP-A.2). */
+function RuntimeBanner() {
+  const hostMajor = usePreviewHost((h) => h.wpfMajor);
+  const target = usePreviewHost((h) => h.targetMajor);
+  const demo = usePreviewHost((h) => h.demo);
+  const v = compareRuntime(hostMajor, target);
+  if (demo || v.level !== 'older') return null;
+  return (
+    <div className="xp-banner" role="status">
+      <span style={{ flex: 1 }}>{v.message}</span>
+      {v.help?.url && <button className="btn" onClick={() => void platform().system.openExternal(v.help?.url ?? '')}>Fix</button>}
+      {v.help?.command && <button className="btn" onClick={() => void writeClipboard(v.help?.command ?? '')} title={v.help.command}>Copy command</button>}
+    </div>
+  );
+}
+
+function Empty({ path }: { path: string | null }) {
+  const status = useSession(path, (s) => s.status);
+  const hasImage = useSession(path, (s) => !!s.image);
+  const notice = useSession(path, (s) => s.notice);
+  const error = useSession(path, (s) => s.error);
   const host = usePreviewHost();
-  if (image && status !== 'idle') return null;
+  if (hasImage && status !== 'idle') return null;
   const bad = host.state === 'missing' || host.state === 'runtimeMissing' || host.state === 'failed' || host.state === 'disabled';
   return (
     <div className="xp-empty">
@@ -30,7 +49,7 @@ function Empty() {
         </>
       ) : bad ? (
         <>
-          <strong style={{ color: 'var(--text)' }}>{host.state === 'runtimeMissing' ? '.NET Desktop Runtime missing' : host.state === 'missing' ? 'Preview host not found' : host.state === 'disabled' ? 'Preview disabled' : 'Preview host failed'}</strong>
+          <strong style={{ color: 'var(--text)' }}>{host.state === 'runtimeMissing' ? `.NET ${usePreviewHost.getState().targetMajor ?? 8} Desktop Runtime missing` : host.state === 'missing' ? 'Preview host not found' : host.state === 'disabled' ? 'Preview disabled' : 'Preview host failed'}</strong>
           <pre>{host.message}</pre>
           {host.help?.command && (
             <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap', justifyContent: 'center' }}>
@@ -41,6 +60,7 @@ function Empty() {
           )}
           <div style={{ display: 'flex', gap: 6 }}>
             <button className="btn" onClick={() => void previewHost.restart()}>Retry</button>
+            <button className="btn" onClick={() => void executeAction('xaml.preview.diagnostics')}>Diagnostics</button>
             <button className="btn" onClick={() => void executeAction('settings.open', { page: 'xaml.preview.hostPath' })}>Settings</button>
           </div>
         </>
@@ -49,8 +69,10 @@ function Empty() {
       ) : status === 'offline' ? (
         <>
           <div>{notice ?? 'The preview host is not available.'}</div>
-          <button className="btn" onClick={() => void previewController.refresh('manual')}>Retry</button>
+          <button className="btn" onClick={() => sessionManager.refresh(path, 'manual')}>Retry</button>
         </>
+      ) : notice ? (
+        <div>{notice}</div>
       ) : (
         <div>Rendering…</div>
       )}
@@ -58,40 +80,57 @@ function Empty() {
   );
 }
 
-function Problems() {
-  const error = usePreview((s) => s.error);
-  const warnings = usePreview((s) => s.warnings);
-  const path = usePreview((s) => s.path);
-  const notice = usePreview((s) => s.notice);
-  const csproj = usePreview((s) => s.buildCsproj);
-  if (!error && !warnings.length && !notice) return null;
+const KIND_TITLE: Record<string, string> = {
+  xml: 'XML syntax error', parse: 'XAML parse error', type: 'Unknown type / property', resource: 'Resource error', assembly: 'Assembly error', unsupported: 'Unsupported root element',
+  timeout: 'Render timed out', oom: 'Out of memory', internal: 'Internal error', argument: 'Bad request', font: 'Font error', io: 'File error', host: 'Host error', offline: 'Host offline', cancelled: 'Cancelled',
+};
+
+function Problems({ path }: { path: string | null }) {
+  const error = useSession(path, (s) => s.error);
+  const warnings = useSession(path, (s) => s.warnings);
+  const notice = useSession(path, (s) => s.notice);
+  const csproj = useSession(path, (s) => s.buildCsproj);
+  const status = useSession(path, (s) => s.status);
+  const showError = error && status !== 'ok';
+  if (!showError && !warnings.length && !notice) return null;
   const go = (line?: number, col?: number): void => {
     if (path && line) void EditorService.openFile(path, { line, column: col ?? 1 });
   };
+  const copyReport = (): void => void writeClipboard([`${error?.kind}: ${error?.message}`, error?.exceptionType ?? '', error?.detail ?? ''].filter(Boolean).join('\n'));
   return (
     <div className="xp-list" role="list">
-      {error && (
+      {showError && (
         <>
-          <h4>Errors</h4>
+          <h4>{KIND_TITLE[error.kind] ?? 'Error'}</h4>
           <div className="xp-item" data-k="err" role="listitem" onClick={() => go(error.line, error.col)} title="Go to source">
             <span className="loc">{error.line ? `${path ? basename(path) : ''}:${error.line}:${error.col ?? 1}` : error.kind}</span>
             <span className="msg">{error.message}</span>
+          </div>
+          {(error.exceptionType || error.detail) && (
+            <div className="xp-item" data-k="err" style={{ cursor: 'default' }}>
+              <span className="loc">{error.exceptionType ?? error.kind}</span>
+              <span className="msg" style={{ userSelect: 'text' }}>{error.detail ?? error.message}</span>
+            </div>
+          )}
+          <div className="xp-item" style={{ cursor: 'default', gap: 6 }}>
+            <button className="btn" onClick={copyReport}>Copy error</button>
+            <button className="btn" onClick={() => void executeAction('xaml.preview.diagnostics')} title="Runs the host self-test and shows a copyable report (fonts, runtime, culture)">Copy diagnostic report…</button>
           </div>
         </>
       )}
       {(notice || csproj) && (
         <div className="xp-item" data-k="warn" style={{ cursor: 'default' }}>
           <span className="msg">{notice}</span>
-          {csproj && <button className="btn" onClick={() => void previewController.buildThenPreview()}>Build then preview</button>}
+          {csproj && path && <button className="btn" onClick={() => void sessionManager.buildThenPreview(path)}>Build then preview</button>}
         </div>
       )}
       {warnings.length > 0 && (
         <>
           <h4>Warnings ({warnings.length})</h4>
           {warnings.slice(0, 200).map((w, i) => {
-            const m = /(?:line\s+|\()(\d+)(?:[,:]\s*(?:col(?:umn)?\s*)?(\d+))?/i.exec(w);
+            const pos = warningPosition(w);
             return (
-              <div key={i} className="xp-item" data-k="warn" role="listitem" onClick={() => m && go(Number(m[1]), m[2] ? Number(m[2]) : 1)} style={{ cursor: m ? 'pointer' : 'default' }}>
+              <div key={i} className="xp-item" data-k="warn" role="listitem" onClick={() => pos && go(pos.line, pos.col)} style={{ cursor: pos ? 'pointer' : 'default' }} title={pos ? 'Go to source' : undefined}>
                 <span className="msg">{w}</span>
               </div>
             );
@@ -102,37 +141,46 @@ function Problems() {
   );
 }
 
-function Footer() {
-  const image = usePreview((s) => s.image);
-  const elapsed = usePreview((s) => s.elapsedMs);
-  const index = usePreview((s) => s.index);
-  const sel = usePreview((s) => s.selectedUid ?? s.caretUid);
+function Footer({ path }: { path: string | null }) {
+  const image = useSession(path, (s) => s.image);
+  const elapsed = useSession(path, (s) => s.elapsedMs);
+  const index = useSession(path, (s) => s.index);
+  const sel = useSession(path, (s) => s.selectedUid ?? s.caretUid);
+  const kb = useSession(path, (s) => s.imageKb);
   const pid = usePreviewHost((h) => h.pid);
+  const demo = usePreviewHost((h) => h.demo);
   if (!image) return null;
   return (
     <div className="xp-foot">
       <span>{image.rootType} {Math.round(image.layoutWidth)}×{Math.round(image.layoutHeight)} DIP</span>
       <span>{image.pixelWidth}×{image.pixelHeight} px @ {Math.round(image.scale * 100)} %</span>
       {elapsed !== undefined && <span>{elapsed} ms</span>}
+      <span title="Encoded PNG size">{kb} KB</span>
       {sel && index?.byUid.get(sel) && <span>▸ {elementLabel(index.byUid.get(sel))}</span>}
       <span style={{ flex: 1 }} />
+      {demo && <span title="The browser canvas renderer is shown, not WPF: it cannot see system fonts.">demo renderer — cannot see system fonts</span>}
       {pid ? <span>host pid {pid}</span> : null}
     </div>
   );
 }
 
-/** Shared body of the tool window and the split pane. Mounting it starts the controller; unmounting stops everything. */
-export function PreviewView({ compact }: { compact?: boolean }) {
-  useEffect(() => previewController.attachView(), []);
+/**
+ * Shared body of the tool window and the split pane. It shows exactly ONE document's session (`path`); mounting attaches the view to that
+ * session (the manager renders it), unmounting suspends it when it was the last view.
+ */
+export function PreviewView({ path, role, compact }: { path: string | null; role: Role; compact?: boolean }) {
+  useEffect(() => (path ? sessionManager.attach(path, role) : undefined), [path, role]);
   return (
-    <div className="xp">
-      <PreviewToolbar compact={compact} />
+    <div className="xp" data-session={path ?? undefined}>
+      <PreviewToolbar path={path} compact={compact} />
+      <RuntimeBanner />
+      {path && <Crumbs path={path} />}
       <div style={{ position: 'relative', flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
-        <PreviewCanvas />
-        <Empty />
+        {path && <PreviewCanvas path={path} />}
+        <Empty path={path} />
       </div>
-      <Problems />
-      <Footer />
+      <Problems path={path} />
+      <Footer path={path} />
     </div>
   );
 }

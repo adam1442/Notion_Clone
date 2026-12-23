@@ -1,4 +1,5 @@
 /** "New" item creation: name parsing/validation, template rendering with automatic namespaces, legacy project updates, Undo. */
+import { sdkInfoFrom } from '@/features/dotnet/sdkRuntime';
 import { platform, platformReady } from '@/app/services';
 import { EditorService } from '@/features/editor/service/EditorService';
 import { readText, writeText } from '@/platform/fsUtils';
@@ -59,14 +60,13 @@ export function validateNewName(input: string, def: TemplateDef): NameCheck {
 }
 
 async function dotnetInfo(): Promise<{ sdk: string; tfm: string }> {
+  let stdout: string | undefined;
   try {
-    const r = await platform().process.run({ command: 'dotnet', args: ['--list-sdks'], timeoutMs: 4000 });
-    const versions = r.stdout.split(/\r?\n/).map((l) => /^(\d+)\.(\d+)\.(\d+)/.exec(l)).filter((m): m is RegExpExecArray => !!m);
-    versions.sort((a, b) => Number(a[1]) - Number(b[1]) || Number(a[2]) - Number(b[2]) || Number(a[3]) - Number(b[3]));
-    const best = versions[versions.length - 1];
-    if (best) return { sdk: best[0], tfm: `net${best[1]}.${best[2]}` };
+    stdout = (await platform().process.run({ command: 'dotnet', args: ['--list-sdks'], timeoutMs: 4000 })).stdout;
   } catch { /* no dotnet */ }
-  return { sdk: '11.0.100', tfm: 'net11.0' };
+  // W5: parsed by a pure function (prereleases, paths, several majors); an SDK that is not installed is never claimed (sdk '' = none).
+  const info = sdkInfoFrom(stdout);
+  return { sdk: info.sdk, tfm: info.tfm };
 }
 
 const hasPkg = (project: ProjectModel | undefined, re: RegExp): boolean => (project?.packageRefs ?? []).some((p) => re.test(p.id));
@@ -108,7 +108,8 @@ export async function createFromTemplate(req: CreateRequest): Promise<CreateResu
   const info = await computeNamespace(join(dir, 'x.cs'));
   const project: ProjectModel | undefined = info.project;
   const needsDotnet = def.category === 'Config';
-  const dn = needsDotnet ? await dotnetInfo() : { sdk: '11.0.100', tfm: 'net11.0' };
+  const dn = needsDotnet ? await dotnetInfo() : { sdk: '', tfm: 'net11.0' };
+  if (needsDotnet && !dn.sdk && /global/i.test(def.id)) throw new Error('No installed .NET SDK was detected (dotnet --list-sdks). Install an SDK first, then create global.json.');
   const tfm = highestModernTfm(project?.targetFrameworks ?? []) ?? project?.targetFrameworks[0] ?? dn.tfm;
   let user = 'user';
   try { user = basename((await platform().system.info()).homeDir) || user; } catch { /* keep */ }

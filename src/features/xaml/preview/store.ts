@@ -1,68 +1,13 @@
-import { create } from 'zustand';
-import type { ElementInfo, HostError, PreviewBackground, SourceSpan } from './protocol';
-import { pvDefaultBackground, pvDefaultDpi, pvDefaultOverlays, pvDefaultSize } from './settings';
+import type { ElementInfo, SourceSpan } from './protocol';
 
-export type ZoomMode = 'fit' | '100' | '200' | 'custom';
-export type SizeMode = 'doc' | 'preset' | 'custom' | 'content';
+/**
+ * Pure helpers + shared types of the preview (W4: the old global `usePreview` singleton is gone — every file has its own session,
+ * see `sessions.ts` / `manager.ts`).
+ */
+export type { ZoomMode, SizeMode } from './viewPrefs';
+export type { PreviewImage } from './imageBudget';
 export type PreviewStatus = 'idle' | 'rendering' | 'ok' | 'error' | 'offline';
-
-export interface PreviewImage { url: string; blob: Blob; pixelWidth: number; pixelHeight: number; scale: number; layoutWidth: number; layoutHeight: number; rootType: string }
 export interface PreviewIndex { byUid: Map<string, ElementInfo>; spans: Map<string, SourceSpan>; spanList: SourceSpan[] }
-
-export interface PreviewState {
-  path: string | null;
-  status: PreviewStatus;
-  /** The picture shown is older than the buffer (edited since, or the host is offline). */
-  stale: boolean;
-  image: PreviewImage | null;
-  index: PreviewIndex | null;
-  elements: ElementInfo[];
-  error: HostError | null;
-  warnings: string[];
-  elapsedMs: number | undefined;
-  rootType: string;
-  zoomMode: ZoomMode;
-  zoom: number;
-  background: PreviewBackground;
-  sizeMode: SizeMode;
-  presetW: number;
-  presetH: number;
-  customW: number;
-  customH: number;
-  landscape: boolean;
-  dpi: number;
-  showHover: boolean;
-  showBounds: boolean;
-  showGrid: boolean;
-  showRulers: boolean;
-  /** Pointer hover in the preview / caret in the editor / click selection / hover in the Structure window. */
-  hoverUid: string | null;
-  caretUid: string | null;
-  selectedUid: string | null;
-  outlineUid: string | null;
-  /** Split-preview width in px (editor integration, P2). */
-  splitWidth: number;
-  notice: string | null;
-  /** Set when project assemblies are wanted but not built: the .csproj to build (“Build then preview”). */
-  buildCsproj: string | null;
-}
-
-export const usePreview = create<PreviewState>(() => ({
-  path: null, status: 'idle', stale: false, image: null, index: null, elements: [], error: null, warnings: [], elapsedMs: undefined, rootType: '',
-  zoomMode: 'fit', zoom: 1, background: 'checker', sizeMode: 'doc', presetW: 1280, presetH: 720, customW: 800, customH: 600, landscape: true, dpi: 100,
-  showHover: true, showBounds: false, showGrid: false, showRulers: false, hoverUid: null, caretUid: null, selectedUid: null, outlineUid: null, splitWidth: 460, notice: null, buildCsproj: null,
-}));
-
-export const patchPreview = (p: Partial<PreviewState>): void => usePreview.setState(p);
-
-let inited = false;
-/** Reads the “default …” settings once (first time a preview becomes visible). */
-export function initPreviewFromSettings(): void {
-  if (inited) return;
-  inited = true;
-  const [w, h] = pvDefaultSize();
-  patchPreview({ presetW: w, presetH: h, dpi: pvDefaultDpi(), background: pvDefaultBackground(), showHover: pvDefaultOverlays() });
-}
 
 export function buildIndex(elements: ElementInfo[], sourceMap: SourceSpan[]): PreviewIndex {
   const byUid = new Map<string, ElementInfo>();
@@ -85,10 +30,24 @@ export function uidAtPosition(ix: PreviewIndex | null, line: number, col: number
   return best?.uid ?? null;
 }
 
-/** Smallest element rectangle containing the DIP point (fallback of the host hit test; used for hover). */
+/** Smallest element rectangle containing the DIP point (fallback of the host hit test; used for hover). `chain` = innermost first. */
 export function uidAtPoint(elements: ElementInfo[], x: number, y: number): { uid: string | null; chain: string[] } {
   const hits = elements.filter((e) => x >= e.x && x < e.x + e.w && y >= e.y && y < e.y + e.h).sort((a, b) => a.w * a.h - b.w * b.h);
   return { uid: hits[0]?.uid ?? null, chain: hits.map((h) => h.uid) };
 }
 
 export const elementLabel = (e: ElementInfo | undefined): string => (e ? (e.name ? `${e.type} #${e.name}` : e.type) : '');
+
+/** Tab cycles through the elements stacked under the click point: next uid after `current` in the chain (wraps). */
+export function nextInChain(chain: string[], current: string | null, back = false): string | null {
+  if (!chain.length) return null;
+  const i = current ? chain.indexOf(current) : -1;
+  if (i < 0) return chain[0];
+  return chain[(i + (back ? chain.length - 1 : 1)) % chain.length];
+}
+
+/** A warning that carries a position (`line 12, column 5` / `(12,5)`) links to it. Warnings never turn into an error card. */
+export function warningPosition(w: string): { line: number; col: number } | null {
+  const m = /(?:line\s+|\()(\d+)(?:[,:]\s*(?:col(?:umn)?\s*)?(\d+))?/i.exec(w);
+  return m ? { line: Number(m[1]), col: m[2] ? Number(m[2]) : 1 } : null;
+}

@@ -18,6 +18,7 @@ import { useState, useSyncExternalStore } from 'react';
 import '../dotnet/tools.css';
 import { writeClipboard } from '@/ui/clipboard';
 import { usePreviewHost } from '../xaml/preview/hostStore';
+import { sessionsSummary, usePreviewSessions } from '../xaml/preview/sessions';
 
 function Spark({ data, w = 56, h = 16 }: { data: number[] | undefined; w?: number; h?: number }) {
   if (!data || data.length < 2) return <svg className="kc-spark" width={w} height={h} aria-hidden />;
@@ -49,6 +50,8 @@ function useNodes(): Node[] {
   const lsp = useLanguageServerStatus();
   const tasks = useActiveTasks((s) => s.tasks);
   const pv = usePreviewHost();
+  const pvSessions = usePreviewSessions((r) => sessionsSummary(r));
+  const pvCost = usePreviewSessions((r) => Object.values(r.sessions).filter((x) => x.renderCount > 0).map((x) => `${x.path.split(/[\\/]/).pop()} ${x.elapsedMs ?? '?'} ms / ${x.imageKb} KB${x.suspended ? ' (hidden)' : ''}`).join('; ') || '—');
   const samples = useMemorySamples((s) => s.samples);
   const showWin = (id: string): void => useLayout.getState().showToolWindow(id);
   return useMemo(() => {
@@ -66,7 +69,7 @@ function useNodes(): Node[] {
     out.push({ id: 'g:xpv', title: 'XAML Preview', group: true });
     out.push({
       id: 'xpv', title: pv.demo ? 'XAML preview host (demo renderer)' : 'XamlPreviewHost.exe', status: pv.state === 'ready' ? 'running' : pv.state === 'failed' || pv.state === 'missing' || pv.state === 'runtimeMissing' ? 'failed' : pv.state, pid: pv.pid,
-      kv: [['State', pv.state + (pv.message ? ` — ${pv.message.split('\n')[0]}` : '')], ['Host', pv.version ? `${pv.version} · ${pv.runtime ?? ''}` : '—'], ['PID', pv.pid ? String(pv.pid) : '—'], ['Working set', pv.pid ? fmtBytes(samples[String(pv.pid)]?.at(-1)) : '—'], ['Renders', `${pv.renders}${pv.lastMs !== undefined ? ` (last ${pv.lastMs} ms)` : ''}`], ['Auto-restarts', String(pv.retries)], ['Path', pv.path ?? '—']],
+      kv: [['State', pv.state + (pv.message ? ` — ${pv.message.split('\n')[0]}` : '')], ['Host', pv.version ? `${pv.version} · ${pv.runtime ?? ''}` : '—'], ['PID', pv.pid ? String(pv.pid) : '—'], ['Working set', pv.pid ? fmtBytes(samples[String(pv.pid)]?.at(-1)) : '—'], ['Renders', `${pv.renders}${pv.lastMs !== undefined ? ` (last ${pv.lastMs} ms)` : ''}`], ['Auto-restarts', String(pv.retries)], ['Preview sessions', pvSessions], ['Per session', pvCost], ['Path', pv.path ?? '—']],
       actions: [
         { title: 'Restart', icon: 'run', run: () => void import('../xaml/preview/hostClient').then((m) => m.previewHost.restart()) },
         { title: 'Stop', icon: 'stop', run: () => void import('../xaml/preview/hostClient').then((m) => m.previewHost.stop('services')) },

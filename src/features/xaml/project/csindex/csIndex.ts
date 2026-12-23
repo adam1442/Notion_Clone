@@ -1,5 +1,12 @@
 import { parseCs } from './parser';
-import type { CsFileInfo, CsType, TypeInfo } from './types';
+import type { CsFileInfo, CsMember, CsType, TypeInfo } from './types';
+
+/** `System.Collections.Generic.List<int>?` → `List`. */
+export function receiverSimpleName(text: string): string {
+  const noGen = text.replace(/<.*$/, '').replace(/[?\s]+$/, '');
+  const i = noGen.lastIndexOf('.');
+  return i >= 0 ? noGen.slice(i + 1) : noGen;
+}
 
 const GENERATED = /\.g(?:\.i)?\.cs$/i;
 const defaultKey = (p: string): string => p.replace(/\\/g, '/').toLowerCase();
@@ -155,6 +162,26 @@ export class CsIndex {
 
   globalUsings(): string[] {
     return Array.from(this.globals.keys());
+  }
+
+  private extCache: { v: number; map: Map<string, CsMember[]> } | null = null;
+
+  /** C# 14 extension-block members whose receiver's simple name is `simple` (`IEnumerable<T>` → `IEnumerable`). */
+  extensionMembersFor(simple: string): CsMember[] {
+    if (!this.extCache || this.extCache.v !== this.version) {
+      const map = new Map<string, CsMember[]>();
+      for (const f of this.files.values()) {
+        if (!f.extMembers) continue;
+        for (const m of f.extMembers) {
+          const k = receiverSimpleName(m.extensionOf ?? '');
+          const l = map.get(k);
+          if (l) l.push(m);
+          else map.set(k, [m]);
+        }
+      }
+      this.extCache = { v: this.version, map };
+    }
+    return this.extCache.map.get(simple) ?? [];
   }
 
   stats(): CsIndexStats {

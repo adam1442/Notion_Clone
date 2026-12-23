@@ -60,5 +60,6 @@ export function getRefactorSettings(): RefSettings {
     resourceReference: read('xaml.refactor.resourceReference', D.resourceReference),
     extractDestination: read('xaml.refactor.extractDestination', D.extractDestination),
     gridDefaultLength: read('xaml.refactor.gridDefaultLength', D.gridDefaultLength),
+    preferGridShorthand: read('xaml.preferGridShorthand', D.preferGridShorthand ?? 'auto'),
   };
 }

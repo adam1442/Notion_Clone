@@ -173,7 +173,8 @@ export class TypeQuery {
     const visit = (t: TypeInfo, inherited: boolean): void => {
       if (seen.has(t.fullName)) return;
       seen.add(t.fullName);
-      for (const m of t.members) if (!(inherited && m.kind === 'ctor')) members.push({ member: m, declaringName: t.name, inherited });
+      for (const m of t.members) if (!m.extensionOf && !(inherited && m.kind === 'ctor')) members.push({ member: m, declaringName: t.name, inherited });
+      for (const m of this.index.extensionMembersFor(t.name)) members.push({ member: m, declaringName: m.owner.name, inherited: true });
       for (const b of t.bases) {
         const ty = this.resolveTypeText(b, this.ctxOf(t));
         if (ty.info) visit(ty.info, true);

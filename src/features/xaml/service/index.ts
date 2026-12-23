@@ -12,6 +12,7 @@ import { diagnoseDocument } from './diagnostics';
 import { docKeys, serviceHooks } from './hooks';
 import { hoverAt } from './hover';
 import { semanticTokens } from './semantic';
+import { wpfMajorForDoc } from './wpfVersion';
 import { autoCloseEdit, documentSymbols, foldingRanges, linkedNameRanges, selectionChain } from './structure';
 import type { AutoCloseEdit } from './structure';
 import type { CompletionEntry, CompletionEnv, FoldingEntry, HoverResult, SemToken, ServiceDeps, XamlDiagnostic, XamlSettings, XamlSymbol } from './types';
@@ -19,6 +20,10 @@ import type { CompletionEntry, CompletionEnv, FoldingEntry, HoverResult, SemToke
 export { completionContributors } from './contributors';
 export type { CompletionContributor, ContributorInput } from './contributors';
 export { docKeys, serviceHooks } from './hooks';
+export { registerFontProvider } from './fonts';
+export { resolveWpfMajorFor, setWpfMajorOverride, setWpfMajorResolver, wpfMajorFromTfms } from './wpfVersion';
+export { parseGridLengthList, gridDefinitionsOf } from './gridLength';
+export { isAttachedApplicable } from './attached';
 export type { HookInput, ServiceHook } from './hooks';
 export type * from './types';
 export { DEFAULT_SETTINGS } from './types';
@@ -81,7 +86,7 @@ export function createXamlLanguageService(deps: ServiceDeps): XamlLanguageServic
       switch (ctx.kind) {
         case 'element': out = completeElements(catalog, doc, ctx); break;
         case 'endTag': out = completeEndTag(ctx); break;
-        case 'attributeName': out = completeAttributes(catalog, doc, ctx, settings()); break;
+        case 'attributeName': out = completeAttributes(catalog, doc, ctx, settings(), wpfMajorForDoc(doc)); break;
         case 'attributeValue': out = completeAttributeValue(catalog, doc, ctx, env); break;
         case 'markup': out = completeMarkup(catalog, doc, ctx, env); break;
         default: break;
@@ -111,7 +116,7 @@ export function createXamlLanguageService(deps: ServiceDeps): XamlLanguageServic
       const s = settings();
       if (!s.enabled) return [];
       const wpf = svc.mode(doc).mode === 'wpf';
-      let out = diagnoseDocument(catalog, doc, s, s.diagnosticsEnabled && wpf);
+      let out = diagnoseDocument(catalog, doc, s, s.diagnosticsEnabled && wpf, wpfMajorForDoc(doc));
       if (!wpf) return out;
       const input = { doc, key: docKeys.get(doc), catalog, settings: s };
       for (const h of serviceHooks.all()) {

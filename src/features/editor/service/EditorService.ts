@@ -46,6 +46,7 @@ const activeEmitter = new Emitter<TabEvent | null>();
 const navigateEmitter = new Emitter<{ path: string }>();
 const revealInExplorerEmitter = new Emitter<{ path: string }>();
 const renameEmitter = new Emitter<{ path: string }>();
+const fileRenamedEmitter = new Emitter<{ oldPath: string; newPath: string }>();
 const symbolsChanged = new Emitter<void>();
 
 const editors = new Map<number, editor.IStandaloneCodeEditor>();
@@ -96,6 +97,8 @@ export const EditorService = {
   onDidOpen: openEmitter.event,
   onDidClose: closeEmitter.event,
   onDidChangeActive: activeEmitter.event,
+  /** A file was renamed/moved through `renameFile` (fired BEFORE the old document is disposed). */
+  onDidRenameFile: fileRenamedEmitter.event,
   /** Breadcrumb path segment clicked → the explorer (agent 4) reveals/expands it. */
   onNavigateToPath: navigateEmitter.event,
   onRevealInExplorer: revealInExplorerEmitter.event,
@@ -220,6 +223,7 @@ export const EditorService = {
   /** Re-keys open tabs/models after a rename or move (called by the explorer, agent 4). Clean models are reloaded lazily. */
   renameFile(oldPath: string, newPath: string): void {
     const next = normalize(newPath);
+    fileRenamedEmitter.fire({ oldPath, newPath: next });
     const wasDirty = !!getDocState(oldPath)?.dirty;
     groupsActions.renamePath(oldPath, next);
     if (!wasDirty) disposeDoc(oldPath);

@@ -9,6 +9,11 @@ class Parser extends MemberParser {
 
   run(): void {
     this.scope(0, this.toks.length, null);
+    if (this.src.includes('Resource')) {
+      const re = /(?:FindResource|TryFindResource)\s*\(\s*"([^"]+)"|SetResourceReference\s*\([^,()]+,\s*"([^"]+)"|Resources\s*\[\s*"([^"]+)"\s*\]/g;
+      let m: RegExpExecArray | null;
+      while ((m = re.exec(this.src))) (this.info.resKeys ??= []).push(m[1] ?? m[2] ?? m[3]);
+    }
   }
 
   protected override declare(i0: number, to: number, owner: CsType | null): number {
@@ -41,6 +46,12 @@ class Parser extends MemberParser {
         case 'global': if (isId(t[i + 1], 'using')) return this.usingDecl(i + 1, to, true); break;
         case 'extern': if (isId(t[i + 1], 'alias')) return this.skipStatement(i, to); break;
         case 'delegate': return this.delegateDecl(i, to, owner, mods, doc);
+        case 'union':
+          if (t[i + 1]?.k === K_ID && (isP(t[i + 2], '(') || isP(t[i + 2], '<') || isP(t[i + 2], '{') || isP(t[i + 2], ':'))) return this.typeDecl(i, to, owner, mods, attrs, doc);
+          break;
+        case 'extension':
+          if (owner && (isP(t[i + 1], '(') || isP(t[i + 1], '<'))) return this.extensionBlock(i, to, owner);
+          break;
         case 'record': if (t[i + 1]?.k === K_ID) return this.typeDecl(i, to, owner, mods, attrs, doc); break;
         case 'class': case 'struct': case 'interface': case 'enum':
           if (t[i + 1]?.k === K_ID) return this.typeDecl(i, to, owner, mods, attrs, doc);
@@ -114,6 +125,10 @@ class Parser extends MemberParser {
       isPartial: mods.has('partial'), isStatic: mods.has('static'), isAbstract: mods.has('abstract'), isSealed: mods.has('sealed'), bases: [], attrs, members: [],
       file: this.path, nameStart: name.s, nameEnd: name.e, bodyStart: -1, bodyEnd: -1, doc: summarize(doc), parentFull: owner ? owner.fullName : '', primaryParams: undefined, dcHints: [], info: this.info,
     };
+    if (mods.has('closed')) {
+      ty.isClosed = true;
+      ty.isAbstract = true;
+    }
     this.info.types.push(ty);
     return ty;
   }
@@ -166,7 +181,8 @@ class Parser extends MemberParser {
     }
     if (isP(t[j], '(')) {
       const c = this.close(j);
-      ty.primaryParams = this.params(j + 1, c);
+      if (kind === 'union') ty.cases = this.unionCases(j + 1, c);
+      else ty.primaryParams = this.params(j + 1, c);
       j = c + 1;
     }
     if (isP(t[j], ':')) {
@@ -195,6 +211,11 @@ class Parser extends MemberParser {
         m.initOnly = true;
       }
     }
+    if (kind === 'union') {
+      // C# 15 unions expose the wrapped instance as `Value` (object?); keep the cases for tooling.
+      const v = this.mk(ty, 'property', 'Value', 'object?', nameTok, new Set(['public']), [], '');
+      v.source = 'generated';
+    }
     if (isP(t[j], '{')) {
       const c = this.close(j);
       ty.bodyStart = t[j].s;
@@ -203,6 +224,58 @@ class Parser extends MemberParser {
       return c + 1;
     }
     return j + 1;
+  }
+
+  /** `Cat, Dog<int>, string?` → ['Cat', 'Dog<int>', 'string?'] (also tolerates names: `Cat c`). */
+  protected unionCases(from: number, to: number): string[] {
+    const t = this.toks;
+    const out: string[] = [];
+    let a = from;
+    let angle = 0;
+    for (let j = from; j <= to; j++) {
+      if (j === to || (angle === 0 && isP(t[j], ','))) {
+        if (j > a) out.push(intern(this.text(a, j)));
+        a = j + 1;
+        continue;
+      }
+      if (isP(t[j], '<')) angle++;
+      else if (isP(t[j], '>')) angle = Math.max(0, angle - 1);
+      else if (isP(t[j], '(') || isP(t[j], '[')) j = this.close(j);
+    }
+    return out;
+  }
+
+  /** C# 14 `extension<T>(Receiver r) where … { members }`: members are indexed as extension members of `Receiver`. */
+  protected extensionBlock(i: number, to: number, owner: CsType): number {
+    const t = this.toks;
+    let j = i + 1;
+    if (isP(t[j], '<')) {
+      let d = 0;
+      for (; j < to; j++) {
+        if (isP(t[j], '<')) d++;
+        else if (isP(t[j], '>') && --d === 0) break;
+      }
+      j++;
+    }
+    if (!isP(t[j], '(')) return this.skipStatement(i, to);
+    const pc = this.close(j);
+    let s = j + 1;
+    while (s < pc && t[s].k === K_ID && ['ref', 'in', 'scoped', 'readonly', 'this'].includes(t[s].t) && s + 1 < pc) s++;
+    let e = pc;
+    if (pc - s >= 2 && t[pc - 1].k === K_ID && !isP(t[pc - 2], '.') && !isP(t[pc - 2], '<') && !isP(t[pc - 2], ',')) e = pc - 1;
+    const recv = this.text(s, e);
+    let k = pc + 1;
+    while (k < to && !isP(t[k], '{') && !isP(t[k], ';')) k++;
+    if (!isP(t[k], '{')) return k + 1;
+    const c = this.close(k);
+    const saved = this.extRecv;
+    this.extRecv = recv ? intern(recv) : '';
+    try {
+      this.scope(k + 1, Math.min(c, to), owner);
+    } finally {
+      this.extRecv = saved;
+    }
+    return c + 1;
   }
 
   protected addBase(ty: CsType, a: number, b: number): void {
