@@ -50,6 +50,7 @@ export function PluginsPage(){
     {r.error&&<div className="st-error" role="alert">{r.error}</div>}
     <div className="st-toolbar">
      <Button disabled={busy===r.manifest.id} onClick={()=>void toggle(r.manifest.id,r.state!=='enabled')}>{actionLabel}</Button>
+     {r.state==='error'&&<Button variant="secondary" disabled={busy===r.manifest.id} onClick={()=>void toggle(r.manifest.id,false)}>Disable</Button>}
     </div>
     {r.manifest.id==='com.kekenik.opengl-shader-tools'&&<details className="st-note"><summary>View README</summary><pre className="st-pre">{shaderReadme}</pre></details>}
    </section>
