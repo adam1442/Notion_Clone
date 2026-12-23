@@ -62,6 +62,11 @@ function showOverlay(text: string | null): void {
 }
 
 async function handleDrop(paths: string[]): Promise<void> {
+  // A `.kplugin` package is never opened as a document: it goes to the Plugin Manager's install review.
+  if (paths.some((x) => /\.kplugin$/i.test(x))) {
+    const { handlePluginDrop } = await import('@/features/plugins/dropInstall');
+    if (await handlePluginDrop(paths)) return;
+  }
   const p = await platformReady;
   const { openWorkspace } = await import('@/features/project/workspaceOpen');
   const stats = await Promise.all(paths.map((x) => p.fs.stat(x).catch(() => null)));

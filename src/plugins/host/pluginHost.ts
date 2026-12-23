@@ -52,6 +52,14 @@ export interface InstallOptions {
   enable?: boolean;
 }
 
+/** Built-in icons are SVG text or a base64 `data:` URI. */
+function decodeIconAsset(icon: string): Uint8Array {
+  const match = /^data:[^;,]+;base64,(.*)$/s.exec(icon);
+  if (!match) return textEncoder.encode(icon);
+  const binary = atob(match[1]);
+  return Uint8Array.from(binary, (c) => c.charCodeAt(0));
+}
+
 function withTimeout<T>(promise: Promise<T>, ms: number, what: string): Promise<T> {
   let timer: ReturnType<typeof setTimeout>;
   const timeout = new Promise<never>((_, reject) => {
@@ -132,7 +140,14 @@ export class PluginHost {
 
   /** Reads one file of a plugin package (icon, README, changelog, images) — works for every tier and source. */
   async readAsset(id: string, path: string): Promise<Uint8Array> {
-    return this.readerFor(this.mustGet(id))(path);
+    const entry = this.mustGet(id);
+    const assets = entry.builtin?.assets;
+    if (assets && assets.files?.[path] === undefined) {
+      // Built-ins carry icon and README as dedicated fields instead of package files.
+      if (path === entry.manifest.readme) return textEncoder.encode(assets.readme);
+      if (path === entry.manifest.icon) return decodeIconAsset(assets.icon);
+    }
+    return this.readerFor(entry)(path);
   }
 
   private publish(id: string, type: PluginChangeEvent['type'] = 'changed'): void {

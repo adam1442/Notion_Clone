@@ -45,6 +45,7 @@ import '@/features/ef/register';
 import '@/features/performance/register';
 import '@/features/externalTools/register';
 import '@/features/scratch/register';
+import '@/features/plugins/register';
 import { startPluginHost } from '@/plugins/register';
 
 import { hydrateLayout } from '@/state/layout.store';
