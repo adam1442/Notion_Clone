@@ -49,7 +49,7 @@ export function PluginsPage() {
     setNotice(null);
     let installedId: string | null = null;
     try {
-      if (!file.name.toLowerCase().endsWith('.kplugin')) {
+      if (file.size > 256 * 1024) throw new Error('Package is too large (maximum 256 KiB).');\n      if (!file.name.toLowerCase().endsWith('.kplugin')) {
         throw new Error('Choose a .kplugin package file.');
       }
       const pkg = installKPlugin(await file.text());
