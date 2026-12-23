@@ -267,3 +267,9 @@ node tools/kplugin/kplugin.mjs init ../demo --template code-hello
 * Everything GLSL-related (Agents 06–09) is a **built-in** plugin; to also publish it, add a registry entry only after a real release exists. Use `templates/plugins/*` + `kplugin validate` in tests.
 * New settings/actions change the golden snapshot: regenerate it by temporarily writing `collectRegistrySnapshot()` to `tests/golden/registries.main.json` (see commit “extend golden registry snapshot”); the diff must be additive.
 * Never import `src/plugins/catalog|install` from app code except through `src/features/plugins/marketplace/binding.ts` (lazy).
+
+### CI evidence (branch `feature/plugin-platform`, code commit `599b5da`)
+* `ci-check` run **51453063919** — success (lint-workflows, linux incl. 28 vitest files / 844 tests + 16 WPF suites + production build, windows, desktop-preview): https://github.com/adam1442/Notion_Clone/actions/runs/51453063919
+* `registry` workflow run **51453063761** — success (schema + *online* verification of the released sample asset: size, sha256, manifest equality): https://github.com/adam1442/Notion_Clone/actions/runs/51453063761
+* **Build Windows portable (x64)** run **51453131818** — success: https://github.com/adam1442/Notion_Clone/actions/runs/51453131818
+* Bundle: `dist/index.html` **9,785.57 kB** (gzip 2.79 MiB) vs 9,687.32 kB after Agent 03 (BASELINE 9,424.01 kB). The marketplace is lazy (`binding`, search, pipeline, client, snapshot); startup carries only `marketplace/register.ts` + settings/action descriptors. Earlier push `7348d20` was red only because the golden registry snapshot had to learn the new actions/settings (fixed in `599b5da`).
