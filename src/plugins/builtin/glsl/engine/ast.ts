@@ -358,13 +358,18 @@ export function childrenOf(node: Node): Node[] {
   return result;
 }
 
-/** Depth-first, pre-order. Return `false` from the visitor to skip a node's children. */
+/** Depth-first, pre-order (iterative, so very deep trees cannot overflow the stack). Return `false` to skip a node's children. */
 export function walk(node: Node, visitor: (node: Node) => boolean | void): void {
-  if (visitor(node) === false) {
-    return;
-  }
-  for (const child of childrenOf(node)) {
-    walk(child, visitor);
+  const stack: Node[] = [node];
+  while (stack.length > 0) {
+    const current = stack.pop() as Node;
+    if (visitor(current) === false) {
+      continue;
+    }
+    const children = childrenOf(current);
+    for (let index = children.length - 1; index >= 0; index--) {
+      stack.push(children[index]);
+    }
   }
 }
 
@@ -382,21 +387,16 @@ export function setParents(root: Node): void {
 
 /** Deepest node of the file `fileId` that contains `offset` (the caret position after the last char counts). */
 export function findNodeAt(root: Node, offset: number, fileId = 0): Node | null {
-  let best: Node | null = null;
-  const visit = (node: Node): void => {
-    for (const child of childrenOf(node)) {
-      if (child.fileId === fileId && child.range.start <= offset && offset <= child.range.end) {
-        best = child;
-        visit(child);
-        return;
-      }
+  let best: Node | null = root.fileId === fileId ? root : null;
+  let current: Node = root;
+  for (;;) {
+    const next: Node | undefined = childrenOf(current).find((child) => child.fileId === fileId && child.range.start <= offset && offset <= child.range.end);
+    if (next === undefined) {
+      return best;
     }
-  };
-  if (root.fileId === fileId || root.kind === 'TranslationUnit') {
-    best = root;
-    visit(root);
+    best = next;
+    current = next;
   }
-  return best;
 }
 
 /** Position-independent structural dump (kinds and scalar properties only). Used by round-trip tests. */

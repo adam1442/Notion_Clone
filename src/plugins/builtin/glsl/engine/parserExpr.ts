@@ -28,6 +28,8 @@ const BINARY_PRECEDENCE: Record<string, number> = {
   '%': 11,
 };
 
+/** Longest operator/postfix chain folded into one expression (keeps the AST shallow enough for recursive consumers). */
+const MAX_CHAIN = 3000;
 const UNARY_OPERATORS = new Set(['+', '-', '!', '~', '++', '--']);
 /** Tokens an expression must never swallow: they end or restructure the enclosing construct. */
 const SYNC_PUNCT = new Set([')', ']', '}', ';', ',', ':', '{']);
@@ -83,9 +85,14 @@ export abstract class ExpressionParser extends ParserBase {
   private parseBinary(minPrecedence: number): Expression {
     const mark = this.mark();
     let left = this.parseUnary();
+    let chain = 0;
     for (;;) {
       const token = this.tok;
       if (token.kind !== 'punct') {
+        return left;
+      }
+      if (++chain > MAX_CHAIN) {
+        this.report(Codes.UnexpectedToken, 'This expression is too long to analyse');
         return left;
       }
       const precedence = BINARY_PRECEDENCE[token.text];
@@ -116,9 +123,14 @@ export abstract class ExpressionParser extends ParserBase {
   private parsePostfix(): Expression {
     const mark = this.mark();
     let expression = this.parsePrimary();
+    let chain = 0;
     for (;;) {
       const token = this.tok;
       if (token.kind !== 'punct') {
+        return expression;
+      }
+      if (++chain > MAX_CHAIN) {
+        this.report(Codes.UnexpectedToken, 'This expression is too long to analyse');
         return expression;
       }
       if (token.text === '.') {
@@ -161,7 +173,8 @@ export abstract class ExpressionParser extends ParserBase {
   protected finishCall(mark: ReturnType<ParserBase['mark']>, callee: Expression | TypeSpecifier, isConstructor: boolean): CallExpression {
     this.advance(); // '('
     const args: Expression[] = [];
-    if (!this.isP(')')) {
+    const nested = this.enter();
+    if (nested && !this.isP(')')) {
       while (this.guard()) {
         const before = this.pos;
         args.push(this.parseAssignment());
@@ -173,6 +186,9 @@ export abstract class ExpressionParser extends ParserBase {
         }
         break;
       }
+    }
+    if (nested) {
+      this.leave();
     }
     this.expectP(')', 'to close the argument list');
     return this.make<CallExpression>('CallExpression', mark, { callee, args, isConstructor });

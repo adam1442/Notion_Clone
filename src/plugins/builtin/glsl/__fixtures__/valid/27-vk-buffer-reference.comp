@@ -2,6 +2,7 @@
 #extension GL_EXT_buffer_reference : require
 #extension GL_EXT_buffer_reference2 : require
 layout(local_size_x = 32) in;
+layout(buffer_reference) buffer Node;
 layout(buffer_reference, std430, buffer_reference_align = 8) buffer Node {
   float value;
   Node next;

@@ -588,7 +588,22 @@ class Binder {
 
   // --- expressions --------------------------------------------------------------------------------------------------
 
+  private expressionDepth = 0;
+
   private visitExpr(node: Expression | TypeSpecifier, access: Access): void {
+    // Absurdly deep expressions (generated code, fuzzing) are not descended into any further.
+    if (this.expressionDepth > 2500) {
+      return;
+    }
+    this.expressionDepth++;
+    try {
+      this.visitExprInner(node, access);
+    } finally {
+      this.expressionDepth--;
+    }
+  }
+
+  private visitExprInner(node: Expression | TypeSpecifier, access: Access): void {
     switch (node.kind) {
       case 'Identifier':
         if (!node.missing) {

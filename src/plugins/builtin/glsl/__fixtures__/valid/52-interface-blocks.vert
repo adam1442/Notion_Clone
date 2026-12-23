@@ -8,7 +8,7 @@ out gl_PerVertex {
 out VS_OUT {
   vec3 normal;
   vec3 worldPos;
-} vsOut[];
+} vsOut;
 layout(location = 2) out Block {
   vec4 color;
   flat int id;

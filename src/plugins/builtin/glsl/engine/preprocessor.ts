@@ -768,7 +768,19 @@ class Preprocessor {
     });
   }
 
+  /** Skipped `#if` regions need not be valid GLSL: drop lexical diagnostics that fall inside them. */
+  private dropDiagnosticsInInactiveRanges(): void {
+    const lexical = new Set<string>([Codes.UnexpectedCharacter, Codes.MalformedNumber, Codes.IntegerTooLarge]);
+    const items = this.bag.items;
+    const kept = items.filter(
+      (item) => !lexical.has(item.code) || !this.inactiveRanges.some((region) => region.fileId === item.fileId && item.range.start >= region.start && item.range.end <= region.end),
+    );
+    items.length = 0;
+    items.push(...kept);
+  }
+
   private finish(tokens: Token[]): void {
+    this.dropDiagnosticsInInactiveRanges();
     if (!this.version.declared) {
       const given = this.options.target?.version;
       const message = given === undefined ? 'No #version directive: assuming GLSL 1.10' : `No #version directive: using the configured target (GLSL ${given})`;

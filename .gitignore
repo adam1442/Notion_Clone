@@ -12,3 +12,4 @@ src-tauri/gen/schemas/
 tools/**/bin/
 tools/**/obj/
 dist-portable/
+tools-cache/

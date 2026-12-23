@@ -2,6 +2,7 @@
 precision highp float;
 layout(location = 0) in vec3 vNormal;
 layout(location = 0) out vec4 fragColor;
+precision highp samplerCubeArray;
 uniform samplerCubeArray uEnvironment;
 
 void main()

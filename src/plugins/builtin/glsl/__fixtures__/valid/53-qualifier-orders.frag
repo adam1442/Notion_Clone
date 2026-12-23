@@ -2,7 +2,6 @@
 precision highp float;
 layout(location = 0) in smooth centroid vec3 vA;
 layout(location = 1) flat in highp ivec2 vB;
-invariant gl_FragCoord;
 layout(early_fragment_tests) in;
 layout(location = 0) out vec4 outColor;
 layout(binding = 0, r32ui) coherent volatile restrict uniform uimage2D counters;
