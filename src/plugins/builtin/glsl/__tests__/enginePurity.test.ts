@@ -4,7 +4,10 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 const engineDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../engine');
-const files = fs.readdirSync(engineDir).filter((name) => name.endsWith('.ts'));
+/** Every module of the engine, as a path relative to `engine/`. */
+const files = (fs.readdirSync(engineDir, { recursive: true }) as string[]).map((name) => name.replace(/\\/g, '/')).filter((name) => name.endsWith('.ts'));
+/** The engine-relative module a relative import specifier of `file` points to. */
+const resolveImport = (file: string, specifier: string): string => path.posix.normalize(path.posix.join(path.posix.dirname(file), specifier));
 
 function stripComments(source: string): string {
   return source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`\\])\/\/.*$/gm, '$1');
@@ -31,12 +34,13 @@ describe('engine purity (runs identically in node, a Worker and the UI thread)',
     }
   });
 
-  it.each(files)('%s imports only sibling modules', (file) => {
+  it.each(files)('%s imports only engine modules', (file) => {
     const source = stripComments(fs.readFileSync(path.join(engineDir, file), 'utf8'));
     for (const specifier of importSpecifiers(source)) {
-      expect(specifier.startsWith('./'), `${file} imports '${specifier}'`).toBe(true);
-      expect(specifier.includes('..'), `${file} imports '${specifier}'`).toBe(false);
-      expect(fs.existsSync(path.join(engineDir, `${specifier.slice(2)}.ts`)), `${file} → ${specifier}`).toBe(true);
+      expect(specifier.startsWith('.'), `${file} imports '${specifier}'`).toBe(true);
+      const target = resolveImport(file, specifier);
+      expect(target.startsWith('..'), `${file} leaves the engine with '${specifier}'`).toBe(false);
+      expect(fs.existsSync(path.join(engineDir, `${target}.ts`)) || fs.existsSync(path.join(engineDir, target, 'index.ts')), `${file} → ${specifier}`).toBe(true);
     }
   });
 
@@ -61,7 +65,7 @@ describe('engine purity (runs identically in node, a Worker and the UI thread)',
     const graph = new Map<string, string[]>();
     for (const file of files) {
       const source = stripComments(fs.readFileSync(path.join(engineDir, file), 'utf8'));
-      graph.set(file.replace('.ts', ''), importSpecifiers(source).map((specifier) => specifier.slice(2)));
+      graph.set(file.replace('.ts', ''), importSpecifiers(source).map((specifier) => resolveImport(file, specifier)));
     }
     const state = new Map<string, number>();
     const visit = (node: string, trail: string[]): void => {

@@ -1,5 +1,5 @@
 // Diagnostics produced by the engine front-end. Codes: GLSL1xxx = lexer/preprocessor/parser, GLSL2xxx = binder.
-// (Type checking and version/extension legality are GLSL3xxx and later — Agent 07.)
+// Semantic codes (GLSL2020 and up) are described in checker/catalog.ts.
 import type { TextRange } from './source';
 
 export type Severity = 'error' | 'warning' | 'information' | 'hint';
@@ -20,6 +20,8 @@ export interface Diagnostic {
   readonly fileId: number;
   readonly tags?: readonly DiagnosticTag[];
   readonly related?: readonly RelatedInformation[];
+  /** Machine readable details used by quick fixes. */
+  readonly data?: Readonly<Record<string, string | number>>;
 }
 
 export const Codes = {
