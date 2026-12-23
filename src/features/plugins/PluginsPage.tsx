@@ -137,7 +137,7 @@ export function PluginsPage() {
         <div className="st-note">Only data-only .kplugin packages are accepted. Arbitrary JavaScript, remote scripts, filesystem access and process execution are not supported.</div>
       </section>
 
-      {notice && <div className={notice.kind === 'error' ? 'st-error' : 'st-note'} role="status" aria-live="polite">{notice.text}</div>}
+      {notice && <div className={notice.kind === 'error' ? 'st-error' : 'st-note'} role={notice.kind === 'error' ? 'alert' : 'status'} aria-live="polite">{notice.text}</div>}
 
       {records.map(record => {
         const Icon = record.manifest.icon === 'code-2' ? Code2 : Puzzle;
