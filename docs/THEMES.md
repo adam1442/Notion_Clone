@@ -21,6 +21,9 @@ data/
   Invalid files are listed under *Problems* on the Themes page; the previous look stays.
 * Files may contain `//` and `/* */` comments and trailing commas.
 
+Built-in themes: `islands-dark`, `islands-light`, `firouzeh-night`, `ember-forge`. A built-in that has no folder in `data/themes`
+(for example after an update) is still listed; **Restore default themes** writes all of them.
+
 ## File format
 
 ```jsonc

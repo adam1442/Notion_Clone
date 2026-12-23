@@ -65,8 +65,10 @@ export async function loadThemes(): Promise<void> {
   } catch (err) {
     log.warn('cannot list the themes folder', err);
   }
-  if (!themes.length) {
-    for (const [id, f] of Object.entries(BUILTIN_THEMES)) themes.push({ id, name: f.name || id, type: f.type, author: f.author, description: f.description, dir: null, file: f });
+  // Built-ins without a folder (e.g. added by an update to an existing install) are listed from memory; a folder with the same id wins.
+  for (const [id, f] of Object.entries(BUILTIN_THEMES)) {
+    if (themes.some((t) => t.id === id)) continue;
+    themes.push({ id, name: f.name || id, type: f.type, author: f.author, description: f.description, dir: null, file: f });
   }
   useThemes.setState({ themes, problems, dir, loaded: true });
   setKnownThemeTypes(themes.map((t) => [t.id, t.type] as [string, 'dark' | 'light']));
