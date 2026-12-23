@@ -1,4 +1,5 @@
 import { basename, extname } from '@/platform/path';
+import { installedLanguageIdForExtension } from '@/plugins/packages/store';
 
 export interface LanguageInfo {
   id: string;
@@ -77,7 +78,8 @@ export function languageIdForPath(path: string): string {
   const name = basename(path).toLowerCase();
   if (BY_NAME[name]) return BY_NAME[name];
   if (name.startsWith('dockerfile')) return 'dockerfile';
-  return BY_EXT[extname(name)] ?? 'plaintext';
+  const extension = extname(name);
+  return BY_EXT[extension] ?? installedLanguageIdForExtension(extension) ?? 'plaintext';
 }
 
 export function languageInfo(id: string): LanguageInfo {
