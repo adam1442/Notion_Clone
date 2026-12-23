@@ -4,6 +4,7 @@ import { createLogger } from '@/core/log';
 import { platformReady } from '@/app/services';
 import { registerFlush } from './persist';
 import { useWorkspace } from './workspace.store';
+import { resolveThemeId, themeTypeOf } from '@/features/themes/active';
 
 const log = createLogger('settings');
 
@@ -37,8 +38,8 @@ export interface SettingsState {
 
 function derive(s: Pick<SettingsState, 'appValues' | 'workspaceValues' | 'overlay' | 'systemDark'>): Pick<SettingsState, 'values' | 'theme' | 'reduceMotion'> {
   const values = { ...s.appValues, ...s.workspaceValues, ...s.overlay };
-  const t = values['appearance.theme'];
-  const theme: ThemeName = t === 'light' ? 'light' : t === 'system' ? (s.systemDark ? 'dark' : 'light') : 'dark';
+  const id = resolveThemeId(values, s.systemDark);
+  const theme: ThemeName = themeTypeOf(id) ?? (/light/i.test(id) ? 'light' : 'dark');
   return { values, theme, reduceMotion: values['appearance.reduceMotion'] === true };
 }
 
@@ -72,6 +73,11 @@ export const useSettings = create<SettingsState>((set) => ({
     }),
   setOverlay: (overlay) => set((s) => ({ overlay, ...derive({ ...s, overlay }) })),
 }));
+
+/** Recomputes the resolved theme type after the theme registry changed. */
+export function refreshResolvedTheme(): void {
+  useSettings.setState((s) => derive(s));
+}
 
 /** Schema migrations: version N → N+1. `raw` may be the legacy v1 shape `{theme, reduceMotion, values}`. */
 export function migrateSettings(raw: unknown): Values {

@@ -1,3 +1,4 @@
+import { DebugButton } from './DebugButton';
 import { useState, type DragEvent } from 'react';
 import { writeClipboard } from '@/ui/clipboard';
 import { useDebug } from './state';
@@ -19,7 +20,7 @@ function WatchRow({ w, index, count }: { w: Watch; index: number; count: number 
       { id: 'w-down', label: 'Move Down', disabled: index === count - 1, run: () => st.move(w.id, 1) },
       { id: 'w-copy', label: 'Copy Watch Expression', run: () => void writeClipboard(w.expr) },
     ]}
-    actions={<><button title="Move up" disabled={index === 0} onClick={() => st.move(w.id, -1)}>▲</button><button title="Move down" disabled={index === count - 1} onClick={() => st.move(w.id, 1)}>▼</button><button title="Remove" onClick={() => st.remove(w.id)}>✕</button></>} />;
+    actions={<><DebugButton icon="arrow-up" title="Move up" disabled={index === 0} onClick={() => st.move(w.id, -1)} /><DebugButton icon="arrow-down" title="Move down" disabled={index === count - 1} onClick={() => st.move(w.id, 1)} /><DebugButton icon="close" title="Remove" onClick={() => st.remove(w.id)} /></>} />;
 }
 export default function WatchesPanel() {
   const items = useWatches((s) => s.items); const status = useDebug((s) => s.status); const [text, setText] = useState(''); const [over, setOver] = useState(false);
@@ -29,9 +30,9 @@ export default function WatchesPanel() {
     <div className={`debug-watches${over ? ' drop' : ''}`} onDragOver={(e) => { if (e.dataTransfer.types.includes(DRAG_TYPE) || e.dataTransfer.types.includes('text/plain')) { e.preventDefault(); setOver(true); } }} onDragLeave={() => setOver(false)} onDrop={onDrop}>
       <div className="debug-controls">
         <input className="debug-input" placeholder="Add watch expression (Enter)…" value={text} spellCheck={false} dir="auto" onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') add(); }} />
-        <button onClick={add} disabled={!text.trim()}>Add</button>
-        <button onClick={() => void refreshAllWatches()} disabled={status !== 'paused'} title="Re-evaluate all watches">Refresh</button>
-        <button onClick={() => useWatches.getState().clearAll()} disabled={!items.length}>Remove all</button>
+        <DebugButton icon="plus" onClick={add} disabled={!text.trim()} title="Add watch" />
+        <DebugButton icon="refresh" onClick={() => void refreshAllWatches()} disabled={status !== 'paused'} title="Re-evaluate all watches" />
+        <DebugButton icon="trash" onClick={() => useWatches.getState().clearAll()} disabled={!items.length} title="Remove all watches" />
       </div>
       <div className="debug-scroll">
         {items.length === 0 && <div className="debug-empty">No watches. Type an expression above, drag a variable here, or use “Add to Watches” in the editor.</div>}

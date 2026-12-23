@@ -103,3 +103,9 @@ Terminal
 --------
 The terminal is a real console (ConPTY): PowerShell 7, Windows PowerShell, cmd, Git Bash and WSL are detected automatically.
 Pick the default in Settings > Terminal.
+
+Themes
+------
+  data\themes\<theme>\theme.json   one folder per theme (colors of the IDE, editor, per-language syntax, icon variant).
+The folder is created with the two default themes (islands-dark, islands-light) on the first start. Edit a theme.json while the
+IDE is running and it repaints immediately. Details: docs/THEMES.md.

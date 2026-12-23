@@ -19,7 +19,22 @@ export const SEMANTIC_TOKEN_TYPES = [
   'xamlPrefix', 'xamlMarkupExtension', 'xamlAttachedProperty',
 ] as const;
 
-export const SEMANTIC_TOKEN_MODIFIERS = ['deprecated', 'static', 'abstract', 'async', 'readonly'] as const;
+/**
+ * `lang-*` pseudo modifiers come FIRST: every provider tags its tokens with the language of the model (`tagLanguage`), so a theme can
+ * style the same semantic type differently per file type (`class.lang-xaml`). Themes always emit rules for these languages
+ * (see themes/tokenRules.ts), so untouched types keep their global look.
+ */
+export const SEMANTIC_LANGUAGE_MODIFIERS = ['lang-csharp', 'lang-razor', 'lang-xaml'] as const;
+export const SEMANTIC_TOKEN_MODIFIERS = [...SEMANTIC_LANGUAGE_MODIFIERS, 'deprecated', 'static', 'abstract', 'async', 'readonly'] as const;
+
+/** ORs the language modifier bit of `languageId` into every token of a relative-encoded semantic-token array (in place). */
+export function tagLanguage(data: Uint32Array, languageId: string): Uint32Array {
+  const i = (SEMANTIC_LANGUAGE_MODIFIERS as readonly string[]).indexOf(`lang-${languageId}`);
+  if (i < 0) return data;
+  const bit = 1 << i;
+  for (let k = 4; k < data.length; k += 5) data[k] |= bit;
+  return data;
+}
 
 export type SemanticTokenType = (typeof SEMANTIC_TOKEN_TYPES)[number];
 export type SemanticTokenModifier = (typeof SEMANTIC_TOKEN_MODIFIERS)[number];

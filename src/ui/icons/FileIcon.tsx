@@ -1,24 +1,28 @@
-import { memo } from 'react';
+import { memo, useMemo } from 'react';
 import { basename, extname } from '@/platform/path';
-import { SPRITE_SVG, type SymbolId } from './sprite';
+import { buildSprite, iconSymbolId } from './iconRegistry';
+import { useIconTheme } from './iconTheme';
+import { symbolKey, type SymbolId } from './sprite';
 
 const BY_NAME: Record<string, SymbolId> = {
   '.editorconfig': 'editorconfig',
   '.gitignore': 'gitignore',
+  '.dockerignore': 'gitignore',
   '.gitattributes': 'text',
   'nuget.config': 'config',
   'directory.build.props': 'props',
   'directory.build.targets': 'targets',
   'directory.packages.props': 'props',
   'global.json': 'json',
-  license: 'config',
+  license: 'editorconfig',
 };
 
 const BY_EXT: Record<string, SymbolId> = {
   '.cs': 'cs', '.csx': 'cs', '.csproj': 'csproj', '.fsproj': 'fsproj', '.vbproj': 'vbproj', '.sln': 'sln',
   '.slnx': 'slnx', '.props': 'props', '.targets': 'targets', '.json': 'json', '.xml': 'xml', '.xaml': 'xaml',
   '.razor': 'razor', '.cshtml': 'cshtml', '.md': 'md', '.yml': 'yml', '.yaml': 'yml', '.config': 'config',
-  '.txt': 'text', '.resx': 'resx', '.http': 'web', '.html': 'web', '.csproj.user': 'config',
+  '.txt': 'text', '.resx': 'resx', '.http': 'web', '.html': 'web', '.csproj.user': 'config', '.user': 'config',
+  '.editorconfig': 'editorconfig', '.log': 'text', '.gitignore': 'gitignore',
 };
 
 export function resolveFileIcon(fileName: string): SymbolId {
@@ -38,18 +42,19 @@ export interface FileIconProps {
 }
 
 export const FileIcon = memo(function FileIcon({ name, symbol, open, size = 16, className }: FileIconProps) {
-  let id: SymbolId = symbol ?? (name ? resolveFileIcon(name) : 'file');
+  let id: string = symbol ?? (name ? resolveFileIcon(name) : 'file');
   if (id === 'folder' && open) id = 'folder-open';
   return (
     <svg className={className ?? 'ki'} width={size} height={size} viewBox="0 0 16 16" aria-hidden focusable="false">
-      <use href={`#ki-${id}`} />
+      <use href={`#${iconSymbolId(symbolKey(id))}`} />
     </svg>
   );
 });
 
-/** Mount once near the root. */
+/** Mount once near the root: holds every icon of the active variant as a `<symbol>`. */
 export function SpriteSheet() {
-  return (
-    <svg width="0" height="0" style={{ position: 'absolute' }} aria-hidden focusable="false" dangerouslySetInnerHTML={{ __html: SPRITE_SVG }} />
-  );
+  const variant = useIconTheme((s) => s.variant);
+  const colorMap = useIconTheme((s) => s.colorMap);
+  const html = useMemo(() => buildSprite(variant, colorMap), [variant, colorMap]);
+  return <svg width="0" height="0" style={{ position: 'absolute' }} aria-hidden focusable="false" dangerouslySetInnerHTML={{ __html: html }} />;
 }

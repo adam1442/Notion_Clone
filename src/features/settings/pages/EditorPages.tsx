@@ -8,7 +8,6 @@ import { getDoc, invalidateEditorConfig, refreshEditorConfig } from '@/features/
 import { getMruList } from '@/features/editor/service/groupsStore';
 import { useDraft } from '../draft';
 import { useSettings } from '@/state/settings.store';
-import { COLOR_SCHEME_KEY } from '@/features/editor/monaco/themes';
 import { COLOR_OVERRIDES_STORE_KEY, saveThemeOverrides } from '@/features/editor/monaco/colorOverrides';
 
 const SAMPLE = `public sealed class Invoice // فاکتور
@@ -75,7 +74,6 @@ const TOKEN_VARS = ['--bg-editor', '--text', '--accent', '--selection', '--error
 
 export function ColorSchemePage() {
   const [json, setJson] = useState('{}');
-  const scheme = useSettings((s) => s.values[COLOR_SCHEME_KEY]) === 'darcula' ? 'darcula' : 'auto';
   useEffect(() => { void platform().store.get<Record<string, string>>(COLOR_OVERRIDES_STORE_KEY).then((o) => { if (o) setJson(JSON.stringify(o, null, 2)); }); }, []);
   const cs = getComputedStyle(document.documentElement);
   const apply = (): void => {
@@ -86,11 +84,7 @@ export function ColorSchemePage() {
   };
   return (
     <div>
-      <div className="st-title">Editor color scheme</div>
-      <div className="st-toolbar">
-        <Button variant={scheme === 'auto' ? 'primary' : 'default'} onClick={() => useSettings.getState().setValue(COLOR_SCHEME_KEY, 'auto')}>Follow theme</Button>
-        <Button variant={scheme === 'darcula' ? 'primary' : 'default'} onClick={() => useSettings.getState().setValue(COLOR_SCHEME_KEY, 'darcula')}>Darcula</Button>
-      </div>
+      <div className="st-note">The base colors come from the active theme file (Settings ▸ Appearance ▸ Themes). The overrides below are applied on top of it.</div>
       <div className="st-title">Active theme colors</div>
       <div className="st-toolbar">
         {TOKEN_VARS.map((v) => <span key={v} className="st-inline"><span style={{ width: 16, height: 16, borderRadius: 4, border: '1px solid var(--border)', background: `var(${v})` }} /><span className="st-unit">{v.slice(2)} {cs.getPropertyValue(v).trim()}</span></span>)}

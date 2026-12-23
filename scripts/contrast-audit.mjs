@@ -1,6 +1,7 @@
-// Usage: node scripts/contrast-audit.mjs — WCAG contrast of the text tokens against the surface tokens (dark + light).
+// Usage: node scripts/contrast-audit.mjs [theme.json ...] — WCAG contrast of the text tokens against the surface tokens (defaults: the built-in themes).
 import fs from 'node:fs';
-const themes = { dark: 'src/styles/themes/dark.css', light: 'src/styles/themes/light.css' };
+const files = process.argv.length > 2 ? process.argv.slice(2) : ['src/features/themes/builtin/islands-dark.json', 'src/features/themes/builtin/islands-light.json'];
+const themes = Object.fromEntries(files.map((f) => [f.split(/[\\/]/).slice(-2, -1)[0] ?? f, f]));
 const hex = (h) => { h = h.replace('#', ''); if (h.length === 3) h = [...h].map((c) => c + c).join(''); return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16) / 255); };
 const lum = (c) => { const [r, g, b] = hex(c).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
 const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
@@ -8,8 +9,8 @@ const pairs = [['--text', 4.5], ['--text-2', 4.5], ['--accent', 3], ['--error', 
 const surfaces = ['--bg-canvas', '--bg-editor', '--bg-tool', '--bg-toolbar', '--bg-menu', '--bg-input'];
 let bad = 0;
 for (const [name, file] of Object.entries(themes)) {
-  const css = fs.readFileSync(file, 'utf8');
-  const vars = Object.fromEntries([...css.matchAll(/(--[\w-]+)\s*:\s*(#[0-9a-fA-F]{3,6})\b/g)].map((m) => [m[1], m[2]]));
+  const ui = JSON.parse(fs.readFileSync(file, 'utf8')).ui ?? {};
+  const vars = Object.fromEntries(Object.entries(ui).filter(([, v]) => /^#[0-9a-fA-F]{3,6}$/.test(v)).map(([k, v]) => [`--${k}`, v]));
   for (const s of surfaces) {
     if (!vars[s]) continue;
     for (const [t, min] of pairs) {

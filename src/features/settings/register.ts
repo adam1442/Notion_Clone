@@ -15,6 +15,7 @@ const system = (): Promise<typeof import('./pages/SystemPages')> => import('./pa
 const BED = 'Build, Execution, Deployment';
 
 registerSettingsPage({ path: ['Keymap'], title: 'Keymap', keywords: ['shortcut', 'hotkey', 'binding', 'scheme', 'visual studio', 'vs code'], load: () => import('./pages/KeymapPage'), showForm: false });
+registerSettingsPage({ path: ['Appearance & Behavior', 'Themes'], title: 'Themes', keywords: ['theme', 'dark', 'light', 'json', 'colors', 'icons', 'islands'], load: () => import('./pages/ThemesPage').then((m) => ({ default: m.ThemesPage })), showForm: false });
 registerSettingsPage({ path: ['Editor', 'Font'], title: 'Font', keywords: ['jetbrains mono', 'vazirmatn', 'ligatures', 'line height'], load: named(editor, 'FontPreviewPage') });
 registerSettingsPage({ path: ['Editor', 'Color Scheme'], title: 'Color Scheme', keywords: ['token', 'syntax', 'theme'], load: () => import('./pages/SchemePage').then((m) => ({ default: m.RiderSchemePage })), showForm: false });
 registerSettingsPage({ path: ['Editor', 'Code Style', 'C#'], title: 'C#', keywords: ['editorconfig', 'indent', 'namespace', 'formatting'], load: named(editor, 'CodeStylePage'), showForm: false });

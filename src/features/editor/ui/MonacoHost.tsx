@@ -8,7 +8,8 @@ import { attachCSharpEditing, registerEditingCommands } from '../intelligence/at
 import { applyToEditor, buildEditorOptions, useEditorSettings, type EditorSettings } from '../editorSettings';
 import { buildEditorMenu, registerEditorActions } from '../monaco/editorMenu';
 import { getMonaco, loadMonaco, type MonacoNS } from '../monaco/loader';
-import { COLOR_SCHEME_KEY, defineThemes, themeForApp, useThemeOverrides } from '../monaco/themes';
+import { defineThemes, themeForApp, useThemeOverrides } from '../monaco/themes';
+import { useActiveTheme } from '@/features/themes/active';
 import { loadThemeOverrides } from '../monaco/colorOverrides';
 import { docKey, getDoc, openDoc, saveViewState, takeViewState, touchDoc, useDocs } from '../service/documents';
 import { EditorService } from '../service/EditorService';
@@ -68,7 +69,7 @@ export function MonacoHost({ groupId, path }: Props) {
   const [ready, setReady] = useState<boolean>(false);
   const settings = useEditorSettings();
   const theme = useSettings((s) => s.theme);
-  const colorScheme = useSettings((s) => s.values[COLOR_SCHEME_KEY]);
+  const colorScheme = useActiveTheme((s) => s.version);
   const overridesVersion = useThemeOverrides((s) => s.version);
   useEffect(() => { void loadThemeOverrides(); }, []);
   const doc = useDocs((s) => (path ? s.docs[docKey(path)] : undefined));

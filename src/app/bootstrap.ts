@@ -55,6 +55,7 @@ import { useBoot } from './bootState';
 import { startPolish, startResources } from './startup';
 import { mark } from '@/features/resources/perf';
 import { getSetting } from '@/features/settings/api';
+import { startThemes } from '@/features/themes/manager';
 
 let actionsRegistered = false;
 let started: Promise<void> | null = null;
@@ -73,6 +74,7 @@ export function bootstrapAsync(): Promise<void> {
     await startServices();
     mark('platform-ready');
     await Promise.all([hydrateSettings(), hydrateLayout()]);
+    await startThemes();
     mark('state-hydrated');
     startPolish();
     void startSearchFeature();

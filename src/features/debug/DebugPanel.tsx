@@ -14,22 +14,27 @@ import { useWatches } from './watches';
 import WatchesPanel from './WatchesPanel';
 import ReplPanel from './ReplPanel';
 import { Dropdown } from '@/ui/Select';
+import { DebugButton } from './DebugButton';
 
 function Controls() {
   const status = useDebug((s) => s.status); const adapterVersion = useDebug((s) => s.adapterVersion); const attached = useDebug((s) => s.attached); const reason = useDebug((s) => s.stopReason);
   const paused = status === 'paused';
   return (
     <div className="debug-controls">
-      <button disabled={!paused} title="Continue (F9)" onClick={() => void DebugSession.command('continue')}>▶ Continue</button>
-      <button disabled={status !== 'running'} title="Pause" onClick={() => void DebugSession.command('pause')}>⏸ Pause</button>
-      <button disabled={!paused} title="Step Over (F8)" onClick={() => void DebugSession.command('next')}>Step over</button>
-      <button disabled={!paused} title="Step Into (F7)" onClick={() => void DebugSession.command('stepIn')}>Step into</button>
-      <button disabled={!paused} title="Step Out (Shift+F8)" onClick={() => void DebugSession.command('stepOut')}>Step out</button>
-      <button disabled={!paused} title="Run to Cursor (Alt+F9)" onClick={() => void DebugSession.runToCursor()}>Run to cursor</button>
-      <button disabled={status === 'idle'} title={attached ? 'Detach (the process keeps running)' : 'Stop'} onClick={() => void DebugSession.stop(true)}>{attached ? 'Detach' : '■ Stop'}</button>
-      <button disabled={status === 'idle' || attached} onClick={() => void DebugSession.restart()}>Restart</button>
-      <button title="Evaluate Expression (Alt+F8)" disabled={!paused} onClick={() => useDebugUi.getState().openEval()}>Evaluate…</button>
-      <button title="Breakpoints (Ctrl+Shift+F8)" onClick={() => useDebugUi.getState().openBreakpoints()}>Breakpoints…</button>
+      <DebugButton icon="debug-rerun" disabled={status === 'idle' || attached} title="Rerun (restart the debug session)" onClick={() => void DebugSession.restart()} />
+      <DebugButton icon="debug-resume" disabled={!paused} title="Resume Program (F9)" onClick={() => void DebugSession.command('continue')} />
+      <DebugButton icon="debug-pause" disabled={status !== 'running'} title="Pause Program" onClick={() => void DebugSession.command('pause')} />
+      {attached
+        ? <DebugButton icon="debug-detach" disabled={status === 'idle'} title="Detach (the process keeps running)" onClick={() => void DebugSession.stop(true)} />
+        : <DebugButton icon="debug-stop" disabled={status === 'idle'} title="Stop (Ctrl+F2)" onClick={() => void DebugSession.stop(true)} />}
+      <span className="dbg-sep" />
+      <DebugButton icon="debug-step-over" disabled={!paused} title="Step Over (F8)" onClick={() => void DebugSession.command('next')} />
+      <DebugButton icon="debug-step-into" disabled={!paused} title="Step Into (F7)" onClick={() => void DebugSession.command('stepIn')} />
+      <DebugButton icon="debug-step-out" disabled={!paused} title="Step Out (Shift+F8)" onClick={() => void DebugSession.command('stepOut')} />
+      <DebugButton icon="debug-run-to-cursor" disabled={!paused} title="Run to Cursor (Alt+F9)" onClick={() => void DebugSession.runToCursor()} />
+      <span className="dbg-sep" />
+      <DebugButton icon="debug-evaluate" disabled={!paused} title="Evaluate Expression (Alt+F8)" onClick={() => useDebugUi.getState().openEval()} />
+      <DebugButton icon="debug-breakpoints" title="View Breakpoints (Ctrl+Shift+F8)" onClick={() => useDebugUi.getState().openBreakpoints()} />
       <span className="debug-dim" title={adapterVersion}>{status}{reason && paused ? ` (${reason})` : ''}{adapterVersion ? ` · ${adapterVersion}` : ''}</span>
     </div>
   );
@@ -49,14 +54,14 @@ function DebuggerTab() {
       <div className="debug-frames">
         <div className="debug-controls">
           <Dropdown value={threadId ?? ''} onChange={(e) => void DebugSession.refresh(Number(e.target.value))} aria-label="Thread">{threads.map((t) => <option key={t.id} value={t.id}>{t.name || `Thread ${t.id}`}</option>)}</Dropdown>
-          <button disabled={!frames.length} onClick={() => void copyStackTrace()} title="Copy the stack trace as text">Copy stack</button>
+          <DebugButton icon="copy" disabled={!frames.length} onClick={() => void copyStackTrace()} title="Copy the stack trace as text" />
         </div>
         {frames.map((f) => <button key={f.id} className={`debug-row ${frameId === f.id ? 'selected' : ''}`} style={{ opacity: f.source?.path ? 1 : .55 }} onContextMenu={(e) => showContextMenu(e, frameMenu(f))} onClick={() => void DebugSession.selectFrame(f)} title={f.name}>{f.name} {f.source?.path ? `— ${f.source.name ?? f.source.path}:${f.line}` : '(external)'}</button>)}
         {frames.length > 0 && (totalFrames === undefined ? frames.length % 20 === 0 : frames.length < totalFrames) && <button className="debug-row" onClick={() => void DebugSession.loadMoreFrames()}>Load more frames</button>}
       </div>
       <div className="debug-variables">
         {exception && <ExceptionBanner />}
-        <div className="debug-controls"><button disabled={!scopes.length} onClick={() => void exportVariablesText()} title="Copy all variables of this frame as text">Export variables</button></div>
+        <div className="debug-controls"><DebugButton icon="upload" disabled={!scopes.length} onClick={() => void exportVariablesText()} title="Export variables (copy all variables of this frame as text)" /></div>
         {scopes.map((s, i) => <VarRow key={`${s.name}:${i}`} name={s.name} value="" reference={s.variablesReference} defaultOpen={i === 0 && !s.expensive} />)}
       </div>
     </div>

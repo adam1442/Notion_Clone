@@ -1,5 +1,5 @@
 import type * as Monaco from 'monaco-editor';
-import { SEMANTIC_LEGEND, SEMANTIC_TOKEN_TYPES } from '@/features/editor/monaco/semanticLegend';
+import { SEMANTIC_LEGEND, SEMANTIC_TOKEN_TYPES, tagLanguage } from '@/features/editor/monaco/semanticLegend';
 import type { Range } from './parser/types';
 import type { SemType, SymbolKindName, XamlDiagnostic, XamlLanguageServiceLike } from './adapterTypes';
 import type { XamlSettings } from './service/types';
@@ -162,7 +162,7 @@ export function installProviders(host: AdapterHost, lang: string = LANG): Monaco
         pl = t.line;
         pc = t.start;
       });
-      return { data };
+      return { data: tagLanguage(data, model.getLanguageId()) };
     },
     releaseDocumentSemanticTokens() {},
   }));

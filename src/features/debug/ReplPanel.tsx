@@ -1,3 +1,4 @@
+import { DebugButton } from './DebugButton';
 import { useEffect, useRef, useState } from 'react';
 import { showContextMenu } from '@/ui/menuStore';
 import { writeClipboard } from '@/ui/clipboard';
@@ -28,7 +29,7 @@ export default function ReplPanel() {
   return (
     <div className="debug-panel">
       <div className="debug-controls">
-        <button onClick={clearRepl}>Clear</button>
+        <DebugButton icon="trash" onClick={clearRepl} title="Clear console" />
         <label><input type="checkbox" checked={wrap} onChange={(e) => setWrap(e.target.checked)} /> Soft-wrap</label>
         <span className="debug-dim">Enter evaluates · Shift+Enter new line · ↑/↓ history</span>
       </div>

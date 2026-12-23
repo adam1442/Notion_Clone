@@ -11,7 +11,7 @@ import type { ExpNode } from './nodes';
 export function nodeIcon(n: ExpNode, expanded: boolean, solutionExt: string): { symbol?: SymbolId; name?: string; ui?: 'package' | 'warning' | 'error' | 'folder' } {
   switch (n.kind) {
     case 'solution': return { symbol: solutionExt === '.slnx' ? 'slnx' : 'sln' };
-    case 'solutionFolder': return { symbol: 'folder' };
+    case 'solutionFolder': return { symbol: 'solution-folder' };
     case 'project': {
       if (n.error) return { ui: 'error' };
       const ext = extname(n.path ?? '').toLowerCase();
@@ -20,13 +20,18 @@ export function nodeIcon(n: ExpNode, expanded: boolean, solutionExt: string): { 
       const k = modelFor(n.path ?? '')?.kind;
       return { symbol: k === 'web' || k === 'blazor' ? 'project-web' : 'project-cs' };
     }
-    case 'projectRef': return { symbol: 'project-cs' };
-    case 'generated': return { ui: 'folder' };
-    case 'deps': case 'frameworks': case 'packages': case 'projects': case 'framework': case 'package': return { ui: 'package' };
+    case 'projectRef': return { symbol: 'project-ref' };
+    case 'generated': return { symbol: 'generated' };
+    case 'deps': return { symbol: 'dependencies' };
+    case 'frameworks': return { symbol: 'frameworks' };
+    case 'packages': return { symbol: 'packages' };
+    case 'projects': return { symbol: 'projects' };
+    case 'framework': return { symbol: 'framework' };
+    case 'package': return { symbol: 'package' };
     case 'dir': case 'root': {
       if (n.name.includes('/')) return { symbol: 'namespace' };
       const l = n.name.toLowerCase();
-      return { symbol: l === 'src' ? 'folder-src' : /^tests?$/.test(l) ? 'folder-test' : expanded ? 'folder-open' : 'folder' };
+      return { symbol: l === 'wwwroot' ? 'folder-web' : l === 'src' ? 'folder-src' : /^tests?$/.test(l) ? 'folder-test' : expanded ? 'folder-open' : 'folder' };
     }
     case 'file': return { name: n.name };
     case 'member': return { symbol: (typeof n.data?.sprite === 'string' ? n.data.sprite : 'file') as SymbolId };

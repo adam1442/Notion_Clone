@@ -1,5 +1,6 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
+import '@/features/themes/boot';
 import { mark } from '@/features/resources/perf';
 import '@/styles/index.css';
 import '@/styles/polish.css';

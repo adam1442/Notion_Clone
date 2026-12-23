@@ -106,3 +106,11 @@
 .dl-j { white-space: pre-wrap; overflow-wrap: anywhere; } .dl-toggle { cursor: pointer; } .dl-tw { display: inline-block; width: 12px; } .dl-k { color: var(--accent); }
 .dl-t-string { color: #5aa469; } .dl-t-number { color: #5b9cf0; } .dl-t-boolean { color: #c69a3c; } .dl-t-null { color: var(--text-2); }
 .dl-bad { color: var(--error); } .dl-link { border: 0 !important; background: transparent !important; color: var(--accent) !important; cursor: pointer; padding: 0 !important; }
+
+/* Icon buttons (JetBrains-style): borderless, 26px hit target, dimmed when disabled */
+.debug-controls button.dbg-btn, .debug-floating button.dbg-btn { display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-width: 26px; height: 26px; padding: 0 4px; border: 0; border-radius: var(--r-control); font-size: inherit; }
+.dbg-btn.dbg-btn-text { padding: 0 8px; }
+.dbg-btn:disabled .ki { opacity: .38; filter: grayscale(.4); }
+.dbg-btn:active:not(:disabled) { background: var(--pressed); }
+.dbg-sep { width: 1px; height: 16px; margin: 0 3px; background: var(--border); flex: none; }
+.debug-watches .dbg-btn, .debug-row .dbg-btn { height: 22px; min-width: 22px; }

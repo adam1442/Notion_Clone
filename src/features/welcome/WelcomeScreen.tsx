@@ -15,6 +15,7 @@ import { setSetting, useSetting } from '@/features/settings/api';
 import { openSettings } from '@/features/settings/dialogStore';
 import { showCloneDialog } from '@/features/git/dialogs/InitCloneDialogs';
 import { openWorkspace } from '@/features/project/workspaceOpen';
+import { useThemes } from '@/features/themes/registry';
 import './welcome.css';
 import { writeClipboard } from '@/ui/clipboard';
 
@@ -100,12 +101,13 @@ function Projects() {
 
 function Customize() {
   const theme = useSetting<string>('appearance.theme');
+  const themes = useThemes((s) => s.themes);
   const size = useSetting<number>('appearance.uiFontSize');
   const scheme = useKeymap((s) => s.scheme);
   return (
     <div className="wl-page wl-form">
       <h2>Customize</h2>
-      <label>Color theme<Select value={theme} onChange={(v) => setSetting('appearance.theme', v)} options={[{ value: 'dark', label: 'Islands Dark' }, { value: 'light', label: 'Islands Light' }, { value: 'system', label: 'Sync with OS' }]} /></label>
+      <label>Color theme<Select value={theme} onChange={(v) => setSetting('appearance.theme', v)} options={[...themes.map((t) => ({ value: t.id, label: t.name })), { value: 'system', label: 'Sync with OS' }]} /></label>
       <label>Keymap<Select value={scheme} onChange={(v) => useKeymap.getState().setScheme(v as typeof scheme)} options={KEYMAP_SCHEMES.map((s) => ({ value: s, label: SCHEME_TITLES[s] }))} /></label>
       <label>UI font size<input className="input" type="number" min={10} max={20} value={size} onChange={(e) => { const n = e.target.valueAsNumber; if (n >= 10 && n <= 20) setSetting('appearance.uiFontSize', n); }} /></label>
       <div><Button onClick={() => openSettings('appearance')}>All settings…</Button></div>

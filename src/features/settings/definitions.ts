@@ -24,8 +24,9 @@ const SEARCHC = ['Tools', 'Search'];
 
 /** Settings owned by agent 8 (appearance, startup, notifications, memory, advanced). */
 export const OWN_DEFINITIONS: SettingDefinition[] = [
-  d('appearance.theme', 'enum', 'dark', 'Theme', APPEARANCE, { enum: ['dark', 'light', 'system'], enumLabels: { dark: 'Islands Dark', light: 'Islands Light', system: 'Sync with OS' }, description: 'Color theme of the IDE and the editor.', group: 'Theme' }),
-  d('editor.colorScheme', 'enum', 'auto', 'Editor color scheme', APPEARANCE, { enum: ['auto', 'darcula'], enumLabels: { auto: 'Follow the theme', darcula: 'Darcula' }, description: 'Syntax colors of the editor. Darcula is a dark scheme and is used regardless of the IDE theme.', group: 'Theme' }),
+  d('appearance.theme', 'string', 'islands-dark', 'Theme', APPEARANCE, { description: 'Id of a theme folder in data/themes (islands-dark, islands-light, …) or "system" to follow the OS. Pick one in Settings ▸ Appearance ▸ Themes.', group: 'Theme' }),
+  d('appearance.systemDarkTheme', 'string', 'islands-dark', 'Theme used when the OS is dark', APPEARANCE, { description: 'Only used when the theme is "system".', group: 'Theme' }),
+  d('appearance.systemLightTheme', 'string', 'islands-light', 'Theme used when the OS is light', APPEARANCE, { description: 'Only used when the theme is "system".', group: 'Theme' }),
   d('appearance.uiFont', 'string', '', 'UI font', APPEARANCE, { description: 'Font family of menus, trees and dialogs. Empty = Inter with Vazirmatn fallback.', group: 'Fonts and zoom' }),
   d('appearance.uiFontSize', 'number', 13, 'UI font size', APPEARANCE, { min: 10, max: 20, unit: 'px', group: 'Fonts and zoom' }),
   d('appearance.zoom', 'number', 100, 'Interface zoom', APPEARANCE, { min: 50, max: 200, step: 10, unit: '%', description: 'Scales the whole window (CSS zoom).', group: 'Fonts and zoom' }),

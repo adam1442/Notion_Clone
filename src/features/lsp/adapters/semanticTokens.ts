@@ -1,7 +1,7 @@
 import type * as M from 'monaco-editor';
 import { throttle } from '@/core/async';
 import { Emitter } from '@/core/events';
-import { SEMANTIC_LEGEND } from '@/features/editor/monaco/semanticLegend';
+import { SEMANTIC_LEGEND, tagLanguage } from '@/features/editor/monaco/semanticLegend';
 import { remapSemanticTokens } from '../semanticLegend';
 import type { SemanticTokens, SemanticTokensDelta } from '../types';
 import { getDocState } from '@/features/editor/service/documents';
@@ -59,7 +59,7 @@ export const semanticTokensAdapter: Adapter = ({ monaco, client, languages, sett
             resultId = res.resultId;
           }
           cache.set(uri, { resultId, raw });
-          return { resultId, data: remapSemanticTokens(raw, map) };
+          return { resultId, data: tagLanguage(remapSemanticTokens(raw, map), model.getLanguageId()) };
         },
         releaseDocumentSemanticTokens() {},
       }),
@@ -74,7 +74,7 @@ export const semanticTokensAdapter: Adapter = ({ monaco, client, languages, sett
       if (!sync.isOpen(model)) return undefined; // diff / in-memory models are not known to the server
           if (!settings().semanticHighlighting) return null;
           const res = await guard(client.request<SemanticTokens | null>('textDocument/semanticTokens/range', { textDocument: textDocument(model), range: toLspRange(range) }, coreToken(token)), null, 'semanticTokens/range');
-          return res ? { data: remapSemanticTokens(res.data, map) } : null;
+          return res ? { data: tagLanguage(remapSemanticTokens(res.data, map), model.getLanguageId()) } : null;
         },
       }),
     );

@@ -1,10 +1,8 @@
 import { useMemo, useState, type ReactElement } from 'react';
-import { useSettings } from '@/state/settings.store';
 import { Button } from '@/ui/Button';
 import { Checkbox } from '@/ui/Checkbox';
 import { Input } from '@/ui/Input';
-import { Select } from '@/ui/Select';
-import { COLOR_SCHEME_KEY } from '@/features/editor/monaco/themes';
+import { useActiveTheme } from '@/features/themes/active';
 import { saveSchemeOverrides } from '@/features/editor/monaco/colorOverrides';
 import { defaultLook, getSchemeOverrides, resolveLook, SCHEME_ENTRIES, type SchemeEntry, type SchemeKind, type SchemeOverrides, type StyleOverride } from '@/features/editor/monaco/riderScheme';
 import { ColorSchemePage } from './EditorPages';
@@ -39,14 +37,12 @@ const XAML: Seg[][] = [
   [['    <', 'punctuation'], ['TextBox', 'xamlTag'], [' ', null], ['Grid.Row', 'xamlAttached'], ['="1" ', 'xamlValue'], ['Text', 'xamlAttr'], ['="{', 'xamlValue'], ['Binding', 'xamlMarkupExt'], [' Title}"', 'xamlValue'], ['/>', 'punctuation']],
 ];
 
-const KIND_LABEL: Record<SchemeKind, string> = { dark: 'Islands Dark (Rider Dark colors)', light: 'Islands Light', darcula: 'Darcula' };
-const BG: Record<SchemeKind, string> = { dark: '#1E1F22', light: '#FFFFFF', darcula: '#2B2B2B' };
 const HEX = /^#?[0-9a-f]{6}$/i;
 
 export function RiderSchemePage(): ReactElement {
-  const theme = useSettings((s) => s.theme);
-  const darcula = useSettings((s) => s.values[COLOR_SCHEME_KEY]) === 'darcula';
-  const [kind, setKind] = useState<SchemeKind>(darcula ? 'darcula' : theme === 'light' ? 'light' : 'dark');
+  const active = useActiveTheme((s) => s.theme);
+  const kind: SchemeKind = active.id;
+  const bg = active.editor.colors['editor.background'] ?? (active.type === 'dark' ? '#1E1F22' : '#FFFFFF');
   const [all, setAll] = useState<SchemeOverrides>(() => getSchemeOverrides());
   const [sel, setSel] = useState<string>('class');
   const entry = SCHEME_ENTRIES.find((x) => x.id === sel) ?? SCHEME_ENTRIES[0];
@@ -80,9 +76,7 @@ export function RiderSchemePage(): ReactElement {
   return (
     <div>
       <div className="st-toolbar" style={{ alignItems: 'center' }}>
-        <span>Scheme:</span>
-        <Select value={kind} onChange={(v) => setKind(v as SchemeKind)} options={(Object.keys(KIND_LABEL) as SchemeKind[]).map((k) => ({ value: k, label: KIND_LABEL[k] }))} />
-        <Button onClick={() => useSettings.getState().setValue(COLOR_SCHEME_KEY, kind === 'darcula' ? 'darcula' : 'auto')}>{kind === 'darcula' ? 'Use Darcula' : 'Follow IDE theme'}</Button>
+        <span>Theme: <b>{active.name}</b></span>
         <Button onClick={() => commit({ ...all, [kind]: {} })}>Reset scheme to defaults</Button>
       </div>
       <div className="st-note">Colors apply to C# (Roslyn semantic highlighting) and XAML. Changes are applied to open editors immediately. Click a token in the preview to select it.</div>
@@ -116,7 +110,7 @@ export function RiderSchemePage(): ReactElement {
           <div className="st-note">Default: #{defaultLook(entry, kind).fg}{defaultLook(entry, kind).italic ? ' italic' : ''}. {entry.italicMods.length > 0 ? `${entry.italicMods.join(', ')} symbols are drawn in italic.` : ''}</div>
         </div>
       </div>
-      <div style={{ marginTop: 10, padding: 10, border: '1px solid var(--border)', borderRadius: 6, background: BG[kind], fontFamily: 'var(--font-mono)', fontSize: 12.5, lineHeight: 1.5, overflow: 'auto' }} aria-label="Preview">
+      <div style={{ marginTop: 10, padding: 10, border: '1px solid var(--border)', borderRadius: 6, background: bg, fontFamily: 'var(--font-mono)', fontSize: 12.5, lineHeight: 1.5, overflow: 'auto' }} aria-label="Preview">
         {renderLines(CS)}
         <div style={{ height: 8 }} />
         {renderLines(XAML)}
