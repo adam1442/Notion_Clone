@@ -92,17 +92,17 @@ export class RegistryClient {
   constructor(private readonly io: RegistryIo) {}
 
   /** Loads one registry; never throws — problems end up in `error`/`warnings` and an empty or fallback plugin list. */
-  async load(source: RegistrySource, opts: { force?: boolean } = {}): Promise<LoadedRegistry> {
+  async load(source: RegistrySource, opts: { force?: boolean; offline?: boolean } = {}): Promise<LoadedRegistry> {
     const base = { source, plugins: [] as RegistryPlugin[], warnings: [] as string[], generatedAt: 0, fetchedAt: this.io.now() };
     try {
       if (isLocalRegistryUrl(source.url)) return await this.loadLocal(source, base);
-      return await this.loadRemote(source, opts.force === true);
+      return await this.loadRemote(source, opts.force === true, opts.offline === true);
     } catch (e) {
       return { ...base, origin: 'local', error: e instanceof Error ? e.message : String(e) };
     }
   }
 
-  async loadAll(sources: readonly RegistrySource[], opts: { force?: boolean } = {}): Promise<LoadedRegistry[]> {
+  async loadAll(sources: readonly RegistrySource[], opts: { force?: boolean; offline?: boolean } = {}): Promise<LoadedRegistry[]> {
     return Promise.all(sources.filter((s) => s.enabled).map((s) => this.load(s, opts)));
   }
 
@@ -150,7 +150,7 @@ export class RegistryClient {
   }
 
   /** Fetches (or revalidates) ONE document. Returns the body text and how it was obtained. */
-  private async fetchDocument(key: string, url: string, force: boolean): Promise<{ body: string; origin: RegistryOrigin; fetchedAt: number; error?: string }> {
+  private async fetchDocument(key: string, url: string, force: boolean, offline = false): Promise<{ body: string; origin: RegistryOrigin; fetchedAt: number; error?: string }> {
     if (!this.io.allowInsecure && !safeHttpsUrl(url)) throw new RegistryError(`Registry URLs must use https: ${url}`);
     const cached = await this.readCache(url);
     const now = this.io.now();
@@ -158,6 +158,11 @@ export class RegistryClient {
     // A cache from the future means the clock moved backwards: treat it as stale instead of trusting it forever.
     const fresh = cached !== null && age >= -CLOCK_SKEW_TOLERANCE_MS && age < CACHE_TTL_MS;
     if (cached && fresh && !force) return { body: cached.body, origin: 'cache', fetchedAt: cached.fetchedAt };
+    // Offline mode (recommendations, startup): never touch the network; any cache is better than nothing.
+    if (offline) {
+      if (cached) return { body: cached.body, origin: 'stale-cache', fetchedAt: cached.fetchedAt };
+      throw new RegistryError('Not downloaded yet');
+    }
     if (cached && !force && this.inBackoff(key)) return { body: cached.body, origin: 'stale-cache', fetchedAt: cached.fetchedAt, error: 'Offline — showing the last downloaded list' };
     if (!cached && this.inBackoff(key) && !force) throw new RegistryError('The registry could not be reached recently; retrying later');
     try {
@@ -184,10 +189,10 @@ export class RegistryClient {
     }
   }
 
-  private async loadRemote(source: RegistrySource, force: boolean): Promise<LoadedRegistry> {
+  private async loadRemote(source: RegistrySource, force: boolean, offline: boolean): Promise<LoadedRegistry> {
     let doc: { body: string; origin: RegistryOrigin; fetchedAt: number; error?: string };
     try {
-      doc = await this.fetchDocument(source.id, source.url, force);
+      doc = await this.fetchDocument(source.id, source.url, force, offline);
     } catch (e) {
       const snapshot = source.trusted && this.io.snapshot ? await this.io.snapshot().catch(() => null) : null;
       if (snapshot === null) throw e;
@@ -203,7 +208,7 @@ export class RegistryClient {
       };
     }
     const index = parseRegistryIndex(doc.body);
-    const merged = await this.loadShards(source, index, force);
+    const merged = await this.loadShards(source, index, force, offline);
     return {
       source,
       origin: doc.origin,
@@ -215,7 +220,7 @@ export class RegistryClient {
     };
   }
 
-  private async loadShards(source: RegistrySource, index: RegistryIndex, force: boolean): Promise<{ plugins: RegistryPlugin[]; warnings: string[] }> {
+  private async loadShards(source: RegistrySource, index: RegistryIndex, force: boolean, offline: boolean): Promise<{ plugins: RegistryPlugin[]; warnings: string[] }> {
     const plugins = [...index.plugins];
     const warnings = [...index.warnings];
     const ids = new Set(plugins.map((p) => p.id));
@@ -228,7 +233,7 @@ export class RegistryClient {
         continue;
       }
       try {
-        const doc = await this.fetchDocument(`${source.id}#${shardUrl}`, shardUrl, force);
+        const doc = await this.fetchDocument(`${source.id}#${shardUrl}`, shardUrl, force, offline);
         const part = parseRegistryIndex(doc.body);
         warnings.push(...part.warnings);
         for (const p of part.plugins) {

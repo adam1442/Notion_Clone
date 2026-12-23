@@ -60,6 +60,12 @@ export class Marketplace {
     return this.loading;
   }
 
+  /** Loads from the cache / bundled snapshot only (no network). A no-op when something is already loaded. */
+  async ensureLoadedOffline(): Promise<void> {
+    if (this.loaded.length > 0 || this.loading) return this.loading ?? undefined;
+    this.setLoaded(await this.deps.client.loadAll(this.deps.sources(), { offline: true }));
+  }
+
   setLoaded(loaded: LoadedRegistry[]): void {
     this.loaded = loaded;
     this.items = mergeRegistries(loaded);

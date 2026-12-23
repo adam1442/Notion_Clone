@@ -179,7 +179,8 @@ export async function runInstall(
   const { plugin } = req;
   const staged = `${deps.stagingDir.replace(/\/+$/, '')}/${stagedName(plugin, req.version ?? plugin.latest)}`;
   let stagedExists = false;
-  let stage: InstallStage = 'resolve';
+  // Assigned inside the `enter` closure, hence the cast (TypeScript would narrow it to 'resolve').
+  let stage = 'resolve' as InstallStage;
   const enter = async (s: InstallStage): Promise<void> => {
     stage = s;
     if (signal?.aborted) throw new InstallError('cancelled', 'Installation cancelled', s);

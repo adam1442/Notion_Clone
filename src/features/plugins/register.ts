@@ -1,3 +1,4 @@
+import './marketplace/register';
 import { registerAction } from '@/actions/registry';
 import { registerSettingsPage } from '@/features/settings/registry';
 import { statusBarWidgets } from '@/shell/statusBarWidgets';
