@@ -79,10 +79,11 @@ export function analyzeShader(model: Monaco.editor.ITextModel): ShaderDiagnostic
   const stage=shaderStageFromPath(model.uri.path);
   const versionLines=[...source.matchAll(/^\s*#\s*version\s+([^\r\n]+)/gm)];
   if(versionLines.length>1)for(const m of versionLines.slice(1)){const offset=m.index??0;diagnostics.push({message:'A shader may contain only one #version directive.',severity:1,code:'glsl-duplicate-version',start:offset,end:offset+m[0].length});}
-  const validVersions=new Set(['100','110','120','130','140','150','300 es','310 es','320 es','330','400','410','420','430','440','450','460']);
+  const validVersions=new Set(['100','110','120','130','140','150','300','310','320','330','400','410','420','430','440','450','460']);
   if(versionLines[0]){
     const raw=versionLines[0][1].trim().replace(/\s+/g,' ');
-    if(!validVersions.has(raw)){const offset=(versionLines[0].index??0)+versionLines[0][0].indexOf(versionLines[0][1]);diagnostics.push({message:'Unknown GLSL version profile. Use a version supported by the target OpenGL/OpenGL ES context.',severity:4,code:'glsl-unknown-version',start:offset,end:offset+versionLines[0][1].length});}
+    const parsed=raw.match(/^(\d{3,4})(?:\s+(?:core|compatibility|es))?$/);
+    if(!parsed || !validVersions.has(parsed[1])){const offset=(versionLines[0].index??0)+versionLines[0][0].indexOf(versionLines[0][1]);diagnostics.push({message:'Unknown GLSL version profile. Use a version supported by the target OpenGL/OpenGL ES context.',severity:4,code:'glsl-unknown-version',start:offset,end:offset+versionLines[0][1].length});}
   }
   const allowed=new Set(STAGE_BUILTINS[stage]);
   const stageOnly=new Map<string,string>([
