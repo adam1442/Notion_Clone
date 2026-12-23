@@ -1,5 +1,5 @@
 import { basename, extname } from '@/platform/path';
-import { installedLanguageIdForExtension } from '@/plugins/packages/store';
+import { installedLanguageIdForExtension, installedLanguageInfo } from '@/plugins/packages/store';
 
 export interface LanguageInfo {
   id: string;
@@ -83,5 +83,5 @@ export function languageIdForPath(path: string): string {
 }
 
 export function languageInfo(id: string): LanguageInfo {
-  return BY_ID.get(id) ?? { id, label: id, iconName: 'a.txt' };
+  return BY_ID.get(id) ?? installedLanguageInfo(id) ?? { id, label: id, iconName: 'a.txt' };
 }
