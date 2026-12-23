@@ -7,6 +7,7 @@ const STORAGE_KEY = 'kekenik.plugins.disabled.v1';
 type Disposable = { dispose(): void };
 
 const active = new Map<string, Disposable[]>();
+const activating = new Map<string, Promise<void>>();
 const errors = new Map<string, string>();
 
 function getDisabledIds(): Set<string> {
@@ -56,26 +57,57 @@ async function activateOne(plugin: IdePlugin, monaco: typeof Monaco): Promise<vo
   const id = plugin.manifest.id;
   if (active.has(id)) return;
 
+  const pending = activating.get(id);
+  if (pending) {
+    await pending;
+    return;
+  }
+
   const resources: Disposable[] = [];
-  try {
-    await plugin.activate({
-      monaco,
-      subscriptions: {
-        add(resource) {
-          if (!resource || typeof resource.dispose !== 'function') {
-            throw new Error(`Plugin "${id}" registered an invalid disposable resource.`);
-          }
-          resources.push(resource);
+  const activation = (async () => {
+    try {
+      await plugin.activate({
+        monaco,
+        subscriptions: {
+          add(resource) {
+            if (!resource || typeof resource.dispose !== 'function') {
+              throw new Error(`Plugin "${id}" registered an invalid disposable resource.`);
+            }
+            resources.push(resource);
+          },
         },
-      },
-    });
-    active.set(id, resources);
+      });
+      active.set(id, resources);
+      errors.delete(id);
+    } catch (error) {
+      disposeAll(resources);
+      const message = error instanceof Error ? error.message : String(error);
+      errors.set(id, message);
+      throw error;
+    }
+  })();
+
+  activating.set(id, activation);
+  try {
+    await activation;
+  } finally {
+    if (activating.get(id) === activation) activating.delete(id);
+  }
+}
+
+async function deactivateOne(plugin: IdePlugin): Promise<void> {
+  const id = plugin.manifest.id;
+  const pending = activating.get(id);
+  if (pending) {
+    try { await pending; } catch { /* Activation failure is already recorded. */ }
+  }
+
+  try {
+    await plugin.deactivate?.();
+  } finally {
+    disposeAll(active.get(id) ?? []);
+    active.delete(id);
     errors.delete(id);
-  } catch (error) {
-    disposeAll(resources);
-    const message = error instanceof Error ? error.message : String(error);
-    errors.set(id, message);
-    throw error;
   }
 }
 
@@ -103,13 +135,7 @@ export async function setPluginEnabled(
   if (!enabled) {
     disabledIds.add(id);
     persistDisabledIds(disabledIds);
-    try {
-      await plugin.deactivate?.();
-    } finally {
-      disposeAll(active.get(id) ?? []);
-      active.delete(id);
-      errors.delete(id);
-    }
+    await deactivateOne(plugin);
     return;
   }
 
@@ -137,11 +163,8 @@ export async function uninstallPlugin(id: string): Promise<void> {
   persistDisabledIds(disabledIds);
 
   try {
-    await plugin.deactivate?.();
+    await deactivateOne(plugin);
   } finally {
-    disposeAll(active.get(id) ?? []);
-    active.delete(id);
-    errors.delete(id);
     unregisterPlugin(id);
   }
 }
