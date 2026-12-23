@@ -31,6 +31,7 @@ export const LANGUAGES: readonly LanguageInfo[] = [
   { id: 'javascript', label: 'JavaScript', iconName: 'a.js' },
   { id: 'typescript', label: 'TypeScript', iconName: 'a.ts' },
   { id: 'dockerfile', label: 'Dockerfile', iconName: 'Dockerfile' },
+  { id: 'glsl', label: 'GLSL Shader', iconName: 'a.glsl' },
   { id: 'plaintext', label: 'Plain text', iconName: 'a.txt' },
 ];
 
@@ -58,6 +59,7 @@ const BY_EXT: Record<string, string> = {
   '.js': 'javascript', '.mjs': 'javascript', '.cjs': 'javascript', '.jsx': 'javascript',
   '.ts': 'typescript', '.tsx': 'typescript', '.mts': 'typescript',
   '.glsl': 'glsl', '.vert': 'glsl', '.frag': 'glsl', '.com': 'glsl', '.geo': 'glsl',
+  '.geom': 'glsl', '.tesc': 'glsl', '.tese': 'glsl', '.comp': 'glsl',
 };
 
 const BY_NAME: Record<string, string> = {
