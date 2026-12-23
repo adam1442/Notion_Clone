@@ -93,8 +93,10 @@ export function PluginsPage() {
     const anchor = document.createElement('a');
     anchor.href = url;
     anchor.download = `${id}.kplugin`;
+    document.body.appendChild(anchor);
     anchor.click();
-    URL.revokeObjectURL(url);
+    anchor.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     setNotice({ kind: 'success', text: `${pkg.manifest.name} package exported.` });
   };
 
