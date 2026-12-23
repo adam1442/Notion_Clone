@@ -32,7 +32,7 @@ export interface KPluginPackage {
   };
 }
 
-const MAX_PACKAGE_CHARS = 256 * 1024;
+const MAX_PACKAGE_BYTES = 256 * 1024;
 const MAX_README_CHARS = 32 * 1024;
 const ID = /^[a-z0-9]+(?:[.-][a-z0-9]+)*$/;
 const LANGUAGE_ID = /^[a-z][a-z0-9-]{1,31}$/;
@@ -82,7 +82,7 @@ function labels(value: unknown, label: string, maxItems = 16): string[] {
 }
 
 export function parseKPlugin(source: string): KPluginPackage {
-  if (new TextEncoder().encode(source).byteLength > MAX_PACKAGE_CHARS) throw new Error('Package is too large (maximum 256 KiB).');
+  if (new TextEncoder().encode(source).byteLength > MAX_PACKAGE_BYTES) throw new Error('Package is too large (maximum 256 KiB).');
   let parsed: unknown;
   try { parsed = JSON.parse(source); } catch { throw new Error('The .kplugin file is not valid JSON.'); }
 
