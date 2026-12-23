@@ -115,7 +115,7 @@ export function parseKPlugin(source: string): KPluginPackage {
     }
     const extensions = item.extensions.map((rawExtension, extensionIndex) => {
       const extension = text(rawExtension, `languages[${index}].extensions[${extensionIndex}]`, 16).toLowerCase();
-      if (!/^\.[a-z0-9][a-z0-9._-]*$/.test(extension) || RESERVED_EXTENSIONS.has(extension) || seenExtensions.has(extension)) {
+      if (!/^\.[a-z0-9][a-z0-9_-]*$/.test(extension) || RESERVED_EXTENSIONS.has(extension) || seenExtensions.has(extension)) {
         throw new Error(`Unsupported, reserved or duplicate file extension: ${extension}`);
       }
       seenExtensions.add(extension);
