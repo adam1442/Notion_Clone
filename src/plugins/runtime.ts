@@ -139,7 +139,7 @@ export async function uninstallPlugin(id: string): Promise<void> {
     const disabledIds = getDisabledIds();
     disabledIds.delete(id);
     persistDisabledIds(disabledIds);
-    unregisterPlugin(id);
     uninstallKPlugin(id);
+    unregisterPlugin(id);
   }
 }
