@@ -160,3 +160,8 @@ npm run verify
 ### What the next agent must know
 * Agent 04: built-ins appear with the lock (only `manifest.core`) and cannot be disabled/uninstalled from the UI; provide `assets.icon/readme` (served through `host.readAsset`).
 * Agent 05: see “Hooks for Agent 05” in `docs/plugins/UI.md` (`registerCatalogSource`, `setPluginUpdates`, `setVerifiedPublishers`, `showPluginsPage`). Install ✔ through `host.install`; the manager already handles `consent`, “Allow code plugins” offer and review for *file* installs only — registry installs need their own review (reuse `showInstallReview` from `features/plugins/dialogs.tsx`).
+
+### CI evidence (branch `feature/plugin-platform`, commit `44cd732`)
+* `ci-check` run **51442308665** — success (lint-workflows, linux incl. 18 vitest files / 614 tests + 16 WPF suites + production build, windows, desktop-preview): https://github.com/adam1442/Notion_Clone/actions/runs/51442308665
+* **Build Windows portable (x64)** run **51443099808** — success: https://github.com/adam1442/Notion_Clone/actions/runs/51443099808
+* Bundle: `dist/index.html` **9,687.32 kB** vs 9,546.07 kB after Agent 02 → **+141 kB (+1.5 %)** (`marked`, Markdown renderer, Plugin Manager chunk). The local 2 GB build was killed by the OOM-killer after “transforming”, so CI is the build authority. Two earlier intermediate pushes (`ef32c28`, `e95fb6d`) had red `ci-check` runs (the `Markdown.tsx` ↔ `markdown.css` case collision flagged by `check-case-collisions` was one cause); the final commit is green.
