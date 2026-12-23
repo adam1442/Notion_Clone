@@ -1170,3 +1170,6 @@ Settings ▸ Plugins (installed list with query language, detail pane, install r
 
 ## Plugin platform — Agent 04 (built-in feature migration)
 18 features (spell, postfix, mvvm, bindingErrors, hotreload, history, cleanup, resx, publish, editorconfig, assets, dependencies, decompile, generated, ef, performance, externalTools, scratch) are now built-in plugins with icon + README; registries are disposable; golden snapshot of `main` proves equivalence (`tests/registries.golden.test.ts`). Deferred: git, terminal, run, debug, nuget, tests, xaml, bookmarks, inlay, codelens (`docs/plugins/MIGRATION.md`).
+
+## Plugin platform — Agent 05 (Marketplace, install pipeline, SDK)
+Registry client (ETag/TTL/backoff/shards/local folders/bundled snapshot), Persian-aware search (< 15 ms @ 5 000 entries), secure install/update/rollback pipeline with fault-injection tests, update checks (manual + ≤ 1×/24 h), file-type recommendations, developer commands, `kplugin` CLI + 4 templates, SDK typings + schemas, registry workflow, released sample plugin (`plugin-sample-v1`). ≈ 215 new tests.

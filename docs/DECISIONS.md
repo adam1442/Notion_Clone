@@ -1078,3 +1078,12 @@ Markers go through `markerPipeline` only; wiring into `DiagnosticsStore` (Proble
 * **PP04-2 Golden registry snapshot.** `tests/golden/registries.main.json` is the equivalence oracle (generated from `main`'s registration path before the migration). It is also Agent 10's regression oracle.
 * **PP04-3 Eager, sequential startup for built-ins; plugin host before layout hydration.** The sidebar migration reads the tool-window registry, so migrated tool windows must be registered before `hydrateLayout`; activation order is the old import order (`BUILTIN_ORDER`).
 * **PP04-4 Order is data.** Tool-window and status-widget order are pinned in `shell/registrationOrder.ts`; `listActions()` uses first-registration rank, so disabling/enabling never reorders menus.
+
+## PP05 — Marketplace, install pipeline, SDK (Agent 05)
+* **PP05-1 Registry = static JSON on GitHub, one file per plugin, generated index.** Zero backend; PR review is the moderation process; CI downloads and *reads* (never runs) every referenced asset. Bundled snapshot (`registry/index.json`, lazy `?raw` import) makes the Marketplace non-empty offline.
+* **PP05-2 One parser for app and CI.** `src/plugins/catalog/registry.ts` is bundled by esbuild into `build-registry.mjs`/`verify-registry.mjs`; the JSON Schemas are editor aids whose agreement with the parser is test-proven.
+* **PP05-3 Verify before open.** SHA-256 (constant-time) of the staged bytes vs the registry, then the hardened reader, then manifest ⇔ entry equality (id/version/kind/permissions/engines). Updates that add permissions never install silently.
+* **PP05-4 No Rust change.** Packages are staged as `<data>/cache/updates/plugin-<id>-<version>.zip` through the existing `update_download`; the browser preview (no `updater`) can only use local registry folders (copied via `fs`).
+* **PP05-5 Merge, never override.** Same id in several registries → several results (`<id>@<registry>` keys, registry badge); “verified” only from the trusted default registry.
+* **PP05-6 Recommendations never use the network** (cache/snapshot only); the single automatic request is the optional, throttled update check ≥ 30 s after start.
+* **PP05-7 CLI is one committed bundle** (`tools/kplugin/kplugin.mjs`, built from TS with the app's own validators; CI fails if stale). Scaffolded projects carry a copy so their release workflow needs no install.
