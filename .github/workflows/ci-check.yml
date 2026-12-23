@@ -53,3 +53,38 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: preview-host-selftest, path: out/selftest }
+
+  desktop-preview:
+    runs-on: windows-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+      - run: npm ci
+      - name: Build Kekenik Code Windows executable
+        run: npm run tauri -- build --no-bundle
+      - name: Package branch preview
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force preview | Out-Null
+          Copy-Item target/release/KekenikCode.exe preview/
+          @'
+          Kekenik Code — GLSL Feature Preview
+
+          Experimental build from feature/plugin-system-opengl-shaders.
+          This build is not merged into main and is intended for evaluation.
+          Requires Microsoft Edge WebView2 Runtime.
+          '@ | Set-Content preview/README.txt
+          Compress-Archive -Path preview/* -DestinationPath KekenikCode-GLSL-Preview-Windows-x64.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: KekenikCode-GLSL-Preview-Windows-x64
+          path: KekenikCode-GLSL-Preview-Windows-x64.zip
+          if-no-files-found: error
+          retention-days: 14
