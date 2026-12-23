@@ -542,9 +542,9 @@ class Preprocessor {
 
   private handlePragma(directive: Token, frame: Frame): void {
     const children = directive.children ?? [];
-    const head = children[1];
+    const head = children[0];
     const raw = directive.text.slice(head ? head.end - directive.start : 1).trim();
-    const nameToken = children[2];
+    const nameToken = children[1];
     const name = nameToken && nameToken.isWord() ? nameToken.text : '';
     const open = raw.indexOf('(');
     const close = raw.lastIndexOf(')');

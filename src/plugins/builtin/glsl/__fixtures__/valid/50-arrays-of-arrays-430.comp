@@ -1,0 +1,16 @@
+#version 430
+layout(local_size_x = 4, local_size_y = 4) in;
+layout(std430, binding = 0) buffer Out { float result[]; };
+const float kernel[3][3] = float[3][3](float[3](1.0, 2.0, 1.0), float[3](2.0, 4.0, 2.0), float[3](1.0, 2.0, 1.0));
+const vec2 offsets[2] = { vec2(0.0, 1.0), vec2(1.0, 0.0) };
+
+void main()
+{
+  float sum = 0.0;
+  for (int y = 0; y < 3; ++y) {
+    for (int x = 0; x < 3; ++x) {
+      sum += kernel[y][x] / 16.0;
+    }
+  }
+  result[gl_LocalInvocationIndex] = sum + offsets[1].x;
+}

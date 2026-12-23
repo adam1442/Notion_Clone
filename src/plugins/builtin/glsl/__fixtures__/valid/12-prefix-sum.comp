@@ -1,0 +1,38 @@
+#version 430
+layout(local_size_x = 256) in;
+layout(std430, binding = 0) buffer Data { uint values[]; };
+shared uint temp[512];
+
+void main()
+{
+  uint tid = gl_LocalInvocationID.x;
+  uint offset = 1u;
+  temp[2u * tid] = values[2u * gl_GlobalInvocationID.x];
+  temp[2u * tid + 1u] = values[2u * gl_GlobalInvocationID.x + 1u];
+  for (uint d = 256u; d > 0u; d >>= 1) {
+    barrier();
+    if (tid < d) {
+      uint ai = offset * (2u * tid + 1u) - 1u;
+      uint bi = offset * (2u * tid + 2u) - 1u;
+      temp[bi] += temp[ai];
+    }
+    offset *= 2u;
+  }
+  if (tid == 0u) {
+    temp[511] = 0u;
+  }
+  for (uint d = 1u; d < 512u; d *= 2u) {
+    offset >>= 1;
+    barrier();
+    if (tid < d) {
+      uint ai = offset * (2u * tid + 1u) - 1u;
+      uint bi = offset * (2u * tid + 2u) - 1u;
+      uint t = temp[ai];
+      temp[ai] = temp[bi];
+      temp[bi] += t;
+    }
+  }
+  barrier();
+  values[2u * gl_GlobalInvocationID.x] = temp[2u * tid];
+  values[2u * gl_GlobalInvocationID.x + 1u] = temp[2u * tid + 1u];
+}

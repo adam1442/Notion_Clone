@@ -1,0 +1,13 @@
+#version 450
+#extension GL_EXT_mesh_shader : require
+layout(local_size_x = 32) in;
+struct TaskData {
+  uint meshletIndices[32];
+};
+taskPayloadSharedEXT TaskData payload;
+
+void main()
+{
+  payload.meshletIndices[gl_LocalInvocationID.x] = gl_GlobalInvocationID.x;
+  EmitMeshTasksEXT(32u, 1u, 1u);
+}
