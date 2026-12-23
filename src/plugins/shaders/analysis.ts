@@ -114,7 +114,7 @@ export function semanticTokens(model: Monaco.editor.ITextModel, legend: Monaco.l
   const out:{line:number;column:number;length:number;type:number;mods:number}[]=[];
   const add=(offset:number,length:number,name:string,mods=0)=>{const type=legend.tokenTypes.indexOf(name);if(type<0)return;const p=model.getPositionAt(offset);out.push({line:p.lineNumber-1,column:p.column-1,length,type,mods});};
   for(const t of tokens){
-    if(t.kind==='comment'){add(t.offset,t.length,'comment');continue;}
+    if(t.kind==='comment'){let offset=t.offset;for(const part of t.value.split('\\n')){if(part.length)add(offset,part.length,'comment');offset+=part.length+1;}continue;}
     if(t.kind==='string'){add(t.offset,t.length,'string');continue;}
     if(t.kind==='number'){add(t.offset,t.length,'number');continue;}
     if(t.kind!=='identifier')continue;
