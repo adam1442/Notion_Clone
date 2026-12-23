@@ -1,0 +1,18 @@
+{
+  "name": "@kekenik/plugin-sdk",
+  "version": "1.0.0",
+  "description": "Type definitions and manifest JSON Schema for Kekenik Code plugins (API v1). Generated from the IDE sources; not published yet.",
+  "private": true,
+  "types": "index.d.ts",
+  "files": [
+    "index.d.ts",
+    "schema/plugin.schema.json",
+    "README.md"
+  ],
+  "license": "MIT",
+  "keywords": [
+    "kekenik",
+    "plugin",
+    "sdk"
+  ]
+}

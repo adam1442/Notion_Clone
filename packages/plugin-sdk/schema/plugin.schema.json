@@ -1,0 +1,223 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://github.com/adam1442/Notion_Clone/packages/plugin-sdk/schema/plugin.schema.json",
+  "title": "Kekenik Code plugin manifest (plugin.json, schema 1)",
+  "type": "object",
+  "required": [
+    "schema",
+    "id",
+    "displayName",
+    "version",
+    "publisher",
+    "description",
+    "kind",
+    "engines",
+    "icon",
+    "readme"
+  ],
+  "properties": {
+    "schema": {
+      "const": 1
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$",
+      "maxLength": 128,
+      "description": "publisher.name, lower case"
+    },
+    "displayName": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 48
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+(-[0-9A-Za-z.-]+)?(\\+[0-9A-Za-z.-]+)?$"
+    },
+    "publisher": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 500
+    },
+    "kind": {
+      "enum": [
+        "declarative",
+        "code"
+      ],
+      "description": "`builtin` is reserved for plugins that ship inside the app"
+    },
+    "engines": {
+      "type": "object",
+      "required": [
+        "kekenik",
+        "api"
+      ],
+      "properties": {
+        "kekenik": {
+          "type": "string",
+          "minLength": 1
+        },
+        "api": {
+          "const": 1
+        }
+      }
+    },
+    "icon": {
+      "type": "string",
+      "minLength": 1
+    },
+    "readme": {
+      "type": "string",
+      "minLength": 1
+    },
+    "changelog": {
+      "type": "string"
+    },
+    "main": {
+      "type": "string",
+      "description": "Entry file of a code plugin"
+    },
+    "license": {
+      "type": "string"
+    },
+    "categories": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "Languages",
+          "Snippets",
+          "Themes",
+          "Linters",
+          "Formatters",
+          "Debuggers",
+          "Productivity",
+          "Visualization",
+          "Other"
+        ]
+      }
+    },
+    "keywords": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "repository": {
+      "type": "string",
+      "pattern": "^https://"
+    },
+    "homepage": {
+      "type": "string",
+      "pattern": "^https://"
+    },
+    "bugs": {
+      "type": "string",
+      "pattern": "^https://"
+    },
+    "activationEvents": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "permissions": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "workspace.read",
+          "workspace.write",
+          "process.spawn",
+          "network.registry",
+          "ui.statusBar",
+          "editor.language",
+          "editor.commands"
+        ]
+      }
+    },
+    "extensionDependencies": {
+      "type": "object"
+    },
+    "recommendations": {
+      "type": "object",
+      "properties": {
+        "fileExtensions": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^\\.[A-Za-z0-9_+-]+$"
+          }
+        },
+        "fileNames": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "preview": {
+      "type": "boolean"
+    },
+    "contributes": {
+      "type": "object",
+      "properties": {
+        "languages": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,39}$"
+              },
+              "extensions": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^\\.[A-Za-z0-9_+-]+$"
+                }
+              }
+            }
+          }
+        },
+        "grammars": {
+          "type": "array"
+        },
+        "languageConfigurations": {
+          "type": "array"
+        },
+        "snippets": {
+          "type": "array"
+        },
+        "commands": {
+          "type": "array"
+        },
+        "keybindings": {
+          "type": "array"
+        },
+        "configuration": {
+          "type": "object"
+        },
+        "semanticTokenTypes": {
+          "type": "array"
+        },
+        "semanticTokenScopes": {
+          "type": "array"
+        },
+        "statusBarItems": {
+          "type": "array"
+        },
+        "fileIcons": {
+          "type": "array"
+        }
+      }
+    }
+  }
+}

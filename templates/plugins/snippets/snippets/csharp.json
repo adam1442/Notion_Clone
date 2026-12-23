@@ -1,0 +1,12 @@
+{
+  "Guard clause": {
+    "prefix": "__SNIPPET__",
+    "body": [
+      "if (${1:value} is null)",
+      "{",
+      "\tthrow new ArgumentNullException(nameof(${1:value}));",
+      "}"
+    ],
+    "description": "Null guard"
+  }
+}

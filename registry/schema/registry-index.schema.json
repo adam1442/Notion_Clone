@@ -1,0 +1,224 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Registry index (registry/index.json, schema 1)",
+  "type": "object",
+  "required": [
+    "schema",
+    "plugins"
+  ],
+  "properties": {
+    "schema": {
+      "const": 1
+    },
+    "generatedAt": {
+      "type": "string"
+    },
+    "indexes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 16
+    },
+    "plugins": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "displayName",
+          "publisher",
+          "versions"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$"
+          },
+          "displayName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 48
+          },
+          "publisher": {
+            "type": "object",
+            "required": [
+              "name"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
+              "id": {
+                "type": "string"
+              },
+              "verified": {
+                "type": "boolean"
+              },
+              "publicKey": {
+                "type": "string"
+              }
+            }
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "categories": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "Languages",
+                "Snippets",
+                "Themes",
+                "Linters",
+                "Formatters",
+                "Debuggers",
+                "Productivity",
+                "Visualization",
+                "Other"
+              ]
+            }
+          },
+          "keywords": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 32
+            }
+          },
+          "license": {
+            "type": "string"
+          },
+          "repository": {
+            "type": "string",
+            "pattern": "^https://"
+          },
+          "homepage": {
+            "type": "string",
+            "pattern": "^https://"
+          },
+          "icon": {
+            "type": "string"
+          },
+          "readmeUrl": {
+            "type": "string",
+            "pattern": "^https://"
+          },
+          "latest": {
+            "type": "string"
+          },
+          "versions": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "required": [
+                "version",
+                "engines",
+                "kind",
+                "url",
+                "sha256",
+                "size",
+                "publishedAt"
+              ],
+              "properties": {
+                "version": {
+                  "type": "string",
+                  "pattern": "^\\d+\\.\\d+\\.\\d+(-[0-9A-Za-z.-]+)?(\\+[0-9A-Za-z.-]+)?$"
+                },
+                "engines": {
+                  "type": "object",
+                  "required": [
+                    "kekenik",
+                    "api"
+                  ],
+                  "properties": {
+                    "kekenik": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "api": {
+                      "const": 1
+                    }
+                  }
+                },
+                "kind": {
+                  "enum": [
+                    "declarative",
+                    "code"
+                  ]
+                },
+                "permissions": {
+                  "type": "array",
+                  "items": {
+                    "enum": [
+                      "workspace.read",
+                      "workspace.write",
+                      "process.spawn",
+                      "network.registry",
+                      "ui.statusBar",
+                      "editor.language",
+                      "editor.commands"
+                    ]
+                  }
+                },
+                "url": {
+                  "type": "string",
+                  "pattern": "^https://",
+                  "maxLength": 2048
+                },
+                "sha256": {
+                  "type": "string",
+                  "pattern": "^[0-9a-fA-F]{64}$"
+                },
+                "size": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 5242880
+                },
+                "publishedAt": {
+                  "type": "string",
+                  "minLength": 10
+                },
+                "minAppVersion": {
+                  "type": "string"
+                },
+                "changelogUrl": {
+                  "type": "string",
+                  "pattern": "^https://"
+                },
+                "signature": {
+                  "type": "string",
+                  "maxLength": 256
+                }
+              }
+            }
+          },
+          "preview": {
+            "type": "boolean"
+          },
+          "deprecated": {
+            "type": "object",
+            "required": [
+              "reason"
+            ],
+            "properties": {
+              "reason": {
+                "type": "string"
+              },
+              "replacedBy": {
+                "type": "string"
+              }
+            }
+          },
+          "recommendations": {
+            "type": "object"
+          }
+        }
+      }
+    }
+  }
+}
