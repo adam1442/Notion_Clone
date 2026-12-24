@@ -1,0 +1,26 @@
+/* Code removed by the preprocessor (#if 0 …). */
+.glsl-inactive {
+  opacity: 0.5;
+}
+
+.glsl-target-widget {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  height: 100%;
+  padding: 0 8px;
+  background: none;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.glsl-target-widget:hover,
+.glsl-target-widget:focus-visible {
+  background: var(--hover);
+}
+
+.glsl-target-counts {
+  color: var(--warn);
+}

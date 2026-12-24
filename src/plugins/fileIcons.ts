@@ -1,3 +1,4 @@
+import { Emitter } from '@/core/events';
 import type { Disposable } from './api/types';
 import type { ContributedFileIcon } from './packaging/manifestTypes';
 
@@ -12,17 +13,32 @@ interface Registration {
 }
 
 const registrations: Registration[] = [];
+const changed = new Emitter<void>();
+let version = 0;
+
+/** For `useSyncExternalStore`: icons must repaint when a plugin is enabled or disabled. */
+export const fileIconsVersion = (): number => version;
+export const subscribeFileIcons = (listener: () => void): (() => void) => {
+  const sub = changed.event(listener);
+  return () => sub();
+};
+const notifyChanged = (): void => {
+  version++;
+  changed.fire();
+};
 
 /** Registry of plugin file icons (extension / file name → built-in sprite name or sanitized inline SVG). */
 export function registerFileIcons(pluginId: string, icons: readonly ContributedFileIcon[]): Disposable {
   const added = icons.map((icon) => ({ pluginId, icon }));
   registrations.push(...added);
+  notifyChanged();
   return {
     dispose() {
       for (const r of added) {
         const i = registrations.indexOf(r);
         if (i >= 0) registrations.splice(i, 1);
       }
+      notifyChanged();
     },
   };
 }

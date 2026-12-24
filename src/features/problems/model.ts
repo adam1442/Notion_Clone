@@ -2,7 +2,7 @@ import { normalizeKey } from '@/platform/path';
 import type { FileDiagnostics } from '../lsp/stores/diagnosticsStore';
 import type { BuildDiagnostic, DiagSeverity } from '../build/msbuildParser';
 
-export type ProblemSource = 'lsp' | 'build' | 'project' | 'scratch';
+export type ProblemSource = 'lsp' | 'build' | 'project' | 'scratch' | 'glsl';
 
 export interface Problem {
   id: string;

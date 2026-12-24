@@ -17,6 +17,9 @@ export const SEMANTIC_TOKEN_TYPES = [
   'preprocessor', 'excludedCode',
   // XAML-specific (appended: indices of the existing types must not change)
   'xamlPrefix', 'xamlMarkupExtension', 'xamlAttachedProperty',
+  // GLSL-specific (appended, same rule)
+  'glslBuiltinFunction', 'glslBuiltinVariable', 'glslLayoutQualifier', 'glslStorageQualifier', 'glslSwizzle', 'glslExtension', 'macro',
+  'glslUniform', 'glslInput', 'glslOutput',
 ] as const;
 
 /**
@@ -25,11 +28,19 @@ export const SEMANTIC_TOKEN_TYPES = [
  * (see themes/tokenRules.ts), so untouched types keep their global look.
  */
 export const SEMANTIC_LANGUAGE_MODIFIERS = ['lang-csharp', 'lang-razor', 'lang-xaml'] as const;
-export const SEMANTIC_TOKEN_MODIFIERS = [...SEMANTIC_LANGUAGE_MODIFIERS, 'deprecated', 'static', 'abstract', 'async', 'readonly'] as const;
+/**
+ * Language modifiers added later go LAST, so that the bit positions of everything above never change. Monaco matches
+ * `type.mod1.mod2` in legend order, so theme rules for these languages put the language after the style modifiers
+ * (`variable.deprecated.lang-glsl`, see themes/tokenRules.ts).
+ */
+export const SEMANTIC_TRAILING_LANGUAGE_MODIFIERS = ['lang-glsl'] as const;
+export const SEMANTIC_TOKEN_MODIFIERS = [
+  ...SEMANTIC_LANGUAGE_MODIFIERS, 'deprecated', 'static', 'abstract', 'async', 'readonly', ...SEMANTIC_TRAILING_LANGUAGE_MODIFIERS,
+] as const;
 
 /** ORs the language modifier bit of `languageId` into every token of a relative-encoded semantic-token array (in place). */
 export function tagLanguage(data: Uint32Array, languageId: string): Uint32Array {
-  const i = (SEMANTIC_LANGUAGE_MODIFIERS as readonly string[]).indexOf(`lang-${languageId}`);
+  const i = (SEMANTIC_TOKEN_MODIFIERS as readonly string[]).indexOf(`lang-${languageId}`);
   if (i < 0) return data;
   const bit = 1 << i;
   for (let k = 4; k < data.length; k += 5) data[k] |= bit;

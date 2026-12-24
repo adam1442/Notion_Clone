@@ -180,7 +180,18 @@
       "xamlMarkupExt": "C191FF"
     },
     "tokenColors": [],
-    "semanticTokenColors": {},
+    "semanticTokenColors": {
+      "glslBuiltinFunction": "#56A8F5",
+      "glslBuiltinVariable": {"foreground": "#C77DBB", "fontStyle": "italic"},
+      "glslLayoutQualifier": "#B3AE60",
+      "glslStorageQualifier": "#6C95EB",
+      "glslSwizzle": "#A9B7C6",
+      "glslExtension": {"foreground": "#A8A35A", "fontStyle": "italic"},
+      "macro": "#D5B778",
+      "glslUniform": "#ED94C0",
+      "glslInput": "#5FCDB5",
+      "glslOutput": "#E8A66B"
+    },
     "languages": {
       "csharp": {
         "tokenColors": [],

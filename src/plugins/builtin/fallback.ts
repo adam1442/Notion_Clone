@@ -11,6 +11,8 @@ const log = createLogger('plugins');
  */
 export async function activateBuiltinsWithoutHost(): Promise<void> {
   for (const plugin of BUILTIN_PLUGINS) {
+    // New features built on the full plugin context (not migrated `register.ts` modules) need the host.
+    if ((plugin.manifest as { id: string }).id === 'kekenik.glsl-shader-tools') continue;
     try {
       const loaded = await plugin.load();
       const mod = 'default' in loaded ? loaded.default : loaded;

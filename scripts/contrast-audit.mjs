@@ -23,4 +23,19 @@ for (const [name, file] of Object.entries(themes)) {
     }
   }
 }
+// GLSL semantic token colors (editor text) against the editor background.
+const glslTypes = ['glslBuiltinFunction', 'glslBuiltinVariable', 'glslLayoutQualifier', 'glslStorageQualifier', 'glslSwizzle', 'glslExtension', 'macro', 'glslUniform', 'glslInput', 'glslOutput'];
+for (const [name, file] of Object.entries(themes)) {
+  const theme = JSON.parse(fs.readFileSync(file, 'utf8'));
+  const background = theme.ui?.['bg-editor'];
+  for (const type of glslTypes) {
+    const value = theme.editor?.semanticTokenColors?.[type];
+    const color = typeof value === 'string' ? value : value?.foreground;
+    if (!color || !background) continue;
+    const r = ratio(color, background);
+    const ok = r >= 4.5;
+    if (!ok) bad++;
+    console.log(`${ok ? 'PASS' : 'LOW '} ${name} ${type} ${color} on editor ${background} = ${r.toFixed(2)} (min 4.5)`);
+  }
+}
 console.log(bad === 0 ? 'ALL PASS' : `${bad} below threshold`);
