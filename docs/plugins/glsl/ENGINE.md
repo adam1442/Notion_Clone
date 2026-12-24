@@ -101,3 +101,10 @@ Files starting with `_` are helpers (ignored by the loops). `include-project/` i
 Binary: `tools-cache/bin/glslangValidator` (gitignored) or `GLSLANG_VALIDATOR`. Download (release `main-tot`, asset **`glslang-main-linux-x86_64-release.zip`**, 7.5 MB):
 `mkdir -p tools-cache && curl -fsSL -o tools-cache/glslang.zip https://github.com/KhronosGroup/glslang/releases/download/main-tot/glslang-main-linux-x86_64-release.zip && unzip -qo tools-cache/glslang.zip -d tools-cache`.
 The CI `linux` job does this (`continue-on-error`; the suite skips itself when absent). Known differences are listed in the test (`ORACLE_CANNOT_COMPILE`: subroutines are "not yet implemented" in glslang; `ENGINE_STRICTER`: two preprocessor leniencies of glslang).
+
+## Added by Agent 07
+Semantic layers live beside the front-end: `engine/types` (type rules, memory layouts), `engine/catalog` (built-ins),
+`engine/checker` (diagnostics), `engine/service` (language service), `engine/semantic.ts` (`analyzeSemantics`).
+See [SERVICE.md](SERVICE.md), [DIAGNOSTICS.md](DIAGNOSTICS.md), [CATALOG.md](CATALOG.md). Front-end changes:
+`Diagnostic.data` (details for quick fixes); the parser consumes `[[…]]` control-flow attributes before statements
+(they are not kept in the AST, so `printAst` drops them).

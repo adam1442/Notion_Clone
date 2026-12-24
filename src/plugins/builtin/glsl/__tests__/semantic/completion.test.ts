@@ -116,6 +116,15 @@ const CASES: Case[] = [
   ['truncated file in a for header', 'void main() { for (int i = 0; i < $|$', 'i'],
   ['inside an unterminated call', main('float t = 0.0; float a = sin($|$'), 't radians'],
   ['global initializer', 'const float A = 1.0;\nconst float B = $|$;', 'A sin !uniform'],
+  ['assignment swizzles never repeat a component', main('vec4 v; v.x$|$ = vec2(1);'), 'x xy xz !xx !xyx'],
+  ['reading swizzles may repeat', main('vec4 v; float a = v.x$|$;'), 'x xx xy'],
+  ['members of an array element from a call index', S + main('Light l[2]; l[int(1.0)].$|$'), 'position power'],
+  ['uniform block members without instance', 'uniform B { float exposure; };\n' + main('float a = $|$'), 'exposure !B'],
+  ['struct fields are not globals', S + main('float a = $|$'), '!position !power'],
+  ['push constant value hints', 'const int SLOT = 2;\nlayout(binding = $|$) uniform sampler2D s;', 'SLOT 0'],
+  ['mesh built-ins in mesh shaders', '#extension GL_EXT_mesh_shader : require\n' + main('$|$'), 'SetMeshOutputsEXT gl_MeshVerticesEXT !EmitMeshTasksEXT !gl_FragCoord', { stage: 'mesh', api: 'vulkan' }],
+  ['ray built-ins in ray generation', '#extension GL_EXT_ray_tracing : require\n' + main('$|$'), 'traceRayEXT gl_LaunchIDEXT !reportIntersectionEXT !gl_HitTEXT', { stage: 'raygen', api: 'vulkan' }],
+  ['subgroup functions need their extension', main('bool b = $|$'), '!subgroupElect !subgroupAll', comp],
   ['include fragment still completes', 'float f(float value) { return $|$; }', 'value abs', none],
 ];
 

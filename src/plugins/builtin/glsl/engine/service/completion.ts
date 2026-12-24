@@ -185,8 +185,10 @@ function memberCompletions(request: Request, dot: Token): void {
       if (![...request.prefix].every((c) => letters.includes(c)) || request.prefix.length >= 4) {
         continue;
       }
+      // An assignment target cannot select a component twice.
+      const target = /^\s*([-+*/]?=)(?!=)/.test(model.text.slice(request.offset));
       const options = request.prefix
-        ? [request.prefix, ...[...letters].map((c) => request.prefix + c)]
+        ? [request.prefix, ...[...letters].filter((c) => !target || !request.prefix.includes(c)).map((c) => request.prefix + c)]
         : [...letters, ...(size > 1 ? [letters.slice(0, 2)] : []), ...(size > 2 ? [letters.slice(0, 3)] : []), ...(size > 3 ? [letters] : [])];
       for (const swizzle of new Set(options)) {
         const result = swizzle.length === 1 ? typeName({ kind: 'scalar', scalar: kind }) : typeName({ kind: 'vector', scalar: kind, size: swizzle.length });
