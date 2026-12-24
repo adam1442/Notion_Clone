@@ -1061,7 +1061,7 @@ function svgProblems(text) {
   if (/<!doctype|<!entity|<!\[cdata\[/.test(lower)) problems.push("DOCTYPE / ENTITY / CDATA are not allowed");
   if (/<\?(?!xml)/.test(lower)) problems.push("processing instructions are not allowed");
   for (const tag of FORBIDDEN_ELEMENTS) {
-    if (new RegExp(`<\\s*${tag}[\\s/>]`).test(lower)) problems.push(`<${tag}> is not allowed`);
+    if (new RegExp(`<\\s*(?:[\\w.-]+:)?${tag}[\\s/>]`).test(lower)) problems.push(`<${tag}> is not allowed`);
   }
   if (/[\s"'/]on[a-z]+\s*=/.test(lower)) problems.push("event-handler attributes (on*) are not allowed");
   if (/javascript:|vbscript:|data:text\/html/.test(lower)) problems.push("script URLs are not allowed");
@@ -1075,6 +1075,7 @@ function svgProblems(text) {
     if (!m[1].trim().startsWith("#")) problems.push(`external url(${m[1].slice(0, 40)}) is not allowed`);
   }
   if (/@import/.test(lower)) problems.push("@import is not allowed");
+  if (/&#|\\/.test(lower)) problems.push("numeric character references and backslash escapes are not allowed");
   return problems;
 }
 

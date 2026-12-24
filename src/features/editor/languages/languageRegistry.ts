@@ -136,7 +136,7 @@ function recomputeConflicts(): void {
   }
   const next: LanguageConflict[] = [];
   for (const [key, owners] of claims) {
-    if (owners.length > 1 && !associations[key] && !(BY_EXT[key] || BY_NAME[key])) next.push({ key, winner: owners[0], losers: owners.slice(1) });
+    if (owners.length > 1 && !own(associations, key) && !(own(BY_EXT, key) || own(BY_NAME, key))) next.push({ key, winner: owners[0], losers: owners.slice(1) });
   }
   for (const c of next) {
     if (!conflicts.some((o) => o.key === c.key && o.winner === c.winner && o.losers.join() === c.losers.join())) {
@@ -200,10 +200,14 @@ export function sniffMatches(markers: readonly string[], text: string): boolean 
   return markers.some((m) => m !== '' && head.includes(m));
 }
 
+/** Own-property read: a file called `constructor` must not pick up `Object.prototype.constructor`. */
+const own = (table: Record<string, string>, key: string): string | undefined => (Object.hasOwn(table, key) ? table[key] : undefined);
+
 function builtinId(name: string): string | undefined {
-  if (BY_NAME[name]) return BY_NAME[name];
+  const byName = own(BY_NAME, name);
+  if (byName) return byName;
   if (name.startsWith('dockerfile')) return 'dockerfile';
-  return BY_EXT[extname(name)];
+  return own(BY_EXT, extname(name));
 }
 
 function pluginId(name: string, content: string | undefined): string | undefined {
@@ -232,7 +236,7 @@ export function isKnownLanguage(id: string): boolean {
 export function languageIdForPath(path: string, content?: string): string {
   const name = basename(path).toLowerCase();
   const ext = extname(name);
-  const chosen = associations[name] ?? (ext ? associations[ext] : undefined);
+  const chosen = own(associations, name) ?? (ext ? own(associations, ext) : undefined);
   if (chosen && isKnownLanguage(chosen)) return chosen;
   return builtinId(name) ?? pluginId(name, content) ?? 'plaintext';
 }

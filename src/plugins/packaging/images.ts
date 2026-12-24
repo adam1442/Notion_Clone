@@ -44,7 +44,8 @@ export function svgProblems(text: string): string[] {
   if (/<!doctype|<!entity|<!\[cdata\[/.test(lower)) problems.push('DOCTYPE / ENTITY / CDATA are not allowed');
   if (/<\?(?!xml)/.test(lower)) problems.push('processing instructions are not allowed');
   for (const tag of FORBIDDEN_ELEMENTS) {
-    if (new RegExp(`<\\s*${tag}[\\s/>]`).test(lower)) problems.push(`<${tag}> is not allowed`);
+    // An optional namespace prefix (`<x:script>`) names the same element.
+    if (new RegExp(`<\\s*(?:[\\w.-]+:)?${tag}[\\s/>]`).test(lower)) problems.push(`<${tag}> is not allowed`);
   }
   if (/[\s"'/]on[a-z]+\s*=/.test(lower)) problems.push('event-handler attributes (on*) are not allowed');
   if (/javascript:|vbscript:|data:text\/html/.test(lower)) problems.push('script URLs are not allowed');
@@ -59,5 +60,7 @@ export function svgProblems(text: string): string[] {
     if (!m[1].trim().startsWith('#')) problems.push(`external url(${m[1].slice(0, 40)}) is not allowed`);
   }
   if (/@import/.test(lower)) problems.push('@import is not allowed');
+  // Both would let `url(` or a URL scheme hide from the checks above.
+  if (/&#|\\/.test(lower)) problems.push('numeric character references and backslash escapes are not allowed');
   return problems;
 }

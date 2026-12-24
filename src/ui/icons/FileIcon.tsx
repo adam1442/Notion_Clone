@@ -28,7 +28,8 @@ const BY_EXT: Record<string, SymbolId> = {
 
 export function resolveFileIcon(fileName: string): SymbolId {
   const name = basename(fileName).toLowerCase();
-  return BY_NAME[name] ?? BY_EXT[extname(name)] ?? 'file';
+  const ext = extname(name);
+  return (Object.hasOwn(BY_NAME, name) ? BY_NAME[name] : undefined) ?? (Object.hasOwn(BY_EXT, ext) ? BY_EXT[ext] : undefined) ?? 'file';
 }
 
 export interface FileIconProps {
