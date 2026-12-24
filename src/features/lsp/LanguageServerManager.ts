@@ -138,11 +138,15 @@ class Manager {
     patchServerStatus({ state: this.retries ? 'restarting' : 'starting', error: undefined });
     try {
       const platform = await platformReady;
+      if (!platform.system.capabilities.nativeLsp) {
+        patchServerStatus({ state: 'stopped', error: 'The C# language server needs the desktop app.' });
+        return;
+      }
       const settings = getLspSettings();
       const workspace = await inferWorkspace(platform, this.lastHint);
       const dotnetInfo = await detectDotnet(platform, settings.dotnetPath);
       // auto: Roslyn LS when a .NET 9+ runtime is installed (or a server folder is configured), else csharp-ls.
-      const profile = chooseProfile(settings.server, platform.system.capabilities.nativeLsp, dotnetInfo, settings.roslynPath);
+      const profile = chooseProfile(settings.server, dotnetInfo, settings.roslynPath);
       if (settings.server === 'auto' && profile.id === 'csharp-ls' && dotnetInfo.available) {
         lspLogStore.append('info', 'Roslyn LS needs the .NET 9 (or newer) runtime, which was not found. Using csharp-ls instead.');
       }
@@ -153,8 +157,8 @@ class Manager {
       const effective: LspSettings = installedPath ? (profile.id === 'roslyn' ? { ...settings, roslynPath: installedPath } : { ...settings, csharpLsPath: installedPath }) : settings;
       const ctx: ProfileContext = { workspace, settings: effective, dotnetInfo, logDir: join(sysInfo.appDataDir, 'lsp-logs') };
       lspLogStore.append('info', `Starting ${profile.displayName} for ${workspace.root} (${workspace.kind})`);
-      patchServerStatus({ serverId: profile.id, serverName: profile.displayName, demo: profile.id === 'demo', state: 'starting' });
-      const transport = platform.lsp.createTransport(profile.transportKind);
+      patchServerStatus({ serverId: profile.id, serverName: profile.displayName, state: 'starting' });
+      const transport = platform.lsp.createTransport();
       this.transport = transport;
       this.profile = profile;
       transport.onLog((line, stream) => lspLogStore.append(stream === 'stderr' ? 'stderr' : 'info', line));

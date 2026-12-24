@@ -64,7 +64,6 @@ export const NUGET_SETTING_DEFS: readonly ToolSettingDef[] = [
   S('nuget.sources', 'https://api.nuget.org/v3/index.json', 'Package sources', 'One v3 index URL per line, in addition to nuget.config sources.', 'NuGet', true),
   B('nuget.includePrerelease', false, 'Include prerelease', 'Default state of the “Prerelease” toggle in Browse.', 'NuGet'),
   N('nuget.cacheTtlSeconds', 300, 0, 86400, 'Response cache TTL (s)', 'In-memory cache lifetime for search/version responses.', 'NuGet'),
-  E('nuget.offlineDemo', 'auto', ['auto', 'always', 'never'], 'Offline demo data', 'auto = fall back to built-in sample data when the network/CORS blocks nuget.org (browser preview).', 'NuGet'),
 ];
 
 export const DOTNET_SETTING_DEFS: readonly ToolSettingDef[] = [

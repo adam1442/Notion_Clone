@@ -15,7 +15,7 @@ import { runGitSelfTests } from './checks/git/selfTests';
 import { runPureSelfTests } from './checks/dotnet/selfTests';
 import { runNamespaceTests, runTemplateTests } from './checks/project/selfTests';
 import { runParserTests } from './checks/project/selfTestsParse';
-import { runJsonRpcSelfTest as runRpcSelfTests } from './checks/lsp/rpc/selfTest';
+import { runAllSelfTests } from './checks/lsp/selfTests';
 
 /** The suites report in slightly different shapes; reduce each to the list of failures. */
 function failures(result: unknown): unknown[] {
@@ -43,7 +43,7 @@ describe('logic self-checks', () => {
     ['namespaces', runNamespaceTests],
     ['templates', runTemplateTests],
     ['project parsers', runParserTests],
-    ['JSON-RPC', runRpcSelfTests],
+    ['JSON-RPC, positions, workspace edits', async () => (await runAllSelfTests()).flatMap((group) => group.results)],
   ] as [string, () => unknown][])('%s', async (_name, run) => {
     expect(failures(await run())).toEqual([]);
   });

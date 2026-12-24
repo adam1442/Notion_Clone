@@ -23,14 +23,6 @@ export function startServices(): Promise<void> {
     (await import('@/features/trust/guards')).installTrustGuards(p);
     current = p;
     ready.resolve(p);
-    if (!p.system.capabilities.nativeFs) {
-      const { seedSampleWorkspace } = await import('@/demo/sampleWorkspace');
-      await seedSampleWorkspace(p.fs);
-      const { seedEditorFixtures } = await import('@/demo/editorFixtures');
-      await seedEditorFixtures(p.fs);
-      const { seedProjectSamples } = await import('@/demo/projectSamples');
-      await seedProjectSamples(p.fs);
-    }
   })();
   return started;
 }

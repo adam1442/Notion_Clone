@@ -19,9 +19,7 @@
 .git-badge { display: inline-block; min-width: 16px; text-align: center; font-size: 10px; font-weight: 700; border-radius: 4px; padding: 0 3px; background: var(--hover); }
 .git-badge.s-A { color: var(--git-add); } .git-badge.s-M, .git-badge.s-R { color: var(--git-mod); } .git-badge.s-D, .git-badge.s-U { color: var(--git-del); }
 .git-banner { display: flex; align-items: center; gap: 8px; padding: 4px 10px; font-size: 12px; background: var(--hover); color: var(--text-2); flex: none; }
-.git-banner.demo { background: #3d3a1f; color: #e8d98a; }
 .git-banner.warn { background: #4a2f2f; color: #f3b0b0; }
-.git-demo-tag { margin-left: 8px; padding: 0 6px; border-radius: 4px; font-size: 10px; font-weight: 700; background: #5a4d12; color: #ffe27a; }
 .git-norepo { padding: 18px; display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
 .git-commit { display: flex; flex-direction: column; height: 100%; min-height: 0; }
 .git-toolbar { display: flex; align-items: center; gap: 2px; padding: 3px 6px; flex: none; font-size: 12px; }

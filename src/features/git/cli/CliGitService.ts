@@ -57,7 +57,6 @@ function logArgs(q: LogQuery): string[] {
 }
 
 export class CliGitService implements GitService {
-  readonly demo = false;
 
   async discoverRoots(dir: string): Promise<string[]> {
     const roots: string[] = [];

@@ -56,7 +56,7 @@ export function applyHunks(base: string, hunks: readonly Hunk[], selected: Reado
   return lines.length === 0 ? '' : lines.join('\n') + (eol ? '\n' : '');
 }
 
-/** Applies a whole patch for ONE file (as produced by `buildHunkPatch`) to `base`. Used by the demo git service. */
+/** Applies a whole patch for ONE file (as produced by `buildHunkPatch`) to `base`. */
 export function applyPatchText(base: string, patch: string): string {
   const hunks = parseHunks(patch);
   return applyHunks(base, hunks, new Set(hunks.map((_, i) => i)));

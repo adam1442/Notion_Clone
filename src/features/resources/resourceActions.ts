@@ -68,12 +68,6 @@ export async function freeMemory(): Promise<FreeResult> {
     await nextFrame();
   }
   const gc = runGcHint();
-  const caps = (await platformReady).system.capabilities;
-  if (!caps.nativeFs) {
-    // DEMO: shrink the simulated child processes so the saved figure is visible in the preview.
-    const m = await import('@/platform/web/simRegistry');
-    m.simRegistry.trim(0.9);
-  }
   await nextFrame();
   const after = totalOf(await sampleNow()) || before;
   const measured = before - after;

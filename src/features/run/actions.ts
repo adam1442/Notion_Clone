@@ -4,7 +4,6 @@ import { platform } from '@/app/services';
 import { readText, writeText } from '@/platform/fsUtils';
 import { dirname, join, normalize, normalizeKey } from '@/platform/path';
 import { notify } from '@/state/notifications.store';
-import { simState } from '@/platform/web/simRegistry';
 import { BuildService } from '../build/buildService';
 import { reloadProject } from '../project/projectStore';
 import { allConfigs, selectedConfig, type RunConfig } from './configStore';
@@ -55,14 +54,6 @@ export function registerRunActions(): void {
   registerAction({ id: 'build.stop', title: 'Stop Build', category: 'Build', run: () => BuildService.stop() });
   registerAction({ id: 'build.nextError', title: 'Next Build Error', category: 'Build', defaultKeys: ['F8'], when: '!debugPaused', enabled: () => useDebug.getState().status !== 'paused', run: () => BuildService.navigate(1) });
   registerAction({ id: 'build.prevError', title: 'Previous Build Error', category: 'Build', defaultKeys: ['Shift+F8'], when: '!debugPaused', enabled: () => useDebug.getState().status !== 'paused', run: () => BuildService.navigate(-1) });
-  registerAction({
-    id: 'build.demo.toggleError', title: 'Browser Demo: Toggle Simulated Build Error', category: 'Build',
-    run: () => {
-      simState.forceBuildError = !simState.forceBuildError;
-      notify({ kind: 'info', title: `Simulated build error ${simState.forceBuildError ? 'ON' : 'OFF'}`, message: 'Applies to the simulated compiler of the browser preview only.', timeoutMs: 2500 });
-    },
-  });
-
   registerAction({
     id: 'project.removeReference', title: 'Remove Project Reference', category: 'Project',
     run: async (ctx) => {

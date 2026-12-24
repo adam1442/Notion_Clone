@@ -73,9 +73,8 @@ export function installTrustGuards(p: Platform): void {
   const lsp = p.lsp;
   const guardedLsp: LanguageServerHost = {
     provisioner: lsp.provisioner,
-    createTransport(kind) {
-      const t = lsp.createTransport(kind);
-      if (kind === 'demo') return t;
+    createTransport() {
+      const t = lsp.createTransport();
       const wrapped: LspTransport = {
         start: async (l) => { requireTrust('The C# language server'); return t.start(l); },
         send: (j) => t.send(j),

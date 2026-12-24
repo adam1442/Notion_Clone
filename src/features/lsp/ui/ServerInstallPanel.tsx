@@ -36,7 +36,7 @@ export function ServerInstallPanel() {
     void platform().system.info().then((i) => setLogDir(`${i.appDataDir}\\logs`), () => undefined);
   }, [refresh]);
 
-  if (!prov) return <div className="st-note">The browser preview uses a built-in demo language server; install options appear in the desktop app.</div>;
+  if (!prov) return <div className="st-note">Language servers are installed by the desktop app.</div>;
 
   const run = async (id: LspServerId, force: boolean): Promise<void> => {
     setBusy(id);

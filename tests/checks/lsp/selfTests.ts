@@ -1,9 +1,5 @@
-import { loadMonaco } from '@/features/editor/monaco/loader';
 import { applyTextEdits } from '@/features/lsp/applyWorkspaceEdit';
 import { conversionSelfTest } from '@/features/lsp/adapters/convert';
-import { contentChangesFor } from '@/features/lsp/DocumentSync';
-import { baseTypeNames } from '@/features/lsp/demo/demoAnalysis';
-import { applyChange } from '@/features/lsp/demo/demoText';
 import { runJsonRpcSelfTest, type SelfTestResult } from './rpc/selfTest';
 
 export interface TestGroup {
@@ -45,54 +41,10 @@ function textEditTests(): SelfTestResult[] {
   return out;
 }
 
-async function syncOrderTests(): Promise<SelfTestResult[]> {
-  const monaco = await loadMonaco();
-  const out: SelfTestResult[] = [];
-  const run = (name: string, initial: string, edits: { r: [number, number, number, number]; text: string }[], kind = 2): void => {
-    const model = monaco.editor.createModel(initial, 'plaintext', monaco.Uri.parse(`inmemory://lsp-selftest/${Math.random().toString(36).slice(2)}.cs`));
-    let server = model.getValue();
-    const sub = model.onDidChangeContent((e) => {
-      for (const c of contentChangesFor(model, e, kind)) server = applyChange(server, c as { range?: never; text: string });
-    });
-    try {
-      model.applyEdits(edits.map((e) => ({ range: new monaco.Range(...e.r), text: e.text })));
-      out.push({ name, ok: server === model.getValue(), detail: server === model.getValue() ? undefined : `server=${JSON.stringify(server)}` });
-    } finally {
-      sub.dispose();
-      model.dispose();
-    }
-  };
-  const doc = 'using System;\nvar نام = "😀 سلام";\nint x = 1;\nint y = 2;\n';
-  run('multi-cursor insert on 3 lines', doc, [{ r: [1, 1, 1, 1], text: '// ' }, { r: [3, 1, 3, 1], text: '// ' }, { r: [4, 1, 4, 1], text: '// ' }]);
-  run('multi-cursor replace + insert (Persian/emoji)', doc, [{ r: [2, 5, 2, 8], text: 'اسم‌کامل' }, { r: [2, 12, 2, 14], text: '' }, { r: [3, 9, 3, 10], text: '42\n' }]);
-  run('several edits on one line', 'abcdefghij', [{ r: [1, 1, 1, 2], text: 'X' }, { r: [1, 4, 1, 6], text: '' }, { r: [1, 9, 1, 9], text: '__' }]);
-  run('multi-line delete + insert', doc, [{ r: [1, 5, 2, 3], text: '' }, { r: [4, 1, 4, 5], text: 'long z' }]);
-  run('full-sync fallback (syncKind 1)', doc, [{ r: [2, 1, 2, 4], text: 'let' }], 1);
-  return out;
-}
-
-function hierarchyTests(): SelfTestResult[] {
-  const cases: [string, string, string, string[]][] = [
-    ['plain base + interface', 'public class Circle : Shape, IDisposable', 'Circle', ['Shape', 'IDisposable']],
-    ['generic arguments are stripped', 'public sealed class Repo<T> : Base<T>, IRepo<T> where T : class, new()', 'Repo', ['Base', 'IRepo']],
-    ['namespaced base keeps last segment', 'class A : System.Collections.Generic.List<int>', 'A', ['List']],
-    ['record primary constructor', 'public record Person(string Name, int Age) : Entity', 'Person', ['Entity']],
-    ['no base list', 'public interface IShape', 'IShape', []],
-    ['Persian identifiers', 'class شکل‌دایره : شکل', 'شکل‌دایره', ['شکل']],
-  ];
-  return cases.map(([name, header, type, want]) => {
-    const got = baseTypeNames(header, type);
-    const ok = JSON.stringify(got) === JSON.stringify(want);
-    return { name: `baseTypeNames: ${name}`, ok, detail: ok ? undefined : `got ${JSON.stringify(got)}` };
-  });
-}
-
 export async function runAllSelfTests(): Promise<TestGroup[]> {
   return [
     { group: 'JSON-RPC core (loopback)', results: await runJsonRpcSelfTest() },
     { group: 'Position / range conversions (Persian, emoji)', results: conversionSelfTest() },
     { group: 'WorkspaceEdit text application', results: textEditTests() },
-    { group: 'Document sync change ordering (Monaco models)', results: await syncOrderTests() },
-    { group: 'Type hierarchy (demo server base-list parsing)', results: hierarchyTests() },
   ];
 }

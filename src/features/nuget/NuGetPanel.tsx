@@ -60,7 +60,7 @@ export default function NuGetPanel() {
   const [prerelease, setPrerelease] = useState(() => getSetting<boolean>('nuget.includePrerelease'));
   const [sources, setSources] = useState<string[]>([]);
   const [source, setSource] = useState('');
-  const [result, setResult] = useState<SearchResult>({ hits: [], demo: false });
+  const [result, setResult] = useState<SearchResult>({ hits: [] });
   const [loading, setLoading] = useState(false);
   const [sel, setSel] = useState<PackageHit | null>(null);
   const seq = useRef(0);
@@ -112,7 +112,7 @@ export default function NuGetPanel() {
         {busy && <span className="kc-muted">{busy}</span>}
         <IconButton icon="build" title="Restore NuGet Packages" size="sm" onClick={() => void NuGetService.restoreAll()} />
       </div>
-      {tab === 'browse' && result.demo && <div className="kc-demo-banner">Offline demo data — nuget.org is not reachable from here{result.error ? ` (${result.error.slice(0, 80)})` : ''}. Install actions still run against the project.</div>}
+      {tab === 'browse' && result.error && <div className="kc-offline-banner">The package source is not reachable ({result.error.slice(0, 80)}).</div>}
 
       {tab === 'browse' && (
         <div className="kc-nuget">

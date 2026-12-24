@@ -19,7 +19,7 @@ export function parseHostPid(line: string): number | null {
 /** Honest availability check: the debugger feature must be present and the platform must be able to run an adapter. */
 export function debugSupport(): { ok: boolean; reason?: string } {
   if (!getAction('debug.attach')) return { ok: false, reason: 'The debugger is not available in this build.' };
-  if (!platform().system.capabilities.nativeLsp) return { ok: false, reason: 'Debugging tests needs the desktop app (netcoredbg). The browser demo cannot attach to a process.' };
+  if (!platform().system.capabilities.nativeLsp) return { ok: false, reason: 'Debugging tests needs the desktop app (netcoredbg).' };
   return { ok: true };
 }
 

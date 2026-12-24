@@ -16,7 +16,7 @@ async function collect(font: string): Promise<{ text: string; res: DiagnosticsRe
   const h = usePreviewHost.getState();
   const rts = await detectDesktopRuntimes().catch(() => null);
   const text = formatDiagnosticsReport(res, {
-    demo: h.demo, hostPath: h.path, hostState: h.state, hostMessage: h.message, targetMajor: h.targetMajor, hostMajor: h.wpfMajor,
+    hostPath: h.path, hostState: h.state, hostMessage: h.message, targetMajor: h.targetMajor, hostMajor: h.wpfMajor,
     runtimes: rts ? rts.map((r) => r.version) : rts, editorTime: new Date().toISOString(),
   });
   return { text, res };

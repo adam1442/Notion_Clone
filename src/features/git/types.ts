@@ -224,7 +224,6 @@ export interface CloneOptions {
 }
 
 export interface GitService {
-  readonly demo: boolean;
   discoverRoots(dir: string): Promise<string[]>;
   init(dir: string, o?: { branch?: string; gitignore?: string }): Promise<void>;
   clone(url: string, dir: string, o?: CloneOptions): Promise<void>;

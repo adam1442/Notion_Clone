@@ -3,9 +3,8 @@ import { dirname } from '@/platform/path';
 import type { ProcessHandle } from '@/platform/types';
 import { encodeFrame, FrameDecoder } from './frames';
 
-/** One bidirectional JSON message pipe to a preview host (real process or the browser demo). */
+/** One bidirectional JSON message pipe to a preview host (real process or a test fake). */
 export interface HostTransport {
-  readonly demo: boolean;
   readonly pid: number | undefined;
   send(json: string): void;
   onMessage(cb: (json: string) => void): void;
@@ -15,7 +14,6 @@ export interface HostTransport {
 }
 
 class ProcessTransport implements HostTransport {
-  readonly demo = false;
   private readonly decoder = new FrameDecoder();
   private readonly text = new TextDecoder('utf-8');
   private msg: (j: string) => void = () => undefined;

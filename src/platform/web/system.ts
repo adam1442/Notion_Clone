@@ -1,6 +1,5 @@
 import { Emitter } from '@/core/events';
-import { simRegistry } from './simRegistry';
-import type { DialogService, HttpService, ProcessStats, SystemService, WindowService } from '../types';
+import type { DialogService, HttpService, SystemService, WindowService } from '../types';
 
 interface PerfMemory { usedJSHeapSize: number; jsHeapSizeLimit: number }
 
@@ -8,25 +7,14 @@ export class WebSystem implements SystemService {
   readonly capabilities = { nativeFs: false, nativePty: false, nativeLsp: false } as const;
 
   async info() {
-    return { os: 'web' as const, arch: 'wasm', appDataDir: '/appdata', exeDir: '/', portable: false, homeDir: 'C:/Users/demo' };
+    return { os: 'web' as const, arch: 'wasm', appDataDir: '/appdata', exeDir: '/', portable: false, homeDir: 'C:/Users/web' };
   }
 
   async memory() {
     const m = (performance as Performance & { memory?: PerfMemory }).memory;
     const used = m?.usedJSHeapSize ?? 0;
     const limit = m?.jsHeapSizeLimit ?? 0;
-    // childBytes: simulated child processes (see simRegistry) keyed by PID.
-    return { appBytes: used, childBytes: simRegistry.sample(), totalBytes: limit, freeBytes: Math.max(0, limit - used) };
-  }
-
-  /** DEMO ONLY: synthetic numbers for the Performance window in the browser preview. */
-  async processStats(pids: number[]): Promise<ProcessStats> {
-    const t = Date.now() / 1000;
-    const procs = pids.slice(0, 4).flatMap((pid, i) => [
-      { pid: pid + 1000, parent: pid, name: 'DemoApp.exe (demo)', cpu: Math.max(0, 18 + 14 * Math.sin(t / 3 + i) + 6 * Math.sin(t * 1.7)), workingSet: (96 + 20 * Math.sin(t / 25) + ((t * 0.4) % 40)) * 1048576, privateBytes: (70 + ((t * 0.5) % 45)) * 1048576, threads: 18 + Math.round(3 * Math.sin(t / 7)) },
-      { pid, parent: null, name: 'dotnet.exe (demo)', cpu: 0.4, workingSet: 48 * 1048576, privateBytes: 30 * 1048576, threads: 9 },
-    ]);
-    return { cpuCount: 4, procs };
+    return { appBytes: used, childBytes: {}, totalBytes: limit, freeBytes: Math.max(0, limit - used) };
   }
 
   async env(): Promise<Record<string, string>> {
@@ -40,10 +28,10 @@ export class WebSystem implements SystemService {
   async revealInOsExplorer(): Promise<void> {}
 }
 
-/** The web demo has no native pickers; `prompt` keeps the flows testable. */
+/** The browser has no native pickers; `prompt` keeps the flows usable. */
 export class WebDialog implements DialogService {
   async pickFolder(o?: { title?: string }): Promise<string | null> {
-    return window.prompt(o?.title ?? 'Folder path', 'C:/Demo/SampleSolution');
+    return window.prompt(o?.title ?? 'Folder path');
   }
   async pickFile(o?: { title?: string }): Promise<string | null> {
     return window.prompt(o?.title ?? 'File path');

@@ -34,7 +34,6 @@ export default function TrustPage() {
 
   const status = !root ? 'No folder is open.'
     : state === 'disabled' ? 'Workspace Trust is switched off: every folder is treated as trusted.'
-    : state === 'demo' ? 'Demo workspace (browser preview) — trusted automatically.'
     : state === 'trusted-path' ? `The open folder is trusted through “${matched}”.`
     : 'The open folder is in Restricted Mode.';
 

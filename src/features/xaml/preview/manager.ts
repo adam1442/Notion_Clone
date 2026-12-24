@@ -21,7 +21,7 @@ import { defaultView, ViewPrefs, type KV, type ViewDefaults, type ViewSettings }
  * (`ImageBudget`: blob kept cold, URL revoked). While no view at all is mounted the manager holds no editor listeners and no timers.
  *
  * Everything outside the manager is injected through `ManagerEnv` (documents, host, request builder, settings, store) so the whole
- * thing runs headless against a fake host (scripts/xaml-preview-sessions-checks.ts) and in the dev route against the demo renderer.
+ * thing runs headless against a fake host (scripts/xaml-preview-sessions-checks.ts).
  */
 export type Role = 'split' | 'tool';
 export type RefreshReason = 'manual' | 'save' | 'type' | 'open' | 'dependency' | 'restart' | 'settings';

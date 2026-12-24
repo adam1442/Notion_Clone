@@ -12,7 +12,6 @@ import { BuildService } from '@/features/build/buildService';
 import { selectedConfig, type RunConfig } from '@/features/run/configStore';
 import { EditorService } from '@/features/editor/service/EditorService';
 import { modelFor } from '@/features/project/projectStore';
-import { FakeDebugAdapter, FAKE_CAPS } from '../../../tests/fixtures/fakeDebugAdapter';
 import { discoverAdapter, selectAdapter } from './discovery';
 import { DapClient } from './dapClient';
 import { configureSession } from './handshake';
@@ -82,7 +81,7 @@ export function wireDebugSession(): void {
     if (fnSig(s.functions) !== fnSig(prev.functions) || s.exceptions !== prev.exceptions) queueOthers();
   });
   useWorkspace.subscribe((s, old) => { if (old.root && s.root !== old.root) void DebugSession.stop(); });
-  void platformReady.then(async (p) => { const c = p.system.capabilities.nativeLsp ? await p.store.get<Caps>('debug.capabilities') : FAKE_CAPS; if (c && typeof c === 'object') useDebug.setState({ knownCapabilities: c }); }).catch(() => undefined);
+  void platformReady.then(async (p) => { const c = await p.store.get<Caps>('debug.capabilities'); if (c && typeof c === 'object') useDebug.setState({ knownCapabilities: c }); }).catch(() => undefined);
   onDidChange('debug.numberFormat', () => DebugSession.invalidate());
 }
 
@@ -137,38 +136,37 @@ export const DebugSession = {
     useDebug.setState({ status: 'starting', output: '', exitCode: undefined, attached: !!pid });
     try {
       requireTrust('Debugging');
-      const p = platform(); const demo = !p.system.capabilities.nativeLsp;
-      if (!demo && !pid && !config) throw new Error('Select a run configuration.');
+      const p = platform();
+      if (!p.system.capabilities.nativeLsp) throw new Error('Debugging needs the desktop app.');
+      if (!pid && !config) throw new Error('Select a run configuration.');
       await breakpointsReady(); check(gen);
-      if (!demo && !pid && config?.projectPath && !config.framework) {
+      if (!pid && config?.projectPath && !config.framework) {
         const frameworks = modelFor(config.projectPath)?.targetFrameworks ?? [];
         if (frameworks.length > 1) { const chosen = window.prompt(`Choose a target framework: ${frameworks.join(', ')}`, frameworks[0]); if (!chosen || !frameworks.includes(chosen)) throw new Error('A valid target framework is required.'); config = { ...config, framework: chosen }; previousConfig = config; }
       }
-      if (!demo && !pid && config?.projectPath && setting<boolean>('buildBeforeDebug')) {
+      if (!pid && config?.projectPath && setting<boolean>('buildBeforeDebug')) {
         useDebug.setState({ status: 'building' });
         const result = await BuildService.run({ kind: 'build', scope: 'project', target: config.projectPath, title: 'Build for Debug', configuration: 'Debug', framework: config.framework, reveal: true });
         check(gen); if (!result.ok) throw new Error('Build failed or was cancelled.');
       }
       useDebug.setState({ status: 'starting' });
-      let command = 'demo'; let cwd = useWorkspace.getState().root ?? '.';
-      if (!demo) {
-        let info = await discoverAdapter(); check(gen);
-        if (!info) {
-          notify({ kind: 'warning', title: 'netcoredbg not found', message: 'Select netcoredbg.exe or visit the official releases page.', timeoutMs: 0, actions: [{ label: 'Releases', run: () => void p.system.openExternal('https://github.com/Samsung/netcoredbg/releases') }] });
-          info = await selectAdapter(); check(gen);
-        }
-        if (!info) throw new Error('No valid netcoredbg executable selected.');
-        command = info.path; useDebug.setState({ adapterVersion: info.version });
+      let cwd = useWorkspace.getState().root ?? '.';
+      let info = await discoverAdapter(); check(gen);
+      if (!info) {
+        notify({ kind: 'warning', title: 'netcoredbg not found', message: 'Select netcoredbg.exe or visit the official releases page.', timeoutMs: 0, actions: [{ label: 'Releases', run: () => void p.system.openExternal('https://github.com/Samsung/netcoredbg/releases') }] });
+        info = await selectAdapter(); check(gen);
       }
-      if (!demo && setting<string>('console') === 'integratedTerminal') notify({ kind: 'warning', title: 'Integrated debug terminal is not supported yet', message: 'Debuggee input may not work with the internal console.', timeoutMs: 7000 });
+      if (!info) throw new Error('No valid netcoredbg executable selected.');
+      const command = info.path; useDebug.setState({ adapterVersion: info.version });
+      if (setting<string>('console') === 'integratedTerminal') notify({ kind: 'warning', title: 'Integrated debug terminal is not supported yet', message: 'Debuggee input may not work with the internal console.', timeoutMs: 7000 });
       let args: Record<string, unknown>;
       if (pid) args = { processId: pid };
       else {
-        const launch = (demo ? { program: 'demo-only', cwd: '', env: {} } : await resolveLaunch(config!)) as unknown as Record<string, unknown>;
+        const launch = (await resolveLaunch(config!)) as unknown as Record<string, unknown>;
         args = { ...launch, env: { ...(launch.env as Record<string, string> | undefined), ...parseEnv(setting<string[]>('launchEnv')) }, stopAtEntry: setting<boolean>('stopAtEntry'), justMyCode: setting<boolean>('justMyCode'), enableStepFiltering: setting<boolean>('stepFiltering') };
       }
       check(gen); if (config?.projectPath) cwd = dirname(config.projectPath);
-      const t = demo ? new FakeDebugAdapter() : p.lsp.createTransport('native'); transport = t;
+      const t = p.lsp.createTransport(); transport = t;
       const c = new DapClient(t, captureDap); client = c;
       c.timeouts = { request: setting<number>('requestTimeoutMs'), launch: setting<number>('launchTimeoutMs') };
       hook(c, gen); t.onLog((line, stream) => { appendOutput(`${line}\n`); if (stream === 'stderr') captureStderr(line); }); t.onExit((code) => { if (gen === generation) { appendOutput(`Adapter exited (${code ?? 'unknown'}).\n`); void DebugSession.finish(); } });
@@ -177,7 +175,7 @@ export const DebugSession = {
       check(gen);
       const capabilities = await c.initialize(); check(gen);
       useDebug.setState({ capabilities, knownCapabilities: capabilities });
-      if (!demo) void platformReady.then((pl) => pl.store.set('debug.capabilities', capabilities)).catch(() => undefined);
+      void platformReady.then((pl) => pl.store.set('debug.capabilities', capabilities)).catch(() => undefined);
       const plans: SourcePlan[] = []; const paths = sourcePaths(temp);
       const sources = paths.map((path) => { const plan = planSource(c.capabilities, path, temp); plans.push(plan); return { path, breakpoints: plan.specs }; });
       const results = await configureSession(c, pid ? 'attach' : 'launch', args, sources, { afterSources: async () => { await applyFunctions(c); await applyExceptions(c); } });
@@ -187,7 +185,6 @@ export const DebugSession = {
       queueAll();
       if (useDebug.getState().status === 'starting') useDebug.setState({ status: 'running' });
       if (setting<boolean>('openToolWindowOnStart')) useLayout.getState().showToolWindow('debug');
-      if (demo) appendOutput('SIMULATED DEBUG SESSION — no .NET process is running.\n');
     } catch (e) { if (gen === generation) { await dispose(); clearSession(); error(e); } }
   },
   async finish(): Promise<void> { ++generation; await dispose(); clearSession(); },

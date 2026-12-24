@@ -40,20 +40,18 @@ export function VcsWidget() {
 export function GitStatusWidget() {
   const root = useGit((s) => s.root);
   const st = useGit((s) => s.status);
-  const demo = useGit((s) => s.demo);
   const busy = useGit((s) => s.busy);
   if (!root || !st) return null;
   const dirty = st.changes.some((c) => c.kind !== 'ignored');
   const { ahead, behind } = st.branch;
   return (
-    <button className="status-item git-sb" data-tooltip={`${demo ? 'Demo repository — ' : ''}Branch ${label(st.branch.head, st.branch.oid)}${dirty ? ' (uncommitted changes)' : ''}`} onClick={(e) => openBranchesPopup(e.currentTarget)}>
+    <button className="status-item git-sb" data-tooltip={`Branch ${label(st.branch.head, st.branch.oid)}${dirty ? ' (uncommitted changes)' : ''}`} onClick={(e) => openBranchesPopup(e.currentTarget)}>
       <UiIcon name="branch" size={13} />
       <span dir="auto">{label(st.branch.head, st.branch.oid)}</span>
       {ahead > 0 && <span>↑{ahead}</span>}
       {behind > 0 && <span>↓{behind}</span>}
       {dirty && <span className="git-dirty" aria-label="uncommitted changes">●</span>}
       {busy && <span className="git-dim">{busy}…</span>}
-      {demo && <span className="git-demo-tag">DEMO</span>}
     </button>
   );
 }

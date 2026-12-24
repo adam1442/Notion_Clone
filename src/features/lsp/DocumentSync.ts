@@ -5,7 +5,6 @@ import { createLogger } from '@/core/log';
 import { docEvents } from '@/features/editor/service/documents';
 import { modelPath, toLspRange, wireUri } from './adapters/convert';
 import type { LspClient } from './LspClient';
-import { textHash } from './textHash';
 
 const log = createLogger('lsp.sync');
 const MAX_INCREMENTAL = 64;
@@ -35,15 +34,11 @@ export class DocumentSync {
   private readonly open = new Map<string, { model: M.editor.ITextModel; sub: M.IDisposable }>();
   private subs: M.IDisposable[] = [];
   private offDirty: (() => void) | null = null;
-  /** Dev validation: send a hash of the client text with every change so the demo server can assert equality. */
-  readonly validate: boolean;
-
   constructor(
     private readonly monaco: typeof M,
     private readonly client: LspClient,
     private readonly languages: ReadonlySet<string>,
   ) {
-    this.validate = client.profile.id === 'demo';
   }
 
   start(): void {
@@ -104,10 +99,6 @@ export class DocumentSync {
   private change(model: M.editor.ITextModel, uri: string, e: M.editor.IModelContentChangedEvent): void {
     const contentChanges = contentChangesFor(model, e, this.client.syncKind());
     const params: Record<string, unknown> = { textDocument: { uri, version: e.versionId }, contentChanges };
-    if (this.validate) {
-      const text = model.getValue();
-      params.kekenikValidation = { length: text.length, hash: textHash(text) };
-    }
     this.client.notify('textDocument/didChange', params);
     this.onDidChange.fire(model);
   }

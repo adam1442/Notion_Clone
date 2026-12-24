@@ -20,9 +20,8 @@ import './preview.css';
 function RuntimeBanner() {
   const hostMajor = usePreviewHost((h) => h.wpfMajor);
   const target = usePreviewHost((h) => h.targetMajor);
-  const demo = usePreviewHost((h) => h.demo);
   const v = compareRuntime(hostMajor, target);
-  if (demo || v.level !== 'older') return null;
+  if (v.level !== 'older') return null;
   return (
     <div className="xp-banner" role="status">
       <span style={{ flex: 1 }}>{v.message}</span>
@@ -148,7 +147,6 @@ function Footer({ path }: { path: string | null }) {
   const sel = useSession(path, (s) => s.selectedUid ?? s.caretUid);
   const kb = useSession(path, (s) => s.imageKb);
   const pid = usePreviewHost((h) => h.pid);
-  const demo = usePreviewHost((h) => h.demo);
   if (!image) return null;
   return (
     <div className="xp-foot">
@@ -158,7 +156,6 @@ function Footer({ path }: { path: string | null }) {
       <span title="Encoded PNG size">{kb} KB</span>
       {sel && index?.byUid.get(sel) && <span>▸ {elementLabel(index.byUid.get(sel))}</span>}
       <span style={{ flex: 1 }} />
-      {demo && <span title="The browser canvas renderer is shown, not WPF: it cannot see system fonts.">demo renderer — cannot see system fonts</span>}
       {pid ? <span>host pid {pid}</span> : null}
     </div>
   );

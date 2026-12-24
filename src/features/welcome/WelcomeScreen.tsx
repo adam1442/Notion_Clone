@@ -65,7 +65,6 @@ function Projects() {
         <Button onClick={() => void executeAction('workspace.open')}>Open</Button>
         <Button onClick={() => void executeAction('workspace.openFolder')}>Open Folder</Button>
         <Button onClick={() => showCloneDialog({ onCloned: (p: string) => void openWorkspace(p) })}>Clone Repository</Button>
-        {!native && <Button onClick={() => void executeAction('workspace.openDemo')}>Open demo workspace</Button>}
         <Button onClick={() => void executeAction('plugins.manage')}>Plugins</Button>
         <input className="input wl-search" type="search" aria-label="Search projects" placeholder="Search projects" value={q} onChange={(e) => setQ(e.target.value)} />
       </div>

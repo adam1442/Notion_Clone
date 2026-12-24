@@ -27,16 +27,10 @@ const retainers = new Map<symbol, string>();
 let timer: ReturnType<typeof setTimeout> | null = null;
 let started = false;
 let lastLspWarn = 0;
-let simLabel: ((pid: string) => string | undefined) | null = null;
 
 async function labelOf(pid: string): Promise<string> {
   if (String(useLanguageServerStatus.getState().pid ?? '') === pid) return 'Language server';
-  if (!simLabel) {
-    // DEMO: the preview's simulated processes know their names; native builds fall through to the PID.
-    const m = await import('@/platform/web/simRegistry');
-    simLabel = (p) => m.simRegistry.label(p);
-  }
-  return simLabel(pid) ?? `Process ${pid}`;
+  return `Process ${pid}`;
 }
 
 function checkLspCap(s: Sample): void {

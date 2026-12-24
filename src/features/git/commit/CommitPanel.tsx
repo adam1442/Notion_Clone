@@ -39,7 +39,6 @@ export default function CommitPanel() {
   const root = useGit((s) => s.root);
   const status = useGit((s) => s.status);
   const op = useGit((s) => s.op);
-  const demo = useGit((s) => s.demo);
   const roots = useGit((s) => s.roots);
   const busy = useGit((s) => s.busy);
   const ui = useCommitUi();
@@ -79,7 +78,6 @@ export default function CommitPanel() {
 
   return (
     <div className="git-commit">
-      {demo && <div className="git-banner demo">Demo repository (browser preview)</div>}
       {op.kind && (
         <div className="git-banner warn">
           {op.kind === 'merge' ? 'Merging' : op.kind === 'rebase' ? 'Rebasing' : op.kind === 'cherry-pick' ? 'Cherry-picking' : 'Reverting'} — {conflicts} conflict{conflicts === 1 ? '' : 's'}

@@ -20,11 +20,10 @@ const LABEL: Record<ServerState, string> = {
 export function LspStatusWidget() {
   const state = useLanguageServerStatus((s) => s.state);
   const progress = useLanguageServerStatus((s) => s.progressMessage);
-  const demo = useLanguageServerStatus((s) => s.demo);
   const name = useLanguageServerStatus((s) => s.serverName);
   const error = useLanguageServerStatus((s) => s.error);
   const inlay = useInlayServer();
-  const label = `C#: ${LABEL[state]}${demo && state !== 'stopped' ? ' (demo)' : ''}`;
+  const label = `C#: ${LABEL[state]}`;
   const tip =
     state === 'stopped'
       ? 'Language server starts when you open a C# file'

@@ -53,7 +53,7 @@ export function bootstrapSync(): void {
   registerSearchFeature();
 }
 
-/** Async part: platform, demo data, persisted state. Never awaited by the first paint. */
+/** Async part: platform, persisted state. Never awaited by the first paint. */
 export function bootstrapAsync(): Promise<void> {
   started ??= (async () => {
     await startServices();

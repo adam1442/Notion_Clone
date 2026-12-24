@@ -32,7 +32,7 @@ export interface ActionResult { ok: boolean; path?: string; error?: string }
 export async function installOrUpdateServer(serverId: LspServerId, o: Pick<InstallOptions, 'force' | 'onProgress'> = {}): Promise<ActionResult> {
   const p = await platformReady;
   if (!p.lsp.provisioner) {
-    notify({ kind: 'info', title: 'Desktop only', message: 'Language servers are installed by the desktop app (the browser preview uses a demo server).', timeoutMs: 4000 });
+    notify({ kind: 'info', title: 'Desktop only', message: 'Language servers are installed by the desktop app.', timeoutMs: 4000 });
     return { ok: false, error: 'not-desktop' };
   }
   const name = SERVER_NAMES[serverId];

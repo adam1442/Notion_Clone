@@ -102,7 +102,7 @@ export function LanguageServersPage() {
   return (
     <div>
       <div className="st-toolbar">
-        <span className="st-badge" style={{ fontSize: 12 }}>{st.state}{st.demo ? ' (demo server)' : ''}</span>
+        <span className="st-badge" style={{ fontSize: 12 }}>{st.state}</span>
         <Button onClick={() => void LanguageServerManager.restart()}>Restart</Button>
         <Button onClick={() => void LanguageServerManager.stop()}>Stop</Button>
       </div>

@@ -588,11 +588,6 @@
       "icon": "build"
     },
     {
-      "id": "build.demo.toggleError",
-      "title": "Browser Demo: Toggle Simulated Build Error",
-      "category": "Build"
-    },
-    {
       "id": "build.nextError",
       "title": "Next Build Error",
       "category": "Build",
@@ -7676,7 +7671,7 @@
       "scope": "workspace",
       "multiline": true,
       "group": ".NET",
-      "order": 27
+      "order": 26
     },
     {
       "key": "dotnet.path",
@@ -7691,7 +7686,7 @@
       "scope": "workspace",
       "multiline": false,
       "group": ".NET",
-      "order": 25
+      "order": 24
     },
     {
       "key": "dotnet.sdkPreference",
@@ -7711,7 +7706,7 @@
       ],
       "multiline": false,
       "group": ".NET",
-      "order": 26
+      "order": 25
     },
     {
       "key": "editor.autoBraceCompletion",
@@ -10103,7 +10098,7 @@
       "type": "enum",
       "default": "auto",
       "title": "Language server",
-      "description": "auto = Roslyn LS when a .NET SDK is found, else csharp-ls; the browser preview always uses the demo server.",
+      "description": "auto = Roslyn LS when a .NET SDK is found, else csharp-ls.",
       "category": [
         "Build, Execution, Deployment",
         "Language Servers"
@@ -10112,8 +10107,7 @@
       "enum": [
         "auto",
         "roslyn",
-        "csharp-ls",
-        "demo"
+        "csharp-ls"
       ],
       "multiline": false,
       "restartRequired": true,
@@ -10488,27 +10482,6 @@
       "multiline": false,
       "group": "NuGet",
       "order": 22
-    },
-    {
-      "key": "nuget.offlineDemo",
-      "type": "enum",
-      "default": "auto",
-      "title": "Offline demo data",
-      "description": "auto = fall back to built-in sample data when the network/CORS blocks nuget.org (browser preview).",
-      "category": [
-        "Build, Execution, Deployment",
-        ".NET",
-        "NuGet"
-      ],
-      "scope": "workspace",
-      "enum": [
-        "auto",
-        "always",
-        "never"
-      ],
-      "multiline": false,
-      "group": "NuGet",
-      "order": 24
     },
     {
       "key": "nuget.sources",
