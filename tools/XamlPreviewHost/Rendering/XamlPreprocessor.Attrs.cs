@@ -166,13 +166,13 @@ internal sealed partial class XamlPreprocessor
             {
                 var r = paths.Resolve(v);
                 if (r.Kind == ResolveKind.Found && r.Path != null) nv = PathResolver.ToFileUri(r.Path);
-                else if (r.Kind == ResolveKind.ExternalAssembly && o.AllowExternalPack) { /* keep the pack URI */ }
+                else if (r.Kind == ResolveKind.ExternalAssembly && o.AllowsPack(r.Assembly)) { /* keep the pack URI */ }
                 else
                 {
                     RemoveAttr(a);
                     Warn(r.Kind == ResolveKind.Network
                         ? "'" + v + "' skipped: network access is disabled."
-                        : "'" + v + "' was not found; the " + al + " attribute was removed.");
+                        : "'" + v + "' " + (r.Kind == ResolveKind.ExternalAssembly ? "lives in assembly '" + r.Assembly + "' (" + o.AssemblyReason + ")" : "was not found") + "; the " + al + " attribute was removed.");
                     return;
                 }
             }
@@ -196,7 +196,7 @@ internal sealed partial class XamlPreprocessor
     }
 
     private string RewriteFontFamily(string v) =>
-        FontFamilyRewriter.Rewrite(v, paths, o.AllowExternalPack, FontFamiliesIn, res.Warnings, o.UserFontDirFor);
+        FontFamilyRewriter.Rewrite(v, paths, o.AllowExternalPack, FontFamiliesIn, res.Warnings, o.UserFontDirFor, o.AssemblyReason);
 
     private bool RefersToUnknownPrefix(string v, NsScope scope)
     {

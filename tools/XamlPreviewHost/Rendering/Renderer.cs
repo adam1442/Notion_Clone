@@ -117,6 +117,7 @@ internal sealed class Renderer : IDisposable
             };
         }
         if (!resp.Ok) ReleaseLast();
+        if (req.LoadAssemblies && req.Trusted) assemblies.ReportMissing(warnings);
         resp.Warnings = warnings;
         resp.ElapsedMs = sw.ElapsedMilliseconds;
         return resp;
@@ -237,9 +238,13 @@ internal sealed class Renderer : IDisposable
         bool trusted = req.Trusted;
         if (req.LoadAssemblies && !trusted)
             warnings.Add("Project assemblies were not loaded: the workspace is not trusted.");
+        var status = req.LoadAssemblies ? AssemblyStatus.Untrusted : AssemblyHints.FromState(req.AssemblyState);
+        string? loadError = null;
         if (req.LoadAssemblies && trusted)
         {
-            assemblies.Ensure(req, resolver, warnings);
+            var load = assemblies.Ensure(req, resolver, warnings);
+            status = load.Loaded ? AssemblyStatus.Loaded : load.Error != null ? AssemblyStatus.Failed : AssemblyStatus.NotBuilt;
+            loadError = load.Error;
             if (assemblies.RestartNeeded)
             {
                 resp.Restart = true;
@@ -248,6 +253,7 @@ internal sealed class Renderer : IDisposable
         }
         bool asmActive = req.LoadAssemblies && trusted && assemblies.LoadedCount > 0;
         bool restrictive = !trusted;
+        string reason = AssemblyHints.Reason(status, loadError);
         ThrowIfStale(isStale);
 
         // ---- runtime facts that drive polyfills (options.emulateWpfMajor lets a newer host act like an older one: self-tests)
@@ -261,6 +267,8 @@ internal sealed class Renderer : IDisposable
         try
         {
             var session = resources.Begin(priv, paths, resolver, warnings, asmActive, restrictive);
+            session.AssemblyReason = reason;
+            session.WpfMajor = wpfMajor;
             ApplyTheme(req, text, priv, warnings, wpfMajor);
             session.AddAppAndListed(req, xamlPath);
             ThrowIfStale(isStale);
@@ -280,6 +288,8 @@ internal sealed class Renderer : IDisposable
                 PromoteDesign = opt.PromoteDesignAttributes ?? true,
                 TolerateUnknown = opt.TolerateUnknownTypes ?? true,
                 AllowExternalPack = asmActive,
+                AssemblyReason = reason,
+                WpfMajor = wpfMajor,
                 GridShorthandPolyfill = GridPolyfillWanted(opt, wpfMajor),
                 UserFontDirFor = fonts == null ? null : fonts.UserFontDirFor,
                 StripThemeMode = true, // handled by ApplyTheme (the root Window is never shown, so ThemeMode itself is not applied)
@@ -332,7 +342,7 @@ internal sealed class Renderer : IDisposable
         {
             var di = designInstance.Value;
             Type? t = resolver.Resolve(di.Uri, di.Name);
-            if (t == null) warnings.Add("Design DataContext type '" + di.Name + "' was not found in the loaded assemblies.");
+            if (t == null) warnings.Add("Design DataContext type '" + di.Name + "' was not found in the loaded assemblies; rebuild the project.");
             else host.Outer.DataContext = assemblies.CreateDesignInstance(t, warnings);
         }
 

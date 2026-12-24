@@ -13,7 +13,7 @@ internal static class FontFamilyRewriter
     public delegate IReadOnlyList<string> FamiliesInDirectory(string directory);
 
     public static string Rewrite(string value, PathResolver paths, bool allowExternalPack, FamiliesInDirectory families, List<string> warnings,
-        Func<string, string?>? userFontDir = null)
+        Func<string, string?>? userFontDir = null, string? externalReason = null)
     {
         void Warn(string m)
         {
@@ -52,11 +52,11 @@ internal static class FontFamilyRewriter
                 Warn("FontFamily '" + p + "' skipped: network access is disabled.");
                 continue;
             }
-            if (r.Kind == ResolveKind.ExternalAssembly && allowExternalPack) continue; // kept as pack URI (assembly is loaded)
+            if (r.Kind == ResolveKind.ExternalAssembly && (allowExternalPack || FrameworkAssemblies.Contains(r.Assembly))) continue; // kept as pack URI
             if (r.Kind != ResolveKind.Found || r.Path == null)
             {
                 Warn("Font folder '" + pathPart + "' of FontFamily '" + p + "' was not found in the project" +
-                             (r.Kind == ResolveKind.ExternalAssembly ? " (it points into another assembly: enable loading of project assemblies)" : "") +
+                             (r.Kind == ResolveKind.ExternalAssembly ? " (it points into another assembly, '" + r.Assembly + "': " + (externalReason ?? "project assemblies are not loaded") + ")" : "") +
                              "; WPF will use its fallback font.");
                 continue;
             }

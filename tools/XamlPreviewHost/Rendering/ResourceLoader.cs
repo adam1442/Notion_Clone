@@ -85,6 +85,9 @@ internal sealed class ResourceLoader
         private readonly bool restrictive;
         private readonly HashSet<string> visited = new(StringComparer.OrdinalIgnoreCase);
 
+        public string AssemblyReason { get; set; } = AssemblyHints.Reason(AssemblyStatus.NotRequested);
+        public int WpfMajor { get; set; } = int.MaxValue;
+
         internal Session(ResourceLoader owner, ResourceDictionary priv, PathResolver paths, TypeResolver tr, List<string> warnings, bool allowExternal, bool restrictive)
         {
             this.owner = owner;
@@ -169,7 +172,7 @@ internal sealed class ResourceLoader
                 text = converted;
             }
 
-            var opts = new PreprocessOptions { AssignUids = false, PromoteDesign = false, TolerateUnknown = true, AllowExternalPack = allowExternal };
+            var opts = new PreprocessOptions { AssignUids = false, PromoteDesign = false, TolerateUnknown = true, AllowExternalPack = allowExternal, AssemblyReason = AssemblyReason, WpfMajor = WpfMajor };
             var nested = new List<string>();
             var local = new List<string>();
             var outcome = XamlLoader.Load(

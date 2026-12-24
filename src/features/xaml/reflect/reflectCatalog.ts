@@ -63,6 +63,7 @@ async function runDump(host: string, out: string, assemblies: string[]): Promise
   try {
     const r = await platform().process.run({ command: host, args, timeoutMs: 90_000 });
     if (r.code !== 0) log.warn(`dump-catalog exited with ${r.code ?? 'no code'}: ${r.stderr.slice(-300)}`);
+    else if (r.stderr.includes('catalog: skipped')) log.warn(`dump-catalog skipped items:\n${r.stderr.slice(-4000)}`);
     return r.code === 0;
   } catch (e) {
     log.warn('dump-catalog failed to start', e);

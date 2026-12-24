@@ -47,7 +47,9 @@ Errors: grouped under a title by kind (XML syntax, XAML parse, unknown type, fon
 ## Project assemblies (opt-in, trust-gated)
 `xaml.preview.loadAssemblies` (default **off**, experimental). When on, the first render per workspace asks: *“Loading project assemblies runs project code in the
 preview process”* (choice stored per workspace; Settings page has *Forget assembly trust*). Only then `loadAssemblies:true, trusted:true, assemblyPaths, assemblyDirs`
-are sent. The DLL is the newest `bin\{Debug,Release}\<tfm>\<Assembly>.dll|.exe`, else `dotnet msbuild -getProperty:TargetPath`. If none exists the panel offers **Build then preview**.
+are sent. The assembly is the newest output in `bin\\{Debug,Release}\\<tfm>[\\<rid>]`; inside one folder `<Assembly>.dll` always wins and `.exe` is used only
+when there is no dll (.NET Framework), because on .NET the `.exe` is the native apphost. Fallback: `dotnet msbuild -getProperty:TargetPath`. If none exists the panel offers **Build then preview**.
+For a **class library**, `assemblyDirs` also gets the output folders (≤3) of workspace projects that reference it, so NuGet dependencies are found; each such project needs its own assembly confirmation.
 Without the opt-in the request carries `loadAssemblies:false, trusted:false`, so the host strips `ObjectDataProvider`, `XamlReader`, … (see protocol §4).
 
 ## Limitations (by design of the host)

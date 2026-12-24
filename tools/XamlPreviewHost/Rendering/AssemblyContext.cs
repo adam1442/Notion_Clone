@@ -28,11 +28,21 @@ internal sealed class AssemblyContext
     private int copiedFiles;
     private long copiedBytes;
 
+    /// <summary>Direct references of loaded assemblies that cannot be resolved (stays true until restart).</summary>
+    private readonly HashSet<string> missingReferences = new(StringComparer.OrdinalIgnoreCase);
+    /// <summary>Other failed resolutions of the current request (transitive dependencies, assembly= in XAML).</summary>
+    private readonly HashSet<string> missing = new(StringComparer.OrdinalIgnoreCase);
+    private readonly List<string> searched = new();
+
+    /// <summary>Outcome for one request: did any of ITS assemblies load, else why not.</summary>
+    public readonly record struct LoadResult(bool Loaded, string? Error);
+
     public bool RestartNeeded { get; private set; }
     public int LoadedCount => loaded.Count;
 
-    public void Ensure(Request req, TypeResolver tr, List<string> warnings)
+    public LoadResult Ensure(Request req, TypeResolver tr, List<string> warnings)
     {
+        missing.Clear();
         var roots = new List<string>();
         AddRoot(roots, req.ProjectDir);
         if (req.AssemblyDirs != null)
@@ -40,9 +50,17 @@ internal sealed class AssemblyContext
         if (roots.Count == 0)
         {
             warnings.Add("Assemblies not loaded: no projectDir / assemblyDirs given.");
-            return;
+            return new(false, "no projectDir / assemblyDirs given");
         }
-        if (req.AssemblyPaths == null || req.AssemblyPaths.Count == 0) return;
+        if (req.AssemblyPaths == null || req.AssemblyPaths.Count == 0) return new(false, null);
+        bool ok = false;
+        string? error = null;
+        var added = new List<Assembly>();
+        void Fail(string message)
+        {
+            error ??= message;
+            warnings.Add(message);
+        }
 
         int count = 0;
         foreach (var p in req.AssemblyPaths)
@@ -56,23 +74,34 @@ internal sealed class AssemblyContext
             try { full = Path.GetFullPath(p); }
             catch
             {
-                warnings.Add("Invalid assembly path '" + p + "'.");
+                Fail("Invalid assembly path '" + p + "'.");
                 continue;
             }
             if (!IsUnder(full, roots))
             {
-                warnings.Add("Refused to load '" + full + "': it is outside the project directories.");
+                Fail("Refused to load '" + full + "': it is outside the project directories.");
                 continue;
             }
             if (!File.Exists(full))
             {
-                warnings.Add("Assembly not found: " + full);
+                Fail("Assembly not found: " + full);
                 continue;
             }
+
+            // the .NET apphost "App.exe" is native: load the "App.dll" next to it (same folder, so still allowed)
+            string? managed = AssemblyProbe.ManagedPath(full, out var why);
+            if (managed == null)
+            {
+                Fail("Could not load " + Path.GetFileName(full) + ": " + why + ".");
+                continue;
+            }
+            if (managed != full) Log.Write(full + " is not a .NET assembly; loading " + Path.GetFileName(managed) + " instead.");
+            full = managed;
 
             var fi = new FileInfo(full);
             if (loaded.TryGetValue(full, out var prev))
             {
+                ok = true;
                 if (prev.Ticks != fi.LastWriteTimeUtc.Ticks || prev.Length != fi.Length)
                 {
                     RestartNeeded = true;
@@ -88,12 +117,52 @@ internal sealed class AssemblyContext
                 var asm = Assembly.LoadFrom(shadowFile);
                 tr.AddAssembly(asm);
                 loaded[full] = (fi.LastWriteTimeUtc.Ticks, fi.Length);
+                added.Add(asm);
+                ok = true;
             }
             catch (Exception e)
             {
-                warnings.Add("Could not load " + Path.GetFileName(full) + ": " + e.Message);
+                Fail("Could not load " + Path.GetFileName(full) + ": " + e.Message);
             }
         }
+
+        // Extra allowed directories (e.g. the output of an app that references this library) supply dependencies the
+        // library's own folder lacks. They come after the main folders, so the project's own files win.
+        if (shadowRoot != null && req.AssemblyDirs != null)
+        {
+            foreach (var d in req.AssemblyDirs.Take(8))
+            {
+                try
+                {
+                    string dir = Path.GetFullPath(d);
+                    if (Directory.Exists(dir)) CopyDirectory(dir);
+                }
+                catch (Exception e) { Log.Write("assembly directory skipped: " + d + ": " + e.Message); }
+            }
+        }
+        foreach (var asm in added) ProbeReferences(asm);
+        return new(ok, error);
+    }
+
+    /// <summary>Resolves every direct reference now, so a missing dependency is named even if its use fails obscurely.</summary>
+    private void ProbeReferences(Assembly asm)
+    {
+        foreach (var name in asm.GetReferencedAssemblies())
+        {
+            try { Assembly.Load(name); }
+            catch (Exception e)
+            {
+                Log.Write("reference of " + asm.GetName().Name + " not loadable: " + name.Name + ": " + e.Message);
+                if (name.Name != null) missingReferences.Add(name.Name);
+            }
+        }
+    }
+
+    public void ReportMissing(List<string> warnings)
+    {
+        foreach (var name in missing.Union(missingReferences, StringComparer.OrdinalIgnoreCase).OrderBy(n => n, StringComparer.OrdinalIgnoreCase).Take(8))
+            warnings.Add("Missing assembly '" + name + "': not found in " + string.Join(", ", searched.Take(4)) +
+                         ". Build the project, or a project that references it, so the dependency is copied to an output folder.");
     }
 
     private static void AddRoot(List<string> roots, string? dir)
@@ -127,9 +196,16 @@ internal sealed class AssemblyContext
         string? name = new AssemblyName(e.Name).Name;
         if (name != null && shadowByName.TryGetValue(name, out var path))
         {
-            try { return Assembly.LoadFrom(path); }
-            catch { /* fall through */ }
+            try
+            {
+                var asm = Assembly.LoadFrom(path);
+                missing.Remove(name);
+                missingReferences.Remove(name);
+                return asm;
+            }
+            catch (Exception ex) { Log.Write("resolve " + name + " failed: " + ex.Message); }
         }
+        else if (name != null && !AssemblyProbe.IsOptionalProbe(name)) missing.Add(name);
         return null; // only shadow copies of allowed directories are ever resolved
     }
 
@@ -143,10 +219,21 @@ internal sealed class AssemblyContext
             Directory.CreateDirectory(shadowRoot);
         }
 
-        string srcDir = main.DirectoryName ?? ".";
+        string dst = CopyDirectory(main.DirectoryName ?? ".");
+
+        string mainTarget = Path.Combine(dst, main.Name);
+        if (!File.Exists(mainTarget)) File.Copy(main.FullName, mainTarget, true);
+        string mainSimple = Path.GetFileNameWithoutExtension(main.Name);
+        shadowByName[mainSimple] = mainTarget;
+        return mainTarget;
+    }
+
+    private string CopyDirectory(string srcDir)
+    {
+        srcDir = Path.TrimEndingDirectorySeparator(srcDir);
         if (!copiedDirs.TryGetValue(srcDir, out var dst))
         {
-            dst = Path.Combine(shadowRoot, "d" + copiedDirs.Count);
+            dst = Path.Combine(shadowRoot!, "d" + copiedDirs.Count);
             Directory.CreateDirectory(dst);
             copiedDirs[srcDir] = dst;
             foreach (var f in Directory.EnumerateFiles(srcDir, "*.dll"))
@@ -168,12 +255,8 @@ internal sealed class AssemblyContext
                 }
             }
         }
-
-        string mainTarget = Path.Combine(dst, main.Name);
-        if (!File.Exists(mainTarget)) File.Copy(main.FullName, mainTarget, true);
-        string mainSimple = Path.GetFileNameWithoutExtension(main.Name);
-        shadowByName[mainSimple] = mainTarget;
-        return mainTarget;
+        if (!searched.Contains(srcDir)) searched.Add(srcDir);
+        return dst;
     }
 
     /// <summary>Deletes shadow folders left behind by host processes that no longer exist (loaded DLLs are locked until exit).</summary>

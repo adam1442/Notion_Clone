@@ -38,6 +38,7 @@ Request (all optional except one of `xamlText` / `xamlPath`):
 | `appXamlPath` | override of `projectDir\App.xaml` (its `Application.Resources` are loaded) |
 | `resourceDictionaries` | extra dictionaries (absolute paths, max 64), loaded after App.xaml, later wins |
 | `loadAssemblies`, `trusted`, `assemblyPaths`, `assemblyDirs` | phase 2, see §5. **Both flags must be true**, otherwise nothing is loaded |
+| `assemblyState` | only when `loadAssemblies` is false: `off` \| `untrusted` \| `notBuilt`. Used to word warnings; grants nothing |
 | `width`, `height` | layout size in DIPs (override document size) |
 | `dpi` | 48…384, default 96. Pixels = DIPs × dpi/96 |
 | `background` | `transparent` (default) \| `white` \| `dark` \| `checker` |
@@ -115,6 +116,10 @@ The tolerant tag scanner (`XmlScanner`) never throws; edits are non-overlapping 
 
 `loadAssemblies:true` **and** `trusted:true` are both required. Otherwise a warning is returned and nothing is loaded.
 * Only files under `projectDir` or `assemblyDirs` are accepted (full-path prefix check); everything else is refused with a warning.
+* A native file in `assemblyPaths` (the .NET apphost `App.exe`) is replaced by the `App.dll` next to it; without one it is reported as not a .NET assembly.
+* The `*.dll` of `assemblyDirs` (≤8, after the folders of `assemblyPaths`, which win) supply dependencies. A dependency that cannot be resolved is reported by name (`Missing assembly 'X'`).
+* Warnings about unresolved types name the actual reason (setting off, workspace not trusted, not built, load error, or not found in the loaded assemblies).
+* **Framework pack URIs** (`PresentationFramework`, `.Fluent`, `.Aero`, `.Aero2`, `.AeroLite`, `.Classic`, `.Luna`, `.Royale`, `PresentationCore`, `WindowsBase`, `System.Windows.Controls.Ribbon`; exact names) work even when assemblies are off and are never mapped to project files. Every other external pack URI needs loaded assemblies. Fluent needs WPF 9+.
 * Assemblies are loaded with `Assembly.LoadFrom` from a **shadow copy** (`%TEMP%\kk-xp-asm-<pid>\dN\`, all `*.dll` of the directory, ≤400 files / 300 MB) so `bin\` is never locked.
   A default-context `AssemblyResolve` handler resolves dependencies **only** from those shadow copies. Stale folders of dead host processes are swept at the next start.
 * Loaded assemblies feed the type resolver: `xmlns:local="clr-namespace:X"` without `assembly=` is rewritten to `…;assembly=<Name>` when a loaded assembly contains the namespace; `XmlnsDefinition` URIs of third-party libraries are registered; unresolved elements stop being placeholders.

@@ -12,6 +12,23 @@ internal enum ResolveKind
 
 internal readonly record struct ResolveResult(ResolveKind Kind, string? Path, string? Assembly);
 
+/// <summary>
+/// Assemblies of the .NET desktop framework itself. Their pack URIs are safe without loading any project code, so they
+/// work when project assemblies are off. Exact simple names only: never a prefix match.
+/// </summary>
+internal static class FrameworkAssemblies
+{
+    private static readonly HashSet<string> Names = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "PresentationFramework", "PresentationCore", "WindowsBase", "System.Windows.Controls.Ribbon",
+        "PresentationFramework.Fluent", "PresentationFramework.Aero", "PresentationFramework.Aero2", "PresentationFramework.AeroLite",
+        "PresentationFramework.Classic", "PresentationFramework.Luna", "PresentationFramework.Royale",
+    };
+
+    /// <summary>Accepts the assembly segment of a pack URI: <c>Name[;v1.0.0.0[;publickeytoken]]</c>.</summary>
+    public static bool Contains(string? packAssembly) => packAssembly != null && Names.Contains(packAssembly.Split(';')[0]);
+}
+
 /// <summary>Maps XAML resource references (relative, /rooted, pack://application:,,,/..., file:///) to files on disk.</summary>
 internal sealed class PathResolver
 {
@@ -114,6 +131,8 @@ internal sealed class PathResolver
             asm = rest.Substring(0, ci);
             rest = rest.Substring(ci + ";component/".Length);
             projectRelative = true;
+            // a project file with the same relative path must never stand in for a framework resource
+            if (FrameworkAssemblies.Contains(asm)) return new ResolveResult(ResolveKind.ExternalAssembly, null, asm);
         }
         rest = rest.Replace('/', Path.DirectorySeparatorChar).Replace('\\', Path.DirectorySeparatorChar);
 

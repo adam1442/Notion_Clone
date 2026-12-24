@@ -22,6 +22,8 @@ public sealed class Request
     public bool LoadAssemblies { get; set; }
     /// <summary>The editor asserts the workspace is trusted. Required for loadAssemblies to have any effect.</summary>
     public bool Trusted { get; set; }
+    /// <summary>Why loadAssemblies is false: off | untrusted | notBuilt. Only used to word warnings.</summary>
+    public string? AssemblyState { get; set; }
     public double? Width { get; set; }
     public double? Height { get; set; }
     public double? Dpi { get; set; }

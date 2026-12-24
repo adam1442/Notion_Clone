@@ -7,6 +7,11 @@ internal sealed class PreprocessOptions
     public bool TolerateUnknown = true;
     /// <summary>Keep pack://application:,,,/Other.Assembly;component/... references (assemblies are loaded and trusted).</summary>
     public bool AllowExternalPack;
+    public bool AllowsPack(string? assembly) => AllowExternalPack || FrameworkAssemblies.Contains(assembly);
+    /// <summary>Why project types are unavailable (completes warnings, see <see cref="AssemblyHints"/>).</summary>
+    public string AssemblyReason = AssemblyHints.Reason(AssemblyStatus.NotRequested);
+    /// <summary>Effective WPF major of the host; the Fluent dictionaries exist from 9 on.</summary>
+    public int WpfMajor = int.MaxValue;
     /// <summary>Workspace not trusted: elements that can execute code or touch the network (ObjectDataProvider, ...) are removed.</summary>
     public bool Sandbox;
     /// <summary>Host WPF major &lt; 10: expand <c>Grid ColumnDefinitions="…"</c> shorthand into property elements.</summary>
