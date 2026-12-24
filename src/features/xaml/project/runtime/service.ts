@@ -20,6 +20,7 @@ import { setWpfMajorResolver, wpfMajorFromTfms } from '../../service/wpfVersion'
 import { WpfProject } from '../core/project';
 import { setEnvResolver } from '../providers/envRegistry';
 import { getRuntimeSettings } from './settings';
+import { createOnDemandIndexer, type OnDemandIndexer } from './onDemand';
 
 const log = createLogger('xaml.project');
 const MAX_BYTES = 1_000_000;
@@ -207,12 +208,32 @@ export function startWpfRuntime(catalog: Catalog): WpfRuntime {
     return p;
   }
 
+  const onDemand = new WeakMap<WpfProject, OnDemandIndexer>();
+  /** Power Save Mode: read just the types this XAML document references. */
+  async function indexReferenced(p: WpfProject, path: string): Promise<void> {
+    if (!isPowerSave() || p.ready || extname(path).toLowerCase() !== '.xaml') return;
+    const doc = p.xamlDoc(path);
+    if (!doc) return;
+    let ix = onDemand.get(p);
+    if (!ix) {
+      ix = createOnDemandIndexer(p, {
+        files: () => fileIndex.files().filter(isCode).map((f) => fileIndex.absolute(f)).filter((f) => !isBuildOutput(f) && underRoots(p, f)),
+        read: readText,
+        store: (f, text) => store(p, f, text),
+      });
+      onDemand.set(p, ix);
+    }
+    await waitForFileIndex({ cancelled: false });
+    if ((await ix.index(doc)) > 0) emit();
+  }
+
   function bind(doc: Doc, p: WpfProject): void {
     if (bound.has(doc.key)) return;
     const upd = (): void => {
       if (doc.model.isDisposed()) return;
       store(p, doc.path, doc.model.getValue());
       emit();
+      void indexReferenced(p, doc.path);
     };
     const sub = doc.model.onDidChangeContent(() => {
       const t = pending.get(doc.key);
