@@ -1099,7 +1099,7 @@ Markers go through `markerPipeline` only; wiring into `DiagnosticsStore` (Proble
 ## PP07 — GLSL semantics and language service (Agent 07)
 * **PP07-1 The checker reuses the binder.** Names are resolved once; the checker adds types per symbol and per expression id.
 * **PP07-2 Built-ins are compact text tables expanded on first use**, with one availability mini-language shared by functions, variables, layouts and snippets.
-* **PP07-3 glslang is the arbiter.** Every overload is compiled by it in CI; where it accepts what a strict reading rejects, we warn instead of erroring.
+* **PP07-3 glslang is the arbiter.** Most overloads are compiled by it in CI; where it accepts what a strict reading rejects, we warn instead of erroring.
 * **PP07-4 Include fragments are lenient** (no `#version`, no `main`): unknown names are warnings.
 * **PP07-5 The formatter only edits white space**, which guarantees token preservation and gives range / on-type formatting by filtering edits.
 

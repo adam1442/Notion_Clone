@@ -338,8 +338,9 @@ rewrites white space, so it cannot change tokens.
 errors; they are not kept in the AST); the purity test recurses into engine sub-folders and allows `../` imports inside `engine/`.
 
 **Verification**
-* `npx vitest run src/plugins/builtin/glsl` → 3379 tests passed locally with glslangValidator 16.7.0 (including every overload of the catalog
-  compiled by it, every checker case compared with it, 0 errors/warnings on all `valid/` fixtures).
+* `npx vitest run src/plugins/builtin/glsl` → 3379 tests passed locally with glslangValidator 16.7.0 (the catalog overloads compiled by it except
+  `ftransform`, float atomics, `subgroupBroadcast`, NVIDIA-only names, the clock and demote functions, and the legacy Rect and 1D-Lod forms;
+  checker cases compared with it apart from the documented differences; 0 errors/warnings on all `valid/` fixtures).
 * `tsc --noEmit` 0 errors · case collisions none · 16 WPF suites pass.
 * Production build: **not completed locally** (OOM-killed, then over the time limit with `GOGC=20`); verified in CI (`ci-check` linux job:
   `dist/index.html` 9 891.80 kB for `72085c1` vs 9 891.55 kB after Agent 06).

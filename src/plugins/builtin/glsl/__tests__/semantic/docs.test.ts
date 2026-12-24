@@ -49,7 +49,7 @@ function catalogDocument(): string {
     HEADER,
     '# GLSL built-in catalog',
     '',
-    'Source: `src/plugins/builtin/glsl/engine/catalog/`. Every overload is compiled by glslangValidator in CI (`__tests__/semantic/oracle.test.ts`).',
+    'Source: `src/plugins/builtin/glsl/engine/catalog/`. Most overloads are compiled by glslangValidator in CI (`__tests__/semantic/oracle.test.ts`); not covered: `ftransform`, float atomics, `subgroupBroadcast`, NVIDIA-only names, the clock and demote functions, and the legacy Rect and 1D-Lod forms.',
     '',
     `| table | entries |\n|---|---|\n| function names | ${functions.length} |\n| overloads | ${overloadCount} |\n| built-in variables and constants | ${builtinVariables().size} |\n| layout qualifiers | ${layoutEntries().size} |\n| extensions known | ${extensionDatabase().size} |\n| snippets | ${allSnippets().length} |`,
     '',
