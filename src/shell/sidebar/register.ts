@@ -1,7 +1,6 @@
 import { registerAction } from '@/actions/registry';
 import { registerSettings, registerSettingsPage } from '@/features/settings/registry';
 import { useLayout } from '@/state/layout.store';
-import { notify } from '@/state/notifications.store';
 import { PRESET_IDS, PRESETS } from '@/state/sidebar';
 import { showContextMenu } from '@/ui/menuStore';
 import { SIDEBAR_DEFINITIONS } from './prefs';

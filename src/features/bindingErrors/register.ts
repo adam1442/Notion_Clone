@@ -6,7 +6,6 @@ import { registerSettings, registerSettingsPage } from '@/features/settings/regi
 import { statusBarWidgets } from '@/shell/statusBarWidgets';
 import { toolWindows } from '@/shell/toolWindows';
 import { useLayout } from '@/state/layout.store';
-import { notify } from '@/state/notifications.store';
 import { BindingErrorsWidget } from './widget';
 import { BINDING_ERROR_DEFINITIONS } from './settings';
 

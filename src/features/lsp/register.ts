@@ -13,7 +13,6 @@ import { installRestoreAssist } from './restoreAssist';
 import { installOrUpdateServer, selectRoslynFolder } from './provisioning';
 import { getLspSettings } from './settings';
 import { createSymbolSource, LspService } from './service';
-import { lspLogStore } from './stores/logStore';
 import { LspStatusWidget } from './ui/LspStatusWidget';
 
 /**

@@ -3,7 +3,6 @@ import { registerExplorerMenuContributor } from '@/features/explorer/menus';
 import { registerSettings, registerSettingsPage } from '@/features/settings/registry';
 import { toolWindows } from '@/shell/toolWindows';
 import { useLayout } from '@/state/layout.store';
-import { notify } from '@/state/notifications.store';
 import { menuSeparator } from '@/ui/menuStore';
 import { EF_DEFINITIONS } from './settings';
 

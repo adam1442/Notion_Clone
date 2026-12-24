@@ -1,6 +1,5 @@
 import { notify } from '@/state/notifications.store';
 import { useLayout } from '@/state/layout.store';
-import { platformReady } from '@/app/services';
 import { createLogger } from '@/core/log';
 import { disposeDoc, getDocState, listDocs } from '@/features/editor/service/documents';
 import { groupsActions, useGroups } from '@/features/editor/service/groupsStore';

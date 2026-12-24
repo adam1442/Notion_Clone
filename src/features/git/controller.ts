@@ -1,6 +1,6 @@
 import { historyHooks } from '@/features/history/hooks';
 import { create } from 'zustand';
-import { platform, platformReady } from '@/app/services';
+import { platformReady } from '@/app/services';
 import { CancellationTokenSource, debounce, onVisibilityChange, setVisibleInterval } from '@/core/async';
 import { Emitter } from '@/core/events';
 import { useSettings } from '@/state/settings.store';

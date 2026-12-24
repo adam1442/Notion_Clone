@@ -1,9 +1,7 @@
 import { adopter } from '@/core/registrationScope';
 import { toDisposable } from '@/core/disposable';
-import { registerAction } from '@/actions/registry';
 import { docEvents, listDocs, type Doc } from '@/features/editor/service/documents';
 import { registerSettings, registerSettingsPage } from '@/features/settings/registry';
-import { notify } from '@/state/notifications.store';
 import { POSTFIX_DEFINITIONS } from './settings';
 
 /**
