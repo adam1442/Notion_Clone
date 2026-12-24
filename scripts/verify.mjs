@@ -12,6 +12,7 @@ const npx = process.platform === 'win32' ? 'npx.cmd' : 'npx';
 const steps = [
   { name: 'workflow YAML', command: node, args: ['scripts/validate-workflows.mjs'] },
   { name: 'case collisions', command: node, args: ['scripts/check-case-collisions.mjs'] },
+  { name: 'plugin manifests', command: node, args: ['scripts/check-plugins.mjs'] },
   { name: 'tsc --noEmit', command: npx, args: ['tsc', '--noEmit'] },
   { name: 'WPF roadmap suites', command: node, args: ['scripts/run-wpf-roadmap-checks.mjs'] },
   { name: 'vitest', command: npx, args: ['vitest', 'run'] },
