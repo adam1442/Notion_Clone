@@ -23,9 +23,9 @@ export class Catalog {
   private readonly directiveMap = new Map<string, Map<string, PropDef>>();
   private readonly suggestedXmlns = new Map<string, string>();
   private readonly extraNs = new Map<string, string>();
-  private propCache = new Map<string, Map<string, MemberRef<PropDef>>>();
-  private eventCache = new Map<string, Map<string, MemberRef<EventDef>>>();
-  private subCache = new Map<string, CatalogType[]>();
+  protected propCache = new Map<string, Map<string, MemberRef<PropDef>>>();
+  protected eventCache = new Map<string, Map<string, MemberRef<EventDef>>>();
+  protected subCache = new Map<string, CatalogType[]>();
   version = 0;
 
   get typeCount(): number {

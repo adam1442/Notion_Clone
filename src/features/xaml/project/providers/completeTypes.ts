@@ -4,7 +4,6 @@ import type { CompletionContributor, ContributorInput } from '../../service/cont
 import type { CompletionEntry } from '../../service/types';
 import { basename } from '@/platform/path';
 import type { ProjEnv } from '../core/project';
-import { elementXType } from '../core/xtypes';
 import type { TypeInfo } from '../csindex/types';
 import { rootOf, suggestPrefix } from '../xutil';
 import { envFor } from './envRegistry';
@@ -128,49 +127,6 @@ const typesContributor: CompletionContributor = {
   },
 };
 
-function catalogOwner(env: ProjEnv, info: TypeInfo, depth = 0): string | undefined {
-  if (depth > 8) return undefined;
-  for (const b of info.bases) {
-    const ty = env.p.q.resolveTypeText(b, env.p.q.ctxOf(info));
-    if (ty.info) {
-      const r = catalogOwner(env, ty.info, depth + 1);
-      if (r) return r;
-    } else if (env.cat.findType(ty.name)) return ty.name;
-  }
-  return undefined;
-}
-
-const attributesContributor: CompletionContributor = {
-  id: 'wpf.attributes',
-  match: ({ ctx }) => ctx.kind === 'attributeName',
-  provide(input): CompletionEntry[] {
-    const env = envFor(input.doc, input.catalog);
-    const ctx = input.ctx;
-    if (!env || ctx.kind !== 'attributeName' || ctx.prefix.includes(':')) return [];
-    const x = elementXType(env, ctx.element);
-    if (x?.kind !== 'cs') return [];
-    const out: CompletionEntry[] = [];
-    const snippet = input.catalog && !ctx.hasEquals;
-    const add = (name: string, kind: CompletionEntry['kind'], detail: string, doc: string, rk: string, event: boolean): void => {
-      if (ctx.existing.has(name)) return;
-      out.push({ label: name, kind, insertText: snippet ? `${name}="$0"` : name, isSnippet: !!snippet, detail, documentation: doc || undefined, sortText: `1${rk}${name}`, range: ctx.range, retrigger: !!snippet && event, commitCharacters: ['='] });
-    };
-    for (const mi of env.p.q.membersOf(x.info, { inherited: true, publicOnly: true, includeStatic: false })) {
-      const m = mi.member;
-      if (m.kind === 'property' && (m.canWrite || m.source === 'dependency' || /^(?:ObservableCollection|List)</.test(m.type))) add(m.name, 'property', `${m.type}${m.source === 'dependency' ? ' (dependency property)' : ''}`, m.doc, '0', false);
-      else if (m.kind === 'event') add(m.name, 'event', `event ${m.type}`, m.doc, '1', true);
-    }
-    const owner = catalogOwner(env, x.info);
-    const ct = owner ? env.cat.findType(owner) : undefined;
-    if (ct) {
-      const known = new Set(out.map((e) => e.label));
-      for (const [name, ref] of env.cat.props(ct)) if (!known.has(name)) add(name, 'property', ref.def.type, ref.def.doc ?? '', '2', false);
-      for (const [name, ref] of env.cat.events(ct)) if (!known.has(name)) add(name, 'event', `event (${ref.def.args})`, ref.def.doc ?? '', '3', true);
-    }
-    return out;
-  },
-};
-
 function expectedClassNames(env: ProjEnv): { full: string; note: string }[] {
   const base = basename(env.path).replace(/\.xaml$/i, '');
   const out: { full: string; note: string }[] = [];
@@ -216,6 +172,6 @@ const typeValueContributor: CompletionContributor = {
   },
 };
 
-export const typeContributors: CompletionContributor[] = [xmlnsContributor, typesContributor, attributesContributor, classContributor, typeValueContributor];
+export const typeContributors: CompletionContributor[] = [xmlnsContributor, typesContributor, classContributor, typeValueContributor];
 
 

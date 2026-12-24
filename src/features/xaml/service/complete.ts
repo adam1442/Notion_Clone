@@ -104,7 +104,8 @@ export function completeElements(cat: Catalog, doc: XamlDocument, ctx: ElementCt
     seenPrefix.add(nsId);
     const pre = prefix ? `${prefix}:` : '';
     for (const t of cat.typesIn(nsId)) {
-      if (t.isAbstract || t.kind === 'enum') continue;
+      // source-backed project types are offered by the project contributor (ranking, xmlns edits)
+      if (t.isAbstract || t.kind === 'enum' || t.ns.startsWith('cs:')) continue;
       if (t.isMarkupExtension && !(t.name === 'MultiBinding' || nsId === 'xaml')) continue;
       if (nsId === 'presentation' && t.kind === 'ext' && t.name !== 'MultiBinding') continue;
       if (!t.base && t.kind === 'other' && !t.contentProperty && nsId === 'presentation' && /Service$|^(Validation|Mouse|KeyboardNavigation|FocusManager|AutomationProperties|RenderOptions|TextOptions|SpellCheck)$/.test(t.name)) continue;
@@ -187,7 +188,7 @@ function completePropertyElements(cat: Catalog, parent: XamlElement, ctx: Elemen
       sortText: `${fits ? '0' : '2'}${name === 'Resources' ? '0' : '1'}${name}`, range: ctx.range, commitCharacters: ['>', ' '], deprecated: d.obsolete,
     });
   }
-  for (const ref of cat.allAttached()) {
+  for (const ref of [...cat.allAttached(), ...(nsId?.startsWith('cs:') ? cat.attachedOf(owner) : [])]) {
     if (ref.owner !== owner || ref.def.readOnlyDP) continue;
     const ok = attachedApplicability(cat, ref, parent, parent.parent ? attachedParent(cat, parent) : { known: false });
     out.push({
@@ -286,9 +287,10 @@ export function completeAttributes(cat: Catalog, doc: XamlDocument, ctx: AttrCtx
     } else if (nsId !== 'presentation' && nsId !== 'system') {
       for (const t of cat.typesIn(nsId)) {
         for (const [name, d] of Object.entries(t.props ?? {})) {
-          if (!d.attached) continue;
+          if (!d.attached || d.hidden || d.readOnlyDP) continue;
           const label = `${prefix}:${t.name}.${name}`;
-          add(attrEntry(label, 'property', range, ctx, s, { detail: `attached · ${d.type}`, documentation: d.doc, sortText: `9${label}` }));
+          if (t.ns.startsWith('cs:') && typedOwner !== `${prefix}:${t.name}` && !attachedApplicability(cat, { name, def: d, owner: t }, el).ok) continue;
+          add(attrEntry(label, 'property', range, ctx, s, { detail: `attached · ${d.type}`, documentation: d.doc, sortText: `9${label}`, deprecated: d.obsolete }));
         }
       }
     }

@@ -31,7 +31,8 @@ export function validateValue(cat: Catalog, def: PropDef, value: string): string
     // enums whose converters accept more spellings than we list (aliases, 'Ctrl', numeric weights): never validated
     if (LOOSE_ENUMS.has(def.enum)) return null;
     const members = cat.enumMembers(def.enum);
-    if (!members || v.includes(',') || v.includes('|')) return null;
+    // numeric values are accepted by WPF's enum converter
+    if (!members || v.includes(',') || v.includes('|') || INT_RE.test(v)) return null;
     if (!members.some((m) => m.toLowerCase() === v.toLowerCase())) return `'${v}' is not a valid ${def.enum} value. Expected one of: ${members.slice(0, 8).join(', ')}${members.length > 8 ? ', …' : ''}.`;
     return null;
   }

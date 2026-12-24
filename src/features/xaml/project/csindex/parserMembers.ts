@@ -213,7 +213,8 @@ export abstract class MemberParser extends ParserBase {
     if (!dp) return;
     const m = this.mk(owner, 'property', dp[2] ?? dp[3], dp[4], this.nameTokOf(field), new Set(['public']), [], field.doc);
     m.source = 'dependency';
-    m.canWrite = true;
+    // a read-only registration (`RegisterReadOnly`, `RegisterAttachedReadOnly`) cannot be set from XAML
+    m.canWrite = !/Register(?:Attached)?ReadOnly\s*\(/.test(init);
     m.attached = !!dp[1];
     m.isStatic = !!dp[1];
   }

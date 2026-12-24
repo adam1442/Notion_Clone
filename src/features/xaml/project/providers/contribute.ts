@@ -14,6 +14,7 @@ export function installProjectProviders(): { dispose(): void } {
   ds.push(
     serviceHooks.register({
       id: 'wpf.project',
+      catalog: (doc, catalog) => envFor(doc, catalog)?.cat,
       hover(i, offset) {
         const env = envFor(i.doc, i.catalog);
         return env ? projectHover(env, offset) : null;

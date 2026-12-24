@@ -4,6 +4,7 @@ import type { DiagSeverityName, Sev, XamlDiagnostic } from '../../service/types'
 import { basename } from '@/platform/path';
 import { argText, entryXType, extName, namedParam, resolveBinding } from '../core/dataContext';
 import { forEachMarkup } from '../core/markupWalk';
+import { resolveElement } from '../../service/resolve';
 import type { ProjEnv } from '../core/project';
 import { elementXType } from '../core/xtypes';
 import { fkey } from '../resources/resourceIndex';
@@ -26,7 +27,11 @@ function filterBase(env: ProjEnv, base: XamlDiagnostic[]): XamlDiagnostic[] {
   return base.filter((d) => {
     if (d.code !== 'xaml.unknownType' && d.code !== 'xaml.unknownProperty' && d.code !== 'xaml.unknownAttribute' && d.code !== 'xaml.wrongOwner') return true;
     const el = elementAt(env.doc, Math.min(d.range.start + 1, env.doc.text.length));
-    return !(el && elementXType(env, el)?.kind === 'cs');
+    const x = el ? elementXType(env, el) : undefined;
+    if (!el || x?.kind !== 'cs') return true;
+    // keep them when the whole base chain of this very type is known (an `x:Class` root resolves to its base element instead)
+    const info = resolveElement(env.cat, el);
+    return info.complete && info.type?.name === x.info.name;
   });
 }
 
@@ -35,7 +40,8 @@ function checkTypes(env: ProjEnv, out: Sink): void {
   for (const el of doc.elements) {
     if (!el.name.prefix) continue;
     const uri = namespaceScope(el).get(el.name.prefix);
-    if (!uri || env.cat.nsIdForUri(uri)) continue;
+    const nsId = uri ? env.cat.nsIdForUri(uri) : null;
+    if (!uri || (nsId && !nsId.startsWith('cs:'))) continue;
     const nss = p.q.namespacesForUri(uri);
     const local = el.isPropertyElement ? el.ownerName : el.name.local;
     const range = el.name.localRange;
@@ -43,7 +49,7 @@ function checkTypes(env: ProjEnv, out: Sink): void {
     if (!nss) {
       continue;
     }
-    if (nss.some((ns) => p.q.findType(`${ns}.${local}`))) continue;
+    if (nss.some((ns) => p.q.findType(`${ns}.${local}`)) || (nsId && env.cat.getType(nsId, local))) continue;
     const known = nss.some((ns) => p.q.typesInNamespace(ns).length > 0);
     if (known) out.add(range, `Type '${local}' was not found in namespace '${nss.join("', '")}'.`, 'wpf.unknownLocalType', 'warning');
     else if (clr && !/;\s*assembly\s*=/i.test(uri)) out.add(el.name.range, `Namespace '${nss[0]}' was not found in this project.`, 'wpf.unknownNamespace', 'hint');
