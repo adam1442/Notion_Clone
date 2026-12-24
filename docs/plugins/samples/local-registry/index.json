@@ -1,0 +1,57 @@
+{
+  "schema": 1,
+  "generatedAt": "2026-02-01T00:00:00.000Z",
+  "plugins": [
+    {
+      "id": "samples.persian-snippets",
+      "displayName": "Persian Snippets (sample)",
+      "publisher": {
+        "name": "Kekenik Samples",
+        "id": "samples",
+        "verified": false
+      },
+      "description": "قطعه‌کدهای فارسی برای C# — Persian C# snippets (test sample).",
+      "categories": [
+        "Snippets"
+      ],
+      "keywords": [
+        "فارسی",
+        "قطعه",
+        "snippet"
+      ],
+      "latest": "1.1.0",
+      "versions": [
+        {
+          "version": "1.1.0",
+          "engines": {
+            "kekenik": ">=0.0.20",
+            "api": 1
+          },
+          "kind": "declarative",
+          "permissions": [],
+          "url": "samples.persian-snippets-1.1.0.kplugin",
+          "sha256": "1eae1629307bbb99b077ed3445e979364f24191e2b85ba804c05010dbd69c1de",
+          "size": 1274,
+          "publishedAt": "2026-02-01T00:00:00Z"
+        },
+        {
+          "version": "1.0.0",
+          "engines": {
+            "kekenik": ">=0.0.20",
+            "api": 1
+          },
+          "kind": "declarative",
+          "permissions": [],
+          "url": "samples.persian-snippets-1.0.0.kplugin",
+          "sha256": "42c5fcc2b87b33b50309d8b0078562e5193359f61d5f0c3ac07433f25f927d4d",
+          "size": 1271,
+          "publishedAt": "2026-01-01T00:00:00Z"
+        }
+      ],
+      "recommendations": {
+        "fileExtensions": [],
+        "fileNames": []
+      }
+    }
+  ]
+}
