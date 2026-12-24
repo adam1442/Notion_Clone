@@ -28,8 +28,14 @@ const BINARY_PRECEDENCE: Record<string, number> = {
   '%': 11,
 };
 
-/** Longest operator/postfix chain folded into one expression (keeps the AST shallow enough for recursive consumers). */
-const MAX_CHAIN = 3000;
+/**
+ * Tallest tree an operator chain may grow to (keeps the AST shallow enough for recursive consumers). Binary chains are
+ * cheap per level and long generated sums are legitimate; a postfix level costs several frames in the binder and checker.
+ */
+const MAX_BINARY_HEIGHT = 3000;
+const MAX_POSTFIX_HEIGHT = 500;
+/** GLSL has arrays of arrays, but no real shader needs more dimensions; each one nests the checker's array type. */
+const MAX_ARRAY_DIMS = 64;
 const UNARY_OPERATORS = new Set(['+', '-', '!', '~', '++', '--']);
 /** Tokens an expression must never swallow: they end or restructure the enclosing construct. */
 const SYNC_PUNCT = new Set([')', ']', '}', ';', ',', ':', '{']);
@@ -62,8 +68,12 @@ export abstract class ExpressionParser extends ParserBase {
     const left = this.parseConditional();
     const token = this.tok;
     if (token.kind === 'punct' && ASSIGNMENT_OPERATORS.has(token.text)) {
+      if (!this.enter()) {
+        return this.makeError('Nesting is too deep', this.advance());
+      }
       this.advance();
       const right = this.parseAssignment();
+      this.leave();
       return this.make<Expression & { kind: 'AssignmentExpression' }>('AssignmentExpression', mark, { operator: token.text, left, right });
     }
     return left;
@@ -88,19 +98,19 @@ export abstract class ExpressionParser extends ParserBase {
 
   private parseBinary(minPrecedence: number): Expression {
     const mark = this.mark();
+    const first = this.pos;
     let left = this.parseUnary();
-    let chain = 0;
     for (;;) {
       const token = this.tok;
       if (token.kind !== 'punct') {
         return left;
       }
-      if (++chain > MAX_CHAIN) {
-        this.report(Codes.UnexpectedToken, 'This expression is too long to analyse');
-        return left;
-      }
       const precedence = BINARY_PRECEDENCE[token.text];
       if (precedence === undefined || precedence < minPrecedence) {
+        return left;
+      }
+      if (this.isTooTall(left, first, MAX_BINARY_HEIGHT)) {
+        this.report(Codes.UnexpectedToken, 'This expression is too long to analyse');
         return left;
       }
       this.advance();
@@ -126,14 +136,15 @@ export abstract class ExpressionParser extends ParserBase {
 
   private parsePostfix(): Expression {
     const mark = this.mark();
+    const first = this.pos;
     let expression = this.parsePrimary();
-    let chain = 0;
     for (;;) {
       const token = this.tok;
       if (token.kind !== 'punct') {
         return expression;
       }
-      if (++chain > MAX_CHAIN) {
+      const continues = token.text === '.' || token.text === '[' || token.text === '(' || token.text === '++' || token.text === '--';
+      if (continues && this.isTooTall(expression, first, MAX_POSTFIX_HEIGHT)) {
         this.report(Codes.UnexpectedToken, 'This expression is too long to analyse');
         return expression;
       }
@@ -306,9 +317,19 @@ export abstract class ExpressionParser extends ParserBase {
   protected parseArrayDims(): ArrayDim[] {
     const dims: ArrayDim[] = [];
     while (this.isP('[') && this.guard()) {
+      if (dims.length >= MAX_ARRAY_DIMS) {
+        this.report(Codes.UnexpectedToken, 'Too many array dimensions');
+        break;
+      }
+      // A size can itself be an array constructor (`float[float[…`), which comes back here without passing any guard.
+      if (!this.enter()) {
+        this.advance();
+        break;
+      }
       const mark = this.mark();
       this.advance();
       const size = this.isP(']') ? null : this.parseConditional();
+      this.leave();
       this.expectP(']');
       dims.push(this.make<ArrayDim>('ArrayDim', mark, { size }));
     }

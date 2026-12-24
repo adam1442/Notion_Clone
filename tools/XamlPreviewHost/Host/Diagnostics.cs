@@ -13,8 +13,9 @@ namespace XamlPreviewHost.Host;
 /// <summary>
 /// <c>selfDiagnostics</c> (and <c>--diagnostics</c> on the command line): a deterministic report of what the spawned host process can really see —
 /// runtime, WPF, bitness, user/elevation/session, environment, font counts and a RENDER PROBE that measures the same text with a requested
-/// font, Segoe UI and a deliberately missing font. If the requested font's measured width differs from the missing font's width, WPF really
-/// applied a different face; if it is equal, WPF fell back (font not found / not accessible). Every exception is reported with its type + message.
+/// font, Segoe UI and a deliberately missing font. The requested font was applied if its measured width differs from the missing font's width,
+/// or the glyph typeface WPF resolved belongs to the requested family (the fallback font itself); otherwise WPF fell back (font not found /
+/// not accessible). Every exception is reported with its type + message.
 /// </summary>
 internal static class Diagnostics
 {
@@ -107,8 +108,12 @@ internal static class Diagnostics
             listed = l.Families?.ToArray();
             int user = listed?.Count(f => f.Source == "user") ?? 0;
             Add("Fonts", "families (system / user-only / project)", (listed?.Count(f => f.Source == "system") ?? 0) + " / " + user + " / " + (listed?.Count(f => f.Source == "project") ?? 0) + " in " + l.ElapsedMs + " ms");
-            if (user > 0) Add("Fonts", "per-user fonts invisible to WPF", string.Join(", ", listed!.Where(f => f.Source == "user").Take(12).Select(f => f.Name)), "warn");
-            if (l.Notes != null) foreach (var note in l.Notes) Add("Fonts", "note", note, "warn");
+            if (user > 0)
+            {
+                var (status, value) = FontReport.UserOnlyFonts(listed!.Where(f => f.Source == "user").Select(f => f.Name));
+                Add("Fonts", "per-user fonts invisible to WPF", value, status);
+            }
+            if (l.Notes != null) foreach (var note in l.Notes) Add("Fonts", "note", note, FontReport.NoteStatus(note));
         });
 
         // ---- render probe
@@ -118,17 +123,18 @@ internal static class Diagnostics
         if (!names.Contains("Segoe UI", StringComparer.OrdinalIgnoreCase)) names.Add("Segoe UI");
         names.Add(MissingFont);
         double baseline = 0;
-        try { baseline = MeasureXaml(MissingFont, out _); } catch { /* reported per probe */ }
+        try { baseline = MeasureXaml(MissingFont, out _, out _); } catch { /* reported per probe */ }
         foreach (var name in names.Take(8))
         {
             var pr = new FontProbeDto { Font = name, BaselineWidth = baseline };
             try
             {
-                pr.Width = MeasureXaml(name, out string? resolved);
+                pr.Width = MeasureXaml(name, out string? resolved, out var families);
                 pr.Resolved = resolved;
-                pr.Applied = name != MissingFont && Math.Abs(pr.Width - baseline) > 0.5;
+                pr.Applied = name != MissingFont && FontReport.Applied(name, pr.Width, baseline, families);
                 pr.Note = name == MissingFont ? "deliberately missing: this width is the fallback width"
-                    : pr.Applied ? "applied (width differs from the fallback)"
+                    : pr.Applied && FontReport.WidthDiffers(pr.Width, baseline) ? "applied (width differs from the fallback)"
+                    : pr.Applied ? "applied (the resolved glyph typeface is the requested family; same width because it is the fallback or metrically identical to it)"
                     : "same width as the fallback — either the font is not found/accessible or it is metrically identical to the fallback";
             }
             catch (Exception e)
@@ -156,13 +162,14 @@ internal static class Diagnostics
     }
 
     /// <summary>Measures the probe text through the SAME path a preview uses: XamlReader.Parse of a TextBlock with FontFamily="name".</summary>
-    private static double MeasureXaml(string family, out string? resolved)
+    private static double MeasureXaml(string family, out string? resolved, out IReadOnlyCollection<string> resolvedFamilies)
     {
         string xaml = "<TextBlock xmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/presentation\" FontSize=\"32\" Text=\"" +
                       XmlText.Encode(ProbeText) + "\" FontFamily=\"" + XmlText.Encode(family) + "\"/>";
         var tb = (TextBlock)XamlReader.Parse(xaml);
         tb.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
         resolved = null;
+        resolvedFamilies = Array.Empty<string>();
         try
         {
             var tf = new Typeface(tb.FontFamily, FontStyles.Normal, FontWeights.Normal, FontStretches.Normal);
@@ -170,6 +177,7 @@ internal static class Diagnostics
             {
                 string fam = g.FamilyNames.Values.FirstOrDefault() ?? "?";
                 resolved = fam + " @ " + g.FontUri.LocalPath;
+                resolvedFamilies = g.FamilyNames.Values.Concat(g.Win32FamilyNames.Values).ToList();
             }
             else resolved = "no glyph typeface (WPF falls back per character)";
         }

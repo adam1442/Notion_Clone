@@ -220,7 +220,7 @@ internal sealed class FontCatalog
                 foreach (var n in face.Families) userDirs[n] = Path.GetDirectoryName(f)!;
                 AddFace(map, main, face, "user");
             }
-        if (userHidden > 0) notes.Add(userHidden + " per-user font face(s) are installed but not listed by WPF's Fonts.SystemFontFamilies; the preview loads them from their files.");
+        if (userHidden > 0) notes.Add(FontReport.UserOnlyFacesNote(userHidden));
         userOnlyDirs = userDirs;
 
         // ---- project fonts
