@@ -59,8 +59,15 @@ function synth(name: string, type: string): CsMember {
   };
 }
 
+/** Base classes that the C# sources do not state (WPF: the XAML root element of an `x:Class`). */
+export interface ImplicitBases {
+  version(): number;
+  baseOf(info: TypeInfo): string | undefined;
+}
+
 interface Cached {
   version: number;
+  implicit: number;
   members: MemberInfo[];
   open: boolean;
 }
@@ -69,7 +76,26 @@ export class TypeQuery {
   private readonly cache = new Map<string, Cached>();
   private xmlnsCache: { v: number; defs: Map<string, string[]>; prefixes: Map<string, string> } | null = null;
 
+  implicit?: ImplicitBases;
+
   constructor(readonly index: CsIndex) {}
+
+  /** True when a declared base of `info` is (or may be) a class, not an interface. */
+  private hasClassBase(info: TypeInfo): boolean {
+    return info.bases.some((b) => {
+      const hit = this.resolveTypeName(b, this.ctxOf(info));
+      if (hit) return hit.kind !== 'interface' && hit.fullName !== info.fullName;
+      const simple = lastSeg(b);
+      return !/^I[A-Z]/.test(simple) && simple !== 'object' && simple !== 'Object';
+    });
+  }
+
+  /** Declared bases plus the implicit one of a partial class without a base class. */
+  basesOf(info: TypeInfo): string[] {
+    if (!this.implicit || !info.isPartial || info.kind !== 'class' || this.hasClassBase(info)) return info.bases;
+    const extra = this.implicit.baseOf(info);
+    return extra ? [...info.bases, extra] : info.bases;
+  }
 
   findType(fullName: string): TypeInfo | undefined {
     return this.index.getType(fullName);
@@ -166,7 +192,8 @@ export class TypeQuery {
   /** Members of a type including inherited ones (unless disabled). `open` = some base could not be resolved. */
   membersOfAll(info: TypeInfo): { members: MemberInfo[]; open: boolean } {
     const hit = this.cache.get(info.fullName);
-    if (hit && hit.version === this.index.version) return hit;
+    const implicit = this.implicit?.version() ?? 0;
+    if (hit && hit.version === this.index.version && hit.implicit === implicit) return hit;
     const members: MemberInfo[] = [];
     let open = false;
     const seen = new Set<string>();
@@ -175,7 +202,7 @@ export class TypeQuery {
       seen.add(t.fullName);
       for (const m of t.members) if (!m.extensionOf && !(inherited && m.kind === 'ctor')) members.push({ member: m, declaringName: t.name, inherited });
       for (const m of this.index.extensionMembersFor(t.name)) members.push({ member: m, declaringName: m.owner.name, inherited: true });
-      for (const b of t.bases) {
+      for (const b of this.basesOf(t)) {
         const ty = this.resolveTypeText(b, this.ctxOf(t));
         if (ty.info) visit(ty.info, true);
         else if (ty.builtin) {
@@ -187,7 +214,7 @@ export class TypeQuery {
       }
     };
     visit(info, false);
-    const res = { version: this.index.version, members, open };
+    const res = { version: this.index.version, implicit, members, open };
     this.cache.set(info.fullName, res);
     return res;
   }
@@ -222,7 +249,7 @@ export class TypeQuery {
   /** Whether `info` derives from / implements a type whose simple name is `simple` (follows index types and builtins). */
   inheritsFrom(info: TypeInfo, simple: string, depth = 0): boolean {
     if (depth > 12) return false;
-    for (const b of info.bases) {
+    for (const b of this.basesOf(info)) {
       if (lastSeg(b) === simple) return true;
       const ty = this.resolveTypeText(b, this.ctxOf(info));
       if (ty.info && this.inheritsFrom(ty.info, simple, depth + 1)) return true;

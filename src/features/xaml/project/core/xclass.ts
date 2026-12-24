@@ -1,20 +1,19 @@
-import type { WpfProject } from './project';
+import { namespaceScope } from '../../parser/queries';
+import type { XamlDocument } from '../../parser/types';
+import { xAttr } from '../xutil';
 
-const cache = new WeakMap<WpfProject, { version: number; roots: Map<string, string> }>();
-const X_CLASS = /x:Class\s*=\s*"([^"]+)"/;
+/** Root element of a XAML file that declares `x:Class`: WPF's generated `.g.cs` derives the class from it. */
+export interface ClassRoot {
+  /** Local element name (`UserControl`, `CardBase`). */
+  name: string;
+  /** xmlns URI of the element's prefix. */
+  uri: string;
+}
 
-/** Root element name of the XAML file whose `x:Class` is `fullName` (unprefixed, i.e. framework, roots only). */
-export function rootElement(project: WpfProject, fullName: string): string | undefined {
-  let hit = cache.get(project);
-  if (hit?.version !== project.version) {
-    hit = { version: project.version, roots: new Map() };
-    for (const path of project.xamlPaths()) {
-      const text = project.xamlText(path) ?? '';
-      const m = X_CLASS.exec(text);
-      const root = m && /^<([A-Za-z_]\w*)[\s/>]/.exec(text.slice(text.lastIndexOf('<', m.index)))?.[1];
-      if (m && root) hit.roots.set(m[1], root);
-    }
-    cache.set(project, hit);
-  }
-  return hit.roots.get(fullName);
+export function classRootOf(doc: XamlDocument): { cls: string; root: ClassRoot } | undefined {
+  const el = doc.root;
+  const cls = el ? xAttr(el, 'Class')?.value.trim() : undefined;
+  if (!el || !cls) return undefined;
+  const uri = namespaceScope(el).get(el.name.prefix);
+  return uri && el.name.local ? { cls, root: { name: el.name.local, uri } } : undefined;
 }

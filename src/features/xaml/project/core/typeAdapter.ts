@@ -13,6 +13,8 @@ export interface AdaptEnv {
   base: Catalog;
   /** Catalog key of a project enum (never a name that would shadow a catalog enum with other members). */
   enumKey(info: TypeInfo): string;
+  /** Base of a partial class that declares none: taken from its XAML root element. */
+  rootBase?(info: TypeInfo): BaseRef | undefined;
 }
 
 /**
@@ -48,7 +50,10 @@ export function baseRefOf(env: AdaptEnv, info: TypeInfo): BaseRef | undefined {
       return `?${simple}`;
     }
   }
-  return undefined;
+  if (info.kind !== 'class' || !info.isPartial) return undefined;
+  const fromXaml = env.rootBase?.(info);
+  // a code-behind whose XAML is not known has an unknown base: never claim that a member does not exist
+  return fromXaml ?? (info.parts.some((p) => /\.xaml\.cs$/i.test(p.file)) ? `?${info.name}` : undefined);
 }
 
 /** Element kind of the nearest framework ancestor. */
