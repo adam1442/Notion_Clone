@@ -57,7 +57,7 @@ function eventMd(ref: MemberRef<EventDef>): string {
 function nsMd(cat: Catalog, prefix: string, uri: string | undefined): string {
   if (!uri) return `Namespace prefix ${code(prefix)} is not declared.`;
   const id = cat.nsIdForUri(uri);
-  const label = id === 'presentation' ? 'WPF presentation' : id === 'xaml' ? 'XAML language' : id === 'blend' ? 'Blend/VS design-time' : id === 'mc' ? 'Markup compatibility' : id === 'system' ? 'System (mscorlib)' : id ? 'Extra catalog' : 'Unknown to the catalog';
+  const label = id === 'presentation' ? 'WPF presentation' : id === 'xaml' ? 'XAML language' : id === 'blend' ? 'Blend/VS design-time' : id === 'mc' ? 'Markup compatibility' : id === 'system' ? 'System (mscorlib)' : id?.startsWith('cs:') ? 'Project namespace' : id ? 'Extra catalog' : 'Unknown to the catalog';
   return `**${prefix || '(default)'}** → ${code(uri)}\n\n${label}`;
 }
 

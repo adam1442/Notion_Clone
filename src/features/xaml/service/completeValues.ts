@@ -8,7 +8,7 @@ import { fontNames } from './fonts';
 import { gridDefinitionsOf, parseGridLengthList } from './gridLength';
 import type { Range, XamlAttribute, XamlDocument, XamlElement } from '../parser/types';
 import type { CompletionContext } from './context';
-import { resolveAttribute, resolveElement, setterTargetType, templateNames } from './resolve';
+import { attachedByRef, resolveAttribute, resolveElement, setterTargetType, templateNames, visiblePrefixes } from './resolve';
 import type { CompletionEntry, CompletionEnv } from './types';
 import { hintValues } from './values';
 
@@ -138,13 +138,23 @@ export function completeAttributeValue(cat: Catalog, doc: XamlDocument, ctx: Val
           if (att.def.hidden || (isSetter && att.def.readOnlyDP) || !attachedApplicableToType(cat, att, target)) continue;
           sink.add(`${att.owner.name}.${att.name}`, 'property', { detail: `attached · ${att.def.type}`, group: '3' });
         }
+        // project attached properties are written with their prefix
+        for (const { prefix, nsId } of visiblePrefixes(cat, el)) {
+          if (!nsId.startsWith('cs:')) continue;
+          for (const t of cat.typesIn(nsId)) {
+            for (const att of cat.attachedOf(t)) {
+              if (att.owner !== t || att.def.hidden || (isSetter && att.def.readOnlyDP) || !attachedApplicableToType(cat, att, target)) continue;
+              sink.add(`${prefix}:${t.name}.${att.name}`, 'property', { detail: `attached · ${att.def.type}`, documentation: att.def.doc, group: '3' });
+            }
+          }
+        }
       }
       return sink.out;
     }
     if (a.name.local === 'Value' && target) {
       const pa = findAttribute(el, 'Property');
       const pn = pa?.value.trim();
-      const def = pn ? cat.props(target).get(pn)?.def ?? (pn.includes('.') ? cat.attachedProp(pn.split('.')[0], pn.split('.')[1])?.def : undefined) : undefined;
+      const def = pn ? cat.props(target).get(pn)?.def ?? attachedByRef(cat, el, pn)?.def : undefined;
       if (def) valuesForProp(cat, def, sink, env, { name: pn ?? '', attrName: 'Value' });
       return sink.out;
     }

@@ -1,6 +1,6 @@
 import type { Catalog, MemberRef } from '../catalog/catalog';
 import type { CatalogType, EventDef, PropDef } from '../catalog/schema';
-import { elementNamespace, resolveNamespace } from '../parser/queries';
+import { elementNamespace, namespaceScope, resolveNamespace } from '../parser/queries';
 import type { XamlAttribute, XamlElement } from '../parser/types';
 
 export interface ElementInfo {
@@ -62,6 +62,12 @@ export function resolveAttribute(cat: Catalog, info: ElementInfo, attr: XamlAttr
     if (nsId && dot > 0) {
       const a = cat.attachedProp(n.local.slice(0, dot), n.local.slice(dot + 1), nsId);
       if (a) return { kind: 'attached', prop: a, owner: a.owner, nsId };
+      // `local:Card.Title` on a Card: the type's own member, written with its prefix
+      const own = cat.getType(nsId, n.local.slice(0, dot));
+      if (own && info.type && cat.isSubtype(info.type, own.name)) {
+        const p = cat.props(info.type).get(n.local.slice(dot + 1));
+        if (p) return { kind: 'property', prop: p, nsId };
+      }
     }
     return { kind: 'foreign', nsId };
   }
@@ -116,7 +122,24 @@ export function itemTypeOf(type: string): string | null {
   return type.endsWith('[]') ? type.slice(0, -2) : null;
 }
 
-const TYPE_REF = /^\s*(?:\{\s*(?:x:)?Type\s+)?(?:[\w]+:)?([A-Za-z_][\w]*)\s*\}?\s*$/;
+const TYPE_REF = /^\s*(?:\{\s*(?:x:)?Type\s+)?(?:([\w]+):)?([A-Za-z_][\w]*)\s*\}?\s*$/;
+
+/** `Button`, `local:Card`, `{x:Type local:Card}` written on `el` → type, honouring the prefix. */
+function typeByRef(cat: Catalog, el: XamlElement, value: string): CatalogType | undefined {
+  const m = TYPE_REF.exec(value);
+  if (!m) return undefined;
+  const nsId = cat.nsIdForUri(namespaceScope(el).get(m[1] ?? ''));
+  return (nsId ? cat.getType(nsId, m[2]) : undefined) ?? cat.findType(m[2]);
+}
+
+/** `Grid.Row` or `local:Owner.Name` written as text on `el` → the attached property. */
+export function attachedByRef(cat: Catalog, el: XamlElement, ref: string): MemberRef<PropDef> | undefined {
+  const m = /^(?:([\w-]+):)?(\w+)\.(\w+)$/.exec(ref);
+  if (!m) return undefined;
+  if (!m[1]) return cat.attachedProp(m[2], m[3]);
+  const nsId = cat.nsIdForUri(namespaceScope(el).get(m[1]));
+  return nsId ? cat.attachedProp(m[2], m[3], nsId) : undefined;
+}
 
 function findKeyed(root: XamlElement, key: string): XamlElement | undefined {
   const stack: XamlElement[] = [root];
@@ -132,10 +155,7 @@ function findKeyed(root: XamlElement, key: string): XamlElement | undefined {
 /** `TargetType` of a Style, following `BasedOn={StaticResource Key}` chains inside the document (≤ 6 hops). */
 function styleTarget(cat: Catalog, style: XamlElement, hops = 0): CatalogType | undefined {
   const t = style.attributes.find((a) => a.name.full === 'TargetType');
-  if (t) {
-    const m = TYPE_REF.exec(t.value);
-    return m ? cat.findType(m[1]) : undefined;
-  }
+  if (t) return typeByRef(cat, style, t.value);
   const b = style.attributes.find((a) => a.name.full === 'BasedOn');
   const key = b ? /^\{\s*(?:StaticResource|DynamicResource)\s+(?:ResourceKey\s*=\s*)?([^\s}]+)\s*\}$/.exec(b.value.trim())?.[1] : undefined;
   if (!key || hops > 5) return undefined;
@@ -180,10 +200,7 @@ export function setterTargetType(cat: Catalog, setter: XamlElement): CatalogType
       continue;
     }
     const t = p.attributes.find((a) => a.name.full === 'TargetType') ?? (p.name.local.endsWith('DataTemplate') ? p.attributes.find((a) => a.name.full === 'DataType') : undefined);
-    if (t) {
-      const m = TYPE_REF.exec(t.value);
-      return m ? cat.findType(m[1]) : undefined;
-    }
+    if (t) return typeByRef(cat, p, t.value);
   }
   return undefined;
 }

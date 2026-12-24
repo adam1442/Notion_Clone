@@ -11,22 +11,22 @@ export type XType = { kind: 'cs'; info: TypeInfo } | { kind: 'cat'; type: Catalo
 /** Source type of a binding path. */
 export type BType = { kind: 'cs'; ty: Ty } | { kind: 'cat'; type: CatalogType };
 
-export function resolveXType(env: ProjEnv, scopeEl: XamlElement, prefix: string, name: string): XType | undefined {
-  const uri = namespaceScope(scopeEl).get(prefix);
-  if (uri === undefined) return undefined;
+/** `name` in the namespace of `uri`: the C# index first (source wins), then the catalog (framework, extra, reflected). */
+export function typeByUri(env: ProjEnv, uri: string, name: string): XType | undefined {
   const nsId = env.cat.nsIdForUri(uri);
-  if (nsId) {
-    const t = env.cat.getType(nsId, name);
-    return t ? { kind: 'cat', type: t } : undefined;
-  }
-  const nss = env.p.q.namespacesForUri(uri);
-  if (nss) {
-    for (const ns of nss) {
+  if (!nsId || nsId.startsWith('cs:')) {
+    for (const ns of env.p.q.namespacesForUri(uri) ?? []) {
       const info = env.p.q.findType(ns ? `${ns}.${name}` : name);
       if (info) return { kind: 'cs', info };
     }
   }
-  return undefined;
+  const type = nsId ? env.cat.getType(nsId, name) : undefined;
+  return type ? { kind: 'cat', type } : undefined;
+}
+
+export function resolveXType(env: ProjEnv, scopeEl: XamlElement, prefix: string, name: string): XType | undefined {
+  const uri = namespaceScope(scopeEl).get(prefix);
+  return uri === undefined ? undefined : typeByUri(env, uri, name);
 }
 
 /** Type of an element (for property elements: of the owner). The root with `x:Class` is the code-behind class. */

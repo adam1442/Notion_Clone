@@ -27,6 +27,8 @@ export interface HookInput {
 
 export interface ServiceHook {
   id: string;
+  /** The catalog this document should be analysed with (the owning project's view). Must not mutate `catalog`. */
+  catalog?(doc: XamlDocument, catalog: Catalog): Catalog | undefined;
   /** Return non-null to replace the built-in hover. */
   hover?(input: HookInput, offset: number): HoverResult | null;
   /** Receives the built-in diagnostics and returns the final list (filter false positives, append project findings). */

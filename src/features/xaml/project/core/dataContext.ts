@@ -7,7 +7,7 @@ import type { ResEntry } from '../resources/resourceIndex';
 import { parseTypeRef, xAttr } from '../xutil';
 import { elementBType, parsePath, walkPath, type PathWalk } from './bindingPath';
 import type { ProjEnv } from './project';
-import { elementXType, namedElement, resolveXType, xTypeToB, type BType, type XType } from './xtypes';
+import { elementXType, namedElement, resolveXType, typeByUri, xTypeToB, type BType, type XType } from './xtypes';
 
 export type DcKind = 'design' | 'datatype' | 'element' | 'item' | 'codebehind' | 'resource' | 'source' | 'none' | 'unknown';
 
@@ -72,17 +72,7 @@ export function bindingParts(env: ProjEnv, ext: MarkupExtension): BindingParts {
 }
 
 export function entryXType(env: ProjEnv, e: ResEntry): XType | undefined {
-  if (!e.typeUri) return undefined;
-  const nsId = env.cat.nsIdForUri(e.typeUri);
-  if (nsId) {
-    const t = env.cat.getType(nsId, e.typeName);
-    return t ? { kind: 'cat', type: t } : undefined;
-  }
-  for (const ns of env.p.q.namespacesForUri(e.typeUri) ?? []) {
-    const info = env.p.q.findType(`${ns}.${e.typeName}`);
-    if (info) return { kind: 'cs', info };
-  }
-  return undefined;
+  return e.typeUri ? typeByUri(env, e.typeUri, e.typeName) : undefined;
 }
 
 function designType(env: ProjEnv, n: XamlElement): DcResult | undefined {

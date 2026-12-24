@@ -20,7 +20,18 @@ Headless run of the whole suite: `node scripts/xaml-project-checks.mjs` (esbuild
 ## Extension points added to X1 (additive, documented)
 * `service/hooks.ts`: `serviceHooks.register({ id, hover?, diagnose?, symbols? })`, and `docKeys` (the key a document was parsed under = Monaco model URI).
 * `CompletionEntry.additionalEdits` (extra edits, e.g. `xmlns:`), `CompletionEntry.command` (`xaml.createHandler`).
-* `completionContributors` (X1) is used for xmlns, types, local attributes, x:Class, DataType, binding paths, resources, TemplateBinding, event handlers.
+* `completionContributors` (X1) is used for xmlns, types, x:Class, DataType, binding paths, resources, TemplateBinding, event handlers.
+
+## Project types as catalog types
+
+Completion, value completion, `Setter`/`Trigger`, property elements, diagnostics, hover and semantic tokens read **catalog** types only. Project types reach them through an overlay, not through separate providers:
+
+* `core/typeAdapter.ts`: one C# type → one `CatalogType` with its *own* members (CLR and dependency properties with value kinds and enums, read-only DPs, events including routed ones, `RegisterAttached` + `Get`/`Set`, `[ContentProperty]`, XML doc summaries, `[Obsolete]`, `[EditorBrowsable(Never)]`). Inheritance is the catalog's normal `base` walk down to the framework type. A partial class without a base takes it from the root of its `x:Class` XAML.
+* `core/projectCatalog.ts`: `ProjectCatalog`, one per `WpfProject` and shared catalog. Project xmlns URIs map to namespace ids `cs:<CLR ns>[|…]`; types are adapted lazily and cached until `CsIndex.version` (or the shared catalog `version`) changes. It never writes to the shared catalog. A project enum that reuses a catalog enum's name with other members is keyed by its full name.
+* **Precedence**: source wins over reflected (`--dump-catalog`) data for the same type; reflected data only fills gaps, and supplies types the index does not have.
+* **Scoping**: `ServiceHook.catalog(doc, catalog)` gives the language service the owning project's overlay; `envFor` does the same for providers (`env.cat`). `resolveXType` asks the C# index first, then the catalog.
+* **Conservative diagnostics**: an unresolved base, a member-generating attribute (`[DependencyProperty]` generators) or an unfinished scan makes the type open: no unknown-member reports.
+* Project attached properties are offered with their prefix (`local:Owner.Name`), never unprefixed. Attached *events* and attribute-name go-to-definition are not modelled.
 
 ## Index design
 * **When**: only after the first XAML file opens in a project whose `ProjectModel.kind === 'wpf'` or `UseWPF=true`. Never at startup.
@@ -47,7 +58,7 @@ Paths: segments split on `.`; `[i]` ⇒ element type; `(Attached.Prop)` and `/` 
 `visibleAt(file, offset, mode)`: own `X.Resources` of the element and each ancestor (nearest first) → root → `Application.Resources` of `App.xaml`. Inside one dictionary own entries beat merged ones, later `MergedDictionaries` beat earlier ones. `Source` forms: `Themes/A.xaml` (relative to the containing file), `/Themes/A.xaml` (project root), `pack://application:,,,/Themes/A.xaml`, `pack://application:,,,/Assembly;component/Themes/A.xaml` (assembly = owning or referenced project; any other assembly ⇒ scope *incomplete*). Merge cycles are cut. `static` mode applies load order: entries of the live file that end after the usage are *forward references*. Implicit keys: `Style TargetType`, `DataTemplate DataType`, `x:Key="{x:Type T}"`. Fallback: dictionaries not merged into the scope are listed as “(project-wide)”, ranked last; an incomplete scope only produces hints.
 
 ## Diagnostics (codes)
-`wpf.resourceNotFound` (warning for StaticResource), `wpf.resourceForward`, `wpf.bindingPath` (hint by default, only on fully resolved, closed chains), `wpf.elementName`, `wpf.converterType`, `wpf.handlerMissing` (quick fix creates it), `wpf.classNotFound`, `wpf.unknownLocalType`, `wpf.unknownNamespace`, `wpf.duplicateMerged` (info), `wpf.mergeCycle`. Built-in X1 “unknown element/attribute” hints are suppressed for project types. Settings: `xaml.project.bindingDiagnostics`, `xaml.project.resourceDiagnostics`.
+`wpf.resourceNotFound` (warning for StaticResource), `wpf.resourceForward`, `wpf.bindingPath` (hint by default, only on fully resolved, closed chains), `wpf.elementName`, `wpf.converterType`, `wpf.handlerMissing` (quick fix creates it), `wpf.classNotFound`, `wpf.unknownLocalType`, `wpf.unknownNamespace`, `wpf.duplicateMerged` (info), `wpf.mergeCycle`. Built-in X1 “unknown element/property/attribute” hints are kept for a project type only when its whole base chain is resolved and the first scan finished; otherwise they are suppressed. Settings: `xaml.project.bindingDiagnostics`, `xaml.project.resourceDiagnostics`.
 
 ## Event handlers
 Completion on an event attribute lists compatible methods of the `x:Class` partial (`(object, XArgs)`) and `<New> Name_Event` (name = `x:Name or Type` + `_` + event, made unique). Accepting runs `xaml.createHandler`: `planHandlerInsertion` re-parses the target file, finds the class body (block or file-scoped namespace), keeps EOL (CRLF/LF), indent unit (tabs/spaces) and blank-line rhythm, adds `using System.Windows[.Input|.Controls];` (sorted, `System` first) only when neither the file, global usings, implicit usings nor the namespace provide it, uses `async void` + `await Task.CompletedTask;` for `…Async` names, and goes through `applyWorkspaceEdit` (open model = one undo step, closed file = FS with encoding/BOM kept).

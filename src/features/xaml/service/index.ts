@@ -54,6 +54,18 @@ export function createXamlLanguageService(deps: ServiceDeps): XamlLanguageServic
   const cache = new Map<string, XamlDocument>();
   const settings = (): XamlSettings => deps.settings();
 
+  const scoped = (doc: XamlDocument): Catalog => {
+    for (const h of serviceHooks.all()) {
+      try {
+        const c = h.catalog?.(doc, catalog);
+        if (c) return c;
+      } catch {
+        // a broken hook must never break the editor
+      }
+    }
+    return catalog;
+  };
+
   const svc: XamlLanguageService = {
     catalog,
     parse(text, version, key) {
@@ -82,16 +94,17 @@ export function createXamlLanguageService(deps: ServiceDeps): XamlLanguageServic
     complete(doc, offset, env = {}) {
       if (!settings().enabled || svc.mode(doc).mode !== 'wpf') return [];
       const ctx = completionContext(doc, offset);
+      const cat = scoped(doc);
       let out: CompletionEntry[] = [];
       switch (ctx.kind) {
-        case 'element': out = completeElements(catalog, doc, ctx); break;
+        case 'element': out = completeElements(cat, doc, ctx); break;
         case 'endTag': out = completeEndTag(ctx); break;
-        case 'attributeName': out = completeAttributes(catalog, doc, ctx, settings(), wpfMajorForDoc(doc)); break;
-        case 'attributeValue': out = completeAttributeValue(catalog, doc, ctx, env); break;
-        case 'markup': out = completeMarkup(catalog, doc, ctx, env); break;
+        case 'attributeName': out = completeAttributes(cat, doc, ctx, settings(), wpfMajorForDoc(doc)); break;
+        case 'attributeValue': out = completeAttributeValue(cat, doc, ctx, env); break;
+        case 'markup': out = completeMarkup(cat, doc, ctx, env); break;
         default: break;
       }
-      const extra = runContributors({ ctx, doc, offset, catalog, env });
+      const extra = runContributors({ ctx, doc, offset, catalog: cat, env });
       if (extra.length) {
         const seen = new Set(out.map((e) => `${e.kind}:${e.label}`));
         for (const e of extra) if (!seen.has(`${e.kind}:${e.label}`)) out.push(e);
@@ -101,7 +114,8 @@ export function createXamlLanguageService(deps: ServiceDeps): XamlLanguageServic
     },
     hover(doc, offset) {
       if (svc.mode(doc).mode !== 'wpf') return null;
-      const input = { doc, key: docKeys.get(doc), catalog, settings: settings() };
+      const cat = scoped(doc);
+      const input = { doc, key: docKeys.get(doc), catalog: cat, settings: settings() };
       for (const h of serviceHooks.all()) {
         try {
           const r = h.hover?.(input, offset);
@@ -110,15 +124,16 @@ export function createXamlLanguageService(deps: ServiceDeps): XamlLanguageServic
           // a broken hook must never break hover
         }
       }
-      return hoverAt(catalog, doc, offset);
+      return hoverAt(cat, doc, offset);
     },
     diagnose(doc) {
       const s = settings();
       if (!s.enabled) return [];
       const wpf = svc.mode(doc).mode === 'wpf';
-      let out = diagnoseDocument(catalog, doc, s, s.diagnosticsEnabled && wpf, wpfMajorForDoc(doc));
+      const cat = scoped(doc);
+      let out = diagnoseDocument(cat, doc, s, s.diagnosticsEnabled && wpf, wpfMajorForDoc(doc));
       if (!wpf) return out;
-      const input = { doc, key: docKeys.get(doc), catalog, settings: s };
+      const input = { doc, key: docKeys.get(doc), catalog: cat, settings: s };
       for (const h of serviceHooks.all()) {
         try {
           if (h.diagnose) out = h.diagnose(input, out);
@@ -129,9 +144,10 @@ export function createXamlLanguageService(deps: ServiceDeps): XamlLanguageServic
       return out;
     },
     symbols(doc) {
-      let out = documentSymbols(catalog, doc);
+      const cat = scoped(doc);
+      let out = documentSymbols(cat, doc);
       if (svc.mode(doc).mode !== 'wpf') return out;
-      const input = { doc, key: docKeys.get(doc), catalog, settings: settings() };
+      const input = { doc, key: docKeys.get(doc), catalog: cat, settings: settings() };
       for (const h of serviceHooks.all()) {
         try {
           if (h.symbols) out = h.symbols(input, out);
@@ -144,7 +160,7 @@ export function createXamlLanguageService(deps: ServiceDeps): XamlLanguageServic
     folding: (doc) => foldingRanges(doc),
     selection: (doc, offset) => selectionChain(doc, offset),
     linkedEditing: (doc, offset) => linkedNameRanges(doc, offset),
-    semanticTokens: (doc) => (svc.mode(doc).mode === 'wpf' ? semanticTokens(catalog, doc) : []),
+    semanticTokens: (doc) => (svc.mode(doc).mode === 'wpf' ? semanticTokens(scoped(doc), doc) : []),
     autoClose: (doc, offset, typed) => autoCloseEdit(doc, offset, typed),
   };
   return svc;
