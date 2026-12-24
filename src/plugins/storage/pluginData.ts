@@ -56,7 +56,8 @@ export class PluginDataStore implements PluginStorage {
 
   get<T = unknown>(key: string): Promise<T | undefined> {
     return this.serial(async () => {
-      const value = (await this.load())[key];
+      const data = await this.load();
+      const value = Object.hasOwn(data, key) ? data[key] : undefined;
       return value === undefined ? undefined : (JSON.parse(JSON.stringify(value)) as T);
     });
   }
@@ -74,7 +75,7 @@ export class PluginDataStore implements PluginStorage {
   delete(key: string): Promise<void> {
     return this.serial(async () => {
       const data = await this.load();
-      if (!(key in data)) return;
+      if (!Object.hasOwn(data, key)) return;
       const { [key]: _removed, ...rest } = data;
       await this.flush(rest);
       this.cache = rest;

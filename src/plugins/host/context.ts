@@ -175,6 +175,8 @@ export function createContext(args: ContextArgs): PluginContext<unknown> {
               return state.command;
             },
             set command(v: string | undefined) {
+              // A click must not become a way around "plugins may only execute their own commands".
+              if (v !== undefined && !ownCommand(v)) throw new PermissionError(id, 'editor.commands', `bind a status bar item to the foreign command "${v}"`);
               state.command = v;
               push();
             },
