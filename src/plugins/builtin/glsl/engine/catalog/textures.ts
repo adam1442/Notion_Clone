@@ -148,7 +148,7 @@ function shadowRows(add: Adder): void {
     ['sampler2DArrayShadow', 4, '130 es300', 2, false],
   ];
   for (const [sampler, coords, availability, offset, lod] of shapes) {
-    const derivative = offset === 1 || (offset === 2 && !sampler.includes('Array') && !sampler.includes('Rect')) ? 'float' : offset === 0 ? 'vec3' : 'vec2';
+    const derivative = sampler.includes('1D') ? 'float' : sampler.includes('Cube') ? 'vec3' : 'vec2';
     t(availability, `float texture(${sampler} sampler, vec${coords} P)`);
     if (!sampler.includes('Rect') && !sampler.includes('2DArray')) {
       t(`${availability} stage=deriv`, `float texture(${sampler} sampler, vec${coords} P, float bias)`);
@@ -186,14 +186,14 @@ function shadowRows(add: Adder): void {
 }
 
 function legacyRows(add: Adder): void {
-  const availability = '110 es100 until=150 esuntil=300 dep=130 vk=never';
+  const availability = '110 es100 until=420 esuntil=300 dep=130 vk=never';
   const doc = (replacement: string): string => `Legacy sampling function, replaced by ${replacement}.`;
-  const desktopOnly = '110 until=150 dep=130 vk=never';
+  const desktopOnly = '110 until=420 dep=130 vk=never';
   const lodStage = `${availability} stage=vert`;
   for (const [name, sampler, coords, proj, where] of [
     ['texture1D', 'sampler1D', 'float', ['vec2', 'vec4'], desktopOnly],
     ['texture2D', 'sampler2D', 'vec2', ['vec3', 'vec4'], availability],
-    ['texture3D', 'sampler3D', 'vec3', ['vec4'], '110 es- ext=GL_OES_texture_3D until=150 dep=130 vk=never'],
+    ['texture3D', 'sampler3D', 'vec3', ['vec4'], '110 es- ext=GL_OES_texture_3D until=420 dep=130 vk=never'],
     ['textureCube', 'samplerCube', 'vec3', [], availability],
     ['texture2DRect', 'sampler2DRect', 'vec2', ['vec3', 'vec4'], '- ext=GL_ARB_texture_rectangle'],
   ] as Array<[string, string, string, string[], string]>) {

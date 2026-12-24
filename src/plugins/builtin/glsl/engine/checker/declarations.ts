@@ -193,6 +193,8 @@ export function interfaceType(ctx: CheckContext, type: GType, direction: 'in' | 
 }
 
 function addLocation(ctx: CheckContext, state: InterfaceState, use: LocationUse): void {
+  // OpenGL allows vertex attributes to alias; everywhere else an overlap is an error.
+  const severity = use.direction === 'in' && ctx.target.stage === 'vertex' && ctx.target.api !== 'vulkan' ? 'warning' : 'error';
   const clash = state.locations.find(
     (other) =>
       other.direction === use.direction &&
@@ -204,6 +206,7 @@ function addLocation(ctx: CheckContext, state: InterfaceState, use: LocationUse)
   );
   if (clash) {
     ctx.report('GLSL4006', `Location ${Math.max(use.start, clash.start)} of '${use.name}' overlaps '${clash.name}'`, use.node, {
+      severity,
       related: [{ fileId: clash.node.fileId, range: clash.node.range, message: `'${clash.name}' is here` }],
     });
   }
@@ -243,7 +246,7 @@ function checkStorage(ctx: CheckContext, names: readonly string[], node: Variabl
       ctx.report('GLSL4001', `Compute shaders have no user-defined '${name}' variables`, at);
     }
     if (name === 'attribute' || name === 'varying') {
-      reportAvailability(ctx, name, name === 'attribute' ? '110 es100 until=140 esuntil=300 dep=130 stage=vert vk=never' : '110 es100 until=140 esuntil=300 dep=130 vk=never', at);
+      reportAvailability(ctx, name, name === 'attribute' ? '110 es100 until=420 esuntil=300 dep=130 stage=vert vk=never' : '110 es100 until=420 esuntil=300 dep=130 vk=never', at);
     }
   }
 }

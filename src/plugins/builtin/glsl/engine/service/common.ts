@@ -110,20 +110,25 @@ export function nodePath(model: SemanticModel, offset: number): Node[] {
   return path;
 }
 
+const typeSymbols = new WeakMap<SemanticModel, Map<number, GlslSymbol>>();
+
 /** The struct / block symbol whose type is `type`. */
 export function typeSymbol(model: SemanticModel, type: GType): GlslSymbol | null {
   if (type.kind !== 'struct') {
     return null;
   }
-  return (
-    model.analysis.bind.symbols.find((s) => {
-      if (s.kind !== 'struct' && s.kind !== 'interfaceBlock') {
-        return false;
+  let map = typeSymbols.get(model);
+  if (!map) {
+    map = new Map();
+    for (const symbol of model.analysis.bind.symbols) {
+      const own = symbol.kind === 'struct' || symbol.kind === 'interfaceBlock' ? model.semantic.symbolTypes.get(symbol.id) : undefined;
+      if (own?.kind === 'struct') {
+        map.set(own.id, symbol);
       }
-      const own = model.semantic.symbolTypes.get(s.id);
-      return own?.kind === 'struct' && own.id === type.id;
-    }) ?? null
-  );
+    }
+    typeSymbols.set(model, map);
+  }
+  return map.get(type.id) ?? null;
 }
 
 export interface Occurrence {
@@ -210,9 +215,13 @@ export function symbolType(model: SemanticModel, symbol: GlslSymbol): string {
 }
 
 export function applyEdits(text: string, edits: readonly TextEdit[]): string {
-  let out = text;
-  for (const edit of [...edits].sort((a, b) => b.start - a.start || b.end - a.end)) {
-    out = out.slice(0, edit.start) + edit.text + out.slice(edit.end);
+  const pieces: string[] = [];
+  let cursor = 0;
+  // Stable: several insertions at one offset appear in the order given.
+  for (const edit of [...edits].sort((a, b) => a.start - b.start || a.end - b.end)) {
+    pieces.push(text.slice(cursor, edit.start), edit.text);
+    cursor = Math.max(cursor, edit.end);
   }
-  return out;
+  pieces.push(text.slice(cursor));
+  return pieces.join('');
 }

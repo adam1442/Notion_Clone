@@ -57,6 +57,7 @@ const SNIPPETS: Snippet[] = [
   snippet('normalmap', 'Normal mapping', 'vec3 applyNormalMap(sampler2D map, vec2 uv, vec3 normal, vec3 tangent)\n{\n\tvec3 n = normalize(normal);\n\tvec3 t = normalize(tangent - n * dot(n, tangent));\n\tvec3 sampled = texture(map, uv).xyz * 2.0 - 1.0;\n\treturn normalize(mat3(t, cross(n, t), n) * sampled);\n}', { availability: MODERN }),
   snippet('pcf', 'PCF shadow kernel', 'float pcf(sampler2DShadow map, vec3 coord)\n{\n\tvec2 texel = 1.0 / vec2(textureSize(map, 0));\n\tfloat sum = 0.0;\n\tfor (int y = -1; y <= 1; y++) {\n\t\tfor (int x = -1; x <= 1; x++) {\n\t\t\tsum += texture(map, vec3(coord.xy + vec2(x, y) * texel, coord.z));\n\t\t}\n\t}\n\treturn sum / 9.0;\n}', { availability: MODERN }),
   snippet('shadertoy', 'ShaderToy wrapper', 'uniform vec3 iResolution;\nuniform float iTime;\nout vec4 outColor;\n\nvoid mainImage(out vec4 fragColor, in vec2 fragCoord)\n{\n\t$0\n}\n\nvoid main()\n{\n\tmainImage(outColor, gl_FragCoord.xy);\n}', { stages: ['fragment'], availability: MODERN }),
+  snippet('debugPrintfEXT', 'debugPrintfEXT (validation layers)', 'debugPrintfEXT("${1:value = %f}", ${2:value});', { scope: 'statement', availability: '- ext=GL_EXT_debug_printf' }),
   snippet('if', 'if statement', 'if (${1:condition}) {\n\t$0\n}', { scope: 'statement' }),
   snippet('ifelse', 'if / else', 'if (${1:condition}) {\n\t$2\n} else {\n\t$0\n}', { scope: 'statement' }),
   snippet('for', 'for loop', 'for (int ${1:i} = 0; ${1:i} < ${2:count}; ${1:i}++) {\n\t$0\n}', { scope: 'statement' }),

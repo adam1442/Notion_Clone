@@ -3,6 +3,7 @@ import { childrenOf, walk } from '../ast';
 import type { Expression, FunctionDefinition, Node, VariableDeclaration } from '../ast';
 import { ERROR, BOOL, isError, typeName, typesEqual } from '../types/model';
 import type { GType } from '../types/model';
+import type { GlslSymbol } from '../symbols';
 import type { CheckContext } from './context';
 import { checkVariableDeclaration } from './declarations';
 import type { InterfaceState } from './declarations';
@@ -179,7 +180,7 @@ function statement(ctx: CheckContext, state: InterfaceState, node: Node, flow: F
  */
 function uninitialisedLocals(ctx: CheckContext, definition: FunctionDefinition): void {
   const loops: Node[] = [];
-  const locals: Array<{ symbolId: number; name: string }> = [];
+  const locals: GlslSymbol[] = [];
   walk(definition.body, (node) => {
     if (node.kind === 'ForStatement' || node.kind === 'WhileStatement' || node.kind === 'DoWhileStatement') {
       loops.push(node);
@@ -189,14 +190,13 @@ function uninitialisedLocals(ctx: CheckContext, definition: FunctionDefinition):
         const symbol = ctx.bind.symbolOfDeclaration.get(declarator.name.id);
         const type = symbol ? (ctx.symbolTypes.get(symbol.id) ?? ERROR) : ERROR;
         if (symbol && !declarator.initializer && (type.kind === 'scalar' || type.kind === 'vector' || type.kind === 'matrix')) {
-          locals.push({ symbolId: symbol.id, name: symbol.name });
+          locals.push(symbol);
         }
       }
     }
   });
   for (const local of locals) {
-    const symbol = ctx.bind.symbols.find((s) => s.id === local.symbolId);
-    const references = symbol ? [...symbol.references].sort((a, b) => a.range.start - b.range.start) : [];
+    const references = [...local.references].sort((a, b) => a.range.start - b.range.start);
     const first = references[0];
     if (!first?.node || first.viaMacro || first.access !== 'read' || ctx.outArguments.has(first.node.id) || isWriteTarget(first.node)) {
       continue;

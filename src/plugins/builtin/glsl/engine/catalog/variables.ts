@@ -96,8 +96,8 @@ const VARIABLES = `
 - ext=GL_EXT_fragment_shading_rate stage=vert,geom,mesh | out int gl_PrimitiveShadingRateEXT | Shading rate of the primitive.
 - ext=GL_EXT_multiview,GL_OVR_multiview | in int gl_ViewIndex | Index of the view being rendered (multiview).
 - ext=GL_EXT_device_group | in int gl_DeviceIndex | Index of the executing device in a device group.
-110 es100 until=150 esuntil=300 dep=130 stage=frag vk=never | out vec4 gl_FragColor | Legacy colour output; declare an 'out vec4' instead.
-110 es100 until=150 esuntil=300 dep=130 stage=frag vk=never | out vec4 gl_FragData[] | Legacy multiple render target outputs.
+110 es100 until=420 esuntil=300 dep=130 stage=frag vk=never | out vec4 gl_FragColor | Legacy colour output; declare an 'out vec4' instead.
+110 es100 until=420 esuntil=300 dep=130 stage=frag vk=never | out vec4 gl_FragData[] | Legacy multiple render target outputs.
 - ext=GL_EXT_frag_depth stage=frag | out float gl_FragDepthEXT | Depth output for GLSL ES 1.00.
 430 es310 ext=GL_ARB_compute_shader,GL_EXT_mesh_shader stage=computelike | in uvec3 gl_NumWorkGroups | Number of work groups of the dispatch.
 430 es310 ext=GL_ARB_compute_shader,GL_EXT_mesh_shader stage=computelike | in uvec3 gl_WorkGroupID | Id of this work group.

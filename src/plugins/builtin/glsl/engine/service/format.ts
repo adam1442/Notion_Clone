@@ -116,7 +116,9 @@ export function formatEdits(text: string, partial: Partial<FormatOptions> = {}):
       } else if (braceInline) {
         breaks = false;
       } else if (value === '{') {
-        breaks = options.braceStyle === 'allman' || previous.text === '{' || previous.text === ';' || previous.text === '}';
+        // Stroustrup puts the brace of a function body on its own line.
+        const functionBody = options.braceStyle === 'stroustrup' && braces.length === 0 && previous.text === ')' && lastClosed.paren !== 'layout';
+        breaks = options.braceStyle === 'allman' || functionBody || previous.text === '{' || previous.text === ';' || previous.text === '}';
       } else if (previous.text === '{' && !top?.inline) {
         breaks = !(value === '}' && !gap.includes('\n'));
       } else if (value === '}' && !closing?.inline) {
@@ -174,7 +176,8 @@ export function formatEdits(text: string, partial: Partial<FormatOptions> = {}):
       if ([';', ',', ')', ']', '.'].includes(value) || ['(', '[', '.'].includes(p)) {
         space = layoutParen && options.spacesInLayoutParens ? ' ' : '';
       } else if (value === '[') {
-        space = '';
+        // `[[unroll]]` attributes keep their distance from what precedes them.
+        space = tokens[i + 1]?.text === '[' && /[)};{]$/.test(p) ? ' ' : '';
       } else if (value === '(') {
         const keyword = CONTROL.has(p);
         space = keyword ? (options.spaceAfterKeyword ? ' ' : '') : /^[A-Za-z_\])]/.test(p) && p !== 'return' ? '' : ' ';
@@ -338,5 +341,5 @@ export function formatOnType(text: string, offset: number, character: string, op
   }
   const end = character === '\n' ? Math.max(0, offset - 1) : offset;
   // The caret's own (still empty) line is left alone.
-  return formatRange(text, { start: Math.max(0, start), end }, options).filter((e) => e.end <= end);
+  return formatRange(text, { start: Math.max(0, start), end }, options).filter((e) => e.end <= end && !(e.start === text.length && e.end === text.length));
 }

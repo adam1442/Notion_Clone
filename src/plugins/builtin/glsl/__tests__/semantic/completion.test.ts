@@ -99,7 +99,7 @@ const CASES: Case[] = [
   ['version filtered functions', main('float a = $|$'), '!fma !texelFetchOffset~missing sin', v330],
   ['extension adds functions', '#extension GL_ARB_gpu_shader5 : require\n' + main('float a = $|$'), 'fma', v330],
   ['legacy names offered in 1.20', main('vec4 a = $|$'), 'texture2D !texelFetch', v120],
-  ['no legacy names in core', main('vec4 a = $|$'), 'texture !texture2D !gl_FragColor', v330],
+  ['no legacy names in core', main('vec4 a = $|$'), 'texture !texture2D !gl_FragColor', { version: '430 core' }],
   ['macros with parameters', '#define SQ(x) ((x)*(x))\n' + main('float a = $|$'), 'SQ'],
   ['statement keywords at statement start', main('$|$'), 'if for while return switch float discard !break !case !else'],
   ['break inside loops only', main('for (;;) { $|$ }'), 'break continue'],

@@ -102,7 +102,7 @@ GLSL4004 | error | Layout qualifier not allowed | The identifier does not apply 
 GLSL4005 | error | Layout value | The identifier requires (or forbids) a non-negative constant value. | layout(location) | layout(location = 0)
 GLSL4006 | error | Location overlap | Two variables use the same interface location. | location = 0 twice | location = 0 and 1
 GLSL4007 | warning | Binding overlap | Two resources use the same binding point. | binding = 0 twice | binding = 0 and 1
-GLSL4008 | error | Conflicting qualifiers | The qualifiers exclude each other. | layout(std140, std430) | layout(std430)
+GLSL4008 | warning | Conflicting qualifiers | The qualifiers exclude each other; only the last one takes effect. | layout(std140, std430) | layout(std430)
 GLSL4009 | error | Missing precision | ES fragment shaders have no default float precision. | out vec4 c; | precision highp float;\\nout vec4 c;
 GLSL4010 | error | Storage qualifier at local scope | Interface qualifiers are global only. | void f() { uniform float u; } | uniform float u;
 GLSL4011 | error | Stage interface mismatch | An input has no matching output in the previous stage. | in vec3 vN; // previous writes vec4 vN | make the types equal

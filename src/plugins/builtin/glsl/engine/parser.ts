@@ -569,9 +569,21 @@ class Parser extends ExpressionParser {
       return this.make<Statement & { kind: 'ExpressionStatement' }>('ExpressionStatement', this.markOf(error), { expression: error });
     }
     try {
+      this.skipAttributes();
       return this.parseStatementInner();
     } finally {
       this.leave();
+    }
+  }
+
+  /** `[[unroll]]`, `[[branch, flatten]]` (GL_EXT_control_flow_attributes) are hints: consumed, not kept in the tree. */
+  private skipAttributes(): void {
+    while (this.tok.text === '[' && this.tokens[this.pos + 1]?.text === '[') {
+      let depth = 0;
+      do {
+        depth += this.tok.text === '[' ? 1 : this.tok.text === ']' ? -1 : 0;
+        this.advance();
+      } while (depth > 0 && this.tok.kind !== 'eof' && !';{'.includes(this.tok.text));
     }
   }
 

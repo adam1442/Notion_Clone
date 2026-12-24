@@ -213,7 +213,7 @@ genType fwidthCoarse(genType p) | fwidth built from the coarse derivatives. | 45
 genType interpolateAtCentroid(genType interpolant) | Samples an input at a location inside both the pixel and the primitive.
 genType interpolateAtSample(genType interpolant, int sample) | Samples an input at the position of one MSAA sample.
 genType interpolateAtOffset(genType interpolant, vec2 offset) | Samples an input at an offset from the pixel centre.
-# noise | 110 until=150 dep=130 | gl4
+# noise | 110 until=420 dep=130 | gl4
 float noise1(genType x) | Deprecated noise function; most drivers return 0.
 vec2 noise2(genType x) | Deprecated noise function; most drivers return 0.
 vec3 noise3(genType x) | Deprecated noise function; most drivers return 0.
