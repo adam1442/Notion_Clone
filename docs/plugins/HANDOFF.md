@@ -447,3 +447,7 @@ node scripts/contrast-audit.mjs
 * Add tool/validator settings in `editor/settings.ts`; run processes from the main thread (`app/`), respecting Trust.
 * External diagnostics: publish through `markerPipeline` with their own owner, or merge in `controller.publish`.
 * `controller.targetFor(path)` gives the chosen target; `controller.siblings(path)` the program files.
+
+### CI evidence (code commit `606fd34`)
+ci-check [51477300675](https://github.com/adam1442/Notion_Clone/actions/runs/51477300675) ✔ · Build Windows portable (x64)
+[51477297450](https://github.com/adam1442/Notion_Clone/actions/runs/51477297450) ✔. Later commits only change documentation.
