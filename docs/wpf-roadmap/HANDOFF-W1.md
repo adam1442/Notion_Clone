@@ -1,5 +1,7 @@
 # HANDOFF W1 — XAML typing layer
 
+> **Historical document.** Demo workspaces, simulated browser backends, `#/dev/*` pages and ad-hoc check scripts mentioned below no longer exist; see `docs/BUILD.md` and `npm run verify` for the current way to check the product.
+
 ## What changed (per file)
 | File | Change |
 |---|---|

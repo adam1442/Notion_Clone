@@ -1,5 +1,7 @@
 # HANDOFF W3 — real-WPF preview engine: runtime, fonts, polyfills, protocol v2, diagnostics
 
+> **Historical document.** Demo workspaces, simulated browser backends, `#/dev/*` pages and ad-hoc check scripts mentioned below no longer exist; see `docs/BUILD.md` and `npm run verify` for the current way to check the product.
+
 Suites: `node scripts/run-wpf-roadmap-checks.mjs` → all PASS (new line **"W3 preview v2 / fonts / runtime" = 79 assertions**, `scripts/xaml-w3-checks.ts`).
 C# (Linux): `dotnet test tools/XamlPreviewHost.Tests` → **155 tests pass** (grid shorthand 56, font reader+rewriter 48, theme 21, path resolver 20, edit map 10). `dotnet build tools/XamlPreviewHost -c Release` → 0 warnings, 0 errors.
 `npx tsc --noEmit` → 0 errors (baseline 0). **`npm run build` → OK** (9.05 MB single file, 29 s). NOTE: W2's "OOM at the end of the transform stage" was **not** the box: the .NET build servers (MSBuild/VBCSCompiler node reuse) stay resident after `dotnet build` and eat ~0.7 GB; `dotnet build-server shutdown` first, then `NODE_OPTIONS=--max-old-space-size=1700 npm run build` works on the 2 GB sandbox (VERIFIED; also the cause of W2's failure is HYPOTHESIS-confirmed, W2 had run dotnet builds before).

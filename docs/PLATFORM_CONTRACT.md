@@ -8,7 +8,7 @@ Source of truth: `src/platform/types.ts`. UI code obtains the platform through `
 - **Errors**: `FsError` with `code` ∈ `ENOENT | EEXIST | ENOTDIR | EISDIR | ENOTEMPTY | EINVAL | EPERM`.
 - **Watching**: `watch()` delivers *batches* (coalesced, ≤ ~30 ms). Renames carry `oldPath`. Directory operations emit a single change for the top path.
 - **Bytes first**: file IO is `Uint8Array`; text helpers live in `platform/fsUtils.ts` (`readText`, `writeText`).
-- **Git and `dotnet` are TypeScript layers over `ProcessService`** (justification: keeps the Rust side thin and generic; the web demo swaps the entire layer with fakes).
+- **Git and `dotnet` are TypeScript layers over `ProcessService`** (justification: keeps the Rust side thin and generic; the browser build has no such layer because it cannot run programs).
 - **LSP**: `LspTransport` moves one JSON-RPC message per `send` / `onMessage`; `Content-Length` framing belongs to the host.
 - **Process semantics**: `spawn` streams stdout/stderr chunks; `run` buffers and supports `timeoutMs`; `which` resolves via PATH(EXT). `killTreeOnExit` / `kill(true)` must terminate the whole process tree (Windows job object).
 - **Memory**: `SystemService.memory()` reports app + child process memory for the status-bar indicator.
@@ -17,9 +17,9 @@ Source of truth: `src/platform/types.ts`. UI code obtains the platform through `
 | Service | Web behaviour |
 |---|---|
 | fs | `MemoryFs` (Map tree, mtimes, real coalesced watchers) |
-| process | `FakeProcess`: simulated `dotnet` (version/SDKs/info, build, run, test, new, restore, package commands over MemoryFs — `platform/web/simDotnet.ts`), everything else exit 127; fake PIDs |
-| pty | `SimulatedShell` (agent 5): pwsh/powershell/cmd/git-bash profiles, line editing, built-ins + simulated dotnet/git; `PtyHandle.pid` optional |
-| lsp | `DemoLspHost` stub (agent 3) |
+| process | unavailable (`platform/web/unavailable.ts`): no program can run in a browser |
+| pty | unavailable |
+| lsp | unavailable |
 | search | `MemorySearch` over MemoryFs (regex, whole word, include/exclude globs, `.gitignore`) |
 | system | `capabilities` all false; `memory()` uses `performance.memory` when available |
 | dialog | `window.prompt` |

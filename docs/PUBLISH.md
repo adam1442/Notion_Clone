@@ -21,7 +21,7 @@ Entry points: Explorer ▸ project ▸ **Publish…**, **Build ▸ Publish…**,
 ## Profile format
 Standard properties are used wherever MSBuild has them, so `dotnet publish -c Release -p:PublishProfile=<name>` and Visual Studio read the file:
 `Configuration, Platform, PublishDir, PublishProtocol=FileSystem, _TargetId=Folder, TargetFramework, RuntimeIdentifier, SelfContained, PublishSingleFile, IncludeNativeLibrariesForSelfExtract, EnableCompressionInSingleFile, PublishReadyToRun, PublishTrimmed, TrimMode, InvariantGlobalization, DebugType, DebugSymbols, SatelliteResourceLanguages, DeleteExistingFiles`.
-Kekenik-only values use `KkExtraFiles`, `KkVersion`, `KkZipAfter` (MSBuild ignores unknown properties). Existing files are edited in place: comments, order, EOL, BOM and unknown properties survive (checked in `scripts/resx-publish-checks.ts`).
+Kekenik-only values use `KkExtraFiles`, `KkVersion`, `KkZipAfter` (MSBuild ignores unknown properties). Existing files are edited in place: comments, order, EOL, BOM and unknown properties survive (checked in `tests/suites/resx-publish.ts`).
 
 ## Command line
 `dotnet publish "<proj>" -c <cfg> [-f <tfm>] [-r <rid>] --self-contained|--no-self-contained -nologo -tl:off -p:PublishProfile=<name>` plus the low-memory / verbosity flags of `DotnetService.flags()`.

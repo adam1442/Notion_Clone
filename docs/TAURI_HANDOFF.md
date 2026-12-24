@@ -1,5 +1,7 @@
 # TAURI_HANDOFF — desktop-readiness audit (agent 8 → agent 9)
 
+> **Historical document.** Demo workspaces, simulated browser backends, `#/dev/*` pages and ad-hoc check scripts mentioned below no longer exist; see `docs/BUILD.md` and `npm run verify` for the current way to check the product.
+
 Everything in the web build talks to the OS only through `src/platform/types.ts` (`Platform`). The web preview implements it in `src/platform/web/*`; `src/platform/tauri/` is the stub to fill in. `getPlatform()` (`src/platform/index.ts`) picks the implementation; `platform.system.capabilities` (`nativeFs/nativePty/nativeLsp`) switches off every demo-only UI (e.g. “Open demo workspace”, the preview-only process numbers).
 
 ## 1. Rust command surface per service interface

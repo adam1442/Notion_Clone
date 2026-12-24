@@ -1,5 +1,7 @@
 # WPF roadmap — relay of five agents (W1 … W5)
 
+> **Historical document.** Demo workspaces, simulated browser backends, `#/dev/*` pages and ad-hoc check scripts mentioned below no longer exist; see `docs/BUILD.md` and `npm run verify` for the current way to check the product.
+
 Goal: turn Kekenik Code into a Rider-class WPF IDE. Each agent reads the newest `HANDOFF-W*.md` first, appends its suites to
 `scripts/run-wpf-roadmap-checks.mjs` and its manual steps to `docs/WINDOWS_TEST_CHECKLIST.md` under "WPF roadmap W<n>".
 

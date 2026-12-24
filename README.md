@@ -174,7 +174,7 @@ The codebase is organized around a small set of architectural boundaries:
 - **UI and feature modules** contain React components and feature-specific presentation.
 - **Stores and services** coordinate application state and actions.
 - **Platform contract** defines the services consumed by the application.
-- **Web platform** provides browser-friendly implementations and simulated services.
+- **Web platform** provides in-memory files and settings for tests and `npm run dev`; services that need a program report that they are unavailable.
 - **Tauri platform** connects the application to native Windows capabilities.
 - **Core utilities** provide shared primitives such as disposables, events, cancellation and asynchronous helpers.
 

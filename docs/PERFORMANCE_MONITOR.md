@@ -15,6 +15,6 @@ Detection order: setting `performance.counters.path` → `<data>/tools/dotnet-co
 Not in scope (no snapshots). The help panel explains `dotnet-gcdump collect -p <pid>`, `dotnet-dump`, PerfView / Visual Studio Diagnostic Tools; `performance.leakTool` names an External Tools entry that gets a **Run leak-hunting tool** button.
 
 ## Verified vs assumed
-* ✅ tsc/build; counter parser self-checks (*Performance Monitor: Run Counter Parser Self-Checks*).
+* ✅ tsc/build; counter parser self-checks (`tests/selfChecks.test.ts`).
 * ⏭ On device: sysinfo CPU numbers vs Task Manager, private bytes semantics, DAP `process` event from netcoredbg, dotnet-counters flags/JSON shape of the installed version, `$(PID)` availability for the leak tool.
 * The browser preview returns synthetic numbers (`WebSystem.processStats`, names end with “(demo)”).

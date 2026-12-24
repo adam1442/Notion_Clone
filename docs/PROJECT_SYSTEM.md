@@ -8,7 +8,7 @@ src/features/project/            pure model + services
   projectLoader.ts                loadProjectModel(path, reader) → ProjectModel (pure given a reader)
   projectService.ts / projectStore.ts / workspaceOpen.ts / session.ts / workspaceWatcher.ts / fileIndex.ts / namespaceService.ts / newItem.ts / dialogs.tsx
   templates/{templates.json,text/**.txt,library.ts,render.ts,types.ts}   editable templates
-  dev/{selfTests,selfTestsParse,ProjectDev,hugeWorkspace}               #/dev/project
+  (checks: tests/checks/project/, run by `npx vitest run tests/selfChecks.test.ts`)
 src/features/explorer/            tree.ts (controller), ExplorerPanel/Row/PackagesView, menus.ts, commands.ts, fileOps.ts, refactor.ts, dialogsUi.tsx, decorations.ts, register.ts
 ```
 

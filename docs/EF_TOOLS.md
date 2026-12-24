@@ -24,7 +24,7 @@ Pattern → explanation + fix buttons: tool missing (install), Design package mi
 Connection strings (Update/Drop override, Scaffold) are passed as process arguments (no shell), **kept in memory only**, never written to settings/history, and replaced by `"***"` in the logged command line. Remember: they are visible to other local processes while the command runs.
 
 ## Verified vs assumed
-* ✅ Self-checked in Node (*Entity Framework: Run Parser Self-Checks*): text/JSON migration parsing, version parsing, name validation, `script` argument shape, secret masking.
+* ✅ Self-checked in Node (`npm test`): text/JSON migration parsing, version parsing, name validation, `script` argument shape, secret masking.
 * 🟡 Option names are from the public EF CLI docs, not from a run (`--output-dir`, `--namespace`, `--idempotent`, `--no-transactions`, `--connection`, `--force`, `--no-build`, `--verbose`, `--framework`, `--configuration`, `--context`, `--startup-project`, `--project`, bundle/optimize/scaffold options).
 * 🟡 `--json` output wrapper (BEGIN/END markers, `data:` prefix) is parsed tolerantly; confirm on a real tool.
-* The web preview has a labelled **demo simulator** (`platform/web/simEf.ts`): install, list, add, remove, update, script, drop. It proves UI flow only.
+* The browser build cannot run `dotnet ef`; the EF tools need the desktop app.

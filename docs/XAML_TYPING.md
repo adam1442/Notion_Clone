@@ -10,8 +10,7 @@ Monaco) and a thin Monaco adapter.
 | Monaco glue | `src/features/xaml/monacoAdapter.ts` | `watchTyping`, `installLinkedEditingOption`, `typingSettings` |
 | Language config | `src/features/xaml/highlight/monarch.ts` | `wordPattern` = `XAML_WORD_PATTERN`, `autoCloseBefore` |
 | Settings | `src/features/xaml/settings.ts`, `service/types.ts` | `xaml.autoCloseTags`, `xaml.linkedEditing`, `xaml.typing.*` |
-| Simulator + properties | `src/features/xaml/dev/typing/*`, `scripts/xaml-typing-checks.ts` | headless |
-| Real-Monaco route | `#/dev/xaml-typing` (`dev/typing/TypingDev.tsx`) | same cases as the simulator (`realCases.ts`) |
+| Simulator + properties | `tests/checks/xaml/typing/*`, `scripts/xaml-typing-checks.ts` | headless |
 
 ## Behaviour table (what the planner does)
 
@@ -31,7 +30,7 @@ inside `""` pairs), `<!--` → `-->`, surround-with, `onEnterRules` (Enter betwe
 `local:Foo`, `my-ns:Fancy-Control.Content`).
 
 ## Why both native linked editing and TagPairSync
-Real-Monaco evidence (`#/dev/xaml-typing`, Monaco 0.58, headless Chromium 161):
+Real-Monaco evidence (recorded with Monaco 0.58 in headless Chromium 161; the harness has since been removed):
 * The option `linkedEditing` is **off by default**; `installLinkedEditingOption` turns it on for XAML models only (other languages keep `false`, asserted).
 * Native alone works **after** the provider debounce (case "native linked editing alone (provider debounce awaited)").
 * Native alone does **not** work when you type right after moving the caret into the name (case "…documents the provider debounce": only one half is renamed), and the provider answers `null` as soon as the names differ.
@@ -51,16 +50,13 @@ insertions (paste, completion items), our own edits. `executeEdits` pushes no un
 ```
 node scripts/run-ts-check.mjs scripts/xaml-typing-checks.ts     # simulator: ~5000 generated cases + scenarios + differential realCases (≈2 s)
 node scripts/run-wpf-roadmap-checks.mjs                          # every suite of the roadmap
-npm run build && NODE_PATH=/tmp/pw/node_modules PLAYWRIGHT_BROWSERS_PATH=/tmp/pw/browsers node scripts/xaml-typing-real.mjs   # real Monaco, headless
 ```
-Properties (each over ~100 fixtures: demo samples, dev fixtures, WPF templates, 43 hand-written edge fixtures + CRLF twins): P1 end tag retyped in full / via `</`;
+Properties (each over ~100 fixtures: XAML samples, fixtures, WPF templates, 43 hand-written edge fixtures + CRLF twins): P1 end tag retyped in full / via `</`;
 P2 `>` retyped never duplicates the end tag, and re-creates it exactly once when it was deleted too; P3 `/>` restored; P4 rename (6 gestures × both directions, ill-formedness
 and single-undo asserted); P5 `=` quotes / no-op with existing value / value typed char by char / attribute retyped; plus scenario tables (S-*) and a random structural-typing fuzz.
 Mutation check: disabling the mirroring or the end-tag guard turns P4/S-rename/S-typing red.
 
-`#/dev/xaml-typing`: open it in the desktop app (or a browser) and read the PASS/FAIL table; `document.body.dataset.typingDone` is `pass`/`fail` for automation.
-
-## Simulator simplifications (also in `dev/typing/buffer.ts` header)
+## Simulator simplifications (also in `tests/checks/xaml/typing/buffer.ts` header)
 Monarch "string" tokens inside attribute values are not modelled (`notIn: ['string']` only sees CDATA); `<!--` pairing, overtype ("always"), delete-pair, surround,
 word-char rule for quotes and `autoCloseBefore` are. Enter = EOL + current indentation + `onEnterRules` with a 4-space unit. No IME, paste, snippets, format-on-type.
 Differences are caught by running the same `realCases.ts` in real Monaco.
@@ -69,4 +65,4 @@ Differences are caught by running the same `realCases.ts` in real Monaco.
 * Planned keystrokes that need the tree (`>` that closes a tag, `</`, a name edit) parse the document: 1 MB ≈ 130 ms (`>`) / 75 ms (rename) on the 2-CPU sandbox; plain keystrokes cost 0 ms and `=`/`/`/`{`/Enter in text content ≈ 0.5 ms. XAML features are off above `xaml.maxFileSizeKB` (500 by default), so the default worst case is about half of that.
 * After the automatic `=""` a user who types `"` anyway overtypes the closing quote (same as Visual Studio).
 * Deleting a start-tag `>` **and** its end tag in a document where an ancestor has the same name cannot be repaired by `>` (the parser pairs `</Grid>` with the innermost `Grid`).
-* `Ctrl+/` on XAML (no line-comment token): Monaco wraps the **selection** in one `<!-- … -->` (not per line) and a second press unwraps it — observed in real Monaco and recorded in the dev route.
+* `Ctrl+/` on XAML (no line-comment token): Monaco wraps the **selection** in one `<!-- … -->` (not per line) and a second press unwraps it — observed in real Monaco.

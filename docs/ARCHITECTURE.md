@@ -123,7 +123,7 @@ UI  commit/ (Commit window)  log/ (Git window: Log, Console, Stash)  ui/ (Branch
 controller.ts  zustand `useGit` (roots, root, status, op, refs, remotes, stashes) + refresh policy + `gitEvents`
       │ getService()
 GitService (types.ts)  ── CliGitService (cli/: runner.ts queue + console ring, ops.ts, CliGitService.ts) → platform().process.spawn('git')
-                      └─ FakeGitService (fake/: fakeData, fakeWorktree, FakeGitService) when !capabilities.nativeFs — labelled DEMO
+                      └─ without `capabilities.nativeFs` there is no Git service: programs cannot run in a browser
 parsers/ (pure) status · log · refs · diff · blame        graph/layout.ts (pure lane assignment)        settings.ts (GIT_SETTING_DEFS)
 ```
 - **Entry points**: `register.ts` registers the Commit (left, Alt+0) and Git (bottom, Alt+9) tool windows, the status-bar widget, actions, Explorer decorations (`registerDecorationProvider({id:'git'})`) and the editor contribution. `GitHost` (Branches popup + `DiffOverlay`) is mounted once in `App`. The toolbar `VcsWidget` is re-exported from `features/git/ui/VcsWidget`.

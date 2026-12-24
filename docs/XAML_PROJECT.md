@@ -1,6 +1,6 @@
 # XAML project intelligence (agent X2)
 
-XAML only becomes useful when it understands the project: view models, resources, code-behind. There is no Roslyn in the browser preview
+XAML only becomes useful when it understands the project: view models, resources, code-behind. There is no Roslyn in a browser
 (and the real server costs hundreds of MB), so X2 adds a **lightweight, in-process C# declaration index** plus a **resource index**, and plugs
 project-aware providers into the X1 language service. Source: `src/features/xaml/project/`.
 
@@ -13,9 +13,9 @@ providers/   completeTypes/completeBinding/completeEvents (contributors) · diag
              related.ts (Go to Related) · outline.ts (Structure) · contribute.ts (registration) · envRegistry.ts
 runtime/     service.ts (files → index, idle slices, overlays, watchers, Power Save) · bridge.ts (Monaco providers) · edits.ts (offset edits → WorkspaceEdit, createHandler)
              actions.ts (Go to Related) · ui.tsx (status widget + rename preview) · settings.ts · stats.ts
-dev/         harness.ts, checksCs.ts, checks2.ts, selfChecks.ts (60 checks), ProjectDev.tsx (route #/dev/xaml-project)
+tests/checks/xaml/project/   harness and self-checks (not shipped)
 ```
-Headless run of the whole suite: `node scripts/xaml-project-checks.mjs` (esbuild bundle, same code as the dev route).
+Headless run of the whole suite: `node scripts/xaml-project-checks.mjs` (esbuild bundle).
 
 ## Extension points added to X1 (additive, documented)
 * `service/hooks.ts`: `serviceHooks.register({ id, hover?, diagnose?, symbols? })`, and `docKeys` (the key a document was parsed under = Monaco model URI).

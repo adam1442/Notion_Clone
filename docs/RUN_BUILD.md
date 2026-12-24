@@ -4,16 +4,16 @@
 ```
 src/features/dotnet/     commands.ts (pure builders) · dotnetInfo.ts (SDK/runtime/global.json, pure) · templateCatalog.ts
                          taskRunner.ts (LineRing, decoder, TaskRunner, registry) · service.ts (DotnetService) · toolSettings.ts (setting defs)
-                         tools.css (all agent-5 styles, prefix kc-) · dev/{selfTests.ts,DotnetDev.tsx}   → route #/dev/dotnet
+                         tools.css (all agent-5 styles, prefix kc-)
 src/features/build/      msbuildParser.ts (pure) · buildService.ts · buildStore.ts · buildMarkers.ts · BuildPanel.tsx · IssueRow.tsx
 src/features/run/        configStore.ts · runService.ts · RunWidget.tsx · EditConfigsDialog.tsx · RunPanel.tsx · ConsoleView.tsx
                          ansi.ts (pure) · logLinks.ts (pure) · openLink.ts · actions.ts · register.ts
 src/features/terminal/   terminalStore.ts (sessions, PTY fan-out, detached buffer) · xtermView.ts (lazy xterm) · TerminalPanel.tsx
 src/features/problems/   model.ts (merge, pure) · useProblems.ts · ProblemsPanel.tsx · widgets.tsx (status bar)
-src/features/nuget/      nugetApi.ts (v3 + cache) · nugetMock.ts (offline demo data) · nugetService.ts · cpmEdit.ts (pure) · outdated.ts (pure) · NuGetPanel.tsx
+src/features/nuget/      nugetApi.ts (v3 + cache) · nugetService.ts · cpmEdit.ts (pure) · outdated.ts (pure) · NuGetPanel.tsx
 src/features/services/   servicesStore.ts (memory polling) · ServicesPanel.tsx (tree + sparklines + Output viewer)
 src/features/tests/      trx.ts (pure) · TestsPanel.tsx (minimal)
-src/platform/web/        simDotnet.ts · simulatedShell.ts · simRegistry.ts · fakeProcess.ts  (SIMULATED backends, browser preview only)
+src/platform/web/        memory files, settings and "unavailable" process/pty/LSP services (tests and `npm run dev`)
 ```
 
 ## Action ids
@@ -25,10 +25,9 @@ src/platform/web/        simDotnet.ts · simulatedShell.ts · simRegistry.ts · 
 | `build.solution` / `build.project` | Ctrl+F9 / Ctrl+Shift+F9 | project: `{projectPath?}` |
 | `build.rebuildSolution/cleanSolution/rebuildProject/cleanProject`, `build.stop` | – | `{projectPath?}` |
 | `build.nextError` / `build.prevError` | F8 / Shift+F8 | – |
-| `build.demo.toggleError` | – | browser demo only |
 | `project.removeReference` | – | `{projectPath, path\|id}` |
 | `terminal.toggle` / `terminal.new` / `terminal.openAt` | Alt+F12 / Ctrl+Shift+` | openAt: `{path, isFile?}` (a file opens its folder) |
-| `problems.open`, `services.open`, `services.showOutput {source:'lsp'\|'app'}`, `lsp.showLog` (overrides agent 3's dev-route hook) | – | – |
+| `problems.open`, `services.open`, `services.showOutput {source:'lsp'\|'app'}`, `lsp.showLog` | – | – |
 | `nuget.open`, `nuget.manage {projectPath}`, `nuget.install {projectPath,id,version?}`, `nuget.restore {projectPath?}`, `nuget.updatePackage`, `nuget.removePackage` | – | `{projectPath, id, version?}` |
 | `tests.open`, `tests.runAll` | Ctrl+U Ctrl+L | – |
 
@@ -62,16 +61,11 @@ Types `dotnet-project`, `launch-profile`, `dotnet-exe`, `compound`. Auto configs
 `terminal.{scrollback=5000,gpuAcceleration=false,fontSize,defaultProfile,copyOnSelect,env,detachThreshold}` · `build.{verbosity=minimal,lowMemoryMode=true,maxCpuCount=cores-1,extraArgs,bufferLines}` · `run.{buildBeforeRun,openBrowser,consoleBufferLines}` · `nuget.{sources,includePrerelease,cacheTtlSeconds,offlineDemo}` · `dotnet.{path,sdkPreference,env}`. Read with `getSetting(key)` / `useSetting(key)`; values live in `useSettings.values[key]`.
 
 ## NuGet
-v3 API via `HttpService` (service index → `SearchQueryService`, `PackageBaseAddress`), in-memory TTL cache, stale search results dropped by sequence number. Sources: `nuget.sources` + every `nuget.config` from the workspace root upwards (enabled http(s) sources; credentials never read). If the request fails (CORS/offline) and `nuget.offlineDemo≠never`, **offline demo data** is shown with a banner. CPM: when a `Directory.Packages.props` (not disabled) is found, install/update edits its `PackageVersion` and adds a version-less `PackageReference` to the project via `cpmEdit.ts` (formatting-preserving), then `dotnet restore`; otherwise `dotnet add/remove package`. After a change: `reloadProject`, `nugetEvents.packagesChanged`. Outdated check is on demand only (`dotnet list package --outdated --format json`).
+v3 API via `HttpService` (service index → `SearchQueryService`, `PackageBaseAddress`), in-memory TTL cache, stale search results dropped by sequence number. Sources: `nuget.sources` + every `nuget.config` from the workspace root upwards (enabled http(s) sources; credentials never read). If the request fails (offline), the error is shown. CPM: when a `Directory.Packages.props` (not disabled) is found, install/update edits its `PackageVersion` and adds a version-less `PackageReference` to the project via `cpmEdit.ts` (formatting-preserving), then `dotnet restore`; otherwise `dotnet add/remove package`. After a change: `reloadProject`, `nugetEvents.packagesChanged`. Outdated check is on demand only (`dotnet list package --outdated --format json`).
 
-## Simulated backends (browser preview — clearly labelled)
-- `FakeProcess` runs `dotnet` through `simDotnet.ts`: `--version/--list-sdks (8.0.404, 11.0.100)/--list-runtimes/--info`, `build|publish` (MSBuild-minimal text, a CS0219 warning from the first `var x =` it finds, **CS1002 at Program.cs when “Simulate error” is on or a file contains `KC_BUILD_ERROR`**), `run` (console: ANSI + a localhost URL line + a `Program.cs:line 9` link; web projects: ASP.NET log with `Now listening on:` and run until killed), `test` (+TRX), `new`, `restore/clean`, `add/remove package`, `list package --outdated --format json`.
-- `SimulatedShell` (PtyService) profiles pwsh/powershell/cmd/git-bash; built-ins `help ls|dir cd pwd cat|type echo clear|cls mkdir rm|del dotnet git status exit`; `dotnet build --simulate-error` forces the CS1002 demo error.
-- `simRegistry` hands out fake PIDs and a random-walk memory per process (feeds `SystemService.memory().childBytes`, keyed by PID string).
-Nothing in the terminal/run/build features assumes the simulation; agent 9 only has to implement `PtyService`, `ProcessService`, `HttpService`, `SystemService.memory()`.
-
-## Dev route
-`#/dev/dotnet` — 73 pure + runtime self-checks (builders, SDK/TFM derivation incl. `net11.0`, global.json roll-forward, templates, MSBuild parser, ANSI, links, CPM edits, outdated/nuget.config, TRX, LineRing/decoder/splitter, Problems merge, simulated shell).
+## Checks
+The browser build has no simulated backends; terminal, build and NuGet need the desktop app. The pure checks of this area live in
+`tests/checks/dotnet/` and run with `npx vitest run tests/selfChecks.test.ts`.
 
 ## Next host (X3, DECISIONS X3-D1)
 The preview platform serves a Next.js app from the repository root; the IDE is built here and shipped as a static file.

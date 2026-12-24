@@ -44,7 +44,7 @@ Active only for C# files with a paired XAML; off with `xaml.codebehind.fallback 
 `xaml.generated.autoSync`, `xaml.generated.timeoutSeconds`, `xaml.generated.restartServerIfNeeded`, `xaml.codebehind.fallback`, `xaml.codebehind.suppressGeneratedNameErrors`.
 
 ## Limitations
-* Windows-only toolchain: the real MSBuild/WPF targets are not available in the browser preview; a simulated markup compile (`platform/web/simMarkup.ts`) and a demo-server rule (`lsp/demo/demoXaml.ts`) exercise the flow there. Nothing was run against a real WPF SDK — see PROGRESS.
+* Windows-only toolchain: the real MSBuild/WPF targets are not available in the browser preview, so this flow can only be exercised on the desktop. Nothing was run against a real WPF SDK — see PROGRESS.
 * MSBuild `CallTarget` limitation: `DesignTimeMarkupCompilation` invokes `MarkupCompilePass1` through `CallTarget`; items it adds to `Compile` are not visible to the caller target in the same build. A design-time project load may therefore produce the files but still not compile them in. If that is what happens on your machine, the Project Load view shows *files present + server still reports names*, and the fallback layer remains active (this is exactly what it is for).
 * Generation runs at normal process priority (no platform API for “below normal” without Rust changes).
 * Member completion has no methods (catalog has properties/events only).

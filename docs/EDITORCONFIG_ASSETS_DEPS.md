@@ -10,7 +10,7 @@ src/features/assets/        assetModel.ts (scan + build-action resolution) · bu
                             imageInfo.ts (header dimensions) · assetActions.ts (URIs, usages, rename, delete) · hover.ts · drop.ts · AssetsPanel.tsx
 src/features/dependencies/  graph.ts (Tarjan + longest-path layering + barycenter) · depModel.ts (graph input, conflicts, SVG body)
                             dotnetList.ts (JSON parser) · checks.ts (background runs, cancel, 8 MB cap) · depStore.ts (cache) · *View.tsx
-scripts/ec-assets-deps-checks.ts   node scripts/run-ts-check.mjs scripts/ec-assets-deps-checks.ts   (56 checks, pure modules)
+tests/suites/editorconfig-assets-deps.ts   npx vitest run tests/suites.test.ts -t editorconfig-assets-deps.ts   (56 checks, pure modules)
 ```
 ## 1. .editorconfig
 * Raw is the normal editor. A **Visual editor** chip appears on `.editorconfig` tabs (or `editorconfig.openInVisual`); action `editorconfig.toggleVisual` (Ctrl+Alt+Shift+E), Explorer ▸ “Open in Visual .editorconfig Editor”. The overlay sits on top of the still-mounted Monaco host (same pattern as the .resx grid); Raw returns instantly with the model, undo stack and view state intact.

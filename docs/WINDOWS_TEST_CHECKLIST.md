@@ -328,7 +328,6 @@ MVVM (sample `MainViewModel : ` with `public string Name { get; set; }`, a `Save
 - [ ] Lightbulb / `Alt+Enter` / Refactor This: Implement INotifyPropertyChanged → confirm → builds; apply again → no longer offered; Ctrl+Z restores in one step.
 - [ ] Convert to INPC property and back; Convert to [ObservableProperty] in a project **without** CommunityToolkit.Mvvm → package prompt → restore → edit → project builds; and back.
 - [ ] Create [RelayCommand] (toolkit) / ICommand property + RelayCommand class (no toolkit); select `Item` → Generate ObservableCollection; Add partial. File-scoped and block namespaces, CRLF and tab-indented files.
-- [ ] Action *MVVM Refactorings: Run Self-Checks* = 0 failed.
 
 ## Agent 28 — Visual .editorconfig · Assets · Dependencies (verify on device)
 **.editorconfig**
@@ -349,7 +348,7 @@ MVVM (sample `MainViewModel : ` with `public string Name { get; set; }`, a `Save
 13. Two projects referencing different versions of one package → “conflict” badge, Consolidate to the higher version edits both projects (or Directory.Packages.props with CPM).
 
 ## Agent 24 — Hot Reload (`dotnet watch`) & WPF Binding Errors (verify on device)
-Run “Hot Reload: Run Pattern Self-Checks” and “Binding Errors: Run Parser Self-Checks” first (both must report 0 failed). Run `dotnet watch --help` and compare with `src/features/hotreload/patterns.ts` (`WATCH_FLAGS`); record differences in DECISIONS.
+Run `dotnet watch --help` and compare with `src/features/hotreload/patterns.ts` (`WATCH_FLAGS`); record differences in DECISIONS.
 **Hot Reload**
 1. WPF sample, Run ▸ *Run with Hot Reload*. Run tab shows `dotnet watch run --project … --no-launch-profile --non-interactive …`; status bar goes building → ready. Note the exact output lines; fix `RULES` if any state is wrong (⏭ strings unverified).
 2. Change a method body (e.g. a `Title` string in a ViewModel), Ctrl+S → “🔥 Hot Reload: applying” then ready; the running window changes without restarting (window handle/PID the same).

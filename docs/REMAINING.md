@@ -1,5 +1,7 @@
 # REMAINING (after Agent 10C)
 
+> **Historical document.** Demo workspaces, simulated browser backends, `#/dev/*` pages and ad-hoc check scripts mentioned below no longer exist; see `docs/BUILD.md` and `npm run verify` for the current way to check the product.
+
 Suggested order: 1 → 4. Every item is a declared item of an earlier agent; nothing here is new scope.
 
 ## 1. Git (Agent 6)

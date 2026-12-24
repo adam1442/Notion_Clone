@@ -70,5 +70,5 @@ Presets (`presets.ts`): Rider-like (default = no overrides), VS Code-like, Visua
 * **a theme**: colors are stored per `ThemeKind`; extend `ThemeKind`/`ThemeColors` consumers (`config.ts › resolveStyles`, `CategoryCard`).
 
 ## Tags are whitelisted (10F)
-`types.ts › sanitizeTags` keeps only `1` Unnecessary / `2` Deprecated. Never map “other” tag numbers to a Monaco tag: Roslyn sends Visual Studio extension tags, and `squiggly-inline-deprecated` is a `line-through`. Self-check: `scripts/diag-tags-check.ts` (`node scripts/run-ts-check.mjs scripts/diag-tags-check.ts`).
+`types.ts › sanitizeTags` keeps only `1` Unnecessary / `2` Deprecated. Never map “other” tag numbers to a Monaco tag: Roslyn sends Visual Studio extension tags, and `squiggly-inline-deprecated` is a `line-through`. Self-check: `tests/suites/diagnostic-tags.ts` (`npx vitest run tests/suites.test.ts -t diagnostic-tags.ts`).
 

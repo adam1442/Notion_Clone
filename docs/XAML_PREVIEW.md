@@ -60,11 +60,9 @@ Without the opt-in the request carries `loadAssemblies:false, trusted:false`, so
 * Unsaved edits **are** rendered (the editor buffer is sent), but source positions come from the buffer at render time: click-to-source on an “Out of date” picture may be off until the next render.
 * Typing-mode refresh and the preview itself are disabled/relaxed on weak settings: Power Save Mode and large-file mode downgrade *While typing* to *On save*.
 
-## Browser preview (demo)
-Without a native platform a **demo renderer** (canvas, crude vertical layout, badge “demo renderer”) answers instead of the host so the window, zoom/pan, click-to-source,
-caret sync and error mapping can be exercised. It is **not WPF** and is never used on the desktop build.
+## Without the desktop app
+The preview needs the native host; a browser build has no renderer.
 
 ## Dev checks
 * `node scripts/run-ts-check.mjs scripts/xaml-preview-sessions-checks.ts` — sessions, scheduler, image budget, persistence, isolate/breadcrumb, leak counts (W4, 124 assertions).
-* Dev route **`#/dev/xaml-preview`** — the real split pane / switch / toolbar / breadcrumb / canvas / pinned tool window over in-memory documents and the demo renderer.
 * `node scripts/run-ts-check.mjs scripts/xaml-preview-checks.ts` — framing, element/source maps, latest-wins queue, restart hint, crash restart, runtime-missing and protocol-mismatch handling with a fake host (verified, see PROGRESS).

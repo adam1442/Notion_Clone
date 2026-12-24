@@ -1,5 +1,7 @@
 # DECISIONS (append-only)
 
+> **Historical document.** Demo workspaces, simulated browser backends, `#/dev/*` pages and ad-hoc check scripts mentioned below no longer exist; see `docs/BUILD.md` and `npm run verify` for the current way to check the product.
+
 Each entry: decision → one-paragraph justification.
 
 
@@ -198,6 +200,7 @@ Memory is polled every 5 s with `setVisibleInterval` only while the Services win
 
 ## D63 — git CLI, not isomorphic-git / libgit2-WASM
 The user's real git brings hooks, Git Credential Manager, LFS, submodules, sparse checkout and years of performance work; a JS/WASM git would add MBs of bundle and hundreds of MB of heap in the webview (unacceptable on weak hardware) and still lack credential helpers/hooks. Cost: a process per command — mitigated by the queue (D65), throttled refresh (D67) and `--no-optional-locks` polling.
+
 
 ## D64 — `GitService` interface, `CliGitService` + `FakeGitService`
 One high-level async, cancellable interface (reads return typed models; mutations are a discriminated `GitOp` union through `exec`). `getService()` picks the CLI when `capabilities.nativeFs`, else the in-memory demo repository (clearly labelled “DEMO”). The UI never builds argv. Cancel = a `Cancellable` token that kills the process tree.
@@ -1123,3 +1126,8 @@ Markers go through `markerPipeline` only; wiring into `DiagnosticsStore` (Proble
 ## Agent 11 — desktop-only product code
 * The web platform keeps files, search, settings and HTTP; process, PTY and LSP report "desktop only". Simulations that pretend to work are not shipped.
 * Pure checks live in `tests/`, never behind product commands.
+
+## Agent 11b — historical docs are annotated, not rewritten
+The relay logs (`PROGRESS`, `DECISIONS`, `TAURI_HANDOFF`, `COMPLETION_PLAN`, `REMAINING`, `wpf-roadmap/HANDOFF-W*`) describe material
+removed by the final cleanup. Each got one note at the top; only current reference docs had their lines corrected. Rewriting logs would
+destroy the history they exist to keep.

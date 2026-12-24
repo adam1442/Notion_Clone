@@ -24,4 +24,4 @@ Tokens: `$EXPR$` expression · `$END$` final caret · `$LEN$` Length/Count · `$
 
 ## Limits
 Comments inside argument lists are not skipped by the scanner; a string literal nested in an interpolation hole `$"{a["x"]}"` confuses the lexer; types are heuristics (no semantic model); `1.5.` style number dots are treated as member chains.
-Self-tests: action **Postfix Templates: Run Self-Tests** (43 checks; also run under node during development).
+Self-tests: 43 checks, run by `npm test` (`tests/selfChecks.test.ts`).

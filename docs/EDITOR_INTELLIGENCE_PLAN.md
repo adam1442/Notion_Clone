@@ -1,5 +1,7 @@
 # EDITOR INTELLIGENCE PLAN (Agent 11)
 
+> Historical record. The emulated server (`tools/e2e/`) and the browser E2E run named below were removed; only the unit suite remains.
+
 Status legend: ✅ implemented + wired + verified (evidence below) · ⚠ partial · ⏭ needs the real C# server / desktop run.
 "Emulated server" = `tools/e2e/fakeRoslyn.ts`, a protocol emulation modelled on dotnet/roslyn `CompletionResultFactory.cs`. **No check in this phase ran against the real Roslyn server** (none is available in the agent sandbox); every ✅ for server-dependent behaviour is therefore "✅ against the emulation, ⏭ real-server retest" (see TAURI_HANDOFF ▸ Agent 11).
 
@@ -42,10 +44,6 @@ Partial (⚠): B, C, D, E, F = 5. Blocked on the real server/desktop (⏭): real
 
 ## How to run the tests
 ```
-node scripts/run-vite-check.mjs scripts/editor-intel-checks.ts          # 105 pure unit checks
-# Browser E2E (real Monaco in headless Chromium, emulated server). One-time setup outside the project:
-#   mkdir /tmp/pw && cd /tmp/pw && npm i playwright-core && npx playwright-core install chromium-headless-shell
-#   (sandbox without root: extract the missing shared libs from Debian .debs into a dir and put it on LD_LIBRARY_PATH — see REMAINING.md tip)
-PW_DIR=/tmp/pw node scripts/editor-intel-e2e.mjs                         # 91 checks
+npx vitest run tests/suites.test.ts -t editor-intelligence.ts          # 105 pure unit checks
 ```
 Results of the final run: unit 105/105, E2E 91/91, `tsc --noEmit` clean, `npm run build` OK.

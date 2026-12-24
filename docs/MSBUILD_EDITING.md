@@ -8,7 +8,7 @@ src/features/project/msbuildxml/   scan.ts (range-preserving XML scanner) · for
                                    lang/ (monarch, context, analyze, completion, hover, packages, host, cpmActions)
 src/features/project/launch/       jsonEdit.ts (tolerant JSONC scanner + minimal-diff edits) · schema.ts · jsonHost.ts
 src/features/project/properties/   fields.ts (declarative pages) · store.ts · PropertiesPanel.tsx · pages.tsx · LaunchPage.tsx · register.ts
-scripts/msbuild-xml-checks.ts      node scripts/run-ts-check.mjs scripts/msbuild-xml-checks.ts   (47 checks)
+tests/suites/msbuild-xml.ts      npx vitest run tests/suites.test.ts -t msbuild-xml.ts   (47 checks)
 ```
 ## Safe edits (MsbuildXmlEditor)
 * Works on the scanner's ranges, never re-serialises. Comments, attribute order, spacing inside tags, indentation (spaces/tabs, detected from the first child of `<Project>`), EOL (CRLF/LF, majority), BOM and Persian text stay byte-identical outside the edit.
