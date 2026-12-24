@@ -56,7 +56,31 @@ export function applyToolkit(types: CsType[]): void {
         gen.push(synth(t, m, 'property', name, type, true, false));
       }
     }
+    if (t.kind === 'class') classAttributes(t, taken, gen);
     for (const g of gen) t.members.push(g);
+  }
+}
+
+const NAME_ARG = /^\s*(?:"(\w+)"|nameof\s*\(\s*(?:[\w.]*\.)?(\w+)\s*\))/;
+
+/** DependencyPropertyGenerator: `[DependencyProperty<T>("Name")]`, `[AttachedDependencyProperty<T, TTarget>("Name")]`, `[RoutedEvent("Name", …)]`. */
+function classAttributes(t: CsType, taken: Set<string>, out: CsMember[]): void {
+  for (const a of t.attrs) {
+    const attached = a.name === 'AttachedDependencyProperty' || a.name === 'AttachedProperty';
+    const property = attached || a.name === 'DependencyProperty';
+    if (!property && a.name !== 'RoutedEvent') continue;
+    const m = NAME_ARG.exec(a.args);
+    const name = m?.[1] ?? m?.[2];
+    if (!name || taken.has(name)) continue;
+    const type = property ? (a.typeArgs?.[0] ?? /^[^,]*,\s*typeof\s*\(\s*([^()]+?)\s*\)/.exec(a.args)?.[1]) : 'RoutedEventHandler';
+    if (!type || (!property && /\bIsAttached\s*=\s*true/.test(a.args))) continue;
+    taken.add(name);
+    const from = { attrs: [], doc: '', nameStart: a.start, nameEnd: a.start } as unknown as CsMember;
+    const g = synth(t, from, property ? 'property' : 'event', name, type, true, !/\bIsReadOnly\s*=\s*true/.test(a.args));
+    g.source = 'dependency';
+    g.attached = attached;
+    g.isStatic = attached;
+    out.push(g);
   }
 }
 

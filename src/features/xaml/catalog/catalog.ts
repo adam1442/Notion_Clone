@@ -12,17 +12,36 @@ const stripAssembly = (uri: string): string => {
   return i < 0 ? uri : uri.slice(0, i);
 };
 
+const assemblyOf = (uri: string): string | undefined => /;\s*assembly\s*=\s*([^;]*)/i.exec(uri)?.[1].trim().toLowerCase() || undefined;
+
+/** Separates the ids of a CLR namespace id that stands for the same namespace of several assemblies. */
+const ID_SEP = '\n';
+
+/** Everything a layer can change (values are copied on write, so copying the maps is enough). */
+interface Snapshot {
+  types: Map<string, CatalogType>;
+  byName: Map<string, CatalogType[]>;
+  enums: Map<string, string[]>;
+  statics: Map<string, string[]>;
+  directives: Map<string, Map<string, PropDef>>;
+  xmlns: Map<string, string>;
+  ns: Map<string, string[]>;
+}
+
 const WPF_ASSEMBLIES = /assembly\s*=\s*(PresentationFramework|PresentationCore|WindowsBase|System\.Windows[\w.]*)/i;
 
 /** Runtime catalog: indexes types by namespace id + name and resolves inheritance lazily (with caches). */
 export class Catalog {
-  private readonly types = new Map<string, CatalogType>();
-  private readonly byName = new Map<string, CatalogType[]>();
-  private readonly enumMap = new Map<string, string[]>();
-  private readonly staticMap = new Map<string, string[]>();
-  private readonly directiveMap = new Map<string, Map<string, PropDef>>();
-  private readonly suggestedXmlns = new Map<string, string>();
-  private readonly extraNs = new Map<string, string>();
+  private types = new Map<string, CatalogType>();
+  private byName = new Map<string, CatalogType[]>();
+  private enumMap = new Map<string, string[]>();
+  private staticMap = new Map<string, string[]>();
+  private directiveMap = new Map<string, Map<string, PropDef>>();
+  private suggestedXmlns = new Map<string, string>();
+  private extraNs = new Map<string, string[]>();
+  private readonly layers = new Map<string, { file: CatalogFile; key?: string }>();
+  /** The state without layers, while any layer is applied. */
+  private below: Snapshot | null = null;
   protected propCache = new Map<string, Map<string, MemberRef<PropDef>>>();
   protected eventCache = new Map<string, Map<string, MemberRef<EventDef>>>();
   protected subCache = new Map<string, CatalogType[]>();
@@ -32,32 +51,102 @@ export class Catalog {
     return this.types.size;
   }
 
+  /** Adds permanent data (built-in, user catalogs). Layers stay on top of it. */
   add(file: CatalogFile): void {
-    for (const t of file.types ?? []) {
-      const key = `${t.ns}|${t.name}`;
-      const prev = this.types.get(key);
-      this.types.set(key, t);
-      const list = this.byName.get(t.name);
-      if (!list) this.byName.set(t.name, [t]);
-      else {
-        const i = prev ? list.indexOf(prev) : -1;
-        if (i >= 0) list[i] = t;
-        else list.push(t);
-      }
-      if (t.ns !== 'presentation' && t.ns !== 'xaml' && t.ns !== 'blend' && t.ns !== 'system') this.extraNs.set(stripAssembly(t.ns), t.ns);
-    }
-    for (const [k, v] of Object.entries(file.enums ?? {})) this.enumMap.set(k, v);
-    for (const [k, v] of Object.entries(file.statics ?? {})) this.staticMap.set(k, v);
-    for (const [ns, defs] of Object.entries(file.directives ?? {})) {
-      const m = this.directiveMap.get(ns) ?? new Map<string, PropDef>();
-      for (const [k, d] of Object.entries(defs)) m.set(k, d);
-      this.directiveMap.set(ns, m);
-    }
-    for (const [p, u] of Object.entries(file.xmlns ?? {})) this.suggestedXmlns.set(p, u);
+    this.underLayers(() => this.addNow(file));
+  }
+
+  layerKey(id: string): string | undefined {
+    return this.layers.get(id)?.key;
+  }
+
+  /**
+   * Replaces (or, with `undefined`, removes) a named ADDITIVE layer — reflected data. Whatever the previous content of the
+   * layer added or extended is gone afterwards. An unchanged `key` is a no-op. Returns the number of types added or extended.
+   */
+  setLayer(id: string, file: CatalogFile | undefined, key?: string): number {
+    const old = this.layers.get(id);
+    if (!file && !old) return 0;
+    if (file && key !== undefined && old?.key === key) return 0;
+    this.peel();
+    if (file) this.layers.set(id, { file, key });
+    else this.layers.delete(id);
+    const n = this.applyLayers().get(id) ?? 0;
+    this.changed();
+    return n;
+  }
+
+  private underLayers<T>(fn: () => T): T {
+    if (!this.below) return fn();
+    this.peel();
+    const out = fn();
+    this.applyLayers();
+    return out;
+  }
+
+  private peel(): void {
+    const s = this.below;
+    if (!s) return;
+    this.below = null;
+    this.types = s.types;
+    this.byName = s.byName;
+    this.enumMap = s.enums;
+    this.staticMap = s.statics;
+    this.directiveMap = s.directives;
+    this.suggestedXmlns = s.xmlns;
+    this.extraNs = s.ns;
+  }
+
+  private applyLayers(): Map<string, number> {
+    const touched = new Map<string, number>();
+    if (!this.layers.size) return touched;
+    this.below = {
+      types: new Map(this.types),
+      byName: new Map(this.byName),
+      enums: new Map(this.enumMap),
+      statics: new Map(this.staticMap),
+      directives: new Map(this.directiveMap),
+      xmlns: new Map(this.suggestedXmlns),
+      ns: new Map(this.extraNs),
+    };
+    for (const [id, layer] of this.layers) touched.set(id, this.mergeNow(layer.file));
+    return touched;
+  }
+
+  private changed(): void {
     this.propCache = new Map();
     this.eventCache = new Map();
     this.subCache = new Map();
     this.version++;
+  }
+
+  private replaceByName(t: CatalogType, prev: CatalogType | undefined): void {
+    const list = this.byName.get(t.name) ?? [];
+    this.byName.set(t.name, prev && list.includes(prev) ? list.map((x) => (x === prev ? t : x)) : [...list, t]);
+  }
+
+  private addNow(file: CatalogFile): void {
+    for (const t of file.types ?? []) {
+      const key = `${t.ns}|${t.name}`;
+      const prev = this.types.get(key);
+      this.types.set(key, t);
+      this.replaceByName(t, prev);
+      if (t.ns !== 'presentation' && t.ns !== 'xaml' && t.ns !== 'blend' && t.ns !== 'system') {
+        const clr = stripAssembly(t.ns);
+        const ids = this.extraNs.get(clr);
+        if (!ids) this.extraNs.set(clr, [t.ns]);
+        else if (!ids.includes(t.ns)) this.extraNs.set(clr, [...ids, t.ns]);
+      }
+    }
+    for (const [k, v] of Object.entries(file.enums ?? {})) this.enumMap.set(k, v);
+    for (const [k, v] of Object.entries(file.statics ?? {})) this.staticMap.set(k, v);
+    for (const [ns, defs] of Object.entries(file.directives ?? {})) {
+      const m = new Map<string, PropDef>(this.directiveMap.get(ns));
+      for (const [k, d] of Object.entries(defs)) m.set(k, d);
+      this.directiveMap.set(ns, m);
+    }
+    for (const [p, u] of Object.entries(file.xmlns ?? {})) this.suggestedXmlns.set(p, u);
+    this.changed();
   }
 
   /**
@@ -66,38 +155,45 @@ export class Catalog {
    * Returns the number of types added or extended.
    */
   merge(file: CatalogFile): number {
+    return this.underLayers(() => this.mergeNow(file));
+  }
+
+  private mergeNow(file: CatalogFile): number {
     let touched = 0;
     const fresh: CatalogType[] = [];
     for (const t of file.types ?? []) {
-      const prev = this.types.get(`${t.ns}|${t.name}`);
+      const key = `${t.ns}|${t.name}`;
+      const prev = this.types.get(key);
       if (!prev) {
         fresh.push(t);
         touched++;
         continue;
       }
+      const next: CatalogType = { ...prev };
       let changed = false;
       for (const [n, d] of Object.entries(t.props ?? {})) {
-        prev.props ??= {};
-        if (!(n in prev.props)) {
-          prev.props[n] = d;
-          changed = true;
-        }
+        if (next.props && n in next.props) continue;
+        if (next.props === prev.props) next.props = { ...prev.props };
+        (next.props ??= {})[n] = d;
+        changed = true;
       }
       for (const [n, d] of Object.entries(t.events ?? {})) {
-        prev.events ??= {};
-        if (!(n in prev.events)) {
-          prev.events[n] = d;
-          changed = true;
-        }
+        if (next.events && n in next.events) continue;
+        if (next.events === prev.events) next.events = { ...prev.events };
+        (next.events ??= {})[n] = d;
+        changed = true;
       }
-      if (!prev.base && t.base) { prev.base = t.base; changed = true; }
-      if (!prev.contentProperty && t.contentProperty) { prev.contentProperty = t.contentProperty; prev.contentKind ??= t.contentKind; changed = true; }
-      if (prev.kind === 'other' && t.kind !== 'other') { prev.kind = t.kind; changed = true; }
-      if (changed) touched++;
+      if (!next.base && t.base) { next.base = t.base; changed = true; }
+      if (!next.contentProperty && t.contentProperty) { next.contentProperty = t.contentProperty; next.contentKind ??= t.contentKind; changed = true; }
+      if (next.kind === 'other' && t.kind !== 'other') { next.kind = t.kind; changed = true; }
+      if (!changed) continue;
+      this.types.set(key, next);
+      this.replaceByName(next, prev);
+      touched++;
     }
     const enums: Record<string, string[]> = {};
     for (const [k, v] of Object.entries(file.enums ?? {})) if (!this.enumMap.has(k)) enums[k] = v;
-    this.add({ name: file.name, xmlns: file.xmlns, types: fresh, enums });
+    this.addNow({ name: file.name, xmlns: file.xmlns, types: fresh, enums });
     return touched;
   }
 
@@ -114,13 +210,27 @@ export class Catalog {
       if (ns === 'System' && (!uri.includes('assembly=') || /assembly\s*=\s*(mscorlib|System\.Runtime|System\.Private\.CoreLib|netstandard)/i.test(uri))) return 'system';
       if (/^System\.Windows(\.|$)/.test(ns) && (!uri.includes('assembly=') || WPF_ASSEMBLIES.test(uri))) return 'presentation';
     }
-    const extra = this.extraNs.get(stripAssembly(uri)) ?? this.extraNs.get(uri);
-    if (extra) return extra;
-    return null;
+    const ids = this.extraNs.get(stripAssembly(uri));
+    if (!ids) return null;
+    if (ids.length === 1) return ids[0];
+    const asm = assemblyOf(uri);
+    const own = asm ? ids.filter((id) => (assemblyOf(id) ?? asm) === asm) : ids;
+    return (own.length ? own : ids).join(ID_SEP);
+  }
+
+  /** The single namespace ids behind an id returned by `nsIdForUri`. */
+  nsIdsFor(nsId: string): string[] {
+    return nsId.split(ID_SEP);
   }
 
   getType(nsId: string, name: string): CatalogType | undefined {
-    return this.types.get(`${nsId}|${name}`);
+    const hit = this.types.get(`${nsId}|${name}`);
+    if (hit || !nsId.includes(ID_SEP)) return hit;
+    for (const id of this.nsIdsFor(nsId)) {
+      const t = this.types.get(`${id}|${name}`);
+      if (t) return t;
+    }
+    return undefined;
   }
 
   /** Simple-name lookup used for property types and bases (presentation first, then any namespace). */
@@ -129,8 +239,14 @@ export class Catalog {
   }
 
   typesIn(nsId: string): CatalogType[] {
+    const ids = new Set(this.nsIdsFor(nsId));
     const out: CatalogType[] = [];
-    for (const t of this.types.values()) if (t.ns === nsId) out.push(t);
+    const seen = new Set<string>();
+    for (const t of this.types.values()) {
+      if (!ids.has(t.ns) || seen.has(t.name)) continue;
+      seen.add(t.name);
+      out.push(t);
+    }
     return out;
   }
 
@@ -139,7 +255,7 @@ export class Catalog {
   }
 
   extraNamespaces(): string[] {
-    return Array.from(new Set(this.extraNs.values()));
+    return Array.from(new Set(Array.from(this.extraNs.values()).flat()));
   }
 
   suggestedPrefixes(): [string, string][] {

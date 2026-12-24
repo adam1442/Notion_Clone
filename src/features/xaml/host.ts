@@ -8,6 +8,7 @@ import { markerPipeline } from '@/features/diagnostics/markerPipeline';
 import { DiagnosticsStore } from '@/features/lsp/stores/diagnosticsStore';
 import type { Diagnostic } from '@/features/lsp/types';
 import { fileIndex } from '@/features/project/fileIndex';
+import { BuildService } from '@/features/build/buildService';
 import { isPowerSave } from '@/features/resources/powerSave';
 import { useSettings } from '@/state/settings.store';
 import { notify } from '@/state/notifications.store';
@@ -15,6 +16,7 @@ import { useWorkspace } from '@/state/workspace.store';
 import { dirname, extname, relative, toFileUri } from '@/platform/path';
 import { loadBuiltinCatalog } from './catalog/index';
 import { loadExtraCatalogs } from './catalogLoader';
+import { createReflectRefresher } from './reflect/refresh';
 import { installLinkedEditingOption, installProviders, toMarker, watchTyping, type AdapterHost } from './monacoAdapter';
 import { createXamlLanguageService } from './service/index';
 import type { XamlDiagnostic, XamlSymbol } from './service/types';
@@ -24,6 +26,7 @@ import { setXamlNote } from './status';
 import { installProjectProviders } from './project/providers/contribute';
 import { installBridge } from './project/runtime/bridge';
 import { startWpfRuntime } from './project/runtime/service';
+import { limitedNote, limitedTypes } from './project/limitedTypes';
 import { installX3 } from './x3/monaco/install';
 
 const log = createLogger('xaml');
@@ -120,7 +123,10 @@ export async function startXaml(): Promise<XamlHost> {
       return { range: { start: { line: a.line, character: a.col }, end: { line: b.line, character: b.col } }, message: d.message, severity: SEV[d.severity], code: d.code, source: 'xaml', tags: d.unnecessary ? [1] : undefined };
     });
     DiagnosticsStore.set(uri, items, model.getVersionId());
-    setXamlNote(c.doc.path, service.mode(doc).note);
+    const note = service.mode(doc).note;
+    const project = note ? undefined : wpf.projectFor(c.doc.path);
+    const limited = project ? limitedNote(limitedTypes(project, catalog, doc)) : { note, detail: '' };
+    setXamlNote(c.doc.path, limited.note, limited.detail);
   };
 
   const schedule = (c: Controller): void => {
@@ -172,19 +178,21 @@ export async function startXaml(): Promise<XamlHost> {
     }
   });
 
+  const reflect = createReflectRefresher({
+    catalog,
+    root: () => useWorkspace.getState().root,
+    onBuildFinished: BuildService.onDidFinish,
+    onChanged: () => controllers.forEach((c) => schedule(c)),
+    log: (m) => log.info(m),
+  });
+
   const reloadCatalogs = async (): Promise<number> => {
     const r = await loadExtraCatalogs(catalog, useWorkspace.getState().root, getXamlSettings().extraCatalogPaths);
     if (r.errors.length) notify({ kind: 'warning', title: 'XAML catalog', message: r.errors.slice(0, 3).join('\n'), timeoutMs: 8000 });
     log.info(`extra catalogs: ${r.loaded.length} loaded, ${r.errors.length} errors`);
     controllers.forEach((c) => schedule(c));
     // Reflection catalog (Windows + companion host): every real WPF / project / third-party element and property. Deferred so startup stays fast.
-    setTimeout(() => {
-      void import('./reflect/reflectCatalog').then(async (m) => {
-        const rr = await m.loadReflectedCatalogs(catalog, useWorkspace.getState().root);
-        log.info(`xaml reflect: ${rr.message}`);
-        if (rr.types > 0) controllers.forEach((c) => schedule(c));
-      });
-    }, 2500);
+    reflect.schedule(2500);
     return r.loaded.length;
   };
   await reloadCatalogs();
@@ -192,6 +200,7 @@ export async function startXaml(): Promise<XamlHost> {
   useWorkspace.subscribe((s) => {
     if (s.root !== prevRoot) {
       prevRoot = s.root;
+      reflect.workspaceChanged();
       void reloadCatalogs();
     }
   });

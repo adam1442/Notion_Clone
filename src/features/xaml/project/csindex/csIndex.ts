@@ -31,6 +31,8 @@ export class CsIndex {
   private readonly nsCount = new Map<string, number>();
   private readonly globals = new Map<string, number>();
   private readonly dirty = new Set<string>();
+  /** `global using Alias = Target;` (the same alias may be declared by several projects of a solution). */
+  private readonly aliases = new Map<string, string[]>();
   version = 0;
 
   constructor(private readonly keyOf: (p: string) => string = defaultKey) {}
@@ -50,7 +52,11 @@ export class CsIndex {
       this.dirty.add(t.fullName);
       this.count(this.nsCount, t.ns, 1);
     }
-    for (const u of info.usings) if (u.isGlobal && !u.isStatic && !u.alias) this.count(this.globals, u.ns, 1);
+    for (const u of info.usings) {
+      if (!u.isGlobal || u.isStatic) continue;
+      if (u.alias) this.aliases.set(u.alias, [...(this.aliases.get(u.alias) ?? []), u.ns]);
+      else this.count(this.globals, u.ns, 1);
+    }
     this.version++;
     return true;
   }
@@ -72,6 +78,7 @@ export class CsIndex {
     this.byNs.clear();
     this.nsCount.clear();
     this.globals.clear();
+    this.aliases.clear();
     this.dirty.clear();
     this.version++;
   }
@@ -93,7 +100,17 @@ export class CsIndex {
       this.dirty.add(t.fullName);
       this.count(this.nsCount, t.ns, -1);
     }
-    for (const u of info.usings) if (u.isGlobal && !u.isStatic && !u.alias) this.count(this.globals, u.ns, -1);
+    for (const u of info.usings) {
+      if (!u.isGlobal || u.isStatic) continue;
+      if (!u.alias) {
+        this.count(this.globals, u.ns, -1);
+        continue;
+      }
+      const list = this.aliases.get(u.alias) ?? [];
+      const i = list.indexOf(u.ns);
+      if (i >= 0) list.splice(i, 1);
+      if (!list.length) this.aliases.delete(u.alias);
+    }
   }
 
   private flush(): void {
@@ -158,6 +175,10 @@ export class CsIndex {
     for (const f of this.files.values()) for (const n of f.namespaces) out.add(n);
     for (const k of this.nsCount.keys()) if (k) out.add(k);
     return Array.from(out).sort();
+  }
+
+  globalAlias(alias: string): string | undefined {
+    return this.aliases.get(alias)?.[0];
   }
 
   globalUsings(): string[] {

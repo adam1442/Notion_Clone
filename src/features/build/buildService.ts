@@ -27,7 +27,7 @@ export interface BuildRequest {
   /** Open the Build window when the build starts (explicit user build). Failures always focus it. */
   reveal?: boolean;
 }
-export interface BuildResult { ok: boolean; cancelled: boolean; summary: BuildSummary }
+export interface BuildResult { ok: boolean; cancelled: boolean; summary: BuildSummary; kind?: BuildKind }
 
 const finished = new Emitter<BuildResult>();
 let task: TaskHandle | null = null;
@@ -111,7 +111,7 @@ export const BuildService = {
     } else if (ok) {
       notify({ kind: 'success', title: `${req.title} succeeded`, message: summary.warningCount ? `${summary.warningCount} warning(s) · ${((endedAt - startedAt) / 1000).toFixed(1)} s` : `${((endedAt - startedAt) / 1000).toFixed(1)} s`, timeoutMs: 2500 });
     }
-    const result = { ok, cancelled, summary };
+    const result = { ok, cancelled, summary, kind: req.kind };
     finished.fire(result);
     return result;
   },

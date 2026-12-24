@@ -11,6 +11,8 @@ export type MemberSource = 'declared' | 'generated' | 'dependency';
 export interface CsAttribute {
   /** Last segment, without the `Attribute` suffix (`ObservableProperty`). */
   name: string;
+  /** `[Name<A, B>]` type arguments. */
+  typeArgs?: string[];
   /** Raw text between the parentheses. */
   args: string;
   /** `assembly`, `field`, … when written as `[target: Name]`. */

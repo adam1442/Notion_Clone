@@ -5,8 +5,7 @@
  */
 import { Catalog, type MemberRef } from '../../catalog/catalog';
 import type { CatalogType, PropDef } from '../../catalog/schema';
-import { rootElement } from './xclass';
-import { adaptType, isElementKind, type AdaptEnv } from './typeAdapter';
+import { adaptType, isElementKind, type AdaptEnv, type BaseRef } from './typeAdapter';
 import type { TypeInfo } from '../csindex/types';
 import type { WpfProject } from './project';
 
@@ -22,11 +21,11 @@ export class ProjectCatalog extends Catalog {
 
   constructor(readonly shared: Catalog, private readonly project: WpfProject) {
     super();
-    this.adaptEnv = { q: project.q, base: shared, enumKey: (i) => this.enumKey(i) };
+    this.adaptEnv = { q: project.q, base: shared, enumKey: (i) => this.enumKey(i), rootBase: (i) => this.rootBase(i) };
   }
 
   private sync(): void {
-    const s = `${this.project.cs.version}|${this.shared.version}`;
+    const s = `${this.project.cs.version}|${this.project.rootsVersion}|${this.shared.version}`;
     if (s === this.stamp) return;
     this.stamp = s;
     this.adapted = new Map();
@@ -36,6 +35,19 @@ export class ProjectCatalog extends Catalog {
     this.propCache = new Map();
     this.eventCache = new Map();
     this.subCache = new Map();
+  }
+
+  private rootBase(info: TypeInfo): BaseRef | undefined {
+    const root = this.project.classRoot(info.fullName);
+    if (!root) return undefined;
+    const id = this.shared.nsIdForUri(root.uri);
+    if (id === 'presentation') return this.shared.getType(id, root.name) ? `wpf:${root.name}` : `?${root.name}`;
+    for (const ns of this.project.q.namespacesForUri(root.uri) ?? []) {
+      const base = this.project.cs.getType(ns ? `${ns}.${root.name}` : root.name);
+      if (base && base.fullName !== info.fullName) return `cs:${base.fullName}`;
+    }
+    const lib = id ? this.shared.getType(id, root.name) : undefined;
+    return lib ? `cat:${lib.ns}|${lib.name}` : `?${root.name}`;
   }
 
   // ---- enums
@@ -84,15 +96,6 @@ export class ProjectCatalog extends Catalog {
     const hit = this.adapted.get(info.fullName);
     if (hit) return hit;
     const { type, open } = adaptType(this.adaptEnv, info);
-    // a partial code-behind class may leave its base to the XAML root element
-    if (!type.base && info.isPartial) {
-      const root = rootElement(this.project, info.fullName);
-      const framework = root ? this.shared.getType('presentation', root) : undefined;
-      if (framework) {
-        type.base = `wpf:${framework.name}`;
-        type.kind = framework.kind;
-      }
-    }
     this.fillGaps(type, this.reflected(info.ns, info.name));
     this.adapted.set(info.fullName, type);
     if (open) this.openTypes.add(type);
@@ -114,7 +117,10 @@ export class ProjectCatalog extends Catalog {
     type.contentProperty ??= from.contentProperty;
     if ((!type.base || type.base.startsWith('?')) && from.base) {
       const base = this.shared.getType(from.ns, from.base) ?? this.shared.findType(from.base);
-      if (base) type.base = `cat:${base.ns}|${base.name}`;
+      if (base) {
+        type.base = `cat:${base.ns}|${base.name}`;
+        if (type.kind === 'other') type.kind = base.kind;
+      }
     }
   }
 
@@ -179,11 +185,14 @@ export class ProjectCatalog extends Catalog {
 
   /** Unprefixed attached properties: never project ones (those need their xmlns prefix). */
   override allAttached(): MemberRef<PropDef>[] {
-    const own = new Set(this.project.cs.allNamespaces().filter((ns) => this.project.cs.typesIn(ns).length).flatMap((ns) => this.sharedIds(ns)));
+    const own = new Set(this.project.cs.allNamespaces().filter((ns) => this.project.cs.typesIn(ns).length).flatMap((ns) => this.sharedIds(ns)).flatMap((id) => this.shared.nsIdsFor(id)));
     return this.shared.allAttached().filter((a) => !own.has(a.owner.ns));
   }
 
   // ---- everything else is the shared catalog's
+  override nsIdsFor(nsId: string): string[] {
+    return nsId.startsWith('cs:') ? [nsId] : this.shared.nsIdsFor(nsId);
+  }
   override allTypes(): IterableIterator<CatalogType> {
     return this.shared.allTypes();
   }
