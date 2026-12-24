@@ -46,7 +46,7 @@ export async function selectRoslynFolder(): Promise<string | null> {
   if (!folder) return null;
   const dll = await findRoslynDll(p.fs, folder);
   if (!dll) {
-    notify({ kind: 'error', title: 'Roslyn language server not found', message: `${ROSLYN_DLL} was not found in “${folder}” (or its sub-folders). Select the extracted package folder (…/content/LanguageServer/win-x64).`, timeoutMs: 9000 });
+    notify({ kind: 'error', title: 'Roslyn language server not found', message: `${ROSLYN_DLL} was not found in “${folder}” (or its sub-folders). Select the extracted package folder (…/tools/net10.0/win-x64).`, timeoutMs: 9000 });
     return null;
   }
   const err = setSetting('lsp.roslynPath', dll);

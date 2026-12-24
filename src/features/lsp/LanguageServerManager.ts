@@ -152,10 +152,10 @@ class Manager {
       const settings = getLspSettings();
       const workspace = await inferWorkspace(platform, this.lastHint);
       const dotnetInfo = await detectDotnet(platform, settings.dotnetPath);
-      // auto: Roslyn LS when a .NET 9+ runtime is installed (or a server folder is configured), else csharp-ls.
+      // auto: Roslyn LS when a .NET 10+ runtime is installed (or a server folder is configured), else csharp-ls.
       const profile = chooseProfile(settings.server, dotnetInfo, settings.roslynPath);
       if (settings.server === 'auto' && profile.id === 'csharp-ls' && dotnetInfo.available) {
-        lspLogStore.append('info', 'Roslyn LS needs the .NET 9 (or newer) runtime, which was not found. Using csharp-ls instead.');
+        lspLogStore.append('info', 'Roslyn LS needs the .NET 10 (or newer) runtime, which was not found. Using csharp-ls instead.');
       }
       const sysInfo = await platform.system.info();
       // Desktop: make sure the server exists in data/tools (download/extract with progress); a no-op in the browser.

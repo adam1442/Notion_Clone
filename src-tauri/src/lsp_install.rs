@@ -1,7 +1,7 @@
 //! Language-server provisioning into `data/tools/` (never bundled into the executable).
 //!
-//! * `roslyn`    -> NuGet package `Microsoft.CodeAnalysis.LanguageServer.win-x64` from nuget.org
-//!                  (verified to exist; ~65 MB, needs the .NET 9+ runtime). Extracted to
+//! * `roslyn`    -> NuGet package `roslyn-language-server.win-x64` from nuget.org
+//!                  (~65 MB, needs the .NET 10+ runtime). Extracted to
 //!                  `data/tools/roslyn-ls/<version>/`, entry point `Microsoft.CodeAnalysis.LanguageServer.dll`.
 //! * `csharp-ls` -> `dotnet tool install csharp-ls --tool-path data/tools/csharp-ls` (needs a .NET SDK).
 //!
@@ -32,10 +32,11 @@ use crate::process;
 use crate::util::blocking;
 
 pub const INSTALL_EVENT: &str = "lsp://install";
-const ROSLYN_PACKAGE: &str = "microsoft.codeanalysis.languageserver.win-x64";
+const ROSLYN_PACKAGE: &str = "roslyn-language-server.win-x64";
 /// Used only when nuget.org's version index cannot be read.
-const ROSLYN_FALLBACK_VERSION: &str = "5.0.0-1.25277.114";
-const ROSLYN_CONTENT_DIR: &str = "content/LanguageServer/win-x64/";
+const ROSLYN_FALLBACK_VERSION: &str = "5.13.0-1.26514.10";
+/// Older installs cannot analyse current C# (partial properties, C# 14/15), so they are replaced.
+const ROSLYN_MIN_VERSION: &str = "5.13.0";
 const ROSLYN_DLL: &str = "Microsoft.CodeAnalysis.LanguageServer.dll";
 const MARKER: &str = ".kekenik-installed";
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
@@ -105,7 +106,29 @@ fn csharp_ls_exe(paths: &AppPaths) -> PathBuf {
     csharp_ls_dir(paths).join(if cfg!(windows) { "csharp-ls.exe" } else { "csharp-ls" })
 }
 
-/// Newest complete Roslyn install: (version, dll path).
+/// Sortable NuGet version: (release numbers, is stable, prerelease numbers).
+fn version_key(v: &str) -> (Vec<u64>, bool, Vec<u64>) {
+    let nums = |s: &str| s.split(['.', '-']).map(|p| p.parse().unwrap_or(0)).collect::<Vec<u64>>();
+    match v.split_once('-') {
+        Some((core, pre)) => (nums(core), false, nums(pre)),
+        None => (nums(v), true, Vec::new()),
+    }
+}
+
+fn is_supported_roslyn(version: &str) -> bool {
+    version_key(version).0 >= version_key(ROSLYN_MIN_VERSION).0
+}
+
+/// Path of a package entry relative to `tools/net<N>.0/win-x64/`, whatever N the package targets.
+fn roslyn_entry(name: &str) -> Option<&str> {
+    let (tfm, rest) = name.strip_prefix("tools/")?.split_once('/')?;
+    if !tfm.starts_with("net") {
+        return None;
+    }
+    rest.strip_prefix("win-x64/")
+}
+
+/// Newest complete and supported Roslyn install: (version, dll path).
 fn find_roslyn(paths: &AppPaths) -> Option<(String, PathBuf)> {
     let mut found: Vec<(String, PathBuf)> = fs::read_dir(roslyn_root(paths))
         .ok()?
@@ -113,10 +136,10 @@ fn find_roslyn(paths: &AppPaths) -> Option<(String, PathBuf)> {
         .filter_map(|e| {
             let name = e.file_name().to_string_lossy().into_owned();
             let dir = e.path();
-            (!name.starts_with('.') && dir.join(MARKER).is_file() && dir.join(ROSLYN_DLL).is_file()).then(|| (name, dir.join(ROSLYN_DLL)))
+            (!name.starts_with('.') && is_supported_roslyn(&name) && dir.join(MARKER).is_file() && dir.join(ROSLYN_DLL).is_file()).then(|| (name, dir.join(ROSLYN_DLL)))
         })
         .collect();
-    found.sort_by(|a, b| a.0.cmp(&b.0));
+    found.sort_by_key(|(v, _)| version_key(v));
     found.pop()
 }
 
@@ -287,7 +310,7 @@ fn extract_roslyn(nupkg: &Path, dest: &Path, cancel: &AtomicBool, report: &mut d
         let mut entry = zip.by_index(i).map_err(|e| format!("the downloaded package is corrupt (entry {i}): {e}"))?;
         let Some(name) = entry.enclosed_name() else { continue }; // refuses `..` / absolute names
         let name = name.to_string_lossy().replace('\\', "/");
-        let Some(rel) = name.strip_prefix(ROSLYN_CONTENT_DIR) else { continue };
+        let Some(rel) = roslyn_entry(&name) else { continue };
         let lower = rel.to_ascii_lowercase();
         if rel.is_empty() || entry.is_dir() || lower.ends_with(".pdb") || lower.ends_with(".xml") {
             continue;
@@ -306,7 +329,7 @@ fn extract_roslyn(nupkg: &Path, dest: &Path, cancel: &AtomicBool, report: &mut d
     }
     report(total, total);
     if !dest.join(ROSLYN_DLL).is_file() {
-        return Err(format!("the package does not contain {ROSLYN_DLL} under {ROSLYN_CONTENT_DIR}"));
+        return Err(format!("the package does not contain {ROSLYN_DLL} under tools/net*/win-x64/"));
     }
     Ok(())
 }
@@ -537,4 +560,25 @@ pub async fn lsp_install_cancel(prov: State<'_, Arc<Provisioner>>, server_id: St
         f.store(true, Ordering::Release);
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn rejects_the_old_server_and_orders_versions_numerically() {
+        assert!(!is_supported_roslyn("5.0.0-1.25277.114"));
+        assert!(!is_supported_roslyn("5.9.0-1.26303.1"));
+        assert!(is_supported_roslyn(ROSLYN_FALLBACK_VERSION));
+        assert!(version_key("5.13.0") > version_key("5.9.0"));
+        assert!(version_key("5.13.0") > version_key("5.13.0-1.26514.10"));
+    }
+
+    #[test]
+    fn finds_entries_for_any_target_framework() {
+        assert_eq!(roslyn_entry("tools/net10.0/win-x64/a.dll"), Some("a.dll"));
+        assert_eq!(roslyn_entry("tools/net11.0/win-x64/BuildHost-netcore/b.dll"), Some("BuildHost-netcore/b.dll"));
+        assert_eq!(roslyn_entry("content/LanguageServer/win-x64/a.dll"), None);
+    }
 }
