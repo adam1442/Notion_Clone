@@ -35,6 +35,10 @@ Completion, value completion, `Setter`/`Trigger`, property elements, diagnostics
 * Project attached properties are offered with their prefix (`local:Owner.Name`), never unprefixed. Attached *events* and attribute-name go-to-definition are not modelled.
 
 ## Index design
+
+* **Source generators** are emulated from syntax (`csindex/toolkit.ts`): CommunityToolkit.Mvvm `[ObservableProperty]` / `[RelayCommand]`, partial `[GeneratedDependencyProperty]` properties, and DependencyPropertyGenerator's class attributes `[DependencyProperty<T>("Name")]` / `("Name", typeof(T))`, `[AttachedDependencyProperty<T, TTarget>("Name")]`, `[RoutedEvent("Name", …)]`. Types using generators stay "open": no unknown-member diagnostics.
+* **Generic base classes**: type arguments are substituted into inherited members (`VmBase<Customer>.Item` is a `Customer`).
+* **`global using`** namespaces and aliases apply project-wide.
 * **When**: only after the first XAML file opens in a project whose `ProjectModel.kind === 'wpf'` or `UseWPF=true`. Never at startup.
 * **What**: owning project + `ProjectReferences` (setting) from `fileIndex.files()`; `bin/`/`obj/` skipped; files > 1 MB skipped; at most `xaml.project.maxIndexedFiles` (3 000) C# files; XAML first, then C#.
 * **How**: async read → `parseCs` (tokens → declarations; bodies are skipped, only `DataContext = …` assignments in member bodies are kept) in slices of ≤ 8 ms with `requestIdleCallback` between slices; cancellable per job.

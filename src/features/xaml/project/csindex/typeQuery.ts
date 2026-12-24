@@ -50,6 +50,8 @@ export function splitTopLevel(s: string): string[] {
   return out;
 }
 
+const substitute = (type: string, subst: Map<string, string>): string => (subst.size ? type.replace(/(?<![\w.])[A-Za-z_]\w*(?![\w.])/g, (w) => subst.get(w) ?? w) : type);
+
 const FAKE_OWNER = { kind: 'class', name: '', fullName: '', ns: '', members: [], bases: [], attrs: [], dcHints: [] } as unknown as CsType;
 
 function synth(name: string, type: string): CsMember {
@@ -134,6 +136,11 @@ export class TypeQuery {
         }
       }
     }
+    const global = idx.globalAlias(first);
+    if (global) {
+      const t = idx.getType(global + n.slice(first.length));
+      if (t) return t;
+    }
     if (ctx.typeFull) {
       for (let cur = ctx.typeFull; cur; ) {
         const t = idx.getType(`${cur}.${n}`);
@@ -197,14 +204,26 @@ export class TypeQuery {
     const members: MemberInfo[] = [];
     let open = false;
     const seen = new Set<string>();
-    const visit = (t: TypeInfo, inherited: boolean): void => {
+    /** `subst`: the type arguments the deriving class gave for `t`'s type parameters. */
+    const visit = (t: TypeInfo, inherited: boolean, subst: Map<string, string>): void => {
       if (seen.has(t.fullName)) return;
       seen.add(t.fullName);
-      for (const m of t.members) if (!m.extensionOf && !(inherited && m.kind === 'ctor')) members.push({ member: m, declaringName: t.name, inherited });
+      for (const m of t.members) {
+        if (m.extensionOf || (inherited && m.kind === 'ctor')) continue;
+        const type = substitute(m.type, subst);
+        members.push({ member: type === m.type ? m : { ...m, type }, declaringName: t.name, inherited });
+      }
       for (const m of this.index.extensionMembersFor(t.name)) members.push({ member: m, declaringName: m.owner.name, inherited: true });
       for (const b of this.basesOf(t)) {
         const ty = this.resolveTypeText(b, this.ctxOf(t));
-        if (ty.info) visit(ty.info, true);
+        if (ty.info) {
+          const args = new Map<string, string>();
+          const ctx = this.ctxOf(t);
+          ty.info.generics.forEach((g, i) => {
+            if (ty.args[i]) args.set(g, this.qualify(substitute(ty.args[i], subst), ctx));
+          });
+          visit(ty.info, true, args);
+        }
         else if (ty.builtin) {
           for (const [n, type] of ty.builtin.members) members.push({ member: synth(n, type), declaringName: ty.builtin.name, inherited: true });
           if (!ty.builtin.closed) open = true;
@@ -213,10 +232,15 @@ export class TypeQuery {
         } else open = true;
       }
     };
-    visit(info, false);
+    visit(info, false, new Map());
     const res = { version: this.index.version, implicit, members, open };
     this.cache.set(info.fullName, res);
     return res;
+  }
+
+  /** Project type names in `text` made fully qualified, so they resolve from any file. */
+  private qualify(text: string, ctx: TyCtx): string {
+    return text.replace(/(?<![\w.])[A-Za-z_][\w.]*/g, (name) => this.resolveTypeName(name, ctx)?.fullName ?? name);
   }
 
   membersOf(info: TypeInfo, opts: MembersOptions = {}): MemberInfo[] {

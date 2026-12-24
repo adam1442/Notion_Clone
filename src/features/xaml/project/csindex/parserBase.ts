@@ -96,11 +96,15 @@ export abstract class ParserBase {
   protected attrList(from: number, to: number, out: CsAttribute[]): void {
     const t = this.toks;
     let a = from;
+    let angle = 0;
     for (let j = from; j <= to; j++) {
-      if (j < to && !(isP(t[j], ',')) ) {
+      if (j < to && (angle > 0 || !isP(t[j], ','))) {
         if (isP(t[j], '(')) j = this.close(j);
+        else if (isP(t[j], '<')) angle++;
+        else if (isP(t[j], '>')) angle = Math.max(0, angle - 1);
         continue;
       }
+      angle = 0;
       let k = a;
       let target = '';
       if (t[k] && t[k].k === K_ID && isP(t[k + 1], ':')) {
@@ -114,12 +118,27 @@ export abstract class ParserBase {
       }
       if (name) {
         if (name.length > 9 && name.endsWith('Attribute')) name = name.slice(0, -9);
+        const typeArgs: string[] = [];
+        if (isP(t[k], '<')) {
+          let depth = 0;
+          let from2 = k + 1;
+          for (; k < j; k++) {
+            if (isP(t[k], '<')) depth++;
+            else if (isP(t[k], '>') && --depth === 0) break;
+            else if (depth === 1 && isP(t[k], ',')) {
+              typeArgs.push(this.text(from2, k));
+              from2 = k + 1;
+            }
+          }
+          typeArgs.push(this.text(from2, k));
+          k++;
+        }
         let args = '';
         if (isP(t[k], '(')) {
           const c = this.close(k);
           args = this.src.slice(t[k].e, t[c].s).trim();
         }
-        out.push({ name: intern(name), args, target, start: t[a].s });
+        out.push({ name: intern(name), args, target, start: t[a].s, ...(typeArgs.length ? { typeArgs } : {}) });
       }
       a = j + 1;
     }
