@@ -61,7 +61,7 @@ Temporary icon: a hidden window that is open (and `sidebar.showTemporaryIcons`) 
 `sidebar.customize`, `sidebar.allToolWindows` (Ctrl+Alt+Shift+W, all three schemes), `sidebar.showAll`, `sidebar.hideAllExceptActive`, `sidebar.reset`, `sidebar.preset.<minimal|dotnet|wpf|debugging|all>`, `sidebar.showMigrationDialog`, `sidebar.runSelfChecks`. Menus: View ▸ Sidebar, View ▸ Tool Windows (check = icon shown in sidebar, last item “Customize Sidebar…”).
 
 ## Self-checks
-`node scripts/run-ts-check.mjs scripts/agent31-checks.ts` (25 checks: defaults, placement, move/step, legacy migration, sanitize, presets, overflow, capacity, menu filter) or the action “Sidebar: Run Self-Checks”.
+`npx vitest run tests/selfChecks.test.ts` (25 checks: defaults, placement, move/step, legacy migration, sanitize, presets, overflow, capacity, menu filter).
 
 ## Known limits
 * “Dock Unpinned” / “Undock” are listed but disabled (the host only supports Dock Pinned) — same as the island header menu.

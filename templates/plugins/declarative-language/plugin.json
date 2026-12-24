@@ -1,0 +1,58 @@
+{
+  "schema": 1,
+  "id": "__ID__",
+  "displayName": "__NAME__",
+  "version": "0.1.0",
+  "publisher": "__PUBLISHER__",
+  "description": "__DESCRIPTION__",
+  "kind": "declarative",
+  "engines": {
+    "kekenik": ">=0.0.20",
+    "api": 1
+  },
+  "icon": "icon.svg",
+  "readme": "README.md",
+  "changelog": "CHANGELOG.md",
+  "license": "MIT",
+  "categories": [
+    "Languages"
+  ],
+  "keywords": [
+    "__KEYWORD__"
+  ],
+  "contributes": {
+    "languages": [
+      {
+        "id": "__LANG__",
+        "label": "__NAME__",
+        "extensions": [
+          ".__LANG__"
+        ]
+      }
+    ],
+    "grammars": [
+      {
+        "language": "__LANG__",
+        "path": "syntaxes/__LANG__.monarch.json"
+      }
+    ],
+    "languageConfigurations": [
+      {
+        "language": "__LANG__",
+        "path": "language-configuration.json"
+      }
+    ],
+    "snippets": [
+      {
+        "language": "__LANG__",
+        "path": "snippets/__LANG__.json"
+      }
+    ]
+  },
+  "recommendations": {
+    "fileExtensions": [
+      ".__LANG__"
+    ],
+    "fileNames": []
+  }
+}

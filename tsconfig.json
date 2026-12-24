@@ -27,5 +27,5 @@
     "noUnusedParameters": false,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["src", "vite.config.ts"]
+  "include": ["src", "tests", "tools/kplugin/src", "vite.config.ts", "vitest.config.ts"]
 }

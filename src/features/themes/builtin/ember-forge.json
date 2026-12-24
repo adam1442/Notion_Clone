@@ -659,6 +659,16 @@
       }
     ],
     "semanticTokenColors": {
+      "glslBuiltinFunction": "#E8A25C",
+      "glslBuiltinVariable": {"foreground": "#FF8A5C", "fontStyle": "italic"},
+      "glslLayoutQualifier": "#C9906A",
+      "glslStorageQualifier": "#FF7A50",
+      "glslSwizzle": "#BFAE9C",
+      "glslExtension": {"foreground": "#D98E73", "fontStyle": "italic"},
+      "macro": "#E0907A",
+      "glslUniform": "#F2B8DD",
+      "glslInput": "#9FE0CC",
+      "glslOutput": "#FFB38A",
       "namespace": "#A89384",
       "class": "#7FD1B9",
       "struct": "#B7D98B",

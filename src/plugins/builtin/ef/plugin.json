@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "id": "kekenik.ef",
+  "name": "ef",
+  "displayName": "Entity Framework Tools",
+  "version": "1.0.0",
+  "publisher": "Kekenik",
+  "description": "Entity Framework Core migrations, DbContext and database commands in a tool window.",
+  "kind": "builtin",
+  "engines": {
+    "kekenik": ">=0.0.1",
+    "api": 1
+  },
+  "icon": "icon.svg",
+  "readme": "README.md",
+  "categories": [
+    "Productivity"
+  ],
+  "keywords": [
+    "ef",
+    "efcore",
+    "migrations",
+    "dbcontext"
+  ],
+  "activationEvents": [
+    "onStartup"
+  ],
+  "needsReload": false,
+  "core": false,
+  "capabilities": {
+    "untrustedWorkspaces": "supported"
+  }
+}

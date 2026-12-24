@@ -4,7 +4,7 @@ Every step: **Action → Expected → If it fails send me**. Tick the box in `do
 Prerequisites: Kekenik Code installed, .NET **8 and 11** Desktop Runtimes installed (11 may be a preview), one font installed **per user** (e.g. right-click a .ttf → "Install for current user"), Power Save switchable from the status bar / settings.
 
 ## 1. Typing (W1)
-1.1 Open `#/dev/xaml-typing` (dev route) → press **Run all** → Expected: all rows green (4 999+ assertions). Fail → screenshot + Diagnostics bundle.
+1.1 (Developers only, no UI step) The typing engine is verified by `node scripts/run-wpf-roadmap-checks.mjs`; start the manual test at 1.2.
 1.2 Open any `.xaml`, type `<Button` then `/` → Expected: `<Button />` (self-close) with the caret before `/>`. Type `<Grid>` then `</` → Expected: `</Grid>` completed. Type `/` inside an attribute value (`Source="a/b"`) → Expected: plain `/`, nothing auto-inserted. Type `/` in a comment and in `{Binding Path=A/B}` → plain `/`. Fail → the exact line you typed + what appeared.
 1.3 Rename a tag: click inside `<Border>` name, change to `Grid` → Expected: `</Border>` changes too; do the same editing the **end** tag → the start tag follows.
 

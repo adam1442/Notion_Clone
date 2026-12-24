@@ -99,7 +99,7 @@ function encodeSegments(path: string): string {
   return path.split('/').map((s, i) => (i === 1 && /^[A-Za-z]:$/.test(s) ? s : encodeURIComponent(s))).join('/');
 }
 
-/** `C:/Demo/نمونه.cs` → `file:///C:/Demo/%D9%86%D9%85...cs`. Every non-ASCII byte is percent-encoded. */
+/** `C:/Work/نمونه.cs` → `file:///C:/Work/%D9%86%D9%85...cs`. Every non-ASCII byte is percent-encoded. */
 export function toFileUri(path: string): string {
   const n = normalize(path);
   if (/^[A-Za-z]:\//.test(n)) return `file://${encodeSegments(`/${n}`)}`;

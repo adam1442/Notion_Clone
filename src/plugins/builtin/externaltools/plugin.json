@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "id": "kekenik.externaltools",
+  "name": "externaltools",
+  "displayName": "External Tools",
+  "version": "1.0.0",
+  "publisher": "Kekenik",
+  "description": "Configure external programs, run them with macros and put them in menus.",
+  "kind": "builtin",
+  "engines": {
+    "kekenik": ">=0.0.1",
+    "api": 1
+  },
+  "icon": "icon.svg",
+  "readme": "README.md",
+  "categories": [
+    "Productivity"
+  ],
+  "keywords": [
+    "external tools",
+    "macro",
+    "winmerge",
+    "ilspy"
+  ],
+  "activationEvents": [
+    "onStartup"
+  ],
+  "needsReload": false,
+  "core": false,
+  "capabilities": {
+    "untrustedWorkspaces": "supported"
+  }
+}

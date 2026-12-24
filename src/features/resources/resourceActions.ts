@@ -1,6 +1,5 @@
 import { notify } from '@/state/notifications.store';
 import { useLayout } from '@/state/layout.store';
-import { platformReady } from '@/app/services';
 import { createLogger } from '@/core/log';
 import { disposeDoc, getDocState, listDocs } from '@/features/editor/service/documents';
 import { groupsActions, useGroups } from '@/features/editor/service/groupsStore';
@@ -68,12 +67,6 @@ export async function freeMemory(): Promise<FreeResult> {
     await nextFrame();
   }
   const gc = runGcHint();
-  const caps = (await platformReady).system.capabilities;
-  if (!caps.nativeFs) {
-    // DEMO: shrink the simulated child processes so the saved figure is visible in the preview.
-    const m = await import('@/platform/web/simRegistry');
-    m.simRegistry.trim(0.9);
-  }
   await nextFrame();
   const after = totalOf(await sampleNow()) || before;
   const measured = before - after;

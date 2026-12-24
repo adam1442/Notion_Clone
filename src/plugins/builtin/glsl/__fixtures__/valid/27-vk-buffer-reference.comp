@@ -1,0 +1,21 @@
+#version 460
+#extension GL_EXT_buffer_reference : require
+#extension GL_EXT_buffer_reference2 : require
+layout(local_size_x = 32) in;
+layout(buffer_reference) buffer Node;
+layout(buffer_reference, std430, buffer_reference_align = 8) buffer Node {
+  float value;
+  Node next;
+};
+layout(push_constant) uniform Push { Node head; uint steps; } pc;
+
+void main()
+{
+  Node current = pc.head;
+  float sum = 0.0;
+  for (uint i = 0u; i < pc.steps; ++i) {
+    sum += current.value;
+    current = current.next;
+  }
+  pc.head.value = sum;
+}

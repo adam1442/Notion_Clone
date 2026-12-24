@@ -1,6 +1,17 @@
 # PROGRESS
 
+> **Historical document.** Demo workspaces, simulated browser backends, `#/dev/*` pages and ad-hoc check scripts mentioned below no longer exist; see `docs/BUILD.md` and `npm run verify` for the current way to check the product.
+
+## Plugin platform — Agent 07: GLSL semantics and language service (2026-12-24)
+* ✅ engine-only (not wired into the app): built-in catalog, type checker, diagnostics, language-service logic, formatter; 3379 GLSL tests including a glslang differential oracle. Details: `docs/plugins/glsl/{SERVICE,DIAGNOSTICS,CATALOG}.md`, `docs/history/plugin-program/HANDOFF.md`.
+* 🟡 cold completion on 5 000 lines ≈ 210 ms (target 120 ms); some extension built-ins not modelled; no editor integration yet (Agent 08).
+
 **Marker legend (Agent 10A, kept by 10B–10J):** ✅ implemented, wired, type-checks, builds and verified (evidence on the line) · 🟡 partial — the line says precisely what is missing · ❌ not started · ⏭ cannot be completed in the web preview, needs the desktop backend (the line names the dependency; see docs/TAURI_HANDOFF.md) · ⛔ dropped by an explicit decision (reason in DECISIONS.md). Older lines that say “✅/🟡” mean “works, some parts unverified”; read their text. Evidence harness: `node scripts/audit.mjs` (needs `npm i --no-save jsdom`) and `node scripts/smoke-ui.mjs`.
+
+## Plugin platform — Agent 01: baseline audit, CI repair, test/verify tooling (2026-12-23)
+* ✅ `ci-check` was invalid YAML (zero-job runs) → rewritten, validated by `scripts/validate-workflows.mjs` + actionlint, now runs on feature branches/PRs; green on `feature/plugin-platform` (see `docs/history/plugin-program/HANDOFF.md` for run URLs).
+* ✅ `tsc --noEmit` = 0 errors (dead `xaml/preview/controller.ts` removed, plus 3 more provably dead files); `npm run verify` (≈40 s), vitest 4.0.18, `scripts/gh-ci.mjs`, build stamp in About.
+* 🟡 not verified: anything on Windows / in a browser; the app was not started. Details: `docs/plugins/{AUDIT,BASELINE,HANDOFF}.md`.
 
 ## Agent 32 — UI overhaul: context menus, popups, dialogs, components, visual consistency (improvement series)
 Environment: no `docs/CLEANUP_REPORT.md` ⇒ demo backends + dev routes exist (`#/dev/ui-kit` added); no Windows; **no working browser** (headless Chromium installed but system libs missing) ⇒ nothing below was seen rendered. Details: `docs/UI_AUDIT.md`, `docs/UI_GUIDE.md`, decisions D32-1…15, checklist “Agent 32”.
@@ -1155,3 +1166,28 @@ The global `usePreview` store / `previewController` singleton are replaced by a 
 
 ## WPF roadmap W5 (final)
 C# 14/15 tolerant declaration index (union/closed/extension blocks/field/with), Monarch keywords, LangVersion 14/15; Rider-class XAML inspections (`xaml.inspections.*`) with Alt+Enter fixes and intentions (virtualization killers, redundant attributes/containers, duplicate Name/Setter, BasedOn cycles, unused resources, Click→Command, Create command, binding intentions); SDK/runtime parsers (`features/dotnet/sdkRuntime.ts`); perf budget + duplicate-id scripts; acceptance pack. See `docs/wpf-roadmap/HANDOFF-W5.md`.
+
+## Plugin platform — Agent 02 (core)
+Plugin host, `.kplugin` packaging (fflate), storage with crash repair, lifecycle/activation/dependencies/error budget, Tier A/B/C runtimes (Tier C = sandboxed blob worker over RPC), dynamic language registry + live re-detection, Monaco bridge, API v1 docs. 496 unit tests. No UI yet (Agent 03). Details: `docs/history/plugin-program/HANDOFF.md`.
+
+## Plugin platform — Agent 03 (Plugin Manager UI)
+Settings ▸ Plugins (installed list with query language, detail pane, install review, uninstall/disable with dependents, runtime log), commands/menu/status widget, safe Markdown renderer with XSS corpus, catalog seam + Marketplace/Updates UI (tested with a fake source), sample `.kplugin` packages + generator script.
+
+
+## Plugin platform — Agent 04 (built-in feature migration)
+18 features (spell, postfix, mvvm, bindingErrors, hotreload, history, cleanup, resx, publish, editorconfig, assets, dependencies, decompile, generated, ef, performance, externalTools, scratch) are now built-in plugins with icon + README; registries are disposable; golden snapshot of `main` proves equivalence (`tests/registries.golden.test.ts`). Deferred: git, terminal, run, debug, nuget, tests, xaml, bookmarks, inlay, codelens (`docs/plugins/MIGRATION.md`).
+
+## Plugin platform — Agent 05 (Marketplace, install pipeline, SDK)
+Registry client (ETag/TTL/backoff/shards/local folders/bundled snapshot), Persian-aware search (< 15 ms @ 5 000 entries), secure install/update/rollback pipeline with fault-injection tests, update checks (manual + ≤ 1×/24 h), file-type recommendations, developer commands, `kplugin` CLI + 4 templates, SDK typings + schemas, registry workflow, released sample plugin (`plugin-sample-v1`). ≈ 215 new tests.
+
+## Plugin platform — Agent 06 (GLSL engine front-end)
+Pure-TS engine `src/plugins/builtin/glsl/engine/` (lexer with exact trivia round-trip, preprocessor with macros/conditionals/includes/source map, error-tolerant parser, binder) + 53 valid / 92 invalid fixtures + 1 513 tests (glslang oracle included). Not wired into the app yet (Agent 08). See `docs/plugins/glsl/ENGINE.md`.
+
+## Plugin platform — Agent 08 (GLSL editor integration)
+Built-in plugin `kekenik.glsl-shader-tools` is live: highlighting, worker-hosted analysis, all editor providers, diagnostics and Problems, status-bar target, shader programs, settings, templates. Acceptance runs in headless Monaco; nothing was tried on Windows. See `docs/plugins/glsl/EDITOR.md`.
+
+## Plugin program, Agent 09
+Khronos toolchain (provisioning, glslang validation, SPIR-V tools), Shader Tools and Shader Preview tool windows. Not run on Windows or a GPU.
+
+## Agent 11 — final cleanup
+* Removed the browser demo, dev pages and smoke scripts; checks moved to `tests/`; merged the plugin program into `main`. Details: `docs/history/plugin-program/HANDOFF.md`.

@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "id": "kekenik.spell",
+  "name": "spell",
+  "displayName": "Spell Checker",
+  "version": "1.0.0",
+  "publisher": "Kekenik",
+  "description": "Spelling check for comments, strings, identifiers, XAML text and Markdown (Hunspell dictionaries, Persian supported).",
+  "kind": "builtin",
+  "engines": {
+    "kekenik": ">=0.0.1",
+    "api": 1
+  },
+  "icon": "icon.svg",
+  "readme": "README.md",
+  "categories": [
+    "Productivity"
+  ],
+  "keywords": [
+    "spell",
+    "typo",
+    "dictionary"
+  ],
+  "activationEvents": [
+    "onStartup"
+  ],
+  "needsReload": false,
+  "core": false,
+  "capabilities": {
+    "untrustedWorkspaces": "supported"
+  }
+}

@@ -33,12 +33,4 @@ t('runtime', 'NETCore.App alone is not a desktop runtime', () => eq(desktopRunti
 t('server', 'SDK newer than the server → message; equal → null', () => ok(sdkNewerThanServer(11, 10) !== null && sdkNewerThanServer(10, 10) === null, 'message only when newer'));
 t('langversion', 'LangVersion catalog offers 14.0 and 15.0 (docs: configure-language-version)', () => ok(['15.0', '14.0', '13.0', 'preview', 'latestMajor'].every((v) => (LANGVERSIONS as readonly string[]).includes(v)), 'versions'));
 t('langversion', 'project properties page offers 14.0/15.0', () => ok(/'15\.0', '14\.0'/.test(readFileSync('src/features/project/properties/fields.ts', 'utf8')), 'fields.ts'));
-t('templates', 'wpf app template targets net11.0-windows', () => ok(readdirTexts().some((s) => /net11\.0-windows/.test(s)), 'template with net11.0-windows'));
-function readdirTexts(): string[] {
-  const out: string[] = [];
-  const walk = (d: string): void => { for (const e of fs.readdirSync(d, { withFileTypes: true })) e.isDirectory() ? walk(`${d}/${e.name}`) : out.push(fs.readFileSync(`${d}/${e.name}`, 'utf8')); };
-  walk('src/features/project/templates');
-  walk('src/demo');
-  return out;
-}
 finish('W5 .NET 11 SDK/runtime logic');

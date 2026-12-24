@@ -36,17 +36,12 @@ export default function PostfixSettings() {
     void navigator.clipboard?.writeText(json).then(() => notify({ kind: 'success', title: 'Templates copied to clipboard', timeoutMs: 1800 }), () => undefined);
   };
   const reset = (): void => { void setSetting('postfix.disabledBuiltIns', []); save([]); notify({ kind: 'info', title: 'Postfix templates reset', timeoutMs: 1800 }); };
-  const selfTest = (): void => void import('./selfTests').then((m) => {
-    const r = m.runPostfixSelfTests();
-    notify({ kind: r.failed.length ? 'error' : 'success', title: `Postfix self-tests: ${r.passed} passed, ${r.failed.length} failed`, message: r.failed.slice(0, 4).join('\n') || undefined });
-  });
 
   return (
     <div className="kk-pf">
       <div className="kk-pf-bar">
         <label>Example expression <input value={sample} onChange={(e) => setSample(e.target.value)} style={{ width: 260 }} dir="ltr" /></label>
         <Button onClick={reset}>Reset to defaults</Button>
-        <Button onClick={selfTest}>Run self-tests</Button>
       </div>
       <h4>Built-in templates</h4>
       <div>

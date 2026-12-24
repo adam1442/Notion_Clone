@@ -1,7 +1,7 @@
 # XAML productivity (agent X3)
 
 Source: `src/features/xaml/x3/`. Everything below `format/`, `colors/`, `refactor/` (except `bindingFix`/`designData`, which use X2) and `templates/mergeDictionary.ts` is Monaco-free and runs headless:
-`node scripts/xaml-x3-checks.mjs` (45 checks, same suite as the dev routes `#/dev/xaml-format` and `#/dev/xaml-colors`).
+`node scripts/xaml-x3-checks.mjs` (45 checks).
 
 ```
 colors/    named.ts (141 WPF colors) · model.ts (#RGB/#ARGB/#RRGGBB/#AARRGGBB parse+format, Monaco conversion, findXamlColors) · csColors.ts (opt-in C#)

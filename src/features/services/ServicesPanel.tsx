@@ -59,7 +59,7 @@ function useNodes(): Node[] {
     out.push({ id: 'g:lsp', title: 'Language Server', group: true });
     out.push({
       id: 'lsp', title: lsp.serverName ?? 'C# language server', status: lsp.state, pid: lsp.pid,
-      kv: [['State', lsp.state + (lsp.progressMessage ? ` — ${lsp.progressMessage}` : '')], ['Server', lsp.serverName ?? '—'], ['Mode', lsp.demo ? 'demo (browser heuristic server)' : 'native'], ['Started', lsp.startedAt ? new Date(lsp.startedAt).toLocaleTimeString() : '—'], ['Retries', String(lsp.retries)]],
+      kv: [['State', lsp.state + (lsp.progressMessage ? ` — ${lsp.progressMessage}` : '')], ['Server', lsp.serverName ?? '—'], ['Mode', 'native'], ['Started', lsp.startedAt ? new Date(lsp.startedAt).toLocaleTimeString() : '—'], ['Retries', String(lsp.retries)]],
       actions: [
         { title: 'Restart', icon: 'run', run: () => void LanguageServerManager.restart() },
         { title: 'Stop', icon: 'stop', run: () => void LanguageServerManager.stop() },
@@ -68,7 +68,7 @@ function useNodes(): Node[] {
     });
     out.push({ id: 'g:xpv', title: 'XAML Preview', group: true });
     out.push({
-      id: 'xpv', title: pv.demo ? 'XAML preview host (demo renderer)' : 'XamlPreviewHost.exe', status: pv.state === 'ready' ? 'running' : pv.state === 'failed' || pv.state === 'missing' || pv.state === 'runtimeMissing' ? 'failed' : pv.state, pid: pv.pid,
+      id: 'xpv', title: 'XamlPreviewHost.exe', status: pv.state === 'ready' ? 'running' : pv.state === 'failed' || pv.state === 'missing' || pv.state === 'runtimeMissing' ? 'failed' : pv.state, pid: pv.pid,
       kv: [['State', pv.state + (pv.message ? ` — ${pv.message.split('\n')[0]}` : '')], ['Host', pv.version ? `${pv.version} · ${pv.runtime ?? ''}` : '—'], ['PID', pv.pid ? String(pv.pid) : '—'], ['Working set', pv.pid ? fmtBytes(samples[String(pv.pid)]?.at(-1)) : '—'], ['Renders', `${pv.renders}${pv.lastMs !== undefined ? ` (last ${pv.lastMs} ms)` : ''}`], ['Auto-restarts', String(pv.retries)], ['Preview sessions', pvSessions], ['Per session', pvCost], ['Path', pv.path ?? '—']],
       actions: [
         { title: 'Restart', icon: 'run', run: () => void import('../xaml/preview/hostClient').then((m) => m.previewHost.restart()) },

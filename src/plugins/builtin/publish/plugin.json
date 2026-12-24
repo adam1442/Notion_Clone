@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "id": "kekenik.publish",
+  "name": "publish",
+  "displayName": "Publish",
+  "version": "1.0.0",
+  "publisher": "Kekenik",
+  "description": "Publish profiles and `dotnet publish` runs with a profile dialog.",
+  "kind": "builtin",
+  "engines": {
+    "kekenik": ">=0.0.1",
+    "api": 1
+  },
+  "icon": "icon.svg",
+  "readme": "README.md",
+  "categories": [
+    "Productivity"
+  ],
+  "keywords": [
+    "publish",
+    "deploy",
+    "dotnet publish"
+  ],
+  "activationEvents": [
+    "onStartup"
+  ],
+  "needsReload": false,
+  "core": false,
+  "capabilities": {
+    "untrustedWorkspaces": "supported"
+  }
+}

@@ -1,4 +1,4 @@
-// Usage: node scripts/run-vite-check.mjs scripts/newitem-checks.ts
+// Usage: node scripts/run-vite-check.mjs scripts/menu-lint-scan.ts
 // Runs a TypeScript self-check through Vite's SSR loader (supports import.meta.glob, `@/` alias, CSS imports).
 import { createServer } from 'vite';
 

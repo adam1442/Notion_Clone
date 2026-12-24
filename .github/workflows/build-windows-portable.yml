@@ -3,6 +3,11 @@ name: Build Windows portable (x64)
 # Manual trigger only. Actions tab -> "Build Windows portable (x64)" -> Run workflow.
 on:
   workflow_dispatch:
+    inputs:
+      note:
+        description: "Optional note shown in the run summary (what is being tested)"
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -42,6 +47,10 @@ jobs:
       - name: Check module name collisions
         run: node scripts/check-case-collisions.mjs
 
+      # Embeds branch + commit so About shows which branch this portable build came from.
+      - name: Stamp build (branch + commit)
+        run: node scripts/stamp-build.mjs
+
       # beforeBuildCommand (npm run build) runs the Vite build; --no-bundle skips MSI/NSIS entirely.
       - name: Build
         run: npx tauri build --no-bundle --target x86_64-pc-windows-msvc
@@ -53,7 +62,6 @@ jobs:
         continue-on-error: true
         with:
           dotnet-version: 8.0.x
-          include-prerelease: false
 
       - name: Build XAML preview host (optional)
         id: xamlhost
@@ -99,6 +107,24 @@ jobs:
           Compress-Archive -Path $stage -DestinationPath $zip -CompressionLevel Optimal -Force
           "{0} -> {1:N1} MB (exe {2:N1} MB)" -f $zip, ((Get-Item $zip).Length / 1MB), ((Get-Item $exe).Length / 1MB) | Write-Host
           "zip=$zip" >> $env:GITHUB_OUTPUT
+
+      - name: Run summary
+        if: always()
+        shell: pwsh
+        env:
+          RUN_NOTE: ${{ inputs.note }}
+        run: |
+          $version = if ((Get-Content src/app/version.ts -Raw) -match "APP_VERSION = '([^']*)'") { $Matches[1] } else { 'unknown' }
+          $zip = '${{ steps.pack.outputs.zip }}'
+          $exe = Get-ChildItem 'src-tauri/target/x86_64-pc-windows-msvc/release' -Filter 'KekenikCode.exe' -ErrorAction SilentlyContinue | Select-Object -First 1
+          $lines = @('## Kekenik Code portable build', '', '| | |', '|---|---|')
+          $lines += "| Branch | ${env:GITHUB_REF_NAME} |"
+          $lines += "| Commit | ${env:GITHUB_SHA} |"
+          $lines += "| APP_VERSION | $version |"
+          if ($exe) { $lines += ('| KekenikCode.exe | {0:N1} MB |' -f ($exe.Length / 1MB)) }
+          if ($zip -and (Test-Path $zip)) { $lines += ('| ZIP | {0:N1} MB |' -f ((Get-Item $zip).Length / 1MB)) }
+          if ($env:RUN_NOTE) { $lines += "| Note | $($env:RUN_NOTE) |" }
+          $lines | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
 
       - uses: actions/upload-artifact@v4
         with:

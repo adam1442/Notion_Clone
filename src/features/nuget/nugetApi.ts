@@ -15,13 +15,12 @@ export interface PackageHit {
   verified?: boolean;
   versions: string[];
 }
-export interface SearchResult { hits: PackageHit[]; demo: boolean; error?: string }
+export interface SearchResult { hits: PackageHit[]; error?: string }
 export interface SearchOptions { prerelease: boolean; source?: string; take?: number; skip?: number }
 
 export const DEFAULT_SOURCE = 'https://api.nuget.org/v3/index.json';
 
 const cache = new Map<string, { t: number; v: unknown }>();
-let networkDownUntil = 0;
 
 /** Drops cached v3 responses (Free Memory). */
 export function clearNuGetCache(): number { const n = cache.size; cache.clear(); return n * 30_000; }
@@ -76,31 +75,22 @@ export async function listSources(): Promise<string[]> {
 }
 
 export const NuGetApi = {
-  isDemoForced: (): boolean => getSetting<string>('nuget.offlineDemo') === 'always',
-
   async search(query: string, o: SearchOptions): Promise<SearchResult> {
-    const mode = getSetting<string>('nuget.offlineDemo');
-    const { mockSearch } = await import('./nugetMock');
-    if (mode === 'always' || (mode === 'auto' && Date.now() < networkDownUntil)) return { hits: mockSearch(query, o.prerelease), demo: true };
     try {
       const source = o.source ?? (await listSources())[0] ?? DEFAULT_SOURCE;
       const base = await resource(source, 'SearchQueryService');
       const url = `${base}?q=${encodeURIComponent(query)}&skip=${o.skip ?? 0}&take=${o.take ?? 30}&prerelease=${o.prerelease}&semVerLevel=2.0.0`;
       const j = await getJson<{ data: RawHit[] }>(url);
       return {
-        demo: false,
         hits: j.data.map((h) => ({ id: h.id, version: h.version, description: h.description ?? '', authors: Array.isArray(h.authors) ? h.authors.join(', ') : (h.authors ?? ''), totalDownloads: h.totalDownloads ?? 0, verified: h.verified, versions: (h.versions ?? []).map((v) => v.version).reverse() })),
       };
     } catch (err) {
-      if (mode === 'never') return { hits: [], demo: false, error: err instanceof Error ? err.message : String(err) };
-      networkDownUntil = Date.now() + 60_000;
-      return { hits: mockSearch(query, o.prerelease), demo: true, error: err instanceof Error ? err.message : String(err) };
+      return { hits: [], error: err instanceof Error ? err.message : String(err) };
     }
   },
 
-  /** All versions (newest first). Falls back to the hit's own list / demo data. */
+  /** All versions (newest first). Falls back to the hit's own list when the source is unreachable. */
   async versions(id: string, fallback: string[] = [], source?: string): Promise<string[]> {
-    if (NuGetApi.isDemoForced() || Date.now() < networkDownUntil) return fallback;
     try {
       const src = source ?? (await listSources())[0] ?? DEFAULT_SOURCE;
       const base = await resource(src, 'PackageBaseAddress');
@@ -113,6 +103,5 @@ export const NuGetApi = {
 
   clearCache(): void {
     cache.clear();
-    networkDownUntil = 0;
   },
 };

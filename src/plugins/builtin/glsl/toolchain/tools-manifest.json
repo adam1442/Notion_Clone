@@ -1,0 +1,39 @@
+{
+  "schema": 1,
+  "platform": "windows-x64",
+  "packages": [
+    {
+      "id": "glslang",
+      "title": "glslang",
+      "version": "16.7.0",
+      "url": "https://github.com/KhronosGroup/glslang/releases/download/16.7.0/glslang-16.7.0-windows-x86_64-release.zip",
+      "sha256": "33ac52645145fe2f31f4d7bd451d9b5b8843a38d43efb8945aab49cc9fe28ae1",
+      "size": 12715291,
+      "license": "BSD-3-Clause and others (see glslang LICENSE.txt)",
+      "origin": "Official GitHub release of KhronosGroup/glslang",
+      "tools": {
+        "glslang": "bin/glslang.exe"
+      },
+      "extra": []
+    },
+    {
+      "id": "spirv-tools",
+      "title": "SPIRV-Tools",
+      "version": "continuous-332",
+      "url": "https://storage.googleapis.com/spirv-tools/artifacts/prod/graphics_shader_compiler/spirv_tools/windows-vs2022-amd64-release/continuous/332/20261215-064012/install.zip",
+      "sha256": "27dc74ed0b18d4e27fa422098c2c29aa4a8ff8c039335c6f60c32dbaf7c3b0aa",
+      "size": 114804949,
+      "license": "Apache-2.0",
+      "origin": "Automated (untested) CI build linked from KhronosGroup/SPIRV-Tools; not an official release",
+      "tools": {
+        "spirv-val": "install/bin/spirv-val.exe",
+        "spirv-dis": "install/bin/spirv-dis.exe",
+        "spirv-as": "install/bin/spirv-as.exe",
+        "spirv-opt": "install/bin/spirv-opt.exe"
+      },
+      "extra": [
+        "install/bin/SPIRV-Tools-shared.dll"
+      ]
+    }
+  ]
+}

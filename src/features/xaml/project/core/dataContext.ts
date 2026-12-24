@@ -16,7 +16,7 @@ export interface DcResult {
   kind: DcKind;
   /** The source could not be determined: callers must not claim anything is missing. */
   unknown: boolean;
-  /** Human-readable origin for hover and the dev route. */
+  /** Human-readable origin for hover. */
   note: string;
 }
 

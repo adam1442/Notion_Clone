@@ -1,5 +1,4 @@
 import type { LanguageServerHost, LanguageServerLaunch, LspInstallStatus, LspProvisioner, LspServerId, LspTransport, Unsubscribe } from '../types';
-import { DemoLspHost } from '../web/demoLsp';
 import { base64ToBytes, EventRouter, invoke, loadEvent, newId, toError } from './core';
 
 interface MessagesPayload { id: string; messages: string[] }
@@ -177,8 +176,8 @@ class NativeProvisioner implements LspProvisioner {
 export class TauriLspHost implements LanguageServerHost {
   readonly provisioner: LspProvisioner = new NativeProvisioner();
 
-  createTransport(kind: 'native' | 'demo'): LspTransport {
-    return kind === 'demo' ? new DemoLspHost().createTransport('demo') : new NativeLspTransport();
+  createTransport(): LspTransport {
+    return new NativeLspTransport();
   }
 
   async disposeAll(): Promise<void> {

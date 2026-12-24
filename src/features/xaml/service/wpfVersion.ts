@@ -32,7 +32,7 @@ export function setWpfMajorResolver(r: Resolver | null): void {
   resolver = r;
 }
 
-/** Tests / dev routes can pin the version (`null` = unknown project, `undefined` = no override). */
+/** Tests can pin the version (`null` = unknown project, `undefined` = no override). */
 export function setWpfMajorOverride(v: number | null | undefined): void {
   forced = v;
 }

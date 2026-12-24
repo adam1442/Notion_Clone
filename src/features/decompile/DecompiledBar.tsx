@@ -17,6 +17,8 @@ export function DecompiledBar({ path }: { path: string }) {
   if (!meta && isGeneratedPath(path)) return null; // the Generated Sources banner owns those
   const gui = getSetting<string>('decompile.ilspyGuiPath').trim();
   const text = (): string => EditorService.getDocument(path)?.model.getValue() ?? '';
+  // Shader disassembly and cross-compiled views are not decompiled assemblies.
+  if (meta?.origin === 'shader') return null;
   const label = meta?.sourceUri && SOURCE_GENERATED_SCHEME.test(meta.sourceUri) ? 'Source-generated document from the language server — Generated, do not edit' : meta?.origin === 'ilspy' ? `Decompiled with ILSpy — not editable${meta.assembly ? ` (${basename(meta.assembly)})` : ''}` : meta?.origin === 'server' ? 'Metadata source from the language server — not editable' : 'Metadata source — not editable';
   const saveAs = async (): Promise<void> => {
     const to = await platform().dialog.saveAs({ defaultPath: basename(path) });

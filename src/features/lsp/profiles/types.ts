@@ -14,9 +14,9 @@ export interface ProfileContext {
 
 /** Everything that differs between language servers lives behind this interface (and inside the profile files). */
 export interface ServerProfile {
-  id: 'roslyn' | 'csharp-ls' | 'demo';
+  id: 'roslyn' | 'csharp-ls';
   displayName: string;
-  transportKind: 'native' | 'demo';
+  transportKind: 'native';
   /** Monaco language ids the server is asked about. */
   languages: readonly string[];
   diagnosticsMode: 'pull' | 'push';

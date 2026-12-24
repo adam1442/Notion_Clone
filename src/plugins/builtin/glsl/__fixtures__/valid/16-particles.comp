@@ -1,0 +1,29 @@
+#version 450
+struct Particle {
+  vec4 position;
+  vec4 velocity;
+  float life;
+  float size;
+  vec2 padding;
+};
+layout(local_size_x = 64) in;
+layout(std430, binding = 0) buffer Particles { Particle particles[]; };
+layout(std140, binding = 1) uniform Params { float dt; vec3 gravity; uint count; } params;
+
+void main()
+{
+  uint id = gl_GlobalInvocationID.x;
+  if (id >= params.count) {
+    return;
+  }
+  Particle p = particles[id];
+  p.velocity.xyz += params.gravity * params.dt;
+  p.position.xyz += p.velocity.xyz * params.dt;
+  p.life -= params.dt;
+  if (p.life <= 0.0) {
+    p.position = vec4(0.0, 0.0, 0.0, 1.0);
+    p.velocity = vec4(0.0);
+    p.life = 3.0;
+  }
+  particles[id] = p;
+}

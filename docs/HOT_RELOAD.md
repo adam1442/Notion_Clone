@@ -9,9 +9,9 @@ Run mode **“Run with Hot Reload (dotnet watch)”** for project / launch-profi
 | `plan.ts` | `buildWatchPlan(config, appArgs, options)` → `dotnet watch run --project <p> [--no-launch-profile \| --launch-profile <n>] [--non-interactive] [--no-hot-reload] [--quiet\|--verbose] <extra> [-c] [-f] [--disable-build-servers -p:UseSharedCompilation=false] -- <args>` |
 | `service.ts` | zustand store `useHotReload` (per run session), state machine, save-trigger/XAML watchers (only while a session is live), `apply`, `restart`, `answer`, `rebuildNow`; compile errors go to Build/Problems through the existing `BuildAccumulator` + editor markers. |
 | `widget.tsx` | Status bar “🔥 Hot Reload: ready / applying / needs restart / error” (+ menu) and the Run tab header chip. |
-| `register.ts`, `settings.ts`, `selfChecks.ts` | actions, `hotReload.*` settings, self-checks (palette: “Hot Reload: Run Pattern Self-Checks”). |
+| `register.ts`, `settings.ts`, `selfChecks.ts` | actions, `hotReload.*` settings, self-checks (run by `npm test`). |
 
-Integration points (small edits): `run/runService.ts` (`RunService.run(config, { hotReload })`, `RunSessionMeta.hotReload`, line tap, `planRun(c, hot)`), `run/configStore.ts` (`RunConfig.hotReload`), `run/EditConfigsDialog.tsx` (Hot Reload select), `run/RunPanel.tsx` (chip), `run/RunWidget.tsx` (menu entry), `platform/web/simWatch.ts` (**demo only**, labeled).
+Integration points (small edits): `run/runService.ts` (`RunService.run(config, { hotReload })`, `RunSessionMeta.hotReload`, line tap, `planRun(c, hot)`), `run/configStore.ts` (`RunConfig.hotReload`), `run/EditConfigsDialog.tsx` (Hot Reload select), `run/RunPanel.tsx` (chip), `run/RunWidget.tsx` (menu entry).
 
 ## State machine
 `starting → building → ready ⇄ applying → ready`, `needsRestart` (rude edit / XAML pending), `error` (compile errors or Hot Reload failure), `waiting` (app exited or build failed; watch waits for a change), `stopped` (process ended). With `hotReload.rudeEdit = restart` a rude edit shows “building — restarting automatically”; with `ask` the status item offers **Restart now / Keep running — restart when ready** and writes `y`/`n` to the watch process stdin.

@@ -1,6 +1,6 @@
 // Usage: node scripts/run-ts-check.mjs scripts/xaml-w3-checks.ts   (W3: preview protocol v2, runtime/TFM logic, installed fonts, diagnostics report)
 import { useTrust } from '@/features/trust/trustCore';
-import { makeService } from '@/features/xaml/dev/selfChecksService';
+import { makeService } from '../tests/checks/xaml/selfChecksService';
 import { previewHost } from '@/features/xaml/preview/hostClient';
 import { usePreviewHost } from '@/features/xaml/preview/hostStore';
 import { formatDiagnosticsReport, probeVerdict } from '@/features/xaml/preview/diagnosticsReport';
@@ -110,11 +110,10 @@ const res: DiagnosticsResult = {
   diagnostics: [{ section: 'Host', key: 'runtime', value: '.NET 10.0.1', status: 'ok' }, { section: 'Process', key: 'session id', value: '1', status: 'ok' }],
   probes: [{ font: 'Vazirmatn', width: 300, baselineWidth: 250, applied: true }, { font: 'Nope', width: 250, baselineWidth: 250, applied: false, note: 'same width as the fallback' }, { font: 'Bad', width: 0, baselineWidth: 250, applied: false, note: 'FAILED System.IO.FileNotFoundException: x' }],
 };
-const rep = formatDiagnosticsReport(res, { demo: false, hostPath: 'C:\\app\\XamlPreviewHost.exe', hostState: 'ready', targetMajor: 11, hostMajor: 8, runtimes: ['8.0.11'] });
+const rep = formatDiagnosticsReport(res, { hostPath: 'C:\\app\\XamlPreviewHost.exe', hostState: 'ready', targetMajor: 11, hostMajor: 8, runtimes: ['8.0.11'] });
 check('report: sections + probe lines', /\[Host\]/.test(rep) && /Vazirmatn\s+width\s+300\.0/.test(rep) && /APPLIED/.test(rep));
 check('report: flags the older runtime', /OLDER than the project/.test(rep));
-check('report: demo renderer is labelled', /DEMO RENDERER/.test(formatDiagnosticsReport(null, { demo: true, hostState: 'ready' })));
-check('report: no answer is explained', /--diagnostics/.test(formatDiagnosticsReport(null, { demo: false, hostState: 'stopped' })));
+check('report: no answer is explained', /--diagnostics/.test(formatDiagnosticsReport(null, { hostState: 'stopped' })));
 eq('probe verdicts', [probeVerdict(res, 'vazirmatn'), probeVerdict(res, 'Nope'), probeVerdict(res, 'Bad'), probeVerdict(res, 'x')], ['applied', 'fallback', 'failed', 'unknown']);
 
 // ── protocol v2 client against a fake host ───────────────────────────────

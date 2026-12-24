@@ -8,11 +8,20 @@ let installed = false;
 const PROPS = ['LangVersion=latest', 'TargetFramework=net10.0', 'Nullable=enable', 'ImplicitUsings=enable', 'OutputType=Exe', 'PublishAot=false', 'AllowUnsafeBlocks=true', 'EnableWindowsTargeting=true', 'UseWPF=true', 'InvariantGlobalization=true'];
 const SDKS = ['Microsoft.NET.Sdk', 'Microsoft.NET.Sdk.Web'];
 
+let directiveProvider: M.IDisposable | null = null;
+
+/** Removes the completion provider again (the scratch plugin was disabled). */
+export function disposeDirectiveCompletion(): void {
+  directiveProvider?.dispose();
+  directiveProvider = null;
+  installed = false;
+}
+
 export async function installDirectiveCompletion(): Promise<void> {
   if (installed) return;
   installed = true;
   const monaco = await loadMonaco();
-  monaco.languages.registerCompletionItemProvider('csharp', {
+  directiveProvider = monaco.languages.registerCompletionItemProvider('csharp', {
     triggerCharacters: ['#', ':', ' '],
     provideCompletionItems(model: M.editor.ITextModel, pos: M.Position): M.languages.CompletionList {
       const none = { suggestions: [] };

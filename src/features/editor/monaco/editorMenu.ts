@@ -1,3 +1,4 @@
+import { track } from '@/core/registrationScope';
 import { executeAction } from '@/actions/registry';
 import type { editor, IDisposable } from 'monaco-editor';
 import { notify } from '@/state/notifications.store';
@@ -16,8 +17,10 @@ const contributors = new Set<Contributor>();
 
 export function registerEditorMenuContributor(fn: Contributor): IDisposable {
   contributors.add(fn);
-  return { dispose: () => void contributors.delete(fn) };
+  return track({ dispose: () => void contributors.delete(fn) });
 }
+
+export const editorMenuContributorCount = (): number => contributors.size;
 
 const ARABIC_TO_PERSIAN: Record<string, string> = { '\u0643': '\u06A9', '\u064A': '\u06CC', '\u0649': '\u06CC' };
 

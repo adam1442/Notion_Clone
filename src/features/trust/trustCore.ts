@@ -3,7 +3,7 @@
  *
  * Model (docs/WORKSPACE_TRUST.md): a workspace is trusted when its root lies under an entry of
  * `trust.trustedPaths` (longest-prefix match, case-insensitive for Windows paths), when Workspace Trust is
- * switched off, or (browser preview only) when it is the demo workspace. Everything else is “restricted”.
+ * switched off. Everything else is “restricted”.
  *
  * The trust settings are read from the APP layer only (`appValues`): a workspace-level settings file can never
  * switch trust on, because workspace values are untrusted input.
@@ -19,7 +19,7 @@ export const K_PATHS = 'trust.trustedPaths';
 export const K_RESTRICTED = 'trust.restrictedPaths';
 
 export type StartupPrompt = 'always' | 'untrustedOnly' | 'never';
-export type TrustReason = 'disabled' | 'trusted-path' | 'demo' | 'no-folder' | 'restricted';
+export type TrustReason = 'disabled' | 'trusted-path' | 'no-folder' | 'restricted';
 
 export interface TrustState { root?: string; trusted: boolean; reason: TrustReason; matched?: string }
 
@@ -66,14 +66,9 @@ export function trustConfig(): TrustConfig {
   };
 }
 
-const IS_WEB = typeof window !== 'undefined' && !(window as { __TAURI_INTERNALS__?: unknown }).__TAURI_INTERNALS__;
-/** Browser preview only: `?restricted` makes the demo workspace untrusted so Restricted Mode can be tried. */
-const demoRestricted = (): boolean => typeof location !== 'undefined' && /[?&]restricted\b/.test(location.search);
-
 export function evaluateTrust(root: string | undefined, cfg: TrustConfig = trustConfig()): Pick<TrustState, 'trusted' | 'reason' | 'matched'> {
   if (!cfg.enabled) return { trusted: true, reason: 'disabled' };
   if (!root) return { trusted: false, reason: 'no-folder' };
-  if (IS_WEB && !demoRestricted() && trustKey(root).startsWith('c:/demo')) return { trusted: true, reason: 'demo' };
   const m = matchTrusted(root, cfg.paths);
   return m ? { trusted: true, reason: 'trusted-path', matched: m } : { trusted: false, reason: 'restricted' };
 }

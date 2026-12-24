@@ -10,8 +10,6 @@ export interface HostStatus {
   version?: string;
   runtime?: string;
   wpf?: string;
-  /** True for the browser-preview demo renderer (not the real WPF host). */
-  demo: boolean;
   /** hello (v2): negotiated protocol, host capabilities, WPF major the host really runs on. */
   protocol?: number;
   capabilities?: string[];
@@ -28,7 +26,7 @@ export interface HostStatus {
 }
 
 /** Tiny store (no heavy imports): read by the Services window, the preview toolbar and the settings page. */
-export const usePreviewHost = create<HostStatus>(() => ({ state: 'stopped', demo: false, retries: 0, renders: 0 }));
+export const usePreviewHost = create<HostStatus>(() => ({ state: 'stopped', retries: 0, renders: 0 }));
 export const patchHost = (p: Partial<HostStatus>): void => usePreviewHost.setState(p);
 
 export const RUNTIME_HELP: HostHelp = { command: 'winget install Microsoft.DotNet.DesktopRuntime.8', url: 'https://dotnet.microsoft.com/download/dotnet/8.0' };

@@ -13,13 +13,11 @@ export default function GitPanel() {
   const tab = useLogUi((s) => s.tab);
   const setTab = useLogUi((s) => s.setTab);
   const root = useGit((s) => s.root);
-  const demo = useGit((s) => s.demo);
   const ready = useGit((s) => s.ready);
   return (
     <div className="git-panel">
       <div className="git-tabs" role="tablist">
         {TABS.map((t) => <button key={t.id} role="tab" aria-selected={tab === t.id} className="git-tab" onClick={() => setTab(t.id)}>{t.label}</button>)}
-        {demo && <span className="git-demo-tag">DEMO — Demo repository (browser preview)</span>}
       </div>
       <div className="git-panel-body">
         {!root && tab !== 'console' ? (ready ? <NoRepoView /> : <div className="git-dim pad">Looking for a repository…</div>) : tab === 'log' ? (

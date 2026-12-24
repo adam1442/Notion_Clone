@@ -42,7 +42,7 @@
 
 The goal is to bring everyday .NET development tasks into one cohesive workspace: editing code, exploring solutions, understanding diagnostics, working with packages and Git, using a terminal, and designing or previewing XAML interfaces.
 
-The application is built with a web-based UI hosted in a native Tauri desktop shell. A platform abstraction separates UI and application services from native Windows capabilities, while a browser mode provides a lightweight development preview with simulated services.
+The application is built with a web-based UI hosted in a native Tauri desktop shell. A platform abstraction separates UI and application services from native Windows capabilities, while a browser mode (files and settings only, no processes) is available for UI development.
 
 > **Project status:** Kekenik Code is under active development. Features, workflows and platform support may evolve; consult the documentation and the current source before relying on a feature in production.
 
@@ -71,6 +71,11 @@ The application is built with a web-based UI hosted in a native Tauri desktop sh
 - WPF preview workflow backed by a separate .NET preview host.
 - XAML code-behind and project-aware tooling.
 - Additional XAML productivity features documented in the repository.
+
+### Plugins and shader tools
+
+- Plugin platform with a plugin manager, Marketplace, permissions and an authoring SDK (see [Plugins](#plugins)). The official registry has no published plugins yet.
+- Built-in **GLSL Shader Tools** (OpenGL / Vulkan): highlighting, diagnostics and language features, plus SPIR-V tooling and a live fragment preview. The external Khronos tools are downloaded on request; the toolchain and preview still have limited real-hardware testing (see [docs/plugins/glsl](docs/plugins/glsl)).
 
 ### Integrated developer tools
 
@@ -131,7 +136,7 @@ npm ci
 npm run dev
 ```
 
-This starts the Vite browser preview. It uses the web platform implementation and simulated/in-memory services; it is useful for frontend development, but it is not a replacement for testing native Windows functionality.
+This starts the frontend alone in a browser. Files and settings live in memory / browser storage; anything that needs a program (terminal, build, Git, language server, debugger) requires the desktop app. It is useful for UI work, not a replacement for testing on Windows.
 
 ### Run the native desktop application
 
@@ -169,7 +174,7 @@ The codebase is organized around a small set of architectural boundaries:
 - **UI and feature modules** contain React components and feature-specific presentation.
 - **Stores and services** coordinate application state and actions.
 - **Platform contract** defines the services consumed by the application.
-- **Web platform** provides browser-friendly implementations and simulated services.
+- **Web platform** provides in-memory files and settings for tests and `npm run dev`; services that need a program report that they are unavailable.
 - **Tauri platform** connects the application to native Windows capabilities.
 - **Core utilities** provide shared primitives such as disposables, events, cancellation and asynchronous helpers.
 
@@ -204,7 +209,7 @@ Issues, bug reports and focused contributions are welcome. When reporting a prob
 - Application version or commit.
 - Steps to reproduce the issue.
 - Relevant application logs or build output.
-- Whether the issue occurs in the browser preview, native desktop app, or both.
+- Whether you use a release, a portable build or a development build.
 
 Please avoid including access tokens, credentials, private project files or other sensitive data in issue reports.
 
@@ -220,3 +225,9 @@ For larger changes, open an issue first to discuss scope and compatibility.
 - **Default branch:** `main`
 - **Desktop product name:** Kekenik Code
 
+
+## Plugins
+
+Kekenik Code has a plugin platform with a built-in **Marketplace** (Settings ▸ Plugins): search, install, update and roll back plugins from a static GitHub-hosted registry — safely (SHA-256 + manifest equality checks, permission consent) and offline-tolerantly (cache + bundled snapshot).
+
+* Use: [docs/plugins/UI.md](docs/plugins/UI.md) · write one: [AUTHORING.md](docs/plugins/AUTHORING.md) (`node tools/kplugin/kplugin.mjs init …`) · publish: [PUBLISHING.md](docs/plugins/PUBLISHING.md) · registry format: [REGISTRY.md](docs/plugins/REGISTRY.md) · security: [SECURITY.md](docs/plugins/SECURITY.md) · contributing: [CONTRIBUTING-PLUGINS.md](docs/plugins/CONTRIBUTING-PLUGINS.md).

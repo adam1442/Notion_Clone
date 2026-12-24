@@ -11,7 +11,7 @@ import { getCodeBehindSettings, type CodeBehindSettings } from '../settings';
 
 export interface ProjectLoadReport {
   at: number;
-  server: { id: string; name: string; state: string; pid?: number; startedAt?: number; demo: boolean; error?: string; ready: boolean };
+  server: { id: string; name: string; state: string; pid?: number; startedAt?: number; error?: string; ready: boolean };
   project: null | { path: string; name: string; useWpf: boolean; sdk: string; tfms: string[]; xamlWithClass: string[]; indexed: boolean };
   generated: GeneratedInspection | null;
   evidence: { logLines: string[]; initComplete: boolean; needsRestore: boolean; counts: { CS0103: number; CS1061: number; CS0117: number; files: number } };
@@ -48,7 +48,7 @@ export async function buildReport(path?: string): Promise<ProjectLoadReport> {
   const st = getServerStatus();
   const server = {
     id: LanguageServerManager.profile?.id ?? st.serverId ?? 'none', name: st.serverName ?? LanguageServerManager.profile?.displayName ?? 'not started', state: st.state, pid: st.pid, startedAt: st.startedAt,
-    demo: st.demo, error: st.error, ready: !!LanguageServerManager.client?.isReady,
+    error: st.error, ready: !!LanguageServerManager.client?.isReady,
   };
   let project: ProjectLoadReport['project'] = null;
   let generated: GeneratedInspection | null = null;
@@ -78,7 +78,7 @@ const iso = (t: number): string => (t ? new Date(t).toISOString().replace('T', '
 export function formatReport(r: ProjectLoadReport): string {
   const L: string[] = [];
   L.push(`Project Load report — ${iso(r.at)}`, '', '== Language server');
-  L.push(`  server:   ${r.server.name} (${r.server.id})${r.server.demo ? ' [demo]' : ''}`, `  state:    ${r.server.state}${r.server.ready ? ' (project initialization complete)' : ''}`, `  pid:      ${r.server.pid ?? '—'}`, `  started:  ${r.server.startedAt ? `${iso(r.server.startedAt)} (${ago(r.server.startedAt)})` : '—'}`);
+  L.push(`  server:   ${r.server.name} (${r.server.id})`, `  state:    ${r.server.state}${r.server.ready ? ' (project initialization complete)' : ''}`, `  pid:      ${r.server.pid ?? '—'}`, `  started:  ${r.server.startedAt ? `${iso(r.server.startedAt)} (${ago(r.server.startedAt)})` : '—'}`);
   if (r.server.error) L.push(`  error:    ${r.server.error}`);
   L.push('', '== Project');
   if (!r.project) L.push('  no WPF project found (open a .xaml or code-behind file first)');

@@ -1,7 +1,7 @@
 # Search, navigation, actions, keymaps & menus (agent 7)
 
 Code: `src/actions/` (registry, keys, keymap, hotkeys, menus) and `src/features/search/` (providers, popups, Find, panels).
-Dev routes: `#/dev/search` (fuzzy self-checks, 100 k benchmark, live Search Everywhere metrics), `#/dev/keymap` (scheme switch, key tester, simulated Persian layout + chords, conflicts, overrides, export/import).
+Checks: the pure suites run in `npm test`.
 
 ## Action system
 ```ts

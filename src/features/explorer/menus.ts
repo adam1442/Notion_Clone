@@ -1,3 +1,6 @@
+import { toDisposable } from '@/core/disposable';
+import { track } from '@/core/registrationScope';
+import type { Disposable } from '@/platform/types';
 /** Context-menu models for Explorer nodes. Commands owned by other agents go through dispatch(actionId). */
 import type { MenuItem } from '@/ui/menuStore';
 import { menuSeparator } from '@/ui/menuStore';
@@ -228,7 +231,11 @@ function openWithMenu(path: string): MenuItem[] {
 /** Features (decompiler, external tools …) append items to the Explorer context menu without editing the builder above. */
 type MenuContributor = (nodes: ExpNode[]) => MenuItem[];
 const contributors = new Map<string, MenuContributor>();
-export function registerExplorerMenuContributor(id: string, fn: MenuContributor): void { contributors.set(id, fn); }
+export function registerExplorerMenuContributor(id: string, fn: MenuContributor): Disposable {
+  contributors.set(id, fn);
+  return track(toDisposable(() => { if (contributors.get(id) === fn) contributors.delete(id); }));
+}
+export const listExplorerMenuContributorIds = (): string[] => Array.from(contributors.keys());
 
 export function buildMenu(nodes: ExpNode[]): MenuItem[] {
   if (nodes.length && nodes.every((n) => n.data?.generated || (n.kind === 'generated' && !n.data?.root))) return generatedNodeMenu(nodes);

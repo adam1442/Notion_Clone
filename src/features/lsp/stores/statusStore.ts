@@ -13,11 +13,9 @@ export interface LanguageServerStatus {
   error?: string;
   retries: number;
   capabilities?: ServerCapabilities;
-  /** True when the active server is the browser demo (heuristic) server. */
-  demo: boolean;
 }
 
-export const useLanguageServerStatus = create<LanguageServerStatus>(() => ({ state: 'stopped', retries: 0, demo: false }));
+export const useLanguageServerStatus = create<LanguageServerStatus>(() => ({ state: 'stopped', retries: 0 }));
 
 export const patchServerStatus = (p: Partial<LanguageServerStatus>): void => useLanguageServerStatus.setState(p);
 export const getServerStatus = (): LanguageServerStatus => useLanguageServerStatus.getState();

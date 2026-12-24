@@ -104,7 +104,7 @@ export function createDefaultEnv(): ManagerEnv {
 export let sessionManager = new SessionManager(createDefaultEnv());
 const defaultManager = sessionManager;
 
-/** Dev route / tests: let the real components talk to another manager (fake documents + demo renderer). `null` restores the IDE's. */
+/** Dev route / tests: let the real components talk to another manager (fake documents and a fake host). `null` restores the IDE's. */
 export function overrideSessionManager(m: SessionManager | null): void {
   sessionManager = m ?? defaultManager;
 }

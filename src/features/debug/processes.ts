@@ -13,12 +13,7 @@ const isDotnet = (name: string, cmd: string | undefined, rc: boolean): boolean =
 /** One-off process snapshot (never polled). PowerShell for command lines, `tasklist /V` for user and window title. */
 export async function listProcesses(): Promise<ProcInfo[]> {
   const p = platform();
-  if (!p.system.capabilities.nativeLsp) return [
-    { pid: 4120, name: 'dotnet.exe', commandLine: 'dotnet exec Demo.dll --urls http://localhost:5000', user: 'DEMO\\dev', title: '', dotnet: true },
-    { pid: 5588, name: 'Demo.Worker.exe', commandLine: 'C:\\demo\\Demo.Worker.exe', user: 'DEMO\\dev', dotnet: true },
-    { pid: 812, name: 'explorer.exe', user: 'DEMO\\dev', title: '', dotnet: false },
-    { pid: 3004, name: 'chrome.exe', commandLine: 'chrome.exe --type=browser', user: 'DEMO\\dev', title: 'Kekenik', dotnet: false },
-  ];
+  if (!p.system.capabilities.nativeLsp) throw new Error('Listing processes needs the desktop app.');
   const [ps, tl] = await Promise.all([
     p.process.run({ command: 'powershell', args: ['-NoProfile', '-NonInteractive', '-Command', PS], timeoutMs: 25000 }).catch(() => undefined),
     p.process.run({ command: 'tasklist', args: ['/FO', 'CSV', '/V', '/NH'], timeoutMs: 15000 }).catch(() => undefined),

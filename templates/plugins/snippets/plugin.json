@@ -1,0 +1,31 @@
+{
+  "schema": 1,
+  "id": "__ID__",
+  "displayName": "__NAME__",
+  "version": "0.1.0",
+  "publisher": "__PUBLISHER__",
+  "description": "__DESCRIPTION__",
+  "kind": "declarative",
+  "engines": {
+    "kekenik": ">=0.0.20",
+    "api": 1
+  },
+  "icon": "icon.svg",
+  "readme": "README.md",
+  "changelog": "CHANGELOG.md",
+  "license": "MIT",
+  "categories": [
+    "Snippets"
+  ],
+  "keywords": [
+    "__KEYWORD__"
+  ],
+  "contributes": {
+    "snippets": [
+      {
+        "language": "csharp",
+        "path": "snippets/csharp.json"
+      }
+    ]
+  }
+}

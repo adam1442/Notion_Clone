@@ -27,7 +27,6 @@ export function PreviewToolbar({ path, compact }: { path: string | null; compact
   const v = useSessionView(path);
   const hasImage = useSession(path, (s) => !!s.image);
   const host = usePreviewHost((h) => h.state);
-  const demo = usePreviewHost((h) => h.demo);
   const overrides = usePreviewHost((h) => !!h.capabilities?.includes('viewOverrides'));
   const mode = useSetting<RefreshMode>('xaml.preview.refresh');
   const split = useSplitPreview((x) => (path ? x.has(path) : false));
@@ -98,7 +97,6 @@ export function PreviewToolbar({ path, compact }: { path: string | null; compact
       <IconButton icon="run" title="Restart host" size="sm" onClick={() => void previewHost.restart()} />
       <IconButton icon="settings" title="Preview settings" size="sm" onClick={() => void executeAction('settings.open', { page: 'xaml.preview.refresh' })} />
       <span style={{ flex: 1 }} />
-      {demo && <span className="xp-badge" data-k="demo" title="Browser preview: a canvas approximation, not WPF">demo renderer</span>}
       {host !== 'ready' && host !== 'stopped' && <span className="xp-badge" data-k={host === 'starting' || host === 'restarting' ? undefined : 'err'}>{host === 'runtimeMissing' ? 'runtime missing' : host}</span>}
     </div>
   );

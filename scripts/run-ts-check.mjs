@@ -1,4 +1,4 @@
-// Usage: node scripts/run-ts-check.mjs scripts/diag-tags-check.ts
+// Usage: node scripts/run-ts-check.mjs scripts/xaml-typing-checks.ts
 // Bundles a TypeScript self-check with esbuild (stubbing Vite `?worker` imports and CSS) and runs it with node.
 import { build } from 'esbuild';
 import { resolve } from 'node:path';

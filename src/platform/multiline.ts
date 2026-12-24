@@ -1,4 +1,4 @@
-/** Whole-text matching used by multi-line Find (browser/demo search and open-editor search). */
+/** Whole-text matching used by multi-line Find (in-memory search and open-editor search). */
 export interface MultilineHit { line: number; column: number; length: number; preview: string }
 
 /** Offsets of the first character of every line of `text` (LF-only text). */

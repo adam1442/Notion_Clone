@@ -1,6 +1,4 @@
 import { useCallback, useMemo, useState } from 'react';
-import { simState } from '@/platform/web/simRegistry';
-import { platform } from '@/app/services';
 import { IconButton } from '@/ui/IconButton';
 import { VirtualList } from '@/ui/VirtualList';
 import { UiIcon } from '@/ui/icons/UiIcon';
@@ -20,8 +18,6 @@ export default function BuildPanel() {
   const [tab, setTab] = useState<'issues' | 'output'>('issues');
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
   const [follow, setFollow] = useState(true);
-  const [demoErr, setDemoErr] = useState(simState.forceBuildError);
-  const isWeb = !platform().system.capabilities.nativePty;
   const { summary } = st;
   const infos = summary.diagnostics.filter((d) => d.severity === 'info').length;
 
@@ -96,11 +92,6 @@ export default function BuildPanel() {
         <IconButton icon="back" title="Previous Error (Shift+F8)" size="sm" onClick={() => BuildService.navigate(-1)} />
         <IconButton icon="forward" title="Next Error (F8)" size="sm" onClick={() => BuildService.navigate(1)} />
         <span className="kc-spacer" />
-        {isWeb && (
-          <button className="kc-toggle" data-on={demoErr} data-tooltip="Browser demo only: the simulated compiler reports CS1002 in Program.cs" onClick={() => { simState.forceBuildError = !demoErr; setDemoErr(!demoErr); }}>
-            Simulate error
-          </button>
-        )}
         <span className="kc-seg">
           <button className="kc-toggle" data-on={tab === 'issues'} onClick={() => setTab('issues')}>Issues</button>
           <button className="kc-toggle" data-on={tab === 'output'} onClick={() => setTab('output')}>Output</button>

@@ -1,4 +1,4 @@
-// Bundles and runs the X2 project-intelligence self-checks under node (same suite as #/dev/xaml-project).
+// Bundles and runs the X2 project-intelligence self-checks under node.
 import { build } from 'esbuild';
 import { pathToFileURL } from 'node:url';
 import path from 'node:path';
@@ -7,7 +7,7 @@ const root = path.resolve(new URL('..', import.meta.url).pathname);
 const out = path.join(root, 'node_modules/.cache/xaml-project-checks.mjs');
 await build({
   stdin: {
-    contents: `export { runProjectChecks } from './src/features/xaml/project/dev/selfChecks';`,
+    contents: `export { runProjectChecks } from './tests/checks/xaml/project/selfChecks';`,
     resolveDir: root, loader: 'ts',
   },
   bundle: true, format: 'esm', platform: 'node', outfile: out, alias: { '@': path.join(root, 'src') }, logLevel: 'error',

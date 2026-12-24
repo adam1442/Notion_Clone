@@ -2,7 +2,7 @@ import { useSettings } from '@/state/settings.store';
 import type { SettingDef } from '@/features/editor/editorSettings';
 
 export type AnalysisScope = 'openFiles' | 'fullSolution' | 'none';
-export type ServerChoice = 'auto' | 'roslyn' | 'csharp-ls' | 'demo';
+export type ServerChoice = 'auto' | 'roslyn' | 'csharp-ls';
 
 /** Typed view of the `lsp.*` settings. */
 export interface LspSettings {
@@ -39,7 +39,7 @@ const def = <K extends keyof LspSettings>(
 
 /** Declarative definitions rendered by the Settings UI (agent 8). Only overrides are persisted in the settings store. */
 export const LSP_SETTING_DEFS: readonly LspSettingDef[] = [
-  def('server', 'enum', 'auto', 'Language server', 'auto = Roslyn LS when a .NET SDK is found, else csharp-ls; the browser preview always uses the demo server.', 'Language Server', { enum: ['auto', 'roslyn', 'csharp-ls', 'demo'] }),
+  def('server', 'enum', 'auto', 'Language server', 'auto = Roslyn LS when a .NET SDK is found, else csharp-ls.', 'Language Server', { enum: ['auto', 'roslyn', 'csharp-ls'] }),
   def('startMode', 'enum', 'lazy', 'Start mode', 'lazy = start the server when the first C# file opens (saves RAM).', 'Language Server', { enum: ['lazy', 'on-workspace-open'] }),
   def('autoInstall', 'boolean', true, 'Download language server automatically', 'Desktop: download the Roslyn language server (about 65 MB) into the portable data/tools folder the first time it is needed. When off, set the path below or install it manually.', 'Language Server'),
   def('roslynPath', 'string', '', 'Roslyn LS path', 'Path to Microsoft.CodeAnalysis.LanguageServer.dll (empty = auto-detect).', 'Language Server'),

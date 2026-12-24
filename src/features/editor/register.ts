@@ -55,7 +55,7 @@ registerAction({ id: 'editor.previousTab', title: 'Previous Tab', category: 'Edi
 registerAction({ id: 'editor.toggleBreadcrumbs', title: 'Toggle Breadcrumbs', category: 'Editor', run: () => setEditorSetting('showBreadcrumbs', !getEditorSettings().showBreadcrumbs) });
 registerAction({ id: 'editor.toggleZwnj', title: 'Toggle ZWNJ/RLM/LRM Markers', category: 'Editor', run: () => setEditorSetting('showZwnj', !getEditorSettings().showZwnj) });
 
-// Background services start after the platform + demo workspace + persisted settings are ready (never blocks first paint).
+// Background services start after the platform + persisted settings are ready (never blocks first paint).
 void (async () => {
   const [{ bootstrapAsync }, platform] = await Promise.all([import('@/app/bootstrap'), platformReady]);
   await bootstrapAsync();

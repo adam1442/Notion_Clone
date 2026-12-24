@@ -60,7 +60,7 @@ export interface LspProvisioner {
   install(serverId: LspServerId, o?: { force?: boolean; dotnetPath?: string; signal?: AbortSignal; onProgress?: (s: LspInstallStatus) => void }): Promise<LspInstallStatus>;
   cancel(serverId: LspServerId): Promise<void>;
 }
-export interface LanguageServerHost { createTransport(kind: 'native' | 'demo'): LspTransport; readonly provisioner?: LspProvisioner }
+export interface LanguageServerHost { createTransport(): LspTransport; readonly provisioner?: LspProvisioner }
 
 export interface SearchQuery { root: string; pattern: string; isRegex: boolean; caseSensitive: boolean; wholeWord: boolean; include?: string[]; exclude?: string[]; respectGitignore: boolean; maxResults: number; /** Skip files larger than this (bytes). Optional: backends default to 2 MB. */ maxFileSize?: number; /** Additive (10I): the pattern may span lines (`\n` in the text or regex). Whole-file matching; `SearchMatch.length` then counts `\n` as one char and `preview` is the first line. Backends that ignore it only find single-line matches. */ multiline?: boolean }
 export interface SearchMatch { path: string; line: number; column: number; length: number; preview: string }

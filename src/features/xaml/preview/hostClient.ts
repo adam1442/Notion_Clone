@@ -68,7 +68,7 @@ export class PreviewHostClient {
   private readonly restartedCbs = new Set<() => void>();
   private factory: (() => Promise<HostTransport>) | null = null;
 
-  /** Test seam (scripts/xaml-preview-checks.ts): replaces process spawning / the demo renderer. */
+  /** Test seam (scripts/xaml-preview-checks.ts): replaces process spawning. */
   setTransportFactory(f: (() => Promise<HostTransport>) | null): void {
     this.factory = f;
   }
@@ -113,17 +113,14 @@ export class PreviewHostClient {
     try {
       if (this.factory) {
         transport = await this.factory();
-      } else if (!platform().system.capabilities.nativeFs) {
-        transport = (await import('./demoHost')).createDemoTransport();
-        patchHost({ demo: true, path: '(demo renderer)' });
       } else {
         const exe = await locateHost();
         if (!exe) {
           const msg = 'XamlPreviewHost.exe was not found. Expected <app folder>\\tools\\xaml-preview\\XamlPreviewHost.exe, or set the path in Settings ▸ Editor ▸ XAML Preview.';
-          patchHost({ state: 'missing', message: msg, help: undefined, demo: false });
+          patchHost({ state: 'missing', message: msg, help: undefined });
           throw new PreviewError('missing', msg);
         }
-        patchHost({ demo: false, path: exe });
+        patchHost({ path: exe });
         transport = await spawnTransport(exe);
       }
     } catch (e) {
@@ -398,8 +395,7 @@ export class PreviewHostClient {
   async test(): Promise<{ ok: boolean; text: string }> {
     try {
       const h = await this.ensureStarted();
-      const demo = usePreviewHost.getState().demo ? ' (demo renderer — not WPF)' : '';
-      return { ok: true, text: `Host ${h.version}${demo} · ${h.runtime} · WPF ${h.wpfVersion} · protocol ${h.protocol} · pid ${h.pid}` };
+      return { ok: true, text: `Host ${h.version} · ${h.runtime} · WPF ${h.wpfVersion} · protocol ${h.protocol} · pid ${h.pid}` };
     } catch (e) {
       return { ok: false, text: e instanceof Error ? e.message : String(e) };
     }

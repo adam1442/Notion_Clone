@@ -1,0 +1,79 @@
+name: registry
+
+# Plugin registry gate. Authors submit ONE file per plugin (registry/plugins/<id>.json) in a pull request.
+#  * pull_request / workflow_dispatch: validate the schema, then download every referenced release asset, check size + sha256,
+#    open it with the app's hardened .kplugin reader and require id/version/kind/permissions/engines to equal the entry.
+#    Plugin code is NEVER executed.
+#  * push to main: regenerate registry/index.json and commit it back (needs "contents: write"; if main is protected, the job
+#    fails on the push step and a maintainer runs `npm run registry:build` — see registry/README.md).
+on:
+  workflow_dispatch:
+    inputs:
+      offline:
+        description: 'Schema only (skip downloading release assets)'
+        type: boolean
+        default: false
+  pull_request:
+    paths:
+      - 'registry/**'
+      - 'scripts/build-registry.mjs'
+      - 'scripts/verify-registry.mjs'
+      - 'src/plugins/catalog/registry.ts'
+      - 'src/plugins/packaging/**'
+      - '.github/workflows/registry.yml'
+  push:
+    branches: [main, 'feature/**']
+    paths:
+      - 'registry/plugins/**'
+      - 'scripts/build-registry.mjs'
+      - 'scripts/verify-registry.mjs'
+      - '.github/workflows/registry.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: registry-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Schema + index
+        run: node scripts/build-registry.mjs
+      - name: Verify release assets (size, sha256, manifest equality)
+        run: node scripts/verify-registry.mjs ${{ inputs.offline && '--offline' || '' }}
+      - name: index.json must be up to date in the PR
+        if: github.event_name == 'pull_request'
+        run: git diff --exit-code registry/index.json || (echo "::error::registry/index.json is stale - run npm run registry:build and commit it" && exit 1)
+
+  publish-index:
+    needs: validate
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: node scripts/build-registry.mjs
+      - name: Commit regenerated index.json
+        run: |
+          if git diff --quiet registry/index.json; then echo "index.json already current"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add registry/index.json
+          git commit -m "chore(registry): regenerate index.json [skip ci]"
+          git push

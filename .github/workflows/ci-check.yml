@@ -1,35 +1,119 @@
 name: ci-check
-# Manual + push. ubuntu: headless TS suites + Linux xunit tests of the WPF-free host logic.
-# windows: builds the real WPF host and runs --selftest / --diagnostics, uploading PNG + reports as an artifact
-# (so the real WPF output can be downloaded without installing anything).
+
+# Gates every change: workflow YAML -> TypeScript + headless suites + unit tests + production build (linux),
+# the real WPF preview host (windows) and a Tauri release build of the desktop exe (desktop-preview).
+#
+# History: this file used to contain `with: { dotnet-version: |` (a block scalar inside a flow mapping = invalid YAML).
+# GitHub then creates a run with ZERO jobs and reports "failure", so nothing was ever tested. `lint-workflows` exists so
+# that can never happen silently again.
 on:
   workflow_dispatch:
+  pull_request:
+    paths:
+      - 'src/**'
+      - 'tests/**'
+      - 'scripts/**'
+      - 'tools/**'
+      - 'registry/**'
+      - 'packages/**'
+      - 'templates/**'
+      - 'src-tauri/**'
+      - 'packaging/**'
+      - 'package*.json'
+      - 'tsconfig*.json'
+      - 'vite.config.*'
+      - 'vitest.config.*'
+      - '.github/workflows/**'
   push:
-    branches: [main, master]
-    paths: ['src/**', 'scripts/**', 'tools/**', 'package*.json', '.github/workflows/ci-check.yml']
+    branches: [main, master, 'feature/**', 'agent/**']
+    paths:
+      - 'src/**'
+      - 'tests/**'
+      - 'scripts/**'
+      - 'tools/**'
+      - 'registry/**'
+      - 'packages/**'
+      - 'templates/**'
+      - 'src-tauri/**'
+      - 'packaging/**'
+      - 'package*.json'
+      - 'tsconfig*.json'
+      - 'vite.config.*'
+      - 'vitest.config.*'
+      - '.github/workflows/**'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-check-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Upper bound only (the single-file Monaco bundle needs a big V8 heap); GitHub runners have 16 GB.
+  NODE_OPTIONS: --max-old-space-size=6144
 
 jobs:
-  linux:
+  lint-workflows:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with: { node-version: 20, cache: npm }
-      - uses: actions/setup-dotnet@v4
-        with: { dotnet-version: 8.0.x }
-      - run: npm ci
-      - run: node scripts/run-wpf-roadmap-checks.mjs
-      - run: npx tsc --noEmit
-      - run: dotnet test tools/XamlPreviewHost.Tests -c Release
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Validate workflow YAML (syntax + structure)
+        run: node scripts/validate-workflows.mjs
+      - name: actionlint
+        run: |
+          bash <(curl -fsSL https://raw.githubusercontent.com/rhysd/actionlint/main/scripts/download-actionlint.bash)
+          ./actionlint -color -shellcheck= -pyflakes=
 
-  windows:
-    runs-on: windows-latest
+  linux:
+    needs: lint-workflows
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
       - uses: actions/setup-dotnet@v4
-        with: { dotnet-version: |
+        with:
+          dotnet-version: 8.0.x
+      - run: npm ci --no-audit --no-fund
+      - name: Stamp build (branch + commit)
+        run: node scripts/stamp-build.mjs
+      # Oracle for the GLSL engine tests (src/plugins/builtin/glsl/__tests__/oracle.test.ts); the suite skips itself when absent.
+      - name: Fetch glslangValidator (GLSL oracle)
+        continue-on-error: true
+        run: |
+          mkdir -p tools-cache
+          curl -fsSL --retry 3 -o tools-cache/glslang.zip https://github.com/KhronosGroup/glslang/releases/download/main-tot/glslang-main-linux-x86_64-release.zip
+          unzip -qo tools-cache/glslang.zip -d tools-cache
+          tools-cache/bin/glslangValidator --version
+      # case collisions + tsc (0 errors, no baseline) + 16 WPF roadmap suites + vitest + production build
+      - name: Verify
+        run: npm run verify:ci
+      - name: XamlPreviewHost xUnit (WPF-free logic)
+        run: dotnet test tools/XamlPreviewHost.Tests -c Release
+
+  windows:
+    needs: lint-workflows
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      # SDK 8 builds net8.0-windows; the host rolls forward to the newest installed runtime
+      # (RollForward=LatestMajor), so the .NET 10 SDK/runtime is installed to exercise that path too.
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
             8.0.x
-            10.0.x }
+            10.0.x
       - name: Build the WPF host
         run: dotnet build tools/XamlPreviewHost -c Release -o out/host
       - name: Self-test (render + Grid polyfill + font probe) and diagnostics
@@ -43,4 +127,46 @@ jobs:
           dotnet --list-runtimes | Tee-Object out/selftest/runtimes.txt
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: preview-host-selftest, path: out/selftest }
+        with:
+          name: preview-host-selftest
+          path: out/selftest
+
+  desktop-preview:
+    needs: lint-workflows
+    runs-on: windows-latest
+    timeout-minutes: 45
+    env:
+      CARGO_INCREMENTAL: '0'
+      CARGO_TERM_COLOR: always
+      CARGO_NET_RETRY: '5'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: 'src-tauri -> target'
+      - run: npm ci --no-audit --no-fund --prefer-offline
+      - name: Stamp build (branch + commit)
+        run: node scripts/stamp-build.mjs
+      - name: Build the desktop executable (no installer)
+        run: npx tauri build --no-bundle --target x86_64-pc-windows-msvc
+      - name: Package branch preview
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          New-Item -ItemType Directory -Force preview | Out-Null
+          Copy-Item src-tauri/target/x86_64-pc-windows-msvc/release/KekenikCode.exe preview/
+          "Kekenik Code preview build of ${env:GITHUB_REF_NAME} @ ${env:GITHUB_SHA}. Requires the Microsoft Edge WebView2 runtime. Not a release." | Set-Content preview/README.txt
+          Compress-Archive -Path preview/* -DestinationPath KekenikCode-preview-windows-x64.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: KekenikCode-preview-windows-x64
+          path: KekenikCode-preview-windows-x64.zip
+          if-no-files-found: error
+          retention-days: 7

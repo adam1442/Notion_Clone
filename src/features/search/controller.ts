@@ -1,3 +1,6 @@
+import { toDisposable } from '@/core/disposable';
+import { track } from '@/core/registrationScope';
+import type { Disposable } from '@/platform/types';
 import { create } from 'zustand';
 import type { SeTab } from './popupStore';
 import { actionsProvider } from './providers/actionsProvider';
@@ -9,11 +12,28 @@ import type { SearchOptions, SearchProvider, SearchResult } from './types';
 export const PROVIDERS: Record<string, SearchProvider> = { classes: classesProvider, files: filesProvider, symbols: symbolsProvider, actions: actionsProvider, text: textProvider };
 /** Mutable so features can add providers (bookmarks) to the All tab. */
 export const ALL_ORDER: string[] = ['classes', 'files', 'symbols', 'actions', 'text'];
+
+/**
+ * Adds a Search Everywhere provider in front of the plain-text one (what bookmarks and scratch files did by hand).
+ * Disposing removes it again; a provider that is already registered is left alone (idempotent).
+ */
+export function registerSearchProvider(id: string, provider: SearchProvider): Disposable {
+  if (ALL_ORDER.includes(id)) return { dispose() {} };
+  PROVIDERS[id] = provider;
+  ALL_ORDER.splice(Math.max(0, ALL_ORDER.indexOf('text')), 0, id);
+  return track(
+    toDisposable(() => {
+      delete PROVIDERS[id];
+      const i = ALL_ORDER.indexOf(id);
+      if (i >= 0) ALL_ORDER.splice(i, 1);
+    }),
+  );
+}
 const ALL_CAP = 6;
 export const DEBOUNCE_MS = 60;
 
 export interface RunMetrics { query: string; tab: SeTab; firstMs: number | null; totalMs: number | null; counts: Record<string, number>; at: number }
-/** Dev-panel feed (#/dev/search). */
+
 export const useSearchMetrics = create<{ runs: RunMetrics[]; push(m: RunMetrics): void }>((set) => ({ runs: [], push: (m) => set((s) => ({ runs: [m, ...s.runs].slice(0, 30) })) }));
 
 export interface SessionState { results: SearchResult[]; busy: boolean; metrics: RunMetrics | null }

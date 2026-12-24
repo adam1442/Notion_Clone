@@ -4,7 +4,7 @@
 ```
 npm ci
 npm run tauri dev        # Vite on http://localhost:1420 (fixed port) + Rust debug build, DevTools on
-npm run dev              # browser preview only - no Rust needed, uses the in-memory demo platform
+npm run dev              # frontend only in a browser - no Rust needed; in-memory files, no processes
 npm run build            # frontend only (dist/index.html, single file)
 npm run tauri build -- --no-bundle --target x86_64-pc-windows-msvc   # release exe, no installer
 ```
@@ -51,8 +51,7 @@ If `data/` is not writable the app uses `%APPDATA%\KekenikCode\` and reports `po
 ## AGENT 09B-2 notes (end-to-end wiring)
 * Re-run: GitHub ▸ Actions ▸ **build-windows-portable** ▸ Run workflow. Artifact `KekenikCode-portable-win10-x64.zip`. On failure send the **full log of the failing step** (usually "Build Tauri app"; the `cargo` error lines start with `error[E....]` and show `src-tauri/src/<file>.rs:<line>`), plus `data\logs\kekenik.log` for run-time problems.
 * Local Rust unit tests: `cd src-tauri && cargo test` (needs the Tauri system deps on Linux; on Windows just MSVC build tools). Host-independent logic (`lsp_frame`, `search_core`, search gate, PTY UTF-8 arguments) can also be tested in a scratch crate with `#[path]` modules, see RUST_NOTES.
-* Pure TypeScript logic checks: `npx esbuild scripts/provisioning-checks.ts --bundle --platform=node --outfile=/tmp/pc.cjs && node /tmp/pc.cjs`.
-* Dev routes (browser preview): `#/dev/menus` shows every context-menu model that can be built without live state.
+* TypeScript logic checks: `npm test` (the feature suites are in `tests/suites/`); one suite: `node scripts/run-vite-check.mjs tests/suites/lsp-provisioning.ts`.
 
 ## AGENT 09B-3 notes
 * The Windows runner is case-insensitive: never add two modules whose names differ only by case (`scripts/check-case-collisions.mjs` runs in the workflow and locally: `node scripts/check-case-collisions.mjs`).

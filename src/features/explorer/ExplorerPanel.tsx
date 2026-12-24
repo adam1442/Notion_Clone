@@ -30,11 +30,7 @@ function EmptyState() {
   return (
     <div className="kk-empty">
       <p>No project is open.</p>
-      <Button variant="primary" onClick={() => run('workspace.openDemo')}>Open Demo Solution (.sln)</Button>
-      <Button onClick={() => run('workspace.openDemo.slnx')}>Open Demo .slnx (CPM, web, WPF)</Button>
-      <Button onClick={() => run('workspace.openDemo.project')}>Open Solution-less .csproj</Button>
-      <Button onClick={() => run('workspace.openDemo.folder')}>Open Plain Folder</Button>
-      <Button onClick={() => run('workspace.openFolder')}>Open Folder…</Button>
+      <Button variant="primary" onClick={() => run('workspace.openFolder')}>Open Folder…</Button>
     </div>
   );
 }

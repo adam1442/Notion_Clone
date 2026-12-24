@@ -1,7 +1,7 @@
 import {
   Bell, ChevronDown, ChevronRight, CircleCheck, Crosshair, Database, Ellipsis, GitBranch,
   GitCommitHorizontal, GitPullRequest, Hammer, ListTree, Menu, Minus, Moon, Square, SquareTerminal, Sun,
-  Columns2, Scissors, ChevronUp, Wrench, Code, Link, Undo2, GitMerge, Tag, History, Archive, Star, CircleAlert, Copy,
+  Columns2, Scissors, ChevronUp, Wrench, Code, Link, Undo2, GitMerge, Tag, History, Archive, Star, CircleAlert, Copy, Puzzle, Lock,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { memo } from 'react';
@@ -34,7 +34,7 @@ const LUCIDE = {
   success: CircleCheck, locate: Crosshair, database: Database, 'more-h': Ellipsis, branch: GitBranch, commit: GitCommitHorizontal,
   'pull-request': GitPullRequest, build: Hammer, structure: ListTree, menu: Menu, minus: Minus, moon: Moon, sun: Sun,
   terminal: SquareTerminal, maximize: Square, restore: Copy, columns: Columns2, 'git-merge': GitMerge, tag: Tag, history: History,
-  archive: Archive, star: Star, cut: Scissors, wrench: Wrench, code: Code, link: Link,
+  archive: Archive, puzzle: Puzzle, lock: Lock, star: Star, cut: Scissors, wrench: Wrench, code: Code, link: Link,
 } as const satisfies Record<string, LucideIcon>;
 
 export type UiIconName = keyof typeof RIDER | keyof typeof LUCIDE;

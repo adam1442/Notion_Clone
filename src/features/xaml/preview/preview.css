@@ -5,7 +5,6 @@
 .xp-badge { font-size: 11px; padding: 1px 6px; border-radius: 8px; border: 1px solid var(--border); color: var(--text-2); white-space: nowrap; }
 .xp-badge[data-k='warn'] { color: #c9a227; border-color: #c9a227; }
 .xp-badge[data-k='err'] { color: #e5534b; border-color: #e5534b; }
-.xp-badge[data-k='demo'] { color: #b57cf0; border-color: #b57cf0; }
 .xp-stage { position: relative; flex: 1; min-height: 0; overflow: hidden; background: var(--bg-canvas); cursor: grab; user-select: none; touch-action: none; }
 .xp-stage[data-pan='1'] { cursor: grabbing; }
 .xp-img-wrap { position: absolute; left: 0; top: 0; box-shadow: 0 0 0 1px var(--border); }

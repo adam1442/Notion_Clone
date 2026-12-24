@@ -1,7 +1,6 @@
 import { registerAction } from '@/actions/registry';
 import { registerSettings, registerSettingsPage } from '@/features/settings/registry';
 import { useLayout } from '@/state/layout.store';
-import { notify } from '@/state/notifications.store';
 import { PRESET_IDS, PRESETS } from '@/state/sidebar';
 import { showContextMenu } from '@/ui/menuStore';
 import { SIDEBAR_DEFINITIONS } from './prefs';
@@ -36,11 +35,4 @@ PRESET_IDS.forEach((p, i) => registerAction({
 registerAction({
   id: 'sidebar.showMigrationDialog', title: 'Sidebar: Show “Customize your sidebar” Dialog', category: 'View', aliases: [...ALIASES, 'migration', 'first run'],
   run: () => useLayout.setState((s) => ({ sidebar: { ...s.sidebar, pending: true } })),
-});
-registerAction({
-  id: 'sidebar.runSelfChecks', title: 'Sidebar: Run Self-Checks', category: 'Settings', aliases: ['stripe', 'self test'],
-  run: async () => {
-    const r = (await import('./sidebarChecks')).runSidebarChecks();
-    notify({ kind: r.failed.length ? 'error' : 'success', title: `Sidebar self-checks: ${r.passed} passed, ${r.failed.length} failed`, message: r.failed.slice(0, 6).join('\n') || undefined });
-  },
 });

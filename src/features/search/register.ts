@@ -1,3 +1,4 @@
+import { openSettings } from '@/features/settings/dialogStore';
 import { contributeMenu, setFolderOrder } from '@/actions/menuModel';
 import { executeAction, getAction, registerAction } from '@/actions/registry';
 import { getKeybindingLabel, useKeymap, SCHEME_TITLES } from '@/actions/keymap/keymap';
@@ -101,7 +102,7 @@ export function registerSearchActions(): void {
     const id = ['settings.open', 'app.openSettings'].find((x) => getAction(x));
     if (id) void executeAction(id); else notify({ kind: 'info', title: 'Settings', message: 'The Settings dialog is provided by agent 8.', timeoutMs: 3000 });
   } });
-  A({ id: 'app.keyboardShortcuts', title: 'Keyboard Shortcuts', category: 'Help', run: () => { window.location.hash = '#/dev/keymap'; } });
+  A({ id: 'app.keyboardShortcuts', title: 'Keyboard Shortcuts', category: 'Help', run: () => openSettings('keymap') });
   A({ id: 'app.about', title: 'About Kekenik Code', category: 'Help', run: () => void notify({ kind: 'info', title: 'Kekenik Code', message: 'A Rider-style C#/.NET editor. Web preview build.', timeoutMs: 5000 }) });
   A({ id: 'app.exit', title: 'Exit', category: 'File', run: () => void platform().window.close() });
   for (const s of KEYMAP_SCHEMES) A({ id: `keymap.scheme.${s}`, title: `Keymap: ${SCHEMES_LABEL[s]}`, category: 'Keymap', checked: () => useKeymap.getState().scheme === s, run: () => useKeymap.getState().setScheme(s) });
@@ -128,8 +129,8 @@ function toolWindowItems(): MenuItem[] {
 }
 
 function registerMenus(): void {
-  const act = (path: string[], items: Array<[string, number, string?]>): void => contributeMenu(items.map(([actionId, order, group]) => ({ path, actionId, order, group })));
-  act(['File'], [['file.newSolution', 10, 'new'], ['workspace.open', 20, 'open'], ['workspace.openFolder', 25, 'open'], ['workspace.openDemo', 28, 'open'], ['workspace.close', 40, 'close'], ['editor.saveAll', 50, 'save'], ['editor.save', 55, 'save'], ['app.settings', 60, 'settings'], ['app.exit', 90, 'exit']]);
+  const act = (path: string[], items: Array<[string, number, string?]>): void => { contributeMenu(items.map(([actionId, order, group]) => ({ path, actionId, order, group }))); };
+  act(['File'], [['file.newSolution', 10, 'new'], ['workspace.open', 20, 'open'], ['workspace.openFolder', 25, 'open'], ['workspace.close', 40, 'close'], ['editor.saveAll', 50, 'save'], ['editor.save', 55, 'save'], ['app.settings', 60, 'settings'], ['app.exit', 90, 'exit']]);
   contributeMenu({ path: ['File'], order: 30, group: 'open', label: 'Open Recent', build: openRecent });
   act(['Edit'], [['edit.undo', 10, 'undo'], ['edit.redo', 11, 'undo'], ['edit.cut', 20, 'clip'], ['edit.copy', 21, 'clip'], ['edit.paste', 22, 'clip'], ['edit.selectAll', 23, 'clip'], ['edit.find', 30, 'find'], ['edit.replace', 31, 'find'], ['search.findInFiles', 32, 'find'], ['search.replaceInFiles', 33, 'find'], ['kk.findPersianVariants', 34, 'find'], ['kk.normalizeArabic', 40, 'fa']]);
   contributeMenu({ path: ['View'], order: 10, group: 'tw', label: 'Tool Windows', build: toolWindowItems });

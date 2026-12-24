@@ -22,6 +22,18 @@ export function getMonaco(): MonacoNS | null {
   return instance;
 }
 
+const loadedListeners = new Set<(monaco: MonacoNS) => void>();
+
+/**
+ * Runs `cb` once Monaco is loaded (immediately when it already is) and never forces it to load.
+ * The plugin platform uses this so contributions cost nothing until the first editor opens.
+ */
+export function onMonacoLoaded(cb: (monaco: MonacoNS) => void): { dispose(): void } {
+  if (instance) cb(instance);
+  else loadedListeners.add(cb);
+  return { dispose: () => void loadedListeners.delete(cb) };
+}
+
 export function loadMonaco(): Promise<MonacoNS> {
   loading ??= (async () => {
     (self as unknown as MonacoEnv).MonacoEnvironment = {
@@ -34,6 +46,14 @@ export function loadMonaco(): Promise<MonacoNS> {
     registerLanguages(monaco);
     defineThemes(monaco);
     instance = monaco;
+    for (const cb of Array.from(loadedListeners)) {
+      try {
+        cb(monaco);
+      } catch (e) {
+        console.error('[monaco-loaded listener]', e);
+      }
+    }
+    loadedListeners.clear();
     return monaco;
   })();
   return loading;

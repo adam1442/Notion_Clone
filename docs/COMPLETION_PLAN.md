@@ -1,5 +1,7 @@
 # COMPLETION PLAN (Agent 10D, 2026-12-17)
 
+> **Historical document.** Demo workspaces, simulated browser backends, `#/dev/*` pages and ad-hoc check scripts mentioned below no longer exist; see `docs/BUILD.md` and `npm run verify` for the current way to check the product.
+
 Source: bug report from a real Windows portable build (first desktop run). All items are core flows → priority 1.
 
 | id | owner agent | item | status | priority | est. calls | blocked-by | verification plan |

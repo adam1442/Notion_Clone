@@ -1,5 +1,7 @@
 # HANDOFF W2 — XAML language core: modern WPF syntax, context-aware IntelliSense, better catalog
 
+> **Historical document.** Demo workspaces, simulated browser backends, `#/dev/*` pages and ad-hoc check scripts mentioned below no longer exist; see `docs/BUILD.md` and `npm run verify` for the current way to check the product.
+
 Suites: `node scripts/run-wpf-roadmap-checks.mjs` (all PASS; new line "W2 modern XAML core" = **306 assertions**, `scripts/xaml-w2-checks.ts`).
 Probe (before/after table below): `node scripts/run-ts-check.mjs scripts/xaml-w2-probe.ts`.
 

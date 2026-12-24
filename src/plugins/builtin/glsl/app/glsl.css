@@ -1,0 +1,60 @@
+/* Code removed by the preprocessor (#if 0 …). */
+.glsl-inactive {
+  opacity: 0.5;
+}
+
+.glsl-target-widget {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  height: 100%;
+  padding: 0 8px;
+  background: none;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.glsl-target-widget:hover,
+.glsl-target-widget:focus-visible {
+  background: var(--hover);
+}
+
+.glsl-target-counts {
+  color: var(--warn);
+}
+
+/* Shader Tools and Shader Preview */
+.glsl-panel, .glsl-preview { display: flex; flex-direction: column; height: 100%; min-height: 0; font-size: 12px; }
+.glsl-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 4px 8px; }
+.glsl-scroll { flex: 1; min-height: 0; overflow: auto; }
+.glsl-note { color: var(--text-2); padding: 2px 8px; margin: 0; }
+.glsl-error { color: var(--error); }
+.glsl-ok { color: var(--ok); }
+.glsl-mono, .glsl-path { font-family: var(--font-mono); }
+.glsl-path { overflow-wrap: anywhere; }
+.glsl-tabs { display: flex; gap: 2px; padding: 0 8px; border-bottom: 1px solid var(--border); }
+.glsl-tabs button { background: none; border: 0; border-bottom: 2px solid transparent; color: var(--text-2); padding: 4px 10px; cursor: pointer; }
+.glsl-tabs button[aria-selected='true'] { color: var(--text); border-bottom-color: var(--accent); }
+.glsl-output { flex: 1; min-height: 0; font-family: var(--font-mono); }
+.glsl-line { display: block; white-space: pre; overflow: hidden; text-overflow: ellipsis; padding: 0 8px; }
+.glsl-line-command { color: var(--text-2); }
+.glsl-line-error { color: var(--error); }
+.glsl-link { text-decoration: underline; cursor: pointer; }
+.glsl-table { width: 100%; border-collapse: collapse; }
+.glsl-table caption { text-align: left; padding: 6px 8px; color: var(--text-2); }
+.glsl-table th, .glsl-table td { text-align: left; padding: 2px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+.glsl-linkbutton { display: block; background: none; border: 0; padding: 0; text-align: left; color: inherit; text-decoration: underline; cursor: pointer; font: inherit; }
+.glsl-stage { position: relative; flex: 1 1 55%; min-height: 160px; background: #000; }
+.glsl-stage canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+.glsl-overlay { position: absolute; inset: auto 0 0 0; max-height: 60%; overflow: auto; padding: 8px; background: var(--bg-menu); color: var(--error); font-family: var(--font-mono); }
+.glsl-uniforms { flex: 0 1 45%; overflow: auto; padding: 4px 8px; }
+.glsl-uniform { display: flex; align-items: center; gap: 8px; padding: 2px 0; }
+.glsl-uniform input[type='range'] { flex: 1; min-width: 80px; }
+.glsl-uniform-group { border: 0; padding: 0; margin: 0 0 4px; }
+.glsl-pad { position: relative; width: 96px; height: 96px; border: 1px solid var(--border); cursor: crosshair; touch-action: none; }
+.glsl-pad i { position: absolute; width: 8px; height: 8px; margin: 0 0 -4px -4px; border-radius: 50%; background: var(--accent); }
+.glsl-bar { display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding: 2px 8px; border-bottom: 1px solid var(--border); font-size: 12px; }
+.glsl-provisioning { padding-bottom: 8px; }
+.glsl-linked-line { background: var(--selection); }

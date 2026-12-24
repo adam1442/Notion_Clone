@@ -1,0 +1,39 @@
+{
+  "schema": 1,
+  "id": "__ID__",
+  "displayName": "__NAME__",
+  "version": "0.1.0",
+  "publisher": "__PUBLISHER__",
+  "description": "__DESCRIPTION__",
+  "kind": "code",
+  "engines": {
+    "kekenik": ">=0.0.20",
+    "api": 1
+  },
+  "icon": "icon.svg",
+  "readme": "README.md",
+  "changelog": "CHANGELOG.md",
+  "license": "MIT",
+  "categories": [
+    "Other"
+  ],
+  "keywords": [
+    "__KEYWORD__"
+  ],
+  "main": "main.js",
+  "activationEvents": [
+    "onCommand:__ID__.hello"
+  ],
+  "permissions": [
+    "editor.commands"
+  ],
+  "contributes": {
+    "commands": [
+      {
+        "id": "__ID__.hello",
+        "title": "Say Hello",
+        "category": "__NAME__"
+      }
+    ]
+  }
+}

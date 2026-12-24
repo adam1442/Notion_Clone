@@ -1,0 +1,18 @@
+#version 460
+#extension GL_EXT_ray_tracing : require
+hitAttributeEXT vec2 attribs;
+layout(set = 0, binding = 3) buffer Spheres { vec4 spheres[]; };
+
+void main()
+{
+  vec4 sphere = spheres[gl_PrimitiveID];
+  vec3 oc = gl_WorldRayOriginEXT - sphere.xyz;
+  float b = dot(oc, gl_WorldRayDirectionEXT);
+  float c = dot(oc, oc) - sphere.w * sphere.w;
+  float discriminant = b * b - c;
+  if (discriminant >= 0.0) {
+    float t = -b - sqrt(discriminant);
+    attribs = vec2(0.0);
+    reportIntersectionEXT(t, 0u);
+  }
+}

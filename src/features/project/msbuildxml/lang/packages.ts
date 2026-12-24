@@ -36,8 +36,7 @@ export async function searchPackageIds(query: string, prerelease: boolean, token
   if (token.isCancellationRequested) return null;
   const res = await NuGetApi.search(q, { prerelease, take: 25 });
   if (token.isCancellationRequested) return null;
-  const offline = (res.demo && !NuGetApi.isDemoForced()) || !!res.error;
-  return put(searches, key, { hits: offline && !NuGetApi.isDemoForced() ? [] : res.hits, offline });
+  return put(searches, key, { hits: res.hits, offline: !!res.error });
 }
 
 /** Versions of a package, newest first. Empty when unknown/offline. */
@@ -57,7 +56,7 @@ export async function packageInfo(id: string): Promise<PackageInfo | null> {
   const c = infoCache.get(key);
   if (c && Date.now() - c.t < TTL_MS) return c.v;
   const res = await NuGetApi.search(id, { prerelease: false, take: 5 });
-  if (res.demo && !NuGetApi.isDemoForced()) return null;
+  if (res.error) return null;
   const h = res.hits.find((x) => x.id.toLowerCase() === key);
   return put(infoCache, key, h ? { id: h.id, latest: h.version, description: h.description, authors: h.authors } : null);
 }

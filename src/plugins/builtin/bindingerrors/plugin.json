@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "id": "kekenik.bindingerrors",
+  "name": "bindingerrors",
+  "displayName": "WPF Binding Errors",
+  "version": "1.0.0",
+  "publisher": "Kekenik",
+  "description": "Collects WPF data-binding errors from the debug output and shows them in a tool window with a status-bar badge.",
+  "kind": "builtin",
+  "engines": {
+    "kekenik": ">=0.0.1",
+    "api": 1
+  },
+  "icon": "icon.svg",
+  "readme": "README.md",
+  "categories": [
+    "Debuggers"
+  ],
+  "keywords": [
+    "wpf",
+    "binding",
+    "xaml",
+    "trace"
+  ],
+  "activationEvents": [
+    "onStartup"
+  ],
+  "needsReload": false,
+  "core": false,
+  "capabilities": {
+    "untrustedWorkspaces": "supported"
+  }
+}

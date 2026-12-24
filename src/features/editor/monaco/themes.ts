@@ -18,7 +18,7 @@ interface Palette {
 }
 
 /** Semantic types that never get `static` / `deprecated` styling. */
-const PLAIN_SEMANTIC = new Set(['keyword', 'controlKeyword', 'operator', 'overloadedOperator', 'string', 'stringEscape', 'number', 'comment', 'preprocessor', 'excludedCode']);
+const PLAIN_SEMANTIC = new Set(['keyword', 'controlKeyword', 'operator', 'overloadedOperator', 'string', 'stringEscape', 'number', 'comment', 'preprocessor', 'excludedCode', 'glslStorageQualifier', 'glslLayoutQualifier', 'glslExtension']);
 
 function r(token: string, foreground?: string, fontStyle?: string): Rule {
   return { token, ...(foreground ? { foreground } : {}), ...(fontStyle ? { fontStyle } : {}) };
@@ -35,6 +35,9 @@ function rules(p: Palette): Rule[] {
     regexAlternation: p.escape, regexText: p.string, regexEscape: p.escape, preprocessor: p.preproc, excludedCode: p.excluded,
     // XAML (docs/DECISIONS X1-D4): prefix → interface teal, markup extension → method blue, attached property → number cyan
     xamlPrefix: p.iface, xamlMarkupExtension: p.method, xamlAttachedProperty: p.number,
+    // GLSL: fallbacks for user themes; the built-in themes set these in `semanticTokenColors`.
+    glslBuiltinFunction: p.method, glslBuiltinVariable: p.keyword, glslLayoutQualifier: p.preproc, glslStorageQualifier: p.keyword,
+    glslSwizzle: p.plain, glslExtension: p.preproc, macro: p.preproc, glslUniform: p.prop, glslInput: p.type, glslOutput: p.escape,
   };
   const out: Rule[] = [
     r('', p.plain),

@@ -92,7 +92,7 @@ textarea.input { height: auto; padding: 6px 8px; font-family: var(--font-mono); 
 .kc-nuget { display: flex; flex: 1; min-height: 0; }
 .kc-nuget-list { flex: 1; min-width: 0; overflow: auto; }
 .kc-nuget-detail { width: 300px; flex: none; border-left: 1px solid var(--border); padding: 10px 12px; overflow: auto; display: flex; flex-direction: column; gap: 8px; }
-.kc-demo-banner { background: color-mix(in srgb, var(--kc-ansi-3) 18%, transparent); color: var(--kc-ansi-3); padding: 2px 12px; font-size: var(--fs-small); flex: none; }
+.kc-offline-banner { background: color-mix(in srgb, var(--kc-ansi-3) 18%, transparent); color: var(--kc-ansi-3); padding: 2px 12px; font-size: var(--fs-small); flex: none; }
 
 /* Services */
 .kc-services { display: flex; flex: 1; min-height: 0; }

@@ -1,5 +1,7 @@
 # DECISIONS (append-only)
 
+> **Historical document.** Demo workspaces, simulated browser backends, `#/dev/*` pages and ad-hoc check scripts mentioned below no longer exist; see `docs/BUILD.md` and `npm run verify` for the current way to check the product.
+
 Each entry: decision → one-paragraph justification.
 
 
@@ -198,6 +200,7 @@ Memory is polled every 5 s with `setVisibleInterval` only while the Services win
 
 ## D63 — git CLI, not isomorphic-git / libgit2-WASM
 The user's real git brings hooks, Git Credential Manager, LFS, submodules, sparse checkout and years of performance work; a JS/WASM git would add MBs of bundle and hundreds of MB of heap in the webview (unacceptable on weak hardware) and still lack credential helpers/hooks. Cost: a process per command — mitigated by the queue (D65), throttled refresh (D67) and `--no-optional-locks` polling.
+
 
 ## D64 — `GitService` interface, `CliGitService` + `FakeGitService`
 One high-level async, cancellable interface (reads return typed models; mutations are a discriminated `GitOp` union through `exec`). `getService()` picks the CLI when `capabilities.nativeFs`, else the in-memory demo repository (clearly labelled “DEMO”). The UI never builds argv. Cancel = a `Cancellable` token that kills the process tree.
@@ -1050,3 +1053,81 @@ Markers go through `markerPipeline` only; wiring into `DiagnosticsStore` (Proble
 * **D11-9 — No new runtime dependency.** Bundle effect: +6.8 KB gzip on the single-file build (2,722.00 → 2,728.78 kB). Test tooling (`playwright-core`) lives outside the project (scratch dir) and is not in package.json.
 * **D11-10 — Baseline repair:** `features/tests/testsService.ts` (orphaned legacy file, no importers) failed `tsc`; it now adapts `TrxTest` locally.
 * **D11-11 — E2E harness caveat:** in Vite dev mode `monaco-editor` must be excluded from `optimizeDeps` (core.ts imports contributions by relative path → two Monaco copies otherwise, and no suggest widget). The production build is unaffected.
+
+## Plugin platform program — Agent 01
+
+* **PP01-1 — Workflows are validated before they are pushed.** `scripts/validate-workflows.mjs` (devDependency `yaml`) + `actionlint` in the first CI job. Reason: an invalid workflow file yields a run with zero jobs that looks like an ordinary failure (this hid the fact that `ci-check` never tested anything on `main`).
+* **PP01-2 — `tsc --noEmit` has no accepted baseline.** Dead `xaml/preview/controller.ts` deleted; CI fails on any error.
+* **PP01-3 — Unit tests use vitest 4.0.18 (exact pin), explicit imports, node environment, alias `@`.** Specs live in `tests/` or next to the code as `*.test.ts`. The esbuild-based `scripts/*-checks.ts` suites stay as they are (they run the app code with fake platforms) and are part of `npm run verify`.
+* **PP01-4 — Build provenance without touching `vite.config.ts`.** `src/app/buildStamp.ts` (committed with neutral defaults) is overwritten by `scripts/stamp-build.mjs` in CI before building; About shows `branch @ sha`. The stamped file is never committed.
+* **PP01-5 — Agents never store the GitHub token.** Authentication through `http.extraheader` / `Authorization` header only; `scripts/gh-ci.mjs` for the Actions API.
+
+## PP02 — Plugin platform core (Agent 02)
+* **PP02-1 HostEnv seam.** `src/plugins/{host,sandbox,packaging,storage,contributions}` never import application code; the app binds through `HostEnv` (`plugins/app/appEnv.ts`). Why: whole platform unit-testable in Node, no Monaco/DOM in logic.
+* **PP02-2 `state.json` is the only commit point** (atomic write); unreferenced folders are garbage removed at startup; staging purged. Why: crash safety without a journal.
+* **PP02-3 Contributions on enable, code on activate.** Declared commands are palette stubs that activate on first use. Why: `onCommand` activation and a command palette that works before any code is loaded.
+* **PP02-4 Tier C = blob worker running prelude + plugin factory (no eval)**; host side reuses the Tier A context so permissions and disposal have one implementation. A worker is not a perfect boundary — see SECURITY.md.
+* **PP02-5 Language registry stays in `features/editor/languages`**, made dynamic with unchanged built-in behaviour (characterization tests first); user `files.associations` may override built-ins; Monaco language ids are never unregistered.
+
+## PP03 — Plugin Manager UI (Agent 03)
+* **PP03-1 Safe Markdown = `marked` tokens → React**, never `innerHTML`; policy (links, images, size, nesting) in one pure module with an XSS corpus. Why: README/changelog come from untrusted packages; CSP alone is not a design.
+* **PP03-2 Page is lazy, startup cost = `register.ts` + a null-rendering status widget**; actions `import()` their implementation. Why: startup budget.
+* **PP03-3 Marketplace is a seam (`PluginCatalogSource`)**; the UI exists and is tested against a fake source, but tabs appear only when a source is registered. Why: no placeholder UI, Agent 05 plugs in without touching the page.
+* **PP03-4 Optimistic toggle with rollback + actionable toast** (reason, Copy diagnostics with `C:\Users\<user>` masked). Why: host calls can take seconds (activation) and fail for understandable reasons.
+
+
+## PP04 — Built-in feature migration
+* **PP04-1 Registration scope.** Registries `track()` their disposers into the active scope; a plugin's `activate` wraps the feature's `register()` in it. Chosen over editing hundreds of `registerX(...)` calls; leaks are caught by the golden "dispose all ⇒ core-only snapshot" test.
+* **PP04-2 Golden registry snapshot.** `tests/golden/registries.main.json` is the equivalence oracle (generated from `main`'s registration path before the migration). It is also Agent 10's regression oracle.
+* **PP04-3 Eager, sequential startup for built-ins; plugin host before layout hydration.** The sidebar migration reads the tool-window registry, so migrated tool windows must be registered before `hydrateLayout`; activation order is the old import order (`BUILTIN_ORDER`).
+* **PP04-4 Order is data.** Tool-window and status-widget order are pinned in `shell/registrationOrder.ts`; `listActions()` uses first-registration rank, so disabling/enabling never reorders menus.
+
+## PP05 — Marketplace, install pipeline, SDK (Agent 05)
+* **PP05-1 Registry = static JSON on GitHub, one file per plugin, generated index.** Zero backend; PR review is the moderation process; CI downloads and *reads* (never runs) every referenced asset. Bundled snapshot (`registry/index.json`, lazy `?raw` import) makes the Marketplace non-empty offline.
+* **PP05-2 One parser for app and CI.** `src/plugins/catalog/registry.ts` is bundled by esbuild into `build-registry.mjs`/`verify-registry.mjs`; the JSON Schemas are editor aids whose agreement with the parser is test-proven.
+* **PP05-3 Verify before open.** SHA-256 (constant-time) of the staged bytes vs the registry, then the hardened reader, then manifest ⇔ entry equality (id/version/kind/permissions/engines). Updates that add permissions never install silently.
+* **PP05-4 No Rust change.** Packages are staged as `<data>/cache/updates/plugin-<id>-<version>.zip` through the existing `update_download`; the browser preview (no `updater`) can only use local registry folders (copied via `fs`).
+* **PP05-5 Merge, never override.** Same id in several registries → several results (`<id>@<registry>` keys, registry badge); “verified” only from the trusted default registry.
+* **PP05-6 Recommendations never use the network** (cache/snapshot only); the single automatic request is the optional, throttled update check ≥ 30 s after start.
+* **PP05-7 CLI is one committed bundle** (`tools/kplugin/kplugin.mjs`, built from TS with the app's own validators; CI fails if stale). Scaffolded projects carry a copy so their release workflow needs no install.
+
+## PP06 — GLSL engine front-end (Agent 06)
+* **PP06-1 Words are classified after preprocessing.** `#version`/`#extension` decide what is a keyword (`sample` is an identifier in 330, `float16_t` only with the extension), so the lexer emits identifiers and `postPass.ts` classifies once the final target is known. Cost: one extra Map lookup per identifier.
+* **PP06-2 Trivia is raw text on the next token (`leading`), directives are single tokens with `children`.** Exact round-trip (`printTokens(lex(s)) === s`) is a tested invariant; structured trivia is produced lazily by `splitTrivia`.
+* **PP06-3 Macro output is positioned at the outermost call site; arguments keep their own position.** Diagnostics and AST ranges land in text the user wrote; `SourceMap.resolve` exposes the origin chain.
+* **PP06-4 One diagnostic per mistake.** The parser deduplicates per token index and never lets the expression parser swallow sync tokens (`; } ) ,`) or a keyword that starts the next line — this is what keeps completion-while-typing (`vec3 c = a.` + more code) usable.
+* **PP06-5 The oracle is the Khronos compiler.** All 53 valid fixtures are accepted by `glslangValidator`, and every invalid fixture that we reject is rejected by it too (two documented exceptions). The test skips itself without the binary; CI downloads `glslang-main-linux-x86_64-release.zip` (`main-tot`).
+* **PP06-6 Functions are one symbol with an overload list**; interface-block *type* names have their own namespace; members of unnamed blocks are ordinary names of the enclosing scope.
+
+## PP07 — GLSL semantics and language service (Agent 07)
+* **PP07-1 The checker reuses the binder.** Names are resolved once; the checker adds types per symbol and per expression id.
+* **PP07-2 Built-ins are compact text tables expanded on first use**, with one availability mini-language shared by functions, variables, layouts and snippets.
+* **PP07-3 glslang is the arbiter.** Most overloads are compiled by it in CI; where it accepts what a strict reading rejects, we warn instead of erroring.
+* **PP07-4 Include fragments are lenient** (no `#version`, no `main`): unknown names are warnings.
+* **PP07-5 The formatter only edits white space**, which guarantees token preservation and gives range / on-type formatting by filtering edits.
+
+
+## Plugin platform — Agent 08 (GLSL editor integration)
+* **PP08-1 Convert in the worker.** The server returns Monaco-shaped ranges, so the main thread needs no engine and no file texts, and the adapters are testable in node.
+* **PP08-2 Providers go straight to Monaco**, tracked in `ctx.subscriptions`; `ctx.languages.*` lacks several provider kinds.
+* **PP08-3 `lang-glsl` is appended at the end of the modifier legend** (not among the leading language modifiers) so existing bit positions do not change; theme rules for it are ordered accordingly.
+* **PP08-4 Vulkan is inferred from Vulkan-only constructs** when nothing else chooses the API, so Vulkan shaders do not open full of errors.
+* **PP08-5 Target choices live in `.kekenik/shader-targets.json`** (no `.editorconfig` keys): one place, one precedence list.
+* **PP08-6 Real Monaco under jsdom** is the acceptance harness (`vitest.config.ts` inlines `monaco-editor`).
+
+## Agent PP09 — shader toolchain and preview
+* PP09-1: validate a temp copy, not `--stdin` (no way to close stdin); cwd = shader folder, `-I.`. No Rust change.
+* PP09-2: pin glslang 16.7.0 (release asset) and a SPIRV-Tools CI artifact with SHA-256; no trust-on-first-use. SPIRV-Cross / glslc are bring-your-own.
+* PP09-3: Restricted Mode runs no tool (follows the trust guard; no extra consent path).
+* PP09-4: tool paths are read from application settings only.
+* PP09-5: external markers have their own owner; the controller gained `markerFilter` / `republish` for de-duplication.
+* PP09-6: preview line numbers are remapped by prelude offset, not `#line`.
+
+## Agent 11 — desktop-only product code
+* The web platform keeps files, search, settings and HTTP; process, PTY and LSP report "desktop only". Simulations that pretend to work are not shipped.
+* Pure checks live in `tests/`, never behind product commands.
+
+## Agent 11b — historical docs are annotated, not rewritten
+The relay logs (`PROGRESS`, `DECISIONS`, `TAURI_HANDOFF`, `COMPLETION_PLAN`, `REMAINING`, `wpf-roadmap/HANDOFF-W*`) describe material
+removed by the final cleanup. Each got one note at the top; only current reference docs had their lines corrected. Rewriting logs would
+destroy the history they exist to keep.

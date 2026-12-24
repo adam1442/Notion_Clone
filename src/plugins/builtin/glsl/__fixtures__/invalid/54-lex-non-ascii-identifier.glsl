@@ -1,0 +1,3 @@
+// EXPECT: GLSL1001@3:9 GLSL1001@3:10 GLSL1003@3:9
+#version 450
+float größe = 1.0;

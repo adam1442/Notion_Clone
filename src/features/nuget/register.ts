@@ -3,7 +3,7 @@ import { toolWindows } from '@/shell/toolWindows';
 import { useLayout } from '@/state/layout.store';
 import { NuGetService, useNuGet } from './nugetService';
 
-// Agent 5: NuGet manager (Installed / Browse / Updates). Data: NuGet v3 over HttpService, offline demo data as fallback.
+// Agent 5: NuGet manager (Installed / Browse / Updates). Data: NuGet v3 over HttpService.
 toolWindows.register({ id: 'nuget', category: 'Project', defaultVisible: false, description: 'Browse, install and update NuGet packages.', title: 'NuGet', icon: 'package', anchor: 'bottom', stripeGroup: 'bottom', defaultSize: 320, component: () => import('./NuGetPanel') });
 
 interface PkgArgs { projectPath?: string; id?: string; version?: string }

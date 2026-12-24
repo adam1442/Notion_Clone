@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { BUILD_STAMP } from '@/app/buildStamp';
 import { APP_VERSION } from '@/app/version';
 import { platform } from '@/app/services';
 import { join } from '@/platform/path';
@@ -66,7 +67,7 @@ async function sha256File(path: string): Promise<string> {
     if (!h) throw new Error('Could not compute the SHA-256 of the download (certutil failed).');
     return h;
   }
-  const bytes = await p.fs.readBytes(path); // browser preview only (small demo files)
+  const bytes = await p.fs.readBytes(path); // only reached without a native file system, where the whole file fits in memory
   const digest = await crypto.subtle.digest('SHA-256', bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer);
   return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');
 }
@@ -133,8 +134,15 @@ export function skipVersion(): void {
   set({ phase: 'idle' });
 }
 
+/**
+ * A test build of an unmerged branch must not nudge the tester to replace it with an official release, which would not
+ * contain what is being tested. “Check for Updates” still works when asked for.
+ */
+export const isBranchPreview = (branch: string): boolean => /^(feature|agent)\//.test(branch);
+
 /** One-shot background check (called once, shortly after start; never a timer loop). */
 export function autoCheckIfDue(): void {
+  if (isBranchPreview(BUILD_STAMP.branch)) return;
   if (!getSetting<boolean>('updates.autoCheck')) return;
   if (getSetting<boolean>('system.powerSave') || document.visibilityState === 'hidden') return;
   const last = getSetting<number>('updates.lastCheck');

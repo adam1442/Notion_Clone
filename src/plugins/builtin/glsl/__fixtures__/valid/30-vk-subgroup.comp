@@ -1,0 +1,16 @@
+#version 450
+#extension GL_KHR_shader_subgroup_basic : enable
+#extension GL_KHR_shader_subgroup_arithmetic : enable
+#extension GL_KHR_shader_subgroup_ballot : enable
+layout(local_size_x = 64) in;
+layout(std430, binding = 0) buffer Data { float values[]; };
+
+void main()
+{
+  float v = values[gl_GlobalInvocationID.x];
+  float total = subgroupAdd(v);
+  uvec4 ballot = subgroupBallot(v > 0.0);
+  if (subgroupElect()) {
+    values[gl_WorkGroupID.x] = total + float(subgroupBallotBitCount(ballot));
+  }
+}

@@ -36,7 +36,6 @@ type Row = { kind: 'header'; title: string } | { kind: 'item'; item: RecentWorks
 function Projects() {
   const items = useRecentWorkspaces((s) => s.items);
   const [q, setQ] = useState('');
-  const native = platform().system.capabilities.nativeFs;
   const rows = useMemo<Row[]>(() => {
     const t = q.trim().toLowerCase();
     const f = items.filter((i) => !t || `${i.name} ${i.path}`.toLowerCase().includes(t));
@@ -65,7 +64,7 @@ function Projects() {
         <Button onClick={() => void executeAction('workspace.open')}>Open</Button>
         <Button onClick={() => void executeAction('workspace.openFolder')}>Open Folder</Button>
         <Button onClick={() => showCloneDialog({ onCloned: (p: string) => void openWorkspace(p) })}>Clone Repository</Button>
-        {!native && <Button onClick={() => void executeAction('workspace.openDemo')}>Open demo workspace</Button>}
+        <Button onClick={() => void executeAction('plugins.manage')}>Plugins</Button>
         <input className="input wl-search" type="search" aria-label="Search projects" placeholder="Search projects" value={q} onChange={(e) => setQ(e.target.value)} />
       </div>
       {rows.length === 0 ? (

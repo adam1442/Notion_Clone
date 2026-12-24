@@ -1,0 +1,17 @@
+#version 450
+layout(constant_id = 0) const uint BLOCK_SIZE = 64;
+layout(constant_id = 1) const bool USE_FAST_PATH = true;
+layout(local_size_x_id = 0, local_size_y = 1, local_size_z = 1) in;
+layout(set = 0, binding = 0) buffer Buf { float values[]; };
+shared float tile[BLOCK_SIZE];
+
+void main()
+{
+  tile[gl_LocalInvocationID.x] = values[gl_GlobalInvocationID.x];
+  barrier();
+  if (USE_FAST_PATH) {
+    values[gl_GlobalInvocationID.x] = tile[gl_LocalInvocationID.x] * 2.0;
+  } else {
+    values[gl_GlobalInvocationID.x] = tile[(gl_LocalInvocationID.x + 1u) % BLOCK_SIZE];
+  }
+}

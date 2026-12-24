@@ -1,13 +1,12 @@
 import { historyHooks } from '@/features/history/hooks';
 import { create } from 'zustand';
-import { platform, platformReady } from '@/app/services';
+import { platformReady } from '@/app/services';
 import { CancellationTokenSource, debounce, onVisibilityChange, setVisibleInterval } from '@/core/async';
 import { Emitter } from '@/core/events';
 import { useSettings } from '@/state/settings.store';
 import { notify } from '@/state/notifications.store';
 import { useWorkspace } from '@/state/workspace.store';
 import { CliGitService } from './cli/CliGitService';
-import { FakeGitService } from './fake/FakeGitService';
 import { getGitSettings } from './settings';
 import type { GitService, OpState, RefsResult, RemoteInfo, StashEntry, StatusResult } from './types';
 
@@ -23,11 +22,10 @@ export interface GitState {
   stashes: StashEntry[];
   busy: string | null;
   autoUno: boolean;
-  demo: boolean;
 }
 
 export const useGit = create<GitState>(() => ({
-  ready: false, workspaceRoot: null, roots: [], root: null, status: null, op: { kind: null, conflicts: 0 }, refs: null, remotes: [], stashes: [], busy: null, autoUno: false, demo: false,
+  ready: false, workspaceRoot: null, roots: [], root: null, status: null, op: { kind: null, conflicts: 0 }, refs: null, remotes: [], stashes: [], busy: null, autoUno: false,
 }));
 
 /** `status` fires after every status refresh, `head` when HEAD/branches/refs changed, `ops` after our own mutations. */
@@ -36,7 +34,7 @@ export const gitEvents = { status: new Emitter<void>(), head: new Emitter<void>(
 let svc: GitService | null = null;
 export function getService(): GitService {
   if (!svc) {
-    const s: GitService = platform().system.capabilities.nativeFs ? new CliGitService() : new FakeGitService();
+    const s: GitService = new CliGitService();
     const exec = s.exec.bind(s);
     // Local History: snapshot working-tree files before operations that can overwrite them (never blocks on failure).
     s.exec = async (root, op, token) => {
@@ -154,7 +152,7 @@ export async function discover(dir: string | null): Promise<void> {
   }
   const service = getService();
   const roots = await service.discoverRoots(dir).catch(() => [] as string[]);
-  useGit.setState({ ready: true, workspaceRoot: dir, roots, root: roots[0] ?? null, status: null, refs: null, remotes: [], stashes: [], demo: service.demo, autoUno: false, op: { kind: null, conflicts: 0 } });
+  useGit.setState({ ready: true, workspaceRoot: dir, roots, root: roots[0] ?? null, status: null, refs: null, remotes: [], stashes: [], autoUno: false, op: { kind: null, conflicts: 0 } });
   void startWatching(dir);
   if (roots[0]) await refreshAll();
   else gitEvents.status.fire();

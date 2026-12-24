@@ -1,5 +1,5 @@
 /**
- * Pure `dotnet` command-line builders (no platform access → unit-self-checked on `#/dev/dotnet` and in Node).
+ * Pure `dotnet` command-line builders (no platform access → unit-tested in tests/checks/dotnet).
  *
  * Output stability: `-nologo` + `-tl:off` (MSBuild terminal logger off) + `-consoleloggerparameters:ForceNoAlign`
  * keep the output line-oriented and parseable by `MsbuildOutputParser`. `MSBUILDTERMINALLOGGER=off` is also set in the

@@ -1,4 +1,4 @@
-/** Domain types shared by parsers, CliGitService, FakeGitService and the UI. All paths repo-relative with `/` unless stated. */
+/** Domain types shared by parsers, CliGitService and the UI. All paths repo-relative with `/` unless stated. */
 
 export type ChangeKind = 'modified' | 'added' | 'deleted' | 'renamed' | 'copied' | 'typechange' | 'untracked' | 'ignored' | 'conflicted';
 
@@ -224,7 +224,6 @@ export interface CloneOptions {
 }
 
 export interface GitService {
-  readonly demo: boolean;
   discoverRoots(dir: string): Promise<string[]>;
   init(dir: string, o?: { branch?: string; gitignore?: string }): Promise<void>;
   clone(url: string, dir: string, o?: CloneOptions): Promise<void>;

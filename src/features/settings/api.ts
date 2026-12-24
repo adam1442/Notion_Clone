@@ -1,3 +1,4 @@
+import { trackFn } from '@/core/registrationScope';
 import { exportKeymap, useKeymap } from '@/actions/keymap/keymap';
 import { useSettings, SETTINGS_SCHEMA_VERSION } from '@/state/settings.store';
 import { getDefinition, listDefinitions } from './registry';
@@ -40,9 +41,11 @@ export function useSetting<T = unknown>(key: string): T {
 
 /** Fires when the effective value of `key` changes. Returns an unsubscribe function. */
 export function onDidChange(key: string, cb: (value: unknown, previous: unknown) => void): () => void {
-  return useSettings.subscribe((s, prev) => {
-    if (s.values[key] !== prev.values[key]) cb(getSetting(key), prev.values[key]);
-  });
+  return trackFn(
+    useSettings.subscribe((s, prev) => {
+      if (s.values[key] !== prev.values[key]) cb(getSetting(key), prev.values[key]);
+    }),
+  );
 }
 
 const same = (a: unknown, b: unknown): boolean => a === b || JSON.stringify(a) === JSON.stringify(b);

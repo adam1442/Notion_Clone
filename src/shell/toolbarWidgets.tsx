@@ -26,10 +26,6 @@ export function ProjectWidget() {
       aria-haspopup="menu"
       onClick={(e) =>
         showMenuBelow(e.currentTarget, [
-          { id: 'demo', label: 'Open Demo Workspace', icon: 'folder-open', run: () => void executeAction('workspace.openDemo', undefined, 'toolbar') },
-          { id: 'slnx', label: 'Open Demo .slnx', run: () => void executeAction('workspace.openDemo.slnx', undefined, 'toolbar') },
-          { id: 'proj', label: 'Open Demo Solution-less Project', run: () => void executeAction('workspace.openDemo.project', undefined, 'toolbar') },
-          { id: 'plain', label: 'Open Demo Plain Folder', run: () => void executeAction('workspace.openDemo.folder', undefined, 'toolbar') },
           { id: 'folder', label: 'Open Folder…', run: () => void executeAction('workspace.openFolder', undefined, 'toolbar') },
           menuSeparator('s'),
           { id: 'close', label: 'Close Project', disabled: !hasRoot, run: () => void executeAction('workspace.close', undefined, 'toolbar') },

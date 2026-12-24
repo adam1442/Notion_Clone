@@ -1,5 +1,7 @@
 # HANDOFF W5 — Rider-class WPF inspections, C# 14/15 + .NET 11 readiness, hardening, acceptance pack (final agent)
 
+> **Historical document.** Demo workspaces, simulated browser backends, `#/dev/*` pages and ad-hoc check scripts mentioned below no longer exist; see `docs/BUILD.md` and `npm run verify` for the current way to check the product.
+
 Suites: `node scripts/run-wpf-roadmap-checks.mjs` → all PASS, 7 new lines (**279 new assertions**): C# index 49 · Monarch 16 · inspections+fixes 177 · project inspections/C# 15 VMs 13 · SDK/runtime logic 24 · duplicate ids · perf budgets. `npx tsc --noEmit`: **0 errors** (baseline 0).
 
 ## What changed

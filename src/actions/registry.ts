@@ -1,6 +1,7 @@
 import { Emitter } from '@/core/events';
 import { createLogger } from '@/core/log';
 import { toDisposable } from '@/core/disposable';
+import { track } from '@/core/registrationScope';
 import type { Disposable } from '@/platform/types';
 import { notify } from '@/state/notifications.store';
 import { contextKeys } from './contextKeys';
@@ -9,18 +10,29 @@ import { useActionUsage } from './usageStore';
 
 const log = createLogger('actions');
 const actions = new Map<string, ActionDescriptor>();
+/**
+ * First-registration rank per action id. `listActions()` is ordered by it, so an action of a plugin that is disabled and
+ * enabled again returns to its ORIGINAL place (menus order equal `order` values by list position).
+ */
+const rankById = new Map<string, number>();
+let sortedCache: ActionDescriptor[] | null = null;
 const changed = new Emitter<void>();
 let shortcutResolver: (id: string) => string | undefined = (id) => actions.get(id)?.defaultKeys?.[0];
 
 export const onDidChangeActions = changed.event;
 
 export function registerAction(a: ActionDescriptor): Disposable {
+  if (!rankById.has(a.id)) rankById.set(a.id, rankById.size);
   actions.set(a.id, a);
+  sortedCache = null;
   changed.fire();
-  return toDisposable(() => {
-    if (actions.get(a.id) === a) actions.delete(a.id);
-    changed.fire();
-  });
+  return track(
+    toDisposable(() => {
+      if (actions.get(a.id) === a) actions.delete(a.id);
+      sortedCache = null;
+      changed.fire();
+    }),
+  );
 }
 
 export function getAction(id: string): ActionDescriptor | undefined {
@@ -28,7 +40,8 @@ export function getAction(id: string): ActionDescriptor | undefined {
 }
 
 export function listActions(): ActionDescriptor[] {
-  return Array.from(actions.values());
+  sortedCache ??= Array.from(actions.values()).sort((a, b) => (rankById.get(a.id) ?? 0) - (rankById.get(b.id) ?? 0));
+  return sortedCache.slice();
 }
 
 /** The keymap module installs the real resolver (active scheme + user overrides). */

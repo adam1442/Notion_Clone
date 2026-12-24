@@ -1,0 +1,2 @@
+// EXPECT: GLSL1104@2:10
+#version 300

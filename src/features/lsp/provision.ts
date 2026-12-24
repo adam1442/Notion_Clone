@@ -10,7 +10,7 @@ export { maxSdkMajor } from './provisioning/runtime';
 /**
  * Desktop only (platform.lsp.provisioner exists): returns the path of the language server installed in the portable
  * `data/tools/` folder, downloading it first when needed. Returns undefined when nothing has to change (browser preview,
- * demo server, or the user configured an explicit path).
+ * or the user configured an explicit path).
  * Throws with a human-readable message when the server cannot be provided (shown as the server status). When the
  * download is off or fails, the user is offered the install / a folder selection (see provisioning/prompts.ts).
  */
@@ -23,7 +23,7 @@ export async function provisionServer(
   onInstalled: () => void,
 ): Promise<string | undefined> {
   const prov = platform.lsp.provisioner;
-  if (!prov || profile.transportKind !== 'native' || profile.id === 'demo') return undefined;
+  if (!prov || profile.transportKind !== 'native') return undefined;
   const id = profile.id;
   if (id === 'roslyn' ? settings.roslynPath : settings.csharpLsPath) return undefined;
   const st = await prov.status(id);

@@ -1,7 +1,6 @@
 import type { DiagnosticsResult } from './protocol';
 
 export interface ReportContext {
-  demo: boolean;
   hostPath?: string;
   hostState: string;
   hostMessage?: string;
@@ -15,9 +14,6 @@ export interface ReportContext {
 export function formatDiagnosticsReport(res: DiagnosticsResult | null, ctx: ReportContext): string {
   const L: string[] = [];
   L.push('Kekenik Code — XAML Preview Diagnostics', ctx.editorTime ? `Generated: ${ctx.editorTime}` : '', '');
-  if (ctx.demo) {
-    L.push('!! DEMO RENDERER — this is the browser canvas renderer, it cannot see system fonts and is not WPF. Run the desktop app with XamlPreviewHost.exe for real results.', '');
-  }
   L.push('[Editor]');
   L.push(`  host path: ${ctx.hostPath ?? '(not found)'}`);
   L.push(`  host state: ${ctx.hostState}${ctx.hostMessage ? ` — ${ctx.hostMessage.split('\n')[0]}` : ''}`);

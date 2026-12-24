@@ -16,7 +16,7 @@ registerAction({
     useLayout.getState().showToolWindow('services');
   },
 });
-// Replaces agent 3's dev-route hook: the language server log now has a real viewer.
+// The language server log is shown in Services ▸ Output.
 registerAction({
   id: 'lsp.showLog', title: 'Show Language Server Log', category: 'Language Server',
   run: () => {

@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "id": "kekenik.generated",
+  "name": "generated",
+  "displayName": "Generated Sources",
+  "version": "1.0.0",
+  "publisher": "Kekenik",
+  "description": "Browse source-generator output and show the generated half of a partial class.",
+  "kind": "builtin",
+  "engines": {
+    "kekenik": ">=0.0.1",
+    "api": 1
+  },
+  "icon": "icon.svg",
+  "readme": "README.md",
+  "categories": [
+    "Productivity"
+  ],
+  "keywords": [
+    "generated",
+    "source generator",
+    "g.cs",
+    "partial"
+  ],
+  "activationEvents": [
+    "onStartup"
+  ],
+  "needsReload": false,
+  "core": false,
+  "capabilities": {
+    "untrustedWorkspaces": "supported"
+  }
+}

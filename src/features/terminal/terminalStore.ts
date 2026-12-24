@@ -120,7 +120,7 @@ export const terminals = {
     const id = uid('term');
     const cwd = opts.cwd ?? src?.cwd ?? (await defaultCwd());
     const n = useTerminals.getState().tabs.filter((t) => t.profileId === profile.id).length;
-    const base = profile.name.replace(/\s*\(simulated\)$/i, '');
+    const base = profile.name;
     useTerminals.setState((s) => ({ tabs: [...s.tabs, { id, title: n ? `${base} (${n + 1})` : base, customTitle: false, group: src?.group ?? id, profileId: profile.id, cwd, status: 'starting' }], activeId: id }));
     try {
       const pty = await platform().pty.create({ shell: profile.command, args: profile.args, cwd, env: parseEnvLines(getSetting<string>('terminal.env')), cols: opts.size?.cols ?? 100, rows: opts.size?.rows ?? 24, utf8: getSetting<boolean>('terminal.forceUtf8') });

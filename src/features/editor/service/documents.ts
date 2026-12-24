@@ -8,8 +8,8 @@ import { isVirtualReadOnly } from '@/features/decompile/virtualDocs';
 import { getEditorSettings, type EditorSettings, type LargeMode } from '../editorSettings';
 import { decodeBytes, type EncodingId } from '../io/encoding';
 import { EditorConfigResolver, type EditorConfigProps } from '../io/editorconfig';
-import { languageIdForPath } from '../languages/languageRegistry';
-import { loadMonaco } from '../monaco/loader';
+import { isKnownLanguage, languageIdForPath, onDidChangeLanguages, SNIFF_BYTES } from '../languages/languageRegistry';
+import { getMonaco, loadMonaco } from '../monaco/loader';
 import { persianAwareness } from '../monaco/persianAwareness';
 import { allOpenPaths, isPathOpen, useGroups } from './groupsStore';
 
@@ -66,6 +66,41 @@ export const docEvents = {
   contentChanged: new Emitter<Doc>(),
   dirtyChanged: new Emitter<Doc>(),
 };
+
+/** Documents whose language the user picked by hand in the status bar: detection must not override that. */
+const manualLanguage = new Set<string>();
+
+export function markManualLanguage(path: string): void {
+  manualLanguage.add(docKey(path));
+}
+
+/**
+ * A plugin language appeared/disappeared (or `files.associations` changed): re-detect the language of every open
+ * file and drop plugin diagnostics that belonged to the old language. Monaco cannot unregister a language id, so
+ * going back to plain text is simply `setModelLanguage`.
+ */
+export function redetectOpenLanguages(): void {
+  const monaco = getMonaco();
+  if (!monaco) return;
+  for (const doc of live.values()) {
+    const current = doc.model.getLanguageId();
+    if (manualLanguage.has(doc.key)) {
+      if (isKnownLanguage(current)) continue;
+      manualLanguage.delete(doc.key);
+    }
+    if (useDocs.getState().docs[doc.key]?.large === 'huge') continue;
+    const end = doc.model.getPositionAt(SNIFF_BYTES);
+    const head = doc.model.getValueInRange({ startLineNumber: 1, startColumn: 1, endLineNumber: end.lineNumber, endColumn: end.column });
+    const next = languageIdForPath(doc.path, head);
+    if (next === current) continue;
+    monaco.editor.setModelLanguage(doc.model, next);
+    for (const marker of monaco.editor.getModelMarkers({ resource: doc.model.uri })) {
+      if (marker.owner.startsWith('plugin:')) monaco.editor.setModelMarkers(doc.model, marker.owner, []);
+    }
+  }
+}
+
+onDidChangeLanguages(redetectOpenLanguages);
 
 export function patchDoc(key: string, patch: Partial<DocState>): void {
   useDocs.setState((s) => (s.docs[key] ? { docs: { ...s.docs, [key]: { ...s.docs[key], ...patch } } } : s));
@@ -150,7 +185,7 @@ async function loadDoc(path: string): Promise<Doc> {
   const props = await (await getEditorConfig()).resolve(path).catch(() => ({ raw: {} }) as EditorConfigProps);
   const uri = monaco.Uri.parse(toFileUri(path));
   monaco.editor.getModel(uri)?.dispose();
-  const languageId = large === 'huge' ? 'plaintext' : languageIdForPath(path);
+  const languageId = large === 'huge' ? 'plaintext' : languageIdForPath(path, decoded.text);
   const model = monaco.editor.createModel(decoded.text, languageId, uri);
   const key = docKey(path);
   const doc: Doc = { key, path, model, savedVersion: model.getAlternativeVersionId(), props, mtimeMs: st.mtimeMs, lastUsed: Date.now(), disposables: [] };

@@ -1,5 +1,5 @@
 import type * as Monaco from 'monaco-editor';
-import { SEMANTIC_TOKEN_MODIFIERS, SEMANTIC_TOKEN_TYPES } from '@/features/editor/monaco/semanticLegend';
+import { SEMANTIC_TOKEN_MODIFIERS, SEMANTIC_TOKEN_TYPES, SEMANTIC_TRAILING_LANGUAGE_MODIFIERS } from '@/features/editor/monaco/semanticLegend';
 import type { LanguageBlock, ResolvedTheme, StyleSpec, StyleValue, TokenRule } from './model';
 
 type Rule = Monaco.editor.ITokenThemeRule;
@@ -115,7 +115,8 @@ function semanticRules(base: Rule[], theme: ResolvedTheme): Rule[] {
       for (const combo of COMBOS) {
         const key = [type, ...combo].join('.');
         const look = styled(merged.get(key) ?? {}, ov, type, combo);
-        out.push(toRule([type, `lang-${lang}`, ...combo].join('.'), look));
+        const trailing = (SEMANTIC_TRAILING_LANGUAGE_MODIFIERS as readonly string[]).includes(`lang-${lang}`);
+        out.push(toRule((trailing ? [type, ...combo, `lang-${lang}`] : [type, `lang-${lang}`, ...combo]).join('.'), look));
       }
     }
   }

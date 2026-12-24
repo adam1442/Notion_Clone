@@ -1,14 +1,14 @@
 // Usage: node scripts/run-ts-check.mjs scripts/xaml-typing-checks.ts   (W1: typing simulator + round-trip properties)
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import * as demo from '@/demo/xamlSamples';
-import { FIXTURES } from '@/features/xaml/dev/fixtures';
-import { makeService } from '@/features/xaml/dev/selfChecksService';
-import { Buffer } from '@/features/xaml/dev/typing/buffer';
-import { bigDocument, EDGE_FIXTURES } from '@/features/xaml/dev/typing/edgeFixtures';
-import { runProperties, type CaseResult } from '@/features/xaml/dev/typing/props';
-import { REAL_CASES } from '@/features/xaml/dev/typing/realCases';
-import { runScenarios } from '@/features/xaml/dev/typing/scenarios';
+import * as demo from '../tests/fixtures/xamlSamples';
+import { FIXTURES } from '../tests/checks/xaml/fixtures';
+import { makeService } from '../tests/checks/xaml/selfChecksService';
+import { Buffer } from '../tests/checks/xaml/typing/buffer';
+import { bigDocument, EDGE_FIXTURES } from '../tests/checks/xaml/typing/edgeFixtures';
+import { runProperties, type CaseResult } from '../tests/checks/xaml/typing/props';
+import { REAL_CASES } from '../tests/checks/xaml/typing/realCases';
+import { runScenarios } from '../tests/checks/xaml/typing/scenarios';
 import { parseXaml } from '@/features/xaml/parser/parse';
 
 const errors = (t: string): number => parseXaml(t, 0).diagnostics.filter((d) => d.severity === 'error').length;
@@ -21,7 +21,7 @@ const add = (id: string, text: unknown): void => {
   if (errors(text) > 0) skipped.push(id);
   else all.push({ id, text });
 };
-for (const [k, v] of Object.entries(demo)) add(`demo:${k}`, v);
+for (const [k, v] of Object.entries(demo)) add(`sample:${k}`, v);
 for (const f of FIXTURES) add(`dev:${f.id}`, f.text);
 const walk = (dir: string, out: string[] = []): string[] => {
   if (!existsSync(dir)) return out;
@@ -32,7 +32,7 @@ const walk = (dir: string, out: string[] = []): string[] => {
   }
   return out;
 };
-for (const f of [...walk('docs/fixtures'), ...walk('src/features/project/templates/text/wpf')]) {
+for (const f of walk('src/features/project/templates/text/wpf')) {
   const raw = readFileSync(f, 'utf8');
   // templates carry $placeholders$: replace them with identifiers so they are well-formed XAML
   add(`file:${f.split('/').slice(-2).join('/')}`, raw.replace(/\$[A-Za-z_]+\$/g, 'Placeholder').replace(/\{\{[^}]*\}\}/g, 'Placeholder'));
@@ -51,7 +51,7 @@ const propMs = performance.now() - t0;
 // ───────────── scenarios (hand-written expectations) + perf ─────────────
 const scen = runScenarios(makeService, bigDocument);
 
-// ───────────── differential: the cases the real-Monaco dev route runs, through the simulator ─────────────
+// ───────────── differential: hand-written real-editor cases, replayed through the simulator ─────────────
 for (const c of REAL_CASES.filter((x) => !x.realOnly)) {
   const got = Buffer.from(c.src, { tagPairSync: c.tagPairSync ?? true }).play(c.keys).result();
   scen.results.push({ group: 'S-realcases', name: c.name, ok: got === c.want, detail: got === c.want ? undefined : `got ${JSON.stringify(got)} want ${JSON.stringify(c.want)}` });

@@ -1,5 +1,6 @@
 import type { Unsubscribe } from '@/platform/types';
 import { createLogger } from './log';
+import { trackFn } from './registrationScope';
 
 const log = createLogger('events');
 
@@ -9,9 +10,10 @@ export class Emitter<T> {
 
   readonly event = (cb: (e: T) => void): Unsubscribe => {
     this.listeners.add(cb);
-    return () => {
+    // Inside a plugin's registration scope the listener is removed automatically when the plugin is disabled.
+    return trackFn(() => {
       this.listeners.delete(cb);
-    };
+    });
   };
 
   fire(e: T): void {

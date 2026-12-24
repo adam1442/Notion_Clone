@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "id": "kekenik.history",
+  "name": "history",
+  "displayName": "Local History",
+  "version": "1.0.0",
+  "publisher": "Kekenik",
+  "description": "Automatic snapshots of saved and changed files with a history viewer, labels and restore.",
+  "kind": "builtin",
+  "engines": {
+    "kekenik": ">=0.0.1",
+    "api": 1
+  },
+  "icon": "icon.svg",
+  "readme": "README.md",
+  "categories": [
+    "Productivity"
+  ],
+  "keywords": [
+    "history",
+    "snapshot",
+    "restore",
+    "diff"
+  ],
+  "activationEvents": [
+    "onStartup"
+  ],
+  "needsReload": false,
+  "core": false,
+  "capabilities": {
+    "untrustedWorkspaces": "supported"
+  }
+}

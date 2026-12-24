@@ -29,7 +29,6 @@ function selectedText(field: TextField | null): string {
   return window.getSelection()?.toString() ?? '';
 }
 
-/** Exported for the #/dev/menus gallery. */
 export function buildEditMenu(el: HTMLElement): MenuItem[] {
   const field = textField(el);
   const editable = field ? !field.readOnly && !field.disabled : el.isContentEditable;

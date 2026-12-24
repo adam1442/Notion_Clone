@@ -64,7 +64,7 @@ function makeFake(opts: { delay?: number; restartOnRender?: boolean; failHello?:
   let exit: (c: number | null) => void = () => undefined;
   let err: (s: string) => void = () => undefined;
   const t: Fake = {
-    demo: false, pid: 4242, sent: [],
+    pid: 4242, sent: [],
     send(json) {
       const m = JSON.parse(json) as { type: string; id: number };
       t.sent.push(m);

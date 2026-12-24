@@ -1,0 +1,219 @@
+{
+  "schema": 1,
+  "id": "kekenik.glsl-shader-tools",
+  "name": "glsl-shader-tools",
+  "displayName": "GLSL Shader Tools",
+  "version": "1.0.0",
+  "publisher": "Kekenik",
+  "description": "GLSL for OpenGL, OpenGL ES and Vulkan: highlighting, completion, type checking, navigation, refactoring and formatting.",
+  "kind": "builtin",
+  "engines": {
+    "kekenik": ">=0.0.1",
+    "api": 1
+  },
+  "icon": "icon.svg",
+  "readme": "README.md",
+  "categories": [
+    "Languages",
+    "Linters",
+    "Formatters",
+    "Visualization"
+  ],
+  "keywords": [
+    "glsl",
+    "shader",
+    "opengl",
+    "vulkan",
+    "spir-v",
+    "webgl",
+    "opengl es"
+  ],
+  "activationEvents": [
+    "onLanguage:glsl",
+    "onLanguage:spirv-asm",
+    "onFileExtension:.vert",
+    "onFileExtension:.frag",
+    "onFileExtension:.geom",
+    "onFileExtension:.geo",
+    "onFileExtension:.tesc",
+    "onFileExtension:.tese",
+    "onFileExtension:.comp",
+    "onFileExtension:.mesh",
+    "onFileExtension:.task",
+    "onFileExtension:.rgen",
+    "onFileExtension:.rint",
+    "onFileExtension:.rahit",
+    "onFileExtension:.rchit",
+    "onFileExtension:.rmiss",
+    "onFileExtension:.rcall",
+    "onFileExtension:.glslv",
+    "onFileExtension:.glslf",
+    "onFileExtension:.glslg",
+    "onFileExtension:.glslc",
+    "onFileExtension:.glsl",
+    "onFileExtension:.spvasm",
+    "onFileExtension:.spv"
+  ],
+  "contributes": {
+    "languages": [
+      {
+        "id": "glsl",
+        "label": "GLSL",
+        "aliases": [
+          "GLSL",
+          "OpenGL Shading Language"
+        ],
+        "extensions": [
+          ".glsl",
+          ".vert",
+          ".frag",
+          ".geom",
+          ".geo",
+          ".tesc",
+          ".tese",
+          ".comp",
+          ".mesh",
+          ".task",
+          ".rgen",
+          ".rint",
+          ".rahit",
+          ".rchit",
+          ".rmiss",
+          ".rcall",
+          ".glslv",
+          ".glslf",
+          ".glslg",
+          ".glslc"
+        ]
+      },
+      {
+        "id": "glsl",
+        "label": "GLSL",
+        "extensions": [
+          ".com",
+          ".vs",
+          ".fs",
+          ".gs",
+          ".glsli",
+          ".glslinc",
+          ".inc"
+        ],
+        "contentSniffer": [
+          "#version ",
+          "gl_Position",
+          "gl_FragColor",
+          "gl_FragCoord",
+          "local_size_x",
+          "layout(location",
+          "layout (location"
+        ]
+      },
+      {
+        "id": "spirv-asm",
+        "label": "SPIR-V Assembly",
+        "extensions": [
+          ".spvasm"
+        ]
+      }
+    ],
+    "commands": [
+      {
+        "id": "glsl.changeTarget",
+        "title": "Change Shader Target\u2026",
+        "category": "GLSL"
+      },
+      {
+        "id": "glsl.otherStage",
+        "title": "Go to Other Shader Stage",
+        "category": "GLSL"
+      },
+      {
+        "id": "glsl.createPaired",
+        "title": "Create Paired Shader\u2026",
+        "category": "GLSL"
+      },
+      {
+        "id": "glsl.editPrograms",
+        "title": "Edit Shader Program Groups",
+        "category": "GLSL"
+      },
+      {
+        "id": "glsl.openReference",
+        "title": "Open GLSL Reference for Symbol",
+        "category": "GLSL"
+      },
+      {
+        "id": "glsl.quickDoc",
+        "title": "Quick Documentation (GLSL)",
+        "category": "GLSL"
+      }
+    ],
+    "keybindings": [
+      {
+        "command": "glsl.otherStage",
+        "key": "Alt+O"
+      },
+      {
+        "command": "glsl.quickDoc",
+        "key": "Ctrl+Q"
+      }
+    ],
+    "fileIcons": [
+      {
+        "extensions": [
+          ".glsl",
+          ".vert",
+          ".frag",
+          ".geom",
+          ".geo",
+          ".tesc",
+          ".tese",
+          ".comp",
+          ".mesh",
+          ".task",
+          ".rgen",
+          ".rint",
+          ".rahit",
+          ".rchit",
+          ".rmiss",
+          ".rcall",
+          ".glslv",
+          ".glslf",
+          ".glslg",
+          ".glslc"
+        ],
+        "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 16 16\"><path fill=\"#4fa3f7\" d=\"M8 1 1 14h7z\"/><path fill=\"#b57cf0\" d=\"M8 1l7 13H8z\"/><path fill=\"#fff\" fill-opacity=\".85\" d=\"M8 6 5 11.5h6z\"/></svg>"
+      }
+    ]
+  },
+  "recommendations": {
+    "fileExtensions": [
+      ".glsl",
+      ".vert",
+      ".frag",
+      ".geom",
+      ".geo",
+      ".tesc",
+      ".tese",
+      ".comp",
+      ".mesh",
+      ".task",
+      ".rgen",
+      ".rint",
+      ".rahit",
+      ".rchit",
+      ".rmiss",
+      ".rcall",
+      ".glslv",
+      ".glslf",
+      ".glslg",
+      ".glslc"
+    ],
+    "fileNames": []
+  },
+  "needsReload": false,
+  "core": false,
+  "capabilities": {
+    "untrustedWorkspaces": "limited"
+  }
+}
