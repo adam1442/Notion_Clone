@@ -1,6 +1,6 @@
 // Usage: node scripts/run-ts-check.mjs scripts/xaml-w2-probe.ts   — prints the W2 before/after probe table (HANDOFF-W2.md).
-import { makeService } from '@/features/xaml/dev/selfChecksService';
-import { caret } from '@/features/xaml/dev/checkKit';
+import { makeService } from '../tests/checks/xaml/selfChecksService';
+import { caret } from '../tests/checks/xaml/checkKit';
 
 const P = 'http://schemas.microsoft.com/winfx/2006/xaml/presentation';
 const X = 'http://schemas.microsoft.com/winfx/2006/xaml';

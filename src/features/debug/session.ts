@@ -12,7 +12,7 @@ import { BuildService } from '@/features/build/buildService';
 import { selectedConfig, type RunConfig } from '@/features/run/configStore';
 import { EditorService } from '@/features/editor/service/EditorService';
 import { modelFor } from '@/features/project/projectStore';
-import { FakeDebugAdapter, FAKE_CAPS } from './fakeAdapter';
+import { FakeDebugAdapter, FAKE_CAPS } from '../../../tests/fixtures/fakeDebugAdapter';
 import { discoverAdapter, selectAdapter } from './discovery';
 import { DapClient } from './dapClient';
 import { configureSession } from './handshake';

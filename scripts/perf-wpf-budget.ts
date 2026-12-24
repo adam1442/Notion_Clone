@@ -1,8 +1,8 @@
 // Usage: node scripts/run-ts-check.mjs scripts/perf-wpf-budget.ts   — headless WPF perf budgets (W5 WP-E). Exit 1 when a budget is exceeded.
-import { makeService } from '@/features/xaml/dev/selfChecksService';
+import { makeService } from '../tests/checks/xaml/selfChecksService';
 import { parseCs } from '@/features/xaml/project/csindex/parser';
 import { CsIndex } from '@/features/xaml/project/csindex/csIndex';
-import { caret } from '@/features/xaml/dev/checkKit';
+import { caret } from '../tests/checks/xaml/checkKit';
 
 const P = 'http://schemas.microsoft.com/winfx/2006/xaml/presentation';
 const X = 'http://schemas.microsoft.com/winfx/2006/xaml';

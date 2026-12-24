@@ -41,11 +41,4 @@ export function register(): void {
   docEvents.opened.event(consider);
   listDocs().forEach(consider);
 
-  registerAction({
-    id: 'postfix.runSelfTests', title: 'Postfix Templates: Run Self-Tests', category: 'Settings', aliases: ['postfix', 'expression scan', 'self check'],
-    run: async () => {
-      const r = (await import('./selfTests')).runPostfixSelfTests();
-      notify({ kind: r.failed.length ? 'error' : 'success', title: `Postfix self-tests: ${r.passed} passed, ${r.failed.length} failed`, message: r.failed.slice(0, 5).join('\n') || undefined });
-    },
-  });
 }

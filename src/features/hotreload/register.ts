@@ -53,11 +53,4 @@ export function register(): void {
     },
   });
 
-  registerAction({
-    id: 'hotReload.runSelfChecks', title: 'Hot Reload: Run Pattern Self-Checks', category: 'Settings', aliases: ['dotnet watch patterns self test'],
-    run: async () => {
-      const r = (await import('./selfChecks')).runHotReloadSelfChecks();
-      notify({ kind: r.failed.length ? 'error' : 'success', title: `Hot Reload self-checks: ${r.passed} passed, ${r.failed.length} failed`, message: r.failed.slice(0, 5).join('\n') || undefined });
-    },
-  });
 }

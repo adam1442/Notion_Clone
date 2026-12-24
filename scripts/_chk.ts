@@ -1,4 +1,4 @@
-import { makeService } from '@/features/xaml/dev/selfChecksService';
+import { makeService } from '../tests/checks/xaml/selfChecksService';
 const c = makeService().catalog;
 let bad = 0;
 for (const t of c.allTypes()) if (c.hasUnknownBase(t)) { console.log('incomplete chain:', t.name, '<-', t.base); bad++; }

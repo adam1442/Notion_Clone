@@ -7,7 +7,7 @@ const root = path.resolve(new URL('..', import.meta.url).pathname);
 const out = path.join(root, 'node_modules/.cache/xaml-checks.mjs');
 await build({
   stdin: {
-    contents: `import { runAllChecks } from './src/features/xaml/dev/selfChecks';
+    contents: `import { runAllChecks } from './tests/checks/xaml/selfChecks';
 import { xamlMonarch } from './src/features/xaml/highlight/monarch';
 import { compile } from './node_modules/monaco-editor/esm/vs/editor/standalone/common/monarch/monarchCompile.js';
 export { runAllChecks, xamlMonarch, compile };`,

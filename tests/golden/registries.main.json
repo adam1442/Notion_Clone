@@ -88,14 +88,6 @@
       ]
     },
     {
-      "id": "bindingErrors.runSelfChecks",
-      "title": "Binding Errors: Run Parser Self-Checks",
-      "category": "Settings",
-      "aliases": [
-        "binding parser self test"
-      ]
-    },
-    {
       "id": "bookmarks.deleteAll",
       "title": "Delete All Bookmarks…",
       "category": "Navigate",
@@ -1659,14 +1651,6 @@
       }
     },
     {
-      "id": "ef.selfChecks",
-      "title": "Entity Framework: Run Parser Self-Checks",
-      "category": "Settings",
-      "aliases": [
-        "ef parser self test"
-      ]
-    },
-    {
       "id": "ef.updateDatabase",
       "title": "Entity Framework: Update Database…",
       "category": "Tools",
@@ -1782,14 +1766,6 @@
         "order": 2,
         "group": "emit"
       }
-    },
-    {
-      "id": "generated.selfChecks",
-      "title": "Generated Sources: Run Self-Checks",
-      "category": "Settings",
-      "aliases": [
-        "emit generated files self test"
-      ]
     },
     {
       "id": "generated.showForClass",
@@ -2094,14 +2070,6 @@
       ]
     },
     {
-      "id": "hotReload.runSelfChecks",
-      "title": "Hot Reload: Run Pattern Self-Checks",
-      "category": "Settings",
-      "aliases": [
-        "dotnet watch patterns self test"
-      ]
-    },
-    {
       "id": "lsp.installCsharpLs",
       "title": "Install C# Language Server (csharp-ls)",
       "category": "Language Server"
@@ -2290,14 +2258,6 @@
       }
     },
     {
-      "id": "performance.selfChecks",
-      "title": "Performance Monitor: Run Counter Parser Self-Checks",
-      "category": "Settings",
-      "aliases": [
-        "dotnet-counters parser self test"
-      ]
-    },
-    {
       "id": "performance.togglePause",
       "title": "Performance Monitor: Pause / Resume Sampling",
       "category": "Tools",
@@ -2439,16 +2399,6 @@
       "id": "plugins.updateAll",
       "title": "Update All Plugins",
       "category": "Plugins"
-    },
-    {
-      "id": "postfix.runSelfTests",
-      "title": "Postfix Templates: Run Self-Tests",
-      "category": "Settings",
-      "aliases": [
-        "postfix",
-        "expression scan",
-        "self check"
-      ]
     },
     {
       "id": "power.toggle",
@@ -2762,15 +2712,6 @@
         "order": 19,
         "group": "mvvm"
       }
-    },
-    {
-      "id": "refactor.mvvm.runSelfChecks",
-      "title": "MVVM Refactorings: Run Self-Checks",
-      "category": "Settings",
-      "aliases": [
-        "refactoring self checks",
-        "mvvm self test"
-      ]
     },
     {
       "id": "refactor.mvvm.toolkit.fromObservable",
@@ -3335,15 +3276,6 @@
         "order": 12,
         "group": "b"
       }
-    },
-    {
-      "id": "sidebar.runSelfChecks",
-      "title": "Sidebar: Run Self-Checks",
-      "category": "Settings",
-      "aliases": [
-        "stripe",
-        "self test"
-      ]
     },
     {
       "id": "sidebar.showAll",

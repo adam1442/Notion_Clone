@@ -39,10 +39,6 @@ export function register(): void {
     run: () => void explorer().then((m) => m.explorerTree.refreshGenerated()),
   });
 
-  registerAction({
-    id: 'generated.selfChecks', title: 'Generated Sources: Run Self-Checks', category: 'Settings', aliases: ['emit generated files self test'],
-    run: async () => { const [e, n] = await Promise.all([import('./emitPlan'), import('@/state/notifications.store')]); const r = e.runEmitSelfChecks(); n.notify({ kind: r.failed.length ? 'error' : 'success', title: `Generated self-checks: ${r.passed} passed, ${r.failed.length} failed`, message: r.failed.slice(0, 5).join('\n') || undefined }); },
-  });
 
   registerExplorerMenuContributor('generated', (nodes) => {
     if (nodes.length !== 1) return [];

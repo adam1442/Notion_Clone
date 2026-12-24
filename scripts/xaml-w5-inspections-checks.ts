@@ -1,8 +1,8 @@
 // W5 WP-B: Rider-class inspections + Alt+Enter fixes. Each rule: ≥4 positive, ≥4 negative cases, zero findings on every shipped XAML fixture/sample/template.
-import { MAIN_WINDOW_XAML } from '@/demo/xamlSamples';
-import { WPF_SAMPLE_FILES } from '@/demo/wpfSample';
-import { makeCatalog } from '@/features/xaml/dev/selfChecksService';
-import { FIXTURES } from '@/features/xaml/dev/fixtures';
+import { MAIN_WINDOW_XAML } from '../tests/fixtures/xamlSamples';
+import { WPF_SAMPLE_FILES } from '../tests/fixtures/wpfSample';
+import { makeCatalog } from '../tests/checks/xaml/selfChecksService';
+import { FIXTURES } from '../tests/checks/xaml/fixtures';
 import { findInspections, inspectionDiagnostics, INSPECTION_IDS, INSPECTIONS, type InspectionId } from '@/features/xaml/inspections/inspections';
 import { parseXaml } from '@/features/xaml/parser/parse';
 import { actionById, REFACTOR_ACTIONS } from '@/features/xaml/x3/refactor/registry';

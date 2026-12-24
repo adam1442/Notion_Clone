@@ -2,8 +2,8 @@
 import { performance } from 'node:perf_hooks';
 import v8 from 'node:v8';
 import vm from 'node:vm';
-import { makeService } from '@/features/xaml/dev/selfChecksService';
-import { caret } from '@/features/xaml/dev/checkKit';
+import { makeService } from '../tests/checks/xaml/selfChecksService';
+import { caret } from '../tests/checks/xaml/checkKit';
 import { compileDsl } from '@/features/xaml/catalog/dsl';
 import { ENUMS } from '@/features/xaml/catalog/data/enums';
 import { elementAt } from '@/features/xaml/parser/queries';

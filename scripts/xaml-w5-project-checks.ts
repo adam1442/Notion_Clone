@@ -1,5 +1,5 @@
 // W5 WP-B (project-aware): unused resources, "Create command", Click → Command, C# 14/15 view models do not cause false binding diagnostics.
-import { buildProject, session, ROOT } from '@/features/xaml/project/dev/harness';
+import { buildProject, session, ROOT } from '../tests/checks/xaml/project/harness';
 import { DEFAULT_PROJECT_SETTINGS } from '@/features/xaml/project/core/project';
 import { unusedResourcesIn } from '@/features/xaml/inspections/unusedResources';
 import { actionById } from '@/features/xaml/x3/refactor/registry';

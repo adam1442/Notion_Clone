@@ -51,14 +51,4 @@ export function register(): void {
   });
   registerAction({ id: 'bindingErrors.open', title: 'Binding Errors', category: 'View', aliases: ['wpf binding', 'data binding errors'], run: () => useLayout.getState().showToolWindow('bindingErrors') });
   registerAction({ id: 'bindingErrors.clear', title: 'Binding Errors: Clear', category: 'Run', run: () => void import('./store').then((m) => m.clearAll()) });
-  registerAction({
-    id: 'bindingErrors.runSelfChecks', title: 'Binding Errors: Run Parser Self-Checks', category: 'Settings', aliases: ['binding parser self test'],
-    run: async () => {
-      const [a, b] = await Promise.all([import('./selfChecks'), import('./enableOutput')]);
-      const r1 = a.runBindingParserSelfChecks();
-      const r2 = b.runEnableOutputChecks();
-      const failed = [...r1.failed, ...r2.failed];
-      notify({ kind: failed.length ? 'error' : 'success', title: `Binding self-checks: ${r1.passed + r2.passed} passed, ${failed.length} failed`, message: failed.slice(0, 5).join('\n') || undefined });
-    },
-  });
 }

@@ -1,5 +1,5 @@
-import { APP_XAML, MAIN_WINDOW_XAML, STYLES_XAML } from './xamlSamples';
-import { WPF_SAMPLE_FILES } from './wpfSample';
+import { APP_XAML, MAIN_WINDOW_XAML, STYLES_XAML } from '../../tests/fixtures/xamlSamples';
+import { WPF_SAMPLE_FILES } from '../../tests/fixtures/wpfSample';
 import { writeText } from '@/platform/fsUtils';
 import { dirname, join } from '@/platform/path';
 import type { FileSystemService } from '@/platform/types';

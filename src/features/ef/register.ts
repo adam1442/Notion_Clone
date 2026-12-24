@@ -33,10 +33,6 @@ export function register(): void {
   registerAction({ id: 'ef.scaffold', title: 'Entity Framework: Scaffold DbContext from Database…', category: 'Tools', aliases: ['reverse engineer', 'dotnet ef dbcontext scaffold'], menu: { path: MENU, order: 7, group: 'scaffold' }, run: withEf((_s, d) => d.showScaffoldDialog()) });
   registerAction({ id: 'ef.refresh', title: 'Entity Framework: Refresh Migrations', category: 'Tools', menu: { path: MENU, order: 8, group: 'scaffold' }, run: withEf((s) => s.refreshMigrations()) });
   registerAction({ id: 'ef.installTool', title: 'Entity Framework: Install / Update dotnet-ef Tool', category: 'Tools', aliases: ['dotnet tool install dotnet-ef'], menu: { path: MENU, order: 20, group: 'tool' }, run: withEf(async (s) => { await s.installTool('portable', !!s.useEf.getState().tool?.available); }) });
-  registerAction({
-    id: 'ef.selfChecks', title: 'Entity Framework: Run Parser Self-Checks', category: 'Settings', aliases: ['ef parser self test'],
-    run: async () => { const r = (await import('./commands')).runEfSelfChecks(); notify({ kind: r.failed.length ? 'error' : 'success', title: `EF self-checks: ${r.passed} passed, ${r.failed.length} failed`, message: r.failed.slice(0, 5).join('\n') || undefined }); },
-  });
 
   registerExplorerMenuContributor('ef', (nodes) => {
     const n = nodes.length === 1 ? nodes[0] : undefined;

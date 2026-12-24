@@ -1,14 +1,14 @@
 // Usage: node scripts/run-ts-check.mjs scripts/xaml-typing-checks.ts   (W1: typing simulator + round-trip properties)
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import * as demo from '@/demo/xamlSamples';
-import { FIXTURES } from '@/features/xaml/dev/fixtures';
-import { makeService } from '@/features/xaml/dev/selfChecksService';
-import { Buffer } from '@/features/xaml/dev/typing/buffer';
-import { bigDocument, EDGE_FIXTURES } from '@/features/xaml/dev/typing/edgeFixtures';
-import { runProperties, type CaseResult } from '@/features/xaml/dev/typing/props';
-import { REAL_CASES } from '@/features/xaml/dev/typing/realCases';
-import { runScenarios } from '@/features/xaml/dev/typing/scenarios';
+import * as demo from '../tests/fixtures/xamlSamples';
+import { FIXTURES } from '../tests/checks/xaml/fixtures';
+import { makeService } from '../tests/checks/xaml/selfChecksService';
+import { Buffer } from '../tests/checks/xaml/typing/buffer';
+import { bigDocument, EDGE_FIXTURES } from '../tests/checks/xaml/typing/edgeFixtures';
+import { runProperties, type CaseResult } from '../tests/checks/xaml/typing/props';
+import { REAL_CASES } from '../tests/checks/xaml/typing/realCases';
+import { runScenarios } from '../tests/checks/xaml/typing/scenarios';
 import { parseXaml } from '@/features/xaml/parser/parse';
 
 const errors = (t: string): number => parseXaml(t, 0).diagnostics.filter((d) => d.severity === 'error').length;

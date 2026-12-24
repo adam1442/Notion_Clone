@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { DapClient } from '../src/features/debug/dapClient';
-import { FakeDebugAdapter } from '../src/features/debug/fakeAdapter';
+import { FakeDebugAdapter } from '../tests/fixtures/fakeDebugAdapter';
 import { configureSession } from '../src/features/debug/handshake';
 import { fromAdapterPath, toAdapterPath, debugPathKey } from '../src/features/debug/paths';
 const adapter = new FakeDebugAdapter();

@@ -1,6 +1,6 @@
 // Usage: node scripts/run-ts-check.mjs scripts/xaml-w3-checks.ts   (W3: preview protocol v2, runtime/TFM logic, installed fonts, diagnostics report)
 import { useTrust } from '@/features/trust/trustCore';
-import { makeService } from '@/features/xaml/dev/selfChecksService';
+import { makeService } from '../tests/checks/xaml/selfChecksService';
 import { previewHost } from '@/features/xaml/preview/hostClient';
 import { usePreviewHost } from '@/features/xaml/preview/hostStore';
 import { formatDiagnosticsReport, probeVerdict } from '@/features/xaml/preview/diagnosticsReport';
