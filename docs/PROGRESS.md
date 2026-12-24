@@ -1183,3 +1183,6 @@ Pure-TS engine `src/plugins/builtin/glsl/engine/` (lexer with exact trivia round
 
 ## Plugin platform — Agent 08 (GLSL editor integration)
 Built-in plugin `kekenik.glsl-shader-tools` is live: highlighting, worker-hosted analysis, all editor providers, diagnostics and Problems, status-bar target, shader programs, settings, templates. Acceptance runs in headless Monaco; nothing was tried on Windows. See `docs/plugins/glsl/EDITOR.md`.
+
+## Plugin program, Agent 09
+Khronos toolchain (provisioning, glslang validation, SPIR-V tools), Shader Tools and Shader Preview tool windows. Not run on Windows or a GPU.

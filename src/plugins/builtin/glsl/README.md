@@ -85,3 +85,14 @@ Other commands (Find Action): *Change Shader Target*, *Create Paired Shader*, *E
 Analysis is this project's own TypeScript front-end. Built-in function and variable descriptions are short summaries
 written for this plugin from the public Khronos specifications; the reference links open Khronos pages. Behaviour
 was compared against Khronos `glslang` in tests. OpenGL, Vulkan, SPIR-V and GLSL are trademarks of their owners.
+
+## Compiler tools (optional)
+
+Run **Install Khronos Shader Tools…** (Windows) or use the Vulkan SDK / PATH to get compiler diagnostics from glslang,
+*Validate for All Targets*, *Compile to SPIR-V*, disassembly (also by opening a `.spv`), optimisation, cross-compiling and
+reflection. Tools run only in trusted workspaces. Results are in the **Shader Tools** window.
+
+## Live preview
+
+**Preview** above a fragment or ShaderToy shader opens a WebGL2 preview with controls for your uniforms
+(`// @range(0,1)`, `// @color`, `// @default(…)`).

@@ -451,3 +451,58 @@ node scripts/contrast-audit.mjs
 ### CI evidence (code commit `606fd34`)
 ci-check [51477300675](https://github.com/adam1442/Notion_Clone/actions/runs/51477300675) ✔ · Build Windows portable (x64)
 [51477297450](https://github.com/adam1442/Notion_Clone/actions/runs/51477297450) ✔. Later commits only change documentation.
+
+## Agent 09 — GLSL plugin, part 4: toolchain, SPIR-V, live preview
+
+### Done
+* `src/plugins/builtin/glsl/toolchain/` (+ `tools-manifest.json`), `preview/`, `app/toolchain/`, `app/preview/`,
+  `engine/service/reflect.ts` (+ worker method `reflect`). Docs: `glsl/TOOLCHAIN.md`, `glsl/PREVIEW.md`.
+* Shared code touched: `packaging/kplugin.ts` (exported central-directory reader, header offset; `tools/kplugin` rebuilt),
+  `problems/model.ts` (+`glslang`), `decompile/virtualDocs.ts` + `DecompiledBar.tsx` (origin `shader`),
+  `editor/controller.ts` (`markerFilter`, `republish`), `plugin.json` (+`onFileExtension:.spv`). No Rust, CSP or package change.
+
+### Verification
+* `npm run verify` green (4 066 passed, 324 skipped without a local `tools-cache`). ~120 new tests: fake process service,
+  54 parser cases, fake WebGL2, jsdom wiring with real Monaco, `real.test.ts` with real binaries (all of them locally on
+  Linux; glslang only in CI).
+* The pinned **Windows** archives were downloaded and pass the extractor (PE headers seen). The executables were not run.
+* Local production build exceeded the 560 s limit; built in CI. `dist/index.html` 10 258 397 bytes on `06a8490`
+  (+≈83 kB over Agent 08's 10 174 932). The new UI code is parsed at startup like all code in the single-file bundle;
+  nothing runs or spawns until a shader activates the plugin.
+
+### Deviations
+* No `--stdin`; no consent override in Restricted Mode; no naga, cubemaps, GIF, or `dotnet build` hook.
+* SPIRV-Tools comes from an untested CI artifact that expires 15 Dec 2027; SPIRV-Cross and glslc are not provisioned.
+* The tool windows appear only after the plugin activated (a shader was opened).
+* Only 4 of the matrix targets; OpenGL validation otherwise uses the file's own `#version`.
+
+### Known issues / NOT verified
+* Never run on Windows, WebView2 or a GPU: provisioning download, `*.exe` execution, non-ASCII arguments, VC++ runtime,
+  rendering, screenshot, fullscreen, context loss, UI layout and themes.
+* Include-file errors from *open* shaders show in Problems but not as squiggles inside the include.
+* The watchdog cannot interrupt one hanging draw call. A throttled but visible window could pause the preview.
+* A disassembly of an OpenGL shader without explicit locations fails (glslang `-G`).
+* Version probes of discovered tools appear in the Output tab.
+
+### Commands
+```bash
+npm ci && npm run verify
+npx vitest run src/plugins/builtin/glsl/__tests__/toolchain
+KK_SHADER_TOOLS=/folder/with/glslang+spirv-tools+spirv-cross npx vitest run src/plugins/builtin/glsl/__tests__/toolchain/real.test.ts
+```
+
+### Manual script for Windows 10 (portable build)
+1. Open and **trust** a folder (also try one with Persian name and spaces). Open a `.comp`; accept the one-time prompt or run
+   *Install Khronos Shader Tools…*. Watch progress, try Cancel once, retry; Output shows the verified SHA-256.
+   Tools tab / Settings ▸ GLSL: glslang and spirv-* with versions.
+2. Vulkan compute shader with an error: save → `glslang` marker and Problems entry; fix → gone. *Validate for All Targets*.
+3. *Compile to SPIR-V* (size, spirv-val), *Disassemble SPIR-V* (caret highlights source lines), *Optimize*, double-click the
+   `.spv`, *Show Shader Reflection*. With the Vulkan SDK: *Cross-Compile*.
+4. ShaderToy `.frag` with `uniform float speed; // @range(0,4) @default(1)` → **Preview**; move the slider, drag the mouse,
+   type an error (line marker, last frame stays), pause, scrub, scale, screenshot, fullscreen, pin.
+5. Restrict the workspace: no tool runs, preview and built-in diagnostics still work.
+6. Disable the plugin: both tool windows, markers, bar and menu entries disappear.
+
+### What Agent 10 must know
+* Highest risk is everything in the list above; start with provisioning and the preview on real hardware.
+* The manifest needs a new SPIRV-Tools pin before Dec 2027.

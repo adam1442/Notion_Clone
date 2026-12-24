@@ -35,3 +35,9 @@ Static rejection of the classic catastrophic shapes + a size limit + a short exe
 | Supply-chain via CI (registry workflow) | It downloads and *reads* assets with the hardened reader; it never executes plugin code. |
 
 Residual risks: no HTTP host allow-list for plugin-originated traffic (plugins have no network API); signatures are an unused slot until a publisher key infrastructure exists; the registry is only as trustworthy as its maintainers' review (see PUBLISHING.md checklist). What “verified” means: a maintainer confirmed that the publisher controls the linked repository.
+
+## Shader tools (Agent 09)
+The GLSL plugin downloads executables only on request, from HTTPS URLs with SHA-256 pinned in
+`builtin/glsl/toolchain/tools-manifest.json`, and re-hashes them before use. Executable paths come from application
+settings only. All processes go through the Workspace Trust guard with argument arrays. Workspace preview state is
+sanitised; preview shaders never fetch remote data. Details: `glsl/TOOLCHAIN.md`, `glsl/PREVIEW.md`.

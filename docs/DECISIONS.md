@@ -1111,3 +1111,11 @@ Markers go through `markerPipeline` only; wiring into `DiagnosticsStore` (Proble
 * **PP08-4 Vulkan is inferred from Vulkan-only constructs** when nothing else chooses the API, so Vulkan shaders do not open full of errors.
 * **PP08-5 Target choices live in `.kekenik/shader-targets.json`** (no `.editorconfig` keys): one place, one precedence list.
 * **PP08-6 Real Monaco under jsdom** is the acceptance harness (`vitest.config.ts` inlines `monaco-editor`).
+
+## Agent PP09 — shader toolchain and preview
+* PP09-1: validate a temp copy, not `--stdin` (no way to close stdin); cwd = shader folder, `-I.`. No Rust change.
+* PP09-2: pin glslang 16.7.0 (release asset) and a SPIRV-Tools CI artifact with SHA-256; no trust-on-first-use. SPIRV-Cross / glslc are bring-your-own.
+* PP09-3: Restricted Mode runs no tool (follows the trust guard; no extra consent path).
+* PP09-4: tool paths are read from application settings only.
+* PP09-5: external markers have their own owner; the controller gained `markerFilter` / `republish` for de-duplication.
+* PP09-6: preview line numbers are remapped by prelude offset, not `#line`.
