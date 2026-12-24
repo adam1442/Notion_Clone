@@ -287,7 +287,7 @@ export function completeMarkup(cat: Catalog, doc: XamlDocument, ctx: MarkupCtx, 
     for (const t of cat.typesIn('xaml')) if (t.isMarkupExtension && t.name !== 'Array') names.push({ label: `${xPrefix}:${t.name}`, doc: t.doc, space: t.name !== 'Null' });
     if (dPrefix) for (const t of cat.typesIn('blend')) if (t.isMarkupExtension) names.push({ label: `${dPrefix}:${t.name}`, doc: t.doc, space: true });
     for (const ns of cat.extraNamespaces()) {
-      const pre = Array.from(scope).find(([, u]) => cat.nsIdForUri(u) === ns)?.[0];
+      const pre = Array.from(scope).find(([, u]) => cat.nsIdsFor(cat.nsIdForUri(u) ?? '').includes(ns))?.[0];
       if (pre === undefined) continue;
       for (const t of cat.typesIn(ns)) if (t.isMarkupExtension) names.push({ label: pre ? `${pre}:${t.name}` : t.name, doc: t.doc, space: true });
     }

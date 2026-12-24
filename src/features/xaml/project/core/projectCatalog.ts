@@ -185,11 +185,14 @@ export class ProjectCatalog extends Catalog {
 
   /** Unprefixed attached properties: never project ones (those need their xmlns prefix). */
   override allAttached(): MemberRef<PropDef>[] {
-    const own = new Set(this.project.cs.allNamespaces().filter((ns) => this.project.cs.typesIn(ns).length).flatMap((ns) => this.sharedIds(ns)));
+    const own = new Set(this.project.cs.allNamespaces().filter((ns) => this.project.cs.typesIn(ns).length).flatMap((ns) => this.sharedIds(ns)).flatMap((id) => this.shared.nsIdsFor(id)));
     return this.shared.allAttached().filter((a) => !own.has(a.owner.ns));
   }
 
   // ---- everything else is the shared catalog's
+  override nsIdsFor(nsId: string): string[] {
+    return nsId.startsWith('cs:') ? [nsId] : this.shared.nsIdsFor(nsId);
+  }
   override allTypes(): IterableIterator<CatalogType> {
     return this.shared.allTypes();
   }

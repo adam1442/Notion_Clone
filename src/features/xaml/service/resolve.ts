@@ -97,7 +97,7 @@ export function resolveAttribute(cat: Catalog, info: ElementInfo, attr: XamlAttr
 export function prefixFor(cat: Catalog, el: XamlElement | null, nsId: string): string | undefined {
   if (!el) return undefined;
   for (let e: XamlElement | null = el; e; e = e.parent) {
-    for (const a of e.attributes) if (a.isNamespaceDecl && a.nsPrefix !== null && cat.nsIdForUri(a.value) === nsId) return a.nsPrefix;
+    for (const a of e.attributes) if (a.isNamespaceDecl && a.nsPrefix !== null && cat.nsIdsFor(cat.nsIdForUri(a.value) ?? '').includes(nsId)) return a.nsPrefix;
   }
   return undefined;
 }

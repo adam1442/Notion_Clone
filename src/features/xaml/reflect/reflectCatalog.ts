@@ -14,8 +14,9 @@ const log = createLogger('xaml.reflect');
 /**
  * Reflection catalog. The built-in catalog is hand-written and can never cover all of WPF (or any third-party control
  * library). On Windows the companion host (`XamlPreviewHost.exe --dump-catalog`) reflects the installed WPF assemblies —
- * and, in trusted workspaces, the project's build output — into the same JSON format as user catalogs, which is merged
- * ADDITIVELY into the built-in catalog (hand-written docs win). Results are cached under the app-data directory keyed by
+ * and, in trusted workspaces, the project's build output — into the same JSON format as user catalogs, which is layered
+ * ADDITIVELY over the built-in catalog (hand-written docs win). The project layer belongs to one workspace and one build:
+ * it is replaced or removed, never accumulated. Results are cached under the app-data directory keyed by
  * the host exe (WPF) or the DLL set (project), so the host only runs when something changed.
  */
 
@@ -29,7 +30,18 @@ const KIND_OF_TYPE: Record<string, PropDef['kind']> = {
 };
 const SKIP_DLL = /^(System\.|Microsoft\.|Presentation|WindowsBase|netstandard|mscorlib|UIAutomation|ReachFramework|DirectWriteForwarder|Accessibility|api-ms|clrcompression|clrjit|coreclr|hostfxr|hostpolicy|createdump|D3DCompiler|vcruntime|msvcp|ucrt|WindowsFormsIntegration)/i;
 const MAX_DLLS = 60;
+const WPF_LAYER = 'reflect:wpf';
+const PROJECT_LAYER = 'reflect:project';
 const inflight = new Map<string, Promise<ReflectResult>>();
+const queued = new Map<string, Promise<ReflectResult>>();
+/** The workspace each catalog shows reflected project data for; a slower load of another one is discarded. */
+const wanted = new WeakMap<Catalog, string>();
+
+/** Removes the project layer at once (workspace switch) and discards loads still running for it. */
+export function clearProjectReflection(catalog: Catalog): void {
+  wanted.delete(catalog);
+  catalog.setLayer(PROJECT_LAYER, undefined);
+}
 
 function hash(s: string): string {
   let h = 5381;
@@ -100,12 +112,14 @@ async function projectDlls(root: string): Promise<{ files: string[]; sig: string
   return { files: top.map((f) => f.path), sig: top.map((f) => `${f.path}|${f.mtime}|${f.size}`).join(';') };
 }
 
-async function reflectOne(catalog: Catalog, host: string, cacheFile: string, key: string, assemblies: string[], label: string): Promise<ReflectResult> {
+type Reflected = { file: CatalogFile } | { error: string };
+
+async function reflectOne(host: string, cacheFile: string, key: string, assemblies: string[], label: string): Promise<Reflected> {
   let file = await readCatalog(cacheFile);
   if (!file || file.kkKey !== key) {
-    if (!(await runDump(host, cacheFile, assemblies))) return { ok: false, types: 0, message: `${label}: the host could not reflect the assemblies` };
+    if (!(await runDump(host, cacheFile, assemblies))) return { error: `${label}: the host could not reflect the assemblies` };
     file = await readCatalog(cacheFile);
-    if (!file) return { ok: false, types: 0, message: `${label}: the host wrote no readable catalog` };
+    if (!file) return { error: `${label}: the host wrote no readable catalog` };
     file.kkKey = key;
     try {
       await platform().fs.writeBytes(cacheFile, new TextEncoder().encode(JSON.stringify(file)), { atomic: true });
@@ -113,44 +127,66 @@ async function reflectOne(catalog: Catalog, host: string, cacheFile: string, key
       /* cache is an optimisation only */
     }
   }
-  const n = catalog.merge(decorate(file));
-  return { ok: true, types: n, message: `${label}: ${file.types?.length ?? 0} types reflected, ${n} added/extended` };
+  return { file: decorate(file) };
+}
+
+async function load(catalog: Catalog, root: string | undefined): Promise<ReflectResult> {
+  if (!platform().system.capabilities.nativeFs) return { ok: false, types: 0, message: 'browser preview: no host' };
+  if (isPowerSave()) return { ok: false, types: 0, message: 'skipped in Power Save Mode' };
+  const host = await locateHost();
+  if (!host) return { ok: false, types: 0, message: 'XamlPreviewHost.exe not found (catalog stays built-in)' };
+  const info = await platform().system.info();
+  const dir = join(info.appDataDir, 'xaml-catalog');
+  await platform().fs.mkdir(dir, true).catch(() => undefined);
+  const st = await platform().fs.stat(host).catch(() => null);
+  // the runtime the dump will run on (newest installed Desktop Runtime, host RollForward=LatestMajor) is part of the key: a new runtime ⇒ re-dump
+  const rt = await highestDesktopMajor().catch(() => undefined);
+  const hostKey = `${host}|${st?.mtimeMs ?? 0}|${st?.size ?? 0}|rt${rt ?? '?'}`;
+  const msgs: string[] = [];
+  let total = 0;
+
+  /** Unchanged key: the layer is already there, nothing to read or merge. */
+  const apply = async (layer: string, key: string, cacheFile: string, assemblies: string[], label: string, stillWanted: () => boolean): Promise<void> => {
+    if (catalog.layerKey(layer) === key) return void msgs.push(`${label}: unchanged`);
+    const r = await reflectOne(host, cacheFile, key, assemblies, label);
+    if ('error' in r) return void msgs.push(r.error);
+    if (!stillWanted()) return void msgs.push(`${label}: discarded (the workspace changed)`);
+    const n = catalog.setLayer(layer, r.file, key);
+    total += n;
+    msgs.push(`${label}: ${r.file.types?.length ?? 0} types reflected, ${n} added/extended`);
+  };
+
+  await apply(WPF_LAYER, hostKey, join(dir, `wpf-${hash(hostKey)}.json`), [], 'WPF', () => true);
+  const current = (): boolean => wanted.get(catalog) === (root ?? '');
+  const dlls = root && isTrusted() ? await projectDlls(root) : null;
+  if (root && dlls && dlls.files.length > 0) await apply(PROJECT_LAYER, `${root}#${hostKey}#${dlls.sig}`, join(dir, `project-${hash(root)}.json`), dlls.files, 'Project', () => current() && isTrusted());
+  else if (current()) catalog.setLayer(PROJECT_LAYER, undefined);
+  return { ok: true, types: total, message: msgs.join('; ') };
 }
 
 /** WPF (always) + project/third-party assemblies (trusted workspaces only). Never throws; a no-op in the browser preview. */
 export function loadReflectedCatalogs(catalog: Catalog, root: string | undefined): Promise<ReflectResult> {
   const id = root ?? '';
-  const hit = inflight.get(id);
-  if (hit) return hit;
-  const p = (async (): Promise<ReflectResult> => {
-    if (!platform().system.capabilities.nativeFs) return { ok: false, types: 0, message: 'browser preview: no host' };
-    if (isPowerSave()) return { ok: false, types: 0, message: 'skipped in Power Save Mode' };
-    const host = await locateHost();
-    if (!host) return { ok: false, types: 0, message: 'XamlPreviewHost.exe not found (catalog stays built-in)' };
-    const info = await platform().system.info();
-    const dir = join(info.appDataDir, 'xaml-catalog');
-    await platform().fs.mkdir(dir, true).catch(() => undefined);
-    const st = await platform().fs.stat(host).catch(() => null);
-    // the runtime the dump will run on (newest installed Desktop Runtime, host RollForward=LatestMajor) is part of the key: a new runtime ⇒ re-dump
-    const rt = await highestDesktopMajor().catch(() => undefined);
-    const hostKey = `${host}|${st?.mtimeMs ?? 0}|${st?.size ?? 0}|rt${rt ?? '?'}`;
-    const msgs: string[] = [];
-    let total = 0;
-    const wpf = await reflectOne(catalog, host, join(dir, `wpf-${hash(hostKey)}.json`), hostKey, [], 'WPF');
-    msgs.push(wpf.message);
-    total += wpf.types;
-    if (root && isTrusted()) {
-      const { files, sig } = await projectDlls(root);
-      if (files.length > 0) {
-        const r = await reflectOne(catalog, host, join(dir, `project-${hash(root)}.json`), `${hostKey}#${sig}`, files, 'Project');
-        msgs.push(r.message);
-        total += r.types;
-      }
+  if (wanted.get(catalog) !== id) {
+    clearProjectReflection(catalog);
+    wanted.set(catalog, id);
+  }
+  const running = inflight.get(id);
+  if (running) {
+    // the running load may have looked at the output folders before this request (a build just finished): look again
+    let next = queued.get(id);
+    if (!next) {
+      next = running.then(() => {
+        queued.delete(id);
+        return wanted.get(catalog) === id ? loadReflectedCatalogs(catalog, root) : running;
+      });
+      queued.set(id, next);
     }
-    return { ok: true, types: total, message: msgs.join('; ') };
-  })()
+    return next;
+  }
+  const p = load(catalog, root)
     .catch((e): ReflectResult => ({ ok: false, types: 0, message: `failed: ${e instanceof Error ? e.message : String(e)}` }))
-    .finally(() => void setTimeout(() => inflight.delete(id), 0));
+    .finally(() => inflight.delete(id));
   inflight.set(id, p);
   return p;
 }

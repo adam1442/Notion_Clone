@@ -21,7 +21,7 @@ Do not bundle third-party catalogs with the IDE — they live in the user's work
   "types": [
     {
       "name": "Card",
-      "ns": "http://materialdesigninxaml.net/winfx/xaml/themes",   // the xmlns URI (or "clr-namespace:Foo.Bar" — assembly part is ignored)
+      "ns": "http://materialdesigninxaml.net/winfx/xaml/themes",   // the xmlns URI (or "clr-namespace:Foo.Bar", optionally ";assembly=Name")
       "base": "ContentControl",          // a built-in type or another type of this file; omit for none
       "kind": "control",                 // element|panel|control|shape|brush|transform|animation|template|resource|ext|enum|other
       "contentProperty": "Content", "contentKind": "single",   // single | multiple | text
@@ -54,7 +54,7 @@ A type whose `base` is not in any catalog disables schema warnings for that elem
 
 ## Authoring tips
 * Accuracy beats volume: leave a property out rather than guess; unknown attributes only produce a *hint*.
-* Put `ns` exactly as written in `xmlns:` (a `;assembly=` suffix is ignored for `clr-namespace:` URIs).
+* Put `ns` exactly as written in `xmlns:`. For `clr-namespace:` URIs, two assemblies may share a CLR namespace: an `xmlns` without `;assembly=` sees the types of all of them, one with `;assembly=A` sees A's (and entries that name no assembly).
 * Reload with the action after editing; open XAML files are re-validated automatically.
 
 ## W2 additions (all optional fields — older catalogs keep working)
@@ -65,3 +65,7 @@ Attached-property rules (`service/attached.ts`): `target` must be a base of the 
 Reflection dump (`--dump-catalog`): passed DLLs and their dependencies (searched only in the folders of the passed DLLs) are read into memory, so build output is not locked; every skipped assembly or type is logged to stderr. `attachedFor`/`target` come from the Get method's `AttachedPropertyBrowsableForChildren|ForType|WhenAttributePresent` attributes (read as `CustomAttributeData`), `readOnlyDP` from a public `XProperty` field whose `DependencyProperty.ReadOnly` is true.
 
 Source of the hand-written rules: getter signatures in dotnet/wpf (Grid/DockPanel/Canvas/InkCanvas → `UIElement` + ForChildren; Panel.ZIndex, Grid.IsSharedSizeScope → `UIElement`; ToolBar.OverflowMode → ForChildren(IncludeDescendants); Selector.IsSelected → ForChildren; SpellCheck.* → `TextBoxBase`; JumpList.JumpList → `Application`; ToolTipService/ContextMenuService/Validation/KeyboardNavigation/RenderOptions/InputMethod/TextSearch → ForType(DependencyObject)).
+
+## Reflected data: layers
+
+Reflection output is not merged into the catalog permanently. It is held in two named layers over the built-in and user data (`Catalog.setLayer`): `reflect:wpf` (the installed runtime) and `reflect:project` (the current workspace's build output, trusted workspaces only). A layer is replaced as a whole (new build), removed (workspace switch, untrusted workspace, no output DLLs) and left alone when its key (host, runtime, DLL paths/times/sizes) is unchanged. A dump that finishes after the workspace changed is discarded.
