@@ -177,7 +177,7 @@ Setup: `dotnet new wpf -n Wpf16`, open the folder, open `MainWindow.xaml.cs`. Ke
 
 ## Agent 18 — Inlay hints & CodeLens (on-device tests)
 1. Open a WPF/C# solution, wait until the status bar says “C#: Ready”. Run **Language Features Diagnostics…** (Find Action or status-bar menu). Check: server = Roslyn, “Inlay hints: server ADVERTISES textDocument/inlayHint”, provider registered, Monaco option `{"enabled":"on",…}`.
-2. In the same view, table **workspace/configuration requests**: entries `csharp|inlay_hints.dotnet_enable_inlay_hints_for_parameters` … must be `ok` with values from Settings. Note any `UNKNOWN` row that contains `inlay` or `code_lens` and send the “Copy report” text back — this verifies the key names (⏭ code_lens keys unverified).
+2. In the same view, table **workspace/configuration requests**: entries `csharp|inlay_hints.dotnet_enable_inlay_hints_for_parameters` … must be `ok` with values from Settings. Note any `server default` row that contains `inlay` or `code_lens` and send the “Copy report” text back — this verifies the key names (⏭ code_lens keys unverified).
 3. Settings ▸ Editor ▸ Inlay Hints: write `Foo(1, "x")` calls → parameter-name hints appear. Toggle “For literals” off → hints vanish within ~1 s without restart. Enable “Type hints for implicit var” → `: int` appears. Enable “For other parameters” → `Foo(a, b)` hints appear.
 4. Display mode “Only while holding Ctrl+Alt”: hints hidden until Ctrl+Alt is held. “Off” hides them. Turn Power Save Mode on → hints vanish; untick “Disable in Power Save Mode” → they return.
 5. Change font scale / opacity / a custom type-hint color: preview and the real editor must change (if the real editor ignores colors, report it — CSS variable override is ⏭ unverified).
@@ -541,3 +541,11 @@ Full numbered script with expected results and "what to send": `docs/wpf-roadmap
 - [ ] `dotnet --list-sdks` with 8 + 11 installed → New Item/global.json uses the 11.x SDK actually installed (never an uninstalled one).
 - [ ] Task Manager ceilings with 3 previews in Power Save (ACCEPTANCE §5).
 - [ ] `npm run build` on a ≥ 3 GB machine (sandbox OOM, same as W2/W4 baseline); then `node scripts/check-bundle.mjs`.
+
+## C# language server startup (real Roslyn)
+
+1. [ ] Open a multi-project WPF solution with a `.cs` file (including a `*.xaml.cs`) already open. The log shows no `*.xaml.csproj has unresolved dependencies` and no extra restore for a single file; diagnostics, hover and breadcrumbs appear once the status is ready.
+2. [ ] Time from start to “Language server ready” on a low-end PC, first run without `obj/` folders: the “did not report that the project finished loading” warning must not appear.
+3. [ ] While it is still loading: type in the file, close another one, run Restart Language Server. After ready the file content is analysed as typed.
+4. [ ] Services ▸ Output ▸ Language Features ▸ Copy report: `projects.dotnet_enable_file_based_programs = false`, Code lens has a provider line, cancelled requests are not `ERROR`.
+5. [ ] Open a folder with only loose `.cs` files: completion and diagnostics still work.

@@ -1131,3 +1131,11 @@ Markers go through `markerPipeline` only; wiring into `DiagnosticsStore` (Proble
 The relay logs (`PROGRESS`, `DECISIONS`, `TAURI_HANDOFF`, `COMPLETION_PLAN`, `REMAINING`, `wpf-roadmap/HANDOFF-W*`) describe material
 removed by the final cleanup. Each got one note at the top; only current reference docs had their lines corrected. Rewriting logs would
 destroy the history they exist to keep.
+
+## LSP startup race (agent/lsp-startup)
+
+- Documents are withheld until `workspace/projectInitializationComplete` (see ARCHITECTURE ▸ Language intelligence). Requests are held rather than answered empty, because one-shot callers (breadcrumbs, File Structure) do not retry. The status stays `indexing` meanwhile.
+- The fixed 180 s fallback became idle-based (180 s of silence, 15 min cap): a large solution restoring on a slow PC can legitimately exceed 180 s. The numbers are estimates, not measured on a device.
+- File-based programs are disabled whenever real projects are loaded. In such a workspace a scratch / loose `.cs` file is no longer analysed as a file-based program.
+- Diagnostics report: cancelled/superseded requests are `cancelled`, not errors; unanswered configuration keys are `server default` (a `null` answer is valid). This replaces the `UNKNOWN` label mentioned earlier.
+- `RazorDynamicFileInfoProvider not initialized` is logged at `log` level while no Razor document is open (exact text, ignoring `[context]` prefixes).

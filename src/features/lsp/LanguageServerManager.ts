@@ -27,7 +27,13 @@ import { startFileWatcher } from './watchers';
 
 const log = createLogger('lsp.manager');
 const MAX_RETRIES = 3;
-const READY_FALLBACK_MS = 180_000;
+/**
+ * Ready fallback, so a server that never sends its ready signal cannot block documents forever: give up after this much
+ * silence (no log / progress), and never wait longer than the hard cap. A large solution restoring on a slow PC keeps
+ * logging, so it is not cut off after a fixed 3 minutes.
+ */
+const READY_IDLE_MS = 180_000;
+const READY_MAX_MS = 900_000;
 
 async function detectDotnet(platform: Platform, path: string): Promise<DotnetInfo> {
   if (!platform.system.capabilities.nativeLsp) return { available: false, sdks: [] };
@@ -90,6 +96,7 @@ class Manager {
   private offExternal: (() => void) | null = null;
   private lastCfg = '';
   private retryTimer: ReturnType<typeof setTimeout> | null = null;
+  private readyTimer: ReturnType<typeof setTimeout> | null = null;
 
   get running(): boolean {
     return this.client !== null;
@@ -105,8 +112,11 @@ class Manager {
   }
 
   private startNow(): Promise<void> {
-    this.starting = this.launch().finally(() => (this.starting = null));
-    return this.starting;
+    const run: Promise<void> = this.launch().finally(() => {
+      if (this.starting === run) this.starting = null;
+    });
+    this.starting = run;
+    return run;
   }
 
   async restart(): Promise<void> {
@@ -120,6 +130,7 @@ class Manager {
     this.session++;
     if (this.retryTimer) clearTimeout(this.retryTimer);
     this.retryTimer = null;
+    this.starting = null; // a launch still in flight belongs to the old session and aborts by itself
     await this.teardown(true);
     patchServerStatus({ state: 'stopped', pid: undefined, progressMessage: undefined, startedAt: undefined, capabilities: undefined });
   }
@@ -172,22 +183,23 @@ class Manager {
       });
       client.conn.onLatency.event((s) => trafficStore.sample(s));
       client.onProgress.event(() => patchServerStatus({ progressMessage: client.progressSummary() }));
-      const ready = new Promise<void>((resolve) => {
-        client.onReady.event(resolve);
-        // A server that never sends its ready signal must not block hints/lenses forever.
-        setTimeout(() => { client.signalReady(); resolve(); }, READY_FALLBACK_MS);
-      });
+      // Also true after a crash, which tears down without starting a new session.
+      const stale = (): boolean => mySession !== this.session || this.client !== client;
       await client.initialize();
-      if (mySession !== this.session) return;
+      if (stale()) return;
       patchServerStatus({ state: 'indexing', capabilities: client.capabilities });
       const monaco = await loadMonaco();
+      if (stale()) return;
       installEditorOpener(monaco);
       await profile.afterInitialized(client, ctx);
+      if (stale()) return;
       if (profile.readySignal === 'immediate') client.signalReady();
-      this.sync = new DocumentSync(monaco, client, new Set(profile.languages));
-      this.adapters = registerAdapters(monaco, client, this.sync, profile.languages, getLspSettings);
-      this.sync.start();
-      this.offWatch = await startFileWatcher(client, workspace.root);
+      const sync = new DocumentSync(monaco, client, new Set(profile.languages));
+      this.sync = sync;
+      this.adapters = registerAdapters(monaco, client, sync, profile.languages, getLspSettings);
+      const offWatch = await startFileWatcher(client, workspace.root);
+      if (stale()) return offWatch();
+      this.offWatch = offWatch;
       this.offSettings ??= onLspSettingsChanged((n, o) => this.settingsChanged(n, o));
       this.lastCfg = JSON.stringify(roslynOptions(getLspSettings()));
       const ext = debounce(() => this.externalSettingsChanged(), 250);
@@ -195,12 +207,17 @@ class Manager {
         if (st.values !== prev.values) ext();
       });
       this.onDidStart.fire(client);
-      void ready.then(() => {
-        if (mySession !== this.session) return;
+      // Documents go to the server only now: opened during the solution load, Roslyn treats them as loose files.
+      client.whenReady(() => {
+        if (stale()) return;
+        this.clearReadyTimer();
+        sync.start();
+        client.releaseDocumentRequests();
         this.retries = 0;
         patchServerStatus({ state: 'ready', progressMessage: undefined, retries: 0 });
         lspLogStore.append('info', 'Language server ready');
       });
+      if (!client.isReady) this.armReadyFallback(client);
     } catch (e) {
       if (mySession !== this.session) return;
       const msg = e instanceof Error ? e.message : String(e);
@@ -209,6 +226,26 @@ class Manager {
       await this.teardown(false);
       this.fail(msg);
     }
+  }
+
+  private armReadyFallback(client: LspClient): void {
+    const since = Date.now();
+    client.lastActivity = since;
+    const check = (): void => {
+      const left = Math.min(client.lastActivity + READY_IDLE_MS, since + READY_MAX_MS) - Date.now();
+      if (left > 0) {
+        this.readyTimer = setTimeout(check, left);
+        return;
+      }
+      lspLogStore.append('warn', 'The server did not report that the project finished loading; continuing anyway.');
+      client.signalReady();
+    };
+    this.readyTimer = setTimeout(check, READY_IDLE_MS);
+  }
+
+  private clearReadyTimer(): void {
+    if (this.readyTimer) clearTimeout(this.readyTimer);
+    this.readyTimer = null;
   }
 
   private handleExit(session: number, code: number | null): void {
@@ -240,6 +277,7 @@ class Manager {
     const { client, transport } = this;
     this.client = null;
     this.transport = null;
+    this.clearReadyTimer();
     this.offWatch?.();
     this.offWatch = null;
     this.adapters?.dispose();

@@ -77,10 +77,10 @@ export function reportToText(r: FeatureReport): string {
     L.push(`  capabilities: ${f.caps.map((c) => `${c.method}${c.static ? ' [static]' : ''}${c.dynamic ? ' [dynamic]' : ''}`).join(', ')}`);
     L.push(`  provider: ${f.provider ? `${f.provider.registered ? 'registered' : 'NOT registered'} ${f.provider.languages.join(',')} ${f.provider.note ?? ''}` : 'unknown'}`);
     L.push(`  monaco option: ${f.editorOption}`, `  setting: ${f.setting}`);
-    for (const q of f.last) L.push(`  ${new Date(q.t).toISOString().slice(11, 23)} ${q.method} ${q.params} ${q.ms} ms count=${q.count ?? '-'}${q.error ? ` ERROR ${q.error}` : ''}`);
+    for (const q of f.last) L.push(`  ${new Date(q.t).toISOString().slice(11, 23)} ${q.method} ${q.params} ${q.ms} ms count=${q.count ?? '-'}${q.cancelled ? ' cancelled' : q.error ? ` ERROR ${q.error}` : ''}`);
     L.push('');
   }
   L.push('## workspace/configuration requests');
-  for (const c of r.configs) L.push(`  ${c.known ? 'ok     ' : 'UNKNOWN'} ${c.section} = ${j(c.value)}`);
+  for (const c of r.configs) L.push(`  ${c.known ? 'ok            ' : 'server default'} ${c.section} = ${j(c.value)}`);
   return L.join('\n');
 }

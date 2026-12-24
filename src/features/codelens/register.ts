@@ -1,6 +1,7 @@
 import { registerAction } from '@/actions/registry';
 import { docEvents, listDocs } from '@/features/editor/service/documents';
 import { loadMonaco } from '@/features/editor/monaco/loader';
+import { setProvider } from '@/features/lsp/featureTelemetry';
 import { LanguageServerManager } from '@/features/lsp/LanguageServerManager';
 import { registerSettings, registerSettingsPage } from '@/features/settings/registry';
 import { setSetting } from '@/features/settings/api';
@@ -42,6 +43,11 @@ async function ensureProvider(): Promise<void> {
   starting = true;
   const monaco = await loadMonaco();
   reg = registerCodeLensProvider(monaco, ['csharp']);
+  recordProvider();
+}
+/** The diagnostics report's provider record. Server teardown clears all records, so it is written again on start/stop. */
+function recordProvider(): void {
+  if (reg) setProvider('codeLens', { registered: true, languages: ['csharp'] });
 }
 docEvents.opened.event((d) => { if (d.model.getLanguageId() === 'csharp') void ensureProvider(); });
 if (listDocs().some((d) => d.model.getLanguageId() === 'csharp')) void ensureProvider();
@@ -49,5 +55,9 @@ if (listDocs().some((d) => d.model.getLanguageId() === 'csharp')) void ensurePro
 // Server events: refresh when it (re)starts, stops, or asks (workspace/codeLens/refresh, ready signal).
 const hook = (client: NonNullable<typeof LanguageServerManager.client>): void => void client.onRefresh.event((k) => { if (k === 'codeLens') codeLensRegistry.refresh(); });
 LanguageServerManager.onDidStart.event(hook);
-LanguageServerManager.onDidStop.event(() => codeLensRegistry.refresh());
+LanguageServerManager.onDidStart.event(recordProvider);
+LanguageServerManager.onDidStop.event(() => {
+  recordProvider();
+  codeLensRegistry.refresh();
+});
 if (LanguageServerManager.client) hook(LanguageServerManager.client);

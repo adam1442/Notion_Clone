@@ -34,6 +34,7 @@ export class DocumentSync {
   private readonly open = new Map<string, { model: M.editor.ITextModel; sub: M.IDisposable }>();
   private subs: M.IDisposable[] = [];
   private offDirty: (() => void) | null = null;
+  private disposed = false;
   constructor(
     private readonly monaco: typeof M,
     private readonly client: LspClient,
@@ -42,6 +43,7 @@ export class DocumentSync {
   }
 
   start(): void {
+    if (this.disposed) return;
     const ed = this.monaco.editor;
     this.subs.push(
       ed.onDidCreateModel((m) => this.maybeOpen(m)),
@@ -64,6 +66,7 @@ export class DocumentSync {
   }
 
   dispose(): void {
+    this.disposed = true;
     this.subs.forEach((s) => s.dispose());
     this.subs = [];
     this.offDirty?.();

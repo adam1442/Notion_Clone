@@ -16,7 +16,8 @@ export const lspFormatReady = (): boolean => !!LanguageServerManager.client?.sup
 export async function lspFormatDoc(path: string, timeoutMs = 3000): Promise<LspFormatResult> {
   const doc = getDoc(path);
   const c = LanguageServerManager.client;
-  if (!doc || !c || !c.supports('textDocument/formatting')) return 'unavailable';
+  // While the project loads, requests are held: report unavailable instead of delaying the save.
+  if (!doc || !c || !c.documentsReady || !c.supports('textDocument/formatting')) return 'unavailable';
   await delay(120); // let the incremental didChange of the last edit reach the server
   const o = doc.model.getOptions();
   const res = await timeout(c.request<TextEdit[] | null>('textDocument/formatting', { textDocument: { uri: toFileUri(path) }, options: { tabSize: o.tabSize, insertSpaces: o.insertSpaces } }), timeoutMs).catch(() => 'timeout' as const);
@@ -29,6 +30,8 @@ export async function lspFormatDoc(path: string, timeoutMs = 3000): Promise<LspF
 }
 
 export async function lspOrganizeUsings(path: string, timeoutMs = 3000): Promise<boolean> {
+  // A request held for the project load would outlive the timeout and edit the file later.
+  if (!LanguageServerManager.client?.documentsReady) return false;
   const r = await timeout(LspService.organizeImports(path).catch(() => false), timeoutMs);
   return r === true;
 }
