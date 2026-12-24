@@ -94,9 +94,10 @@ export class TypeQuery {
 
   /** Declared bases plus the implicit one of a partial class without a base class. */
   basesOf(info: TypeInfo): string[] {
-    if (!this.implicit || !info.isPartial || info.kind !== 'class' || this.hasClassBase(info)) return info.bases;
+    if (!this.implicit || !info.isPartial || info.kind !== 'class') return info.bases;
+    // the map lookup first: most partial classes have no XAML, so their bases need not be resolved
     const extra = this.implicit.baseOf(info);
-    return extra ? [...info.bases, extra] : info.bases;
+    return extra && !this.hasClassBase(info) ? [...info.bases, extra] : info.bases;
   }
 
   findType(fullName: string): TypeInfo | undefined {

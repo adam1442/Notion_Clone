@@ -26,6 +26,7 @@ import { setXamlNote } from './status';
 import { installProjectProviders } from './project/providers/contribute';
 import { installBridge } from './project/runtime/bridge';
 import { startWpfRuntime } from './project/runtime/service';
+import { limitedNote, limitedTypes } from './project/limitedTypes';
 import { installX3 } from './x3/monaco/install';
 
 const log = createLogger('xaml');
@@ -122,7 +123,10 @@ export async function startXaml(): Promise<XamlHost> {
       return { range: { start: { line: a.line, character: a.col }, end: { line: b.line, character: b.col } }, message: d.message, severity: SEV[d.severity], code: d.code, source: 'xaml', tags: d.unnecessary ? [1] : undefined };
     });
     DiagnosticsStore.set(uri, items, model.getVersionId());
-    setXamlNote(c.doc.path, service.mode(doc).note);
+    const note = service.mode(doc).note;
+    const project = note ? undefined : wpf.projectFor(c.doc.path);
+    const limited = project ? limitedNote(limitedTypes(project, catalog, doc)) : { note, detail: '' };
+    setXamlNote(c.doc.path, limited.note, limited.detail);
   };
 
   const schedule = (c: Controller): void => {

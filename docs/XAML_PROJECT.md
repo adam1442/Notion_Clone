@@ -34,6 +34,10 @@ Completion, value completion, `Setter`/`Trigger`, property elements, diagnostics
 * **Conservative diagnostics**: an unresolved base, a member-generating attribute (`[DependencyProperty]` generators) or an unfinished scan makes the type open: no unknown-member reports.
 * Project attached properties are offered with their prefix (`local:Owner.Name`), never unprefixed. Attached *events* and attribute-name go-to-definition are not modelled.
 
+## Limited IntelliSense note
+
+The XAML status widget names, once per document, the types whose members are incomplete and why (`project/limitedTypes.ts`): **not indexed yet** (the first scan is running, or Power Save has not read the type), **not built** (a library namespace with no known types: build the solution so it can be reflected; needs the companion host and a trusted workspace), **unresolved base** (a base class found neither in source nor in the catalog). The tooltip lists all of them. Misspelled names in a known namespace are left to diagnostics.
+
 ## Index design
 
 * **Source generators** are emulated from syntax (`csindex/toolkit.ts`): CommunityToolkit.Mvvm `[ObservableProperty]` / `[RelayCommand]`, partial `[GeneratedDependencyProperty]` properties, and DependencyPropertyGenerator's class attributes `[DependencyProperty<T>("Name")]` / `("Name", typeof(T))`, `[AttachedDependencyProperty<T, TTarget>("Name")]`, `[RoutedEvent("Name", …)]`. Types using generators stay "open": no unknown-member diagnostics.
