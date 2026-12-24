@@ -1,7 +1,6 @@
 /**
  * Demo WPF project (`src/WpfDemo`) used by the XAML project intelligence: toolkit view model, models, converter, merged dictionaries,
  * a UserControl with a DataTemplate, a file-scoped and a block-scoped namespace, Persian strings and member names.
- * Also the fixture set of `#/dev/xaml-project`.
  */
 const NS = {
   p: 'http://schemas.microsoft.com/winfx/2006/xaml/presentation',

@@ -8,7 +8,7 @@ export interface CheckSummary {
   perf: { lines: number; ms: number; mbMs: number };
 }
 
-/** Table-driven self-checks for the XAML core (pure TS; run on `#/dev/xaml` and under node). */
+/** Table-driven self-checks for the XAML core (pure TS; runs under node). */
 export function runAllChecks(): CheckSummary {
   const { results, report } = collect();
   runParserChecks(report);

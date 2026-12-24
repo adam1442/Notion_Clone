@@ -1,4 +1,4 @@
-// Bundles and runs the X2 project-intelligence self-checks under node (same suite as #/dev/xaml-project).
+// Bundles and runs the X2 project-intelligence self-checks under node.
 import { build } from 'esbuild';
 import { pathToFileURL } from 'node:url';
 import path from 'node:path';

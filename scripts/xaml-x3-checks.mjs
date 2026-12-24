@@ -1,4 +1,4 @@
-// Bundles and runs the X3 self-checks (colors, formatter, refactorings) under node — same suite as #/dev/xaml-format.
+// Bundles and runs the X3 self-checks (colors, formatter, refactorings) under node.
 import { build } from 'esbuild';
 import { pathToFileURL } from 'node:url';
 import path from 'node:path';

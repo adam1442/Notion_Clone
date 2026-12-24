@@ -1,4 +1,4 @@
-/** Pure self-checks for agent 5 (run on `#/dev/dotnet` and in Node via esbuild). No platform imports. */
+/** Pure self-checks for agent 5 (run under vitest). No platform imports. */
 import { parseAnsi, stripAnsi } from '@/features/run/ansi';
 import { detectServerUrl, findLinks, resolveLinkPath } from '@/features/run/logLinks';
 import { BuildAccumulator, formatDiagnosticSuffix, parseMsbuildOutput } from '@/features/build/msbuildParser';

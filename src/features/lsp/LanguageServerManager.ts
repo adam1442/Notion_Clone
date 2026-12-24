@@ -124,10 +124,6 @@ class Manager {
     patchServerStatus({ state: 'stopped', pid: undefined, progressMessage: undefined, startedAt: undefined, capabilities: undefined });
   }
 
-  simulateCrash(): void {
-    (this.transport as { simulateCrash?: () => void } | null)?.simulateCrash?.();
-  }
-
   private async launch(): Promise<void> {
     const mySession = ++this.session;
     if (!isTrusted()) {

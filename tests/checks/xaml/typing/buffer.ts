@@ -9,7 +9,7 @@ import { TagPairSync, touchesNameToken, type TextChange } from '@/features/xaml/
  * pure planners the adapter runs (`service/typing.ts`, `tagSync.ts`), in the same order (tag-name edit → TagPairSync, otherwise
  * the typing planner), applying their edits as part of the same undo step.
  *
- * Simplifications versus real Monaco (the real-Monaco run is `#/dev/xaml-typing`, see docs/XAML_TYPING.md):
+ * Simplifications versus real Monaco (see docs/XAML_TYPING.md):
  *  - Auto-closing pairs come from `xamlConfiguration.autoClosingPairs` + `autoCloseBefore`; `notIn: ['comment']` is evaluated with the
  *    XAML parser's comment ranges, `notIn: ['string']` with CDATA ranges (Monarch's "string" tokens inside attribute values are not
  *    modelled — in Monaco `attribute.value` is a plain "other" token).

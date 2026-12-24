@@ -125,7 +125,7 @@ export function parseToolVersion(text: string): string | undefined {
 
 export const major = (v: string | undefined): number | undefined => { const m = /^(\d+)\./.exec(v ?? ''); return m ? Number(m[1]) : undefined; };
 
-/** Pure self-checks (run from the “EF: Run Parser Self-Checks” action). */
+/** Pure self-checks (run by the test suite). */
 export function runEfSelfChecks(): { passed: number; failed: string[] } {
   const failed: string[] = [];
   let passed = 0;

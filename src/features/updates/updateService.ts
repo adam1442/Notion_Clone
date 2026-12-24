@@ -67,7 +67,7 @@ async function sha256File(path: string): Promise<string> {
     if (!h) throw new Error('Could not compute the SHA-256 of the download (certutil failed).');
     return h;
   }
-  const bytes = await p.fs.readBytes(path); // browser preview only (small demo files)
+  const bytes = await p.fs.readBytes(path); // only reached without a native file system, where the whole file fits in memory
   const digest = await crypto.subtle.digest('SHA-256', bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer);
   return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');
 }

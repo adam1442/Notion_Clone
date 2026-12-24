@@ -75,7 +75,3 @@
 .dev h1 { font-size: 20px; margin-bottom: 12px; }
 .dev h1 a { font-size: 13px; margin-left: 12px; color: var(--accent); }
 .dev h2 { font-size: 14px; margin: 18px 0 8px; color: var(--text-2); }
-.dev-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
-.dev-box { border: 1px solid var(--border); border-radius: var(--r-control); background: var(--bg-tool); overflow: hidden; }
-.dev-target { padding: 14px 20px; }
-.dev-mono { font-family: var(--font-mono); font-size: 12px; margin: 4px 0; word-break: break-all; }

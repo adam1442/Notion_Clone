@@ -1,4 +1,4 @@
-/** Pure self-check suite for namespaces, TFMs, templates and legacy edits (runs in the browser on #/dev/project and in Node). */
+/** Pure self-check suite for namespaces, TFMs, templates and legacy edits (runs under vitest). */
 import { addItemsToLegacyProject, specFor } from '@/features/project/legacyProjectEdit';
 import { composeNamespace, decideNamespaceStyle, folderSegments, implicitUsingsFor, isValidIdentifier, namespaceForDir, sanitizeIdentifier, sanitizeNamespace } from '@/features/project/namespace';
 import { parseTfm } from '@/features/project/tfm';

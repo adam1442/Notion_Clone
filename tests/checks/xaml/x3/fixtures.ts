@@ -1,4 +1,4 @@
-/** Fixture corpus shared by the formatter checks, the refactoring checks and the dev routes (#/dev/xaml-format, #/dev/xaml-colors). */
+/** Fixture corpus shared by the formatter checks, and the refactoring checks. */
 export interface Fixture {
   name: string;
   text: string;

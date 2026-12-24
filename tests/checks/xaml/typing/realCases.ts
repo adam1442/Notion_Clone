@@ -1,6 +1,6 @@
 /**
  * Keystroke scenarios that run BOTH in the headless simulator (differential check in scripts/xaml-typing-checks.ts) and in a real
- * Monaco editor on `#/dev/xaml-typing`. If the two ever disagree, the simulator's model of Monaco is wrong.
+ * Monaco editor when they were written. If the two ever disagree, the simulator's model of Monaco is wrong.
  * Keys: `\n` Enter, `\b` Backspace, `\x7f` Delete, `\x1a` Undo, anything else is typed. `|` = caret, `⟦…⟧` = selection.
  */
 export interface RealCase {

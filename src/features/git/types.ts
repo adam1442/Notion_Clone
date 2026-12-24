@@ -1,4 +1,4 @@
-/** Domain types shared by parsers, CliGitService, FakeGitService and the UI. All paths repo-relative with `/` unless stated. */
+/** Domain types shared by parsers, CliGitService and the UI. All paths repo-relative with `/` unless stated. */
 
 export type ChangeKind = 'modified' | 'added' | 'deleted' | 'renamed' | 'copied' | 'typechange' | 'untracked' | 'ignored' | 'conflicted';
 

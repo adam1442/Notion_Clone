@@ -8,7 +8,7 @@ export interface X3Summary {
   ms: number;
 }
 
-/** Whole X3 suite (headless: `node scripts/xaml-x3-checks.mjs`; browser: `#/dev/xaml-format`). */
+/** Whole X3 suite (headless: `node scripts/xaml-x3-checks.mjs`). */
 export async function runX3Checks(): Promise<X3Summary> {
   const t0 = Date.now();
   const { results, report } = collect();

@@ -1,4 +1,4 @@
-/** XAML fixtures for the demo workspace (also used by `#/dev/xaml`). Persian strings and RTL examples on purpose. */
+/** XAML fixtures shared by the XAML check suites. Persian strings and RTL examples on purpose. */
 export const APP_XAML = String.raw`<Application x:Class="SampleApp.App"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
