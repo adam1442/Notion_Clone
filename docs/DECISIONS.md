@@ -1141,3 +1141,5 @@ destroy the history they exist to keep.
 - File-based programs are disabled whenever real projects are loaded. In such a workspace a scratch / loose `.cs` file is no longer analysed as a file-based program.
 - Diagnostics report: cancelled/superseded requests are `cancelled`, not errors; unanswered configuration keys are `server default` (a `null` answer is valid). This replaces the `UNKNOWN` label mentioned earlier.
 - `RazorDynamicFileInfoProvider not initialized` is logged at `log` level while no Razor document is open (exact text, ignoring `[context]` prefixes).
+
+- **Roslyn package switch (supersedes D-09B-7).** `Microsoft.CodeAnalysis.LanguageServer.win-x64` stopped at 5.0.0-1.25277.114, whose compiler reports false MVVMTK0041 / CS9248 on .NET 10/11 projects. The server now comes from `roslyn-language-server.win-x64` (.NET 10+ runtime). Installs older than 5.13 are ignored and replaced automatically.

@@ -79,8 +79,8 @@ Requirements: the .NET SDK. Install it from https://dotnet.microsoft.com/downloa
 
 Two servers are supported; "Settings > Language Servers" shows the state of both and has the buttons:
 
-* Roslyn Language Server (default when a .NET 9+ runtime is installed): about 65 MB, downloaded from nuget.org
-  (package Microsoft.CodeAnalysis.LanguageServer.win-x64) into data\tools\roslyn-ls\<version>\ the first time you open a C# file.
+* Roslyn Language Server (default when a .NET 10+ runtime is installed): about 65 MB, downloaded from nuget.org
+  (package roslyn-language-server.win-x64) into data\tools\roslyn-ls\<version>\ the first time you open a C# file.
   Settings > Language Servers > Roslyn > "Update" downloads the newest version.
 * csharp-ls (used with older SDKs 6/7/8, or when you choose it): Settings > Language Servers > csharp-ls > "Install" runs
   "dotnet tool install csharp-ls --tool-path data\tools\csharp-ls"; "Update" runs "dotnet tool update". The same commands are in
@@ -89,7 +89,7 @@ Two servers are supported; "Settings > Language Servers" shows the state of both
 * Select a server yourself (offline PCs, company-approved builds): Settings > Language Servers > "Select server folder..." and pick the
   folder that contains Microsoft.CodeAnalysis.LanguageServer.dll (or the extracted package; sub-folders are searched), or "Select
   executable..." for csharp-ls.exe. Turn off "Download language server automatically" to prevent downloads.
-* Which one is used: Settings > Language Server > "Language server": auto = Roslyn when a .NET 9+ runtime (or a selected folder) exists, else csharp-ls.
+* Which one is used: Settings > Language Server > "Language server": auto = Roslyn when a .NET 10+ runtime (or a selected folder) exists, else csharp-ls.
 * Memory cap: Settings > Language Server > "Memory cap (MB)" (default 1536, 0 = unlimited) is applied as DOTNET_GCHeapHardLimit plus GC settings that
   favour a small footprint. Every variable can be changed or removed under "Extra server environment" (NAME=value per line, "NAME=" removes one).
   Changing these settings restarts the server.

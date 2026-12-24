@@ -24,6 +24,7 @@ eq('DOTNET_GCHeapHardLimit' in u || 'DOTNET_GCConserveMemory' in u, false, 'no c
 eq(parseEnvOverrides('A=1\n=x\n1B=2').size, 1, 'invalid keys');
 eq(maxNetCoreRuntimeMajor(['Microsoft.AspNetCore.App 10.0.0 [x]', 'Microsoft.NETCore.App 8.0.4 [C:\\x]', 'Microsoft.NETCore.App 9.0.1 [y]']), 9, 'runtime major');
 eq(roslynRuntimeSatisfied({ sdks: ['8.0.100 [x]'], runtimes: ['Microsoft.NETCore.App 8.0.4 [x]'] }), false, 'net8 insufficient');
-eq(roslynRuntimeSatisfied({ sdks: ['9.0.100 [x]'] }), true, 'sdk9');
+eq(roslynRuntimeSatisfied({ sdks: ['9.0.100 [x]'] }), false, 'sdk9');
+eq(roslynRuntimeSatisfied({ sdks: ['11.0.100 [x]'] }), true, 'sdk11');
 eq(roslynRuntimeSatisfied({ sdks: [] }), false, 'none');
 console.log('ts logic tests OK');

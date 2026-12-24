@@ -3,22 +3,18 @@
  * (The Rust side - `src-tauri/src/lsp_install.rs` - mirrors the NuGet ids because it performs the download;
  * keep both in sync. The TypeScript side only needs them for messages, folder detection and runtime checks.)
  *
- * VERIFICATION STATUS (checked against the live feed while writing 09B-2, not on a Windows machine):
- *  - VERIFIED  nuget.org flat container `.../microsoft.codeanalysis.languageserver.win-x64/index.json` exists and lists
- *              version 5.0.0-1.25277.114; the .nupkg (65.7 MB) contains
- *              `content/LanguageServer/win-x64/Microsoft.CodeAnalysis.LanguageServer.dll` and a `net9.0` runtimeconfig.
- *  - NOT VERIFIED (needs a real run, see docs/WINDOWS_TEST_CHECKLIST.md): that the extracted server starts and speaks the
- *              protocol the Roslyn profile expects; that newer package versions keep the same content layout.
- *  - NOT VERIFIED  the nuget.org package hash/signature is not checked (HTTPS + zip CRC only).
+ * The server is Microsoft's `roslyn-language-server.win-x64` package (files under `tools/net<N>.0/win-x64/`).
+ * The older `Microsoft.CodeAnalysis.LanguageServer.win-x64` package stopped at 5.0 and cannot analyse C# 14/15.
+ * NOT VERIFIED: the nuget.org package hash/signature is not checked (HTTPS + zip CRC only).
  */
-export const ROSLYN_PACKAGE_ID = 'Microsoft.CodeAnalysis.LanguageServer.win-x64';
-export const ROSLYN_FEED_INDEX = 'https://api.nuget.org/v3-flatcontainer/microsoft.codeanalysis.languageserver.win-x64/index.json';
-/** Entry point inside the extracted package (`content/LanguageServer/win-x64/`). */
+export const ROSLYN_PACKAGE_ID = 'roslyn-language-server.win-x64';
+export const ROSLYN_FEED_INDEX = 'https://api.nuget.org/v3-flatcontainer/roslyn-language-server.win-x64/index.json';
+/** Entry point inside the extracted package (`tools/net10.0/win-x64/`). */
 export const ROSLYN_DLL = 'Microsoft.CodeAnalysis.LanguageServer.dll';
-/** The packaged server targets net9.0 (see the runtimeconfig in the package): any Microsoft.NETCore.App >= this major satisfies it. */
-export const ROSLYN_MIN_RUNTIME_MAJOR = 9;
+/** The packaged server targets net10.0 (see the runtimeconfig in the package): any Microsoft.NETCore.App >= this major satisfies it. */
+export const ROSLYN_MIN_RUNTIME_MAJOR = 10;
 /** Sub-folders searched (in this order) when the user selects a folder manually. */
-export const ROSLYN_DLL_SEARCH_DIRS: readonly string[] = ['', 'content/LanguageServer/win-x64', 'LanguageServer/win-x64', 'win-x64', 'lib/net9.0'];
+export const ROSLYN_DLL_SEARCH_DIRS: readonly string[] = ['', 'tools/net10.0/win-x64', 'win-x64'];
 
 export const CSHARP_LS_PACKAGE_ID = 'csharp-ls';
 export const CSHARP_LS_EXE = 'csharp-ls.exe';

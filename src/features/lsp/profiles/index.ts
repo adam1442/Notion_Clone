@@ -13,6 +13,6 @@ export const PROFILES: Record<ServerProfile['id'], ServerProfile> = { roslyn: ro
 /** An explicit choice wins; `auto` (and any unknown stored value) picks Roslyn when it can run, otherwise csharp-ls. */
 export function chooseProfile(choice: ServerChoice, dotnet: DotnetInfo, roslynPath: string): ServerProfile {
   if (choice === 'roslyn' || choice === 'csharp-ls') return PROFILES[choice];
-  // Roslyn LS needs a .NET 9+ runtime (provisioning/constants.ts); an explicitly configured server folder is trusted.
+  // Roslyn LS needs a .NET 10+ runtime (provisioning/constants.ts); an explicitly configured server folder is trusted.
   return dotnet.available && (roslynPath || roslynRuntimeSatisfied(dotnet)) ? roslynProfile : csharpLsProfile;
 }
