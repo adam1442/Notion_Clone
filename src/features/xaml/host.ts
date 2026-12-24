@@ -8,6 +8,7 @@ import { markerPipeline } from '@/features/diagnostics/markerPipeline';
 import { DiagnosticsStore } from '@/features/lsp/stores/diagnosticsStore';
 import type { Diagnostic } from '@/features/lsp/types';
 import { fileIndex } from '@/features/project/fileIndex';
+import { BuildService } from '@/features/build/buildService';
 import { isPowerSave } from '@/features/resources/powerSave';
 import { useSettings } from '@/state/settings.store';
 import { notify } from '@/state/notifications.store';
@@ -15,6 +16,7 @@ import { useWorkspace } from '@/state/workspace.store';
 import { dirname, extname, relative, toFileUri } from '@/platform/path';
 import { loadBuiltinCatalog } from './catalog/index';
 import { loadExtraCatalogs } from './catalogLoader';
+import { createReflectRefresher } from './reflect/refresh';
 import { installLinkedEditingOption, installProviders, toMarker, watchTyping, type AdapterHost } from './monacoAdapter';
 import { createXamlLanguageService } from './service/index';
 import type { XamlDiagnostic, XamlSymbol } from './service/types';
@@ -172,19 +174,21 @@ export async function startXaml(): Promise<XamlHost> {
     }
   });
 
+  const reflect = createReflectRefresher({
+    catalog,
+    root: () => useWorkspace.getState().root,
+    onBuildFinished: BuildService.onDidFinish,
+    onChanged: () => controllers.forEach((c) => schedule(c)),
+    log: (m) => log.info(m),
+  });
+
   const reloadCatalogs = async (): Promise<number> => {
     const r = await loadExtraCatalogs(catalog, useWorkspace.getState().root, getXamlSettings().extraCatalogPaths);
     if (r.errors.length) notify({ kind: 'warning', title: 'XAML catalog', message: r.errors.slice(0, 3).join('\n'), timeoutMs: 8000 });
     log.info(`extra catalogs: ${r.loaded.length} loaded, ${r.errors.length} errors`);
     controllers.forEach((c) => schedule(c));
     // Reflection catalog (Windows + companion host): every real WPF / project / third-party element and property. Deferred so startup stays fast.
-    setTimeout(() => {
-      void import('./reflect/reflectCatalog').then(async (m) => {
-        const rr = await m.loadReflectedCatalogs(catalog, useWorkspace.getState().root);
-        log.info(`xaml reflect: ${rr.message}`);
-        if (rr.types > 0) controllers.forEach((c) => schedule(c));
-      });
-    }, 2500);
+    reflect.schedule(2500);
     return r.loaded.length;
   };
   await reloadCatalogs();
@@ -192,6 +196,7 @@ export async function startXaml(): Promise<XamlHost> {
   useWorkspace.subscribe((s) => {
     if (s.root !== prevRoot) {
       prevRoot = s.root;
+      reflect.workspaceChanged();
       void reloadCatalogs();
     }
   });
