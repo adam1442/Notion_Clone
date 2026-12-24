@@ -27,6 +27,8 @@
     <Compile Include="..\XamlPreviewHost\Rendering\PathResolver.cs" Link="Linked\PathResolver.cs" />
     <Compile Include="..\XamlPreviewHost\Rendering\TextMapping.cs" Link="Linked\TextMapping.cs" />
     <Compile Include="..\XamlPreviewHost\Rendering\XmlScanner.cs" Link="Linked\XmlScanner.cs" />
+    <Compile Include="..\XamlPreviewHost\Rendering\AssemblyProbe.cs" Link="Linked\AssemblyProbe.cs" />
+    <Compile Include="..\XamlPreviewHost\Rendering\AssemblyStatus.cs" Link="Linked\AssemblyStatus.cs" />
   </ItemGroup>
 
 </Project>

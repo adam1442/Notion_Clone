@@ -168,7 +168,7 @@ internal sealed partial class XamlPreprocessor
             if (k != null || inResources)
             {
                 if (k != null) res.RemovedKeys.Add(k);
-                Warn("Resource <" + n.Name + "> removed: its type is not available (load the project assemblies).");
+                Warn("Resource <" + n.Name + "> removed: its type is not available (" + o.AssemblyReason + ").");
                 Remove(n);
                 return;
             }
@@ -194,7 +194,7 @@ internal sealed partial class XamlPreprocessor
             phName = hasText ? "TextBlock" : contentChildren > 0 ? "Grid" : "Border";
             edits.Add(new Edit(n.NameStart, n.NameEnd - n.NameStart, phName));
             if (n.EndTagStart >= 0) edits.Add(new Edit(n.EndTagStart + 2, n.Name.Length, phName));
-            Warn("Unknown type '" + n.Name + "' is shown as a placeholder (enable loading of project assemblies to render it).");
+            Warn("Unknown type '" + n.Name + "' is shown as a placeholder (" + (uri == null ? "its xmlns prefix is not declared" : o.AssemblyReason) + ").");
         }
 
         if (!unknown && !placeholder && uri == TypeResolver.PresentationNs)
@@ -290,10 +290,14 @@ internal sealed partial class XamlPreprocessor
                 if (r.Path != null && !res.DictionaryRefs.Contains(r.Path)) res.DictionaryRefs.Add(r.Path);
                 Remove(n);
                 break;
-            case ResolveKind.ExternalAssembly when o.AllowExternalPack:
-                break; // left in place: loaded through the (trusted) project assemblies
+            case ResolveKind.ExternalAssembly when o.WpfMajor < 9 && r.Assembly?.Split(';')[0] == "PresentationFramework.Fluent":
+                Warn("Merged dictionary '" + v + "' needs WPF of .NET 9 or newer; this host runs WPF " + o.WpfMajor + ".");
+                Remove(n);
+                break;
+            case ResolveKind.ExternalAssembly when o.AllowsPack(r.Assembly):
+                break; // left in place: a framework dictionary, or one from the (trusted) project assemblies
             case ResolveKind.ExternalAssembly:
-                Warn("Merged dictionary '" + v + "' lives in assembly '" + r.Assembly + "' (enable loading of project assemblies).");
+                Warn("Merged dictionary '" + v + "' lives in assembly '" + r.Assembly + "' (" + o.AssemblyReason + ").");
                 Remove(n);
                 break;
             case ResolveKind.Network:

@@ -39,16 +39,19 @@ internal static class CatalogDump
         {
             var wpf = new List<Assembly> { typeof(Window).Assembly, typeof(UIElement).Assembly, typeof(DependencyObject).Assembly };
             var user = new List<Assembly>();
-            foreach (var p in extra.Distinct(StringComparer.OrdinalIgnoreCase).Take(60))
+            var passed = extra.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+            var context = new CatalogLoadContext(passed);
+            foreach (var p in passed.Skip(60)) Log.Write("catalog: skipped assembly " + p + ": over the limit of 60");
+            foreach (var p in passed.Take(60))
             {
                 try
                 {
-                    var asm = Assembly.LoadFrom(p);
-                    if (!wpf.Contains(asm)) user.Add(asm);
+                    var asm = context.LoadFile(p);
+                    if (!wpf.Contains(asm) && !user.Contains(asm)) user.Add(asm);
                 }
                 catch (Exception e)
                 {
-                    Log.Write("catalog: cannot load " + p + ": " + e.Message);
+                    Log.Write("catalog: skipped assembly " + p + ": " + e.Message);
                 }
             }
             string dir = System.IO.Path.GetDirectoryName(System.IO.Path.GetFullPath(outPath!)) ?? ".";
@@ -82,8 +85,15 @@ internal static class CatalogDump
             var map = XmlnsMap(asm, prefixes);
             foreach (var t in Safe(asm))
             {
-                if (t.IsEnum && t.IsPublic && !enums.ContainsKey(t.Name)) enums[t.Name] = Enum.GetNames(t);
-                else if (Relevant(t)) all.Add((t, NsOf(t, asm, map)));
+                try
+                {
+                    if (t.IsEnum && t.IsPublic && !enums.ContainsKey(t.Name)) enums[t.Name] = Enum.GetNames(t);
+                    else if (Relevant(t)) all.Add((t, NsOf(t, asm, map)));
+                }
+                catch (Exception e)
+                {
+                    Log.Write("catalog: skipped type " + t.FullName + ": " + e.Message);
+                }
             }
         }
         var included = new HashSet<Type>(all.Select(x => x.T));
@@ -94,7 +104,20 @@ internal static class CatalogDump
             w.WriteString("name", "Reflection: WPF " + typeof(Window).Assembly.GetName().Version + " on " + System.Runtime.InteropServices.RuntimeInformation.FrameworkDescription);
             w.WritePropertyName("types");
             w.WriteStartArray();
-            foreach (var (t, ns) in all) WriteType(w, t, ns, included, enums);
+            foreach (var (t, ns) in all)
+            {
+                // each type goes through its own buffer: a missing dependency must not leave half an object behind
+                try
+                {
+                    using var one = new MemoryStream();
+                    using (var tw = new Utf8JsonWriter(one)) WriteType(tw, t, ns, included, enums);
+                    w.WriteRawValue(one.ToArray());
+                }
+                catch (Exception e)
+                {
+                    Log.Write("catalog: skipped type " + t.FullName + ": " + e.Message);
+                }
+            }
             w.WriteEndArray();
             w.WriteStartObject("xmlns");
             foreach (var kv in prefixes) w.WriteString(kv.Key, kv.Value);
@@ -127,8 +150,9 @@ internal static class CatalogDump
         {
             return t.GetCustomAttribute<ContentPropertyAttribute>(true) != null;
         }
-        catch
+        catch (Exception e)
         {
+            Log.Write("catalog: skipped type " + t.FullName + ": " + e.Message);
             return false;
         }
     }
@@ -141,10 +165,13 @@ internal static class CatalogDump
         }
         catch (ReflectionTypeLoadException e)
         {
+            foreach (var why in e.LoaderExceptions.Select(x => x?.Message).Distinct())
+                Log.Write("catalog: skipped types of " + asm.GetName().Name + ": " + why);
             return e.Types.Where(x => x != null).Select(x => x!).ToList();
         }
-        catch
+        catch (Exception e)
         {
+            Log.Write("catalog: skipped assembly " + asm.GetName().Name + ": " + e.Message);
             return Array.Empty<Type>();
         }
     }

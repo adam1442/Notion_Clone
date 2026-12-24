@@ -125,6 +125,19 @@ jobs:
           $d = Start-Process out/host/XamlPreviewHost.exe -ArgumentList '--diagnostics','--font','Segoe UI','--font','Consolas','--out','out/selftest' -Wait -PassThru
           "diagnostics exit code: $($d.ExitCode)" | Tee-Object -Append out/selftest/exit-code.txt
           dotnet --list-runtimes | Tee-Object out/selftest/runtimes.txt
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      # Real build output (native apphost next to the dll) -> editor request builder -> host over stdio; fails on load errors / placeholders.
+      - name: Preview host end-to-end (project assemblies)
+        shell: pwsh
+        run: |
+          dotnet build tests/fixtures/WpfPreviewFixture/App/Fixture.App.csproj -c Debug
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $env:KK_PREVIEW_HOST = (Resolve-Path out/host/XamlPreviewHost.exe).Path
+          npx vitest run -c vitest.e2e.config.ts --maxWorkers=1
       - uses: actions/upload-artifact@v4
         if: always()
         with:

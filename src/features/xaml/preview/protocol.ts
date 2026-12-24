@@ -29,6 +29,8 @@ export interface RenderRequest {
   resourceDictionaries?: string[];
   loadAssemblies?: boolean;
   trusted?: boolean;
+  /** Why the editor did not ask for assemblies; lets the host word its warnings truthfully. Absent when loading is requested. */
+  assemblyState?: 'off' | 'untrusted' | 'notBuilt';
   assemblyPaths?: string[];
   assemblyDirs?: string[];
   width?: number;
