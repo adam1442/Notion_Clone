@@ -14,7 +14,6 @@ Find them with **Search Everywhere ▸ Actions** (Ctrl+Shift+A). Shortcuts shown
 | Enable WPF Binding Error Output | `wpf.enableBindingErrorOutput` | — |
 | Binding Errors | `bindingErrors.open` | — |
 | Binding Errors: Clear | `bindingErrors.clear` | — |
-| Binding Errors: Run Parser Self-Checks | `bindingErrors.runSelfChecks` | — |
 
 ## Settings
 

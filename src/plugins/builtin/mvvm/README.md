@@ -10,7 +10,6 @@ Find them with **Search Everywhere ▸ Actions** (Ctrl+Shift+A). Shortcuts shown
 
 | Command | Action id | Default shortcut |
 |---|---|---|
-| MVVM Refactorings: Run Self-Checks | `refactor.mvvm.runSelfChecks` | — |
 
 ## Settings
 

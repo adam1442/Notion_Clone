@@ -19,7 +19,6 @@ Find them with **Search Everywhere ▸ Actions** (Ctrl+Shift+A). Shortcuts shown
 | Entity Framework: Scaffold DbContext from Database… | `ef.scaffold` | — |
 | Entity Framework: Refresh Migrations | `ef.refresh` | — |
 | Entity Framework: Install / Update dotnet-ef Tool | `ef.installTool` | — |
-| Entity Framework: Run Parser Self-Checks | `ef.selfChecks` | — |
 
 ## Settings
 

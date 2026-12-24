@@ -14,7 +14,6 @@ Find them with **Search Everywhere ▸ Actions** (Ctrl+Shift+A). Shortcuts shown
 | Run with Hot Reload (dotnet watch) | `run.hotReload` | Ctrl+Alt+Shift+F10 |
 | Apply Hot Reload Changes | `hotReload.apply` | Ctrl+Alt+Shift+F9 |
 | Hot Reload: Restart (Rebuild) | `hotReload.restart` | — |
-| Hot Reload: Run Pattern Self-Checks | `hotReload.runSelfChecks` | — |
 
 ## Settings
 

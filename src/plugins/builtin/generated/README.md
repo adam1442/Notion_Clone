@@ -13,7 +13,6 @@ Find them with **Search Everywhere ▸ Actions** (Ctrl+Shift+A). Shortcuts shown
 | Show Generated Code for This Class | `generated.showForClass` | Ctrl+Alt+Shift+G |
 | Emit Generated Files (toggle in project)… | `generated.toggleEmit` | — |
 | Refresh Generated Files | `generated.refresh` | — |
-| Generated Sources: Run Self-Checks | `generated.selfChecks` | — |
 
 ## Settings
 

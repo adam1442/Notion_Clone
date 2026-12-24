@@ -13,7 +13,6 @@ Find them with **Search Everywhere ▸ Actions** (Ctrl+Shift+A). Shortcuts shown
 | Performance Monitor | `performance.open` | Ctrl+Alt+Shift+M |
 | Performance Monitor: Copy History as CSV | `performance.copyCsv` | — |
 | Performance Monitor: Pause / Resume Sampling | `performance.togglePause` | — |
-| Performance Monitor: Run Counter Parser Self-Checks | `performance.selfChecks` | — |
 
 ## Settings
 

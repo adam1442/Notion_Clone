@@ -10,7 +10,6 @@ Find them with **Search Everywhere ▸ Actions** (Ctrl+Shift+A). Shortcuts shown
 
 | Command | Action id | Default shortcut |
 |---|---|---|
-| Postfix Templates: Run Self-Tests | `postfix.runSelfTests` | — |
 
 ## Settings
 
