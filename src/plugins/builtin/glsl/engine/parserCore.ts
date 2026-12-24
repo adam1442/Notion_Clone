@@ -24,6 +24,8 @@ export abstract class ParserBase {
   private lastErrorPos = -1;
   private fuel: number;
   private depth = 0;
+  /** Memo for `heightOf`; stays empty unless a file has a very long expression. */
+  private readonly heights = new WeakMap<Node, number>();
 
   constructor(protected readonly tokens: Token[]) {
     this.fuel = tokens.length * 12 + 2000;
@@ -145,6 +147,30 @@ export abstract class ParserBase {
       (node as unknown as { viaMacro: string }).viaMacro = prev.origin.macro;
     }
     return node;
+  }
+
+  /**
+   * Has the tree of `node`, parsed from token `first`, reached `limit` levels?
+   *
+   * `depth` only bounds the parser's own recursion. Loops that fold `a + b + …` or `a[0][0]…` build tall trees without
+   * recursing, and those add up across nesting levels, so they must stop on the height of the tree itself: the binder,
+   * checker and printer walk it recursively. Every level consumes a token, so shorter expressions (all normal code)
+   * are never measured.
+   */
+  protected isTooTall(node: Node, first: number, limit: number): boolean {
+    return this.pos - first >= limit && this.heightOf(node) >= limit;
+  }
+
+  private heightOf(node: Node): number {
+    let height = this.heights.get(node);
+    if (height === undefined) {
+      height = 1;
+      for (const child of childrenOf(node)) {
+        height = Math.max(height, this.heightOf(child) + 1);
+      }
+      this.heights.set(node, height);
+    }
+    return height;
   }
 
   private widenToChildren(node: Node): void {

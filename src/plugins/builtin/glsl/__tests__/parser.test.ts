@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { analyze, findNodeAt, parse, printAst, printProgram, structure, walk } from '../engine';
 import type { Expression, Node, TranslationUnit } from '../engine';
+import { analyzeSemantics } from '../engine/service';
 import { errorsOf } from './helpers';
 
 const HEADER = '#version 460\n#extension GL_EXT_ray_tracing : enable\n#extension GL_EXT_nonuniform_qualifier : enable\n#extension GL_EXT_demote_to_helper_invocation : enable\n#extension GL_EXT_terminate_invocation : enable\n#extension GL_EXT_mesh_shader : enable\n#extension GL_EXT_shader_explicit_arithmetic_types : enable\n';
@@ -421,6 +422,26 @@ describe('error recovery', () => {
       const source = `${HEADER}void a() { x = ${bracket.repeat(20000)}1; }\n`;
       expect(() => analyze(source)).not.toThrow();
     }
+  });
+
+  // Each of these overflowed: unguarded recursion in the parser (assignment, array sizes) or an AST far deeper than
+  // MAX_DEPTH, which the recursive binder/checker then walked.
+  it.each([
+    ['assignment chain', `x = ${'a = '.repeat(20000)}1;`],
+    ['nested array sizes', `x = ${'float['.repeat(20000)}1;`],
+    ['index chain', `x = a${'[0]'.repeat(20000)};`],
+    ['member chain', `x = a${'.b'.repeat(20000)};`],
+    ['increment chain', `x = a${'++'.repeat(20000)};`],
+    ['chains compounded by nesting', `x = ${'('.repeat(100)}a${`${'[0]'.repeat(2000)})`.repeat(100)};`],
+    ['many array dimensions', `float b${'[1]'.repeat(20000)}; x = b;`],
+  ])('survives a deep %s in the semantic layer', (_name, body) => {
+    const source = `${HEADER}void a() { ${body} }\n`;
+    expect(() => analyzeSemantics(source, { documentKey: 'C:/a.frag' })).not.toThrow();
+  });
+
+  it('still accepts long generated expressions', () => {
+    const sum = Array.from({ length: 2500 }, () => 'a').join(' + ');
+    parseOk(`void f() { float x = ${sum}; x = a${'[0]'.repeat(400)}; }`);
   });
 
   it('survives very long operator and postfix chains', () => {
