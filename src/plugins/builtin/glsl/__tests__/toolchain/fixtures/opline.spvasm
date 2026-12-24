@@ -1,0 +1,75 @@
+; SPIR-V
+; Version: 1.0
+; Generator: Khronos Glslang Reference Front End; 11
+; Bound: 33
+; Schema: 0
+               OpCapability Shader
+          %2 = OpExtInstImport "GLSL.std.450"
+               OpMemoryModel Logical GLSL450
+               OpEntryPoint Fragment %main "main" %gl_FragCoord %c
+               OpExecutionMode %main OriginUpperLeft
+          %1 = OpString "lines.frag"
+               OpSource GLSL 450 %1 "// OpModuleProcessed client vulkan100
+// OpModuleProcessed target-env vulkan1.0
+// OpModuleProcessed entry-point main
+#line 1
+#version 450
+layout(location=0) out vec4 c;
+float half_of(float v) {
+  return v * 0.5;
+}
+void main() {
+  float x = gl_FragCoord.x;
+  c = vec4(half_of(x));
+}
+"
+               OpName %main "main"
+               OpName %half_of_f1_ "half_of(f1;"
+               OpName %v "v"
+               OpName %x "x"
+               OpName %gl_FragCoord "gl_FragCoord"
+               OpName %c "c"
+               OpName %param "param"
+               OpDecorate %gl_FragCoord BuiltIn FragCoord
+               OpDecorate %c Location 0
+       %void = OpTypeVoid
+          %4 = OpTypeFunction %void
+      %float = OpTypeFloat 32
+%_ptr_Function_float = OpTypePointer Function %float
+          %9 = OpTypeFunction %float %_ptr_Function_float
+  %float_0_5 = OpConstant %float 0.5
+    %v4float = OpTypeVector %float 4
+%_ptr_Input_v4float = OpTypePointer Input %v4float
+%gl_FragCoord = OpVariable %_ptr_Input_v4float Input
+       %uint = OpTypeInt 32 0
+     %uint_0 = OpConstant %uint 0
+%_ptr_Input_float = OpTypePointer Input %float
+%_ptr_Output_v4float = OpTypePointer Output %v4float
+          %c = OpVariable %_ptr_Output_v4float Output
+               OpLine %1 6 11
+       %main = OpFunction %void None %4
+          %6 = OpLabel
+          %x = OpVariable %_ptr_Function_float Function
+      %param = OpVariable %_ptr_Function_float Function
+               OpLine %1 7 0
+         %25 = OpAccessChain %_ptr_Input_float %gl_FragCoord %uint_0
+         %26 = OpLoad %float %25
+               OpStore %x %26
+               OpLine %1 8 0
+         %30 = OpLoad %float %x
+               OpStore %param %30
+         %31 = OpFunctionCall %float %half_of_f1_ %param
+         %32 = OpCompositeConstruct %v4float %31 %31 %31 %31
+               OpStore %c %32
+               OpLine %1 9 0
+               OpReturn
+               OpFunctionEnd
+               OpLine %1 3 22
+%half_of_f1_ = OpFunction %float None %9
+          %v = OpFunctionParameter %_ptr_Function_float
+         %12 = OpLabel
+               OpLine %1 4 0
+         %13 = OpLoad %float %v
+         %15 = OpFMul %float %13 %float_0_5
+               OpReturnValue %15
+               OpFunctionEnd

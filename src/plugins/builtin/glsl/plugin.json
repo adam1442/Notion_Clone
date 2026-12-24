@@ -51,7 +51,8 @@
     "onFileExtension:.glslg",
     "onFileExtension:.glslc",
     "onFileExtension:.glsl",
-    "onFileExtension:.spvasm"
+    "onFileExtension:.spvasm",
+    "onFileExtension:.spv"
   ],
   "contributes": {
     "languages": [

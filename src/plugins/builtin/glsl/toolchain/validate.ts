@@ -53,7 +53,7 @@ let sequence = 0;
 /** Creates a private temp folder, runs `use`, removes the folder. */
 export async function withTempDir<T>(ctx: CompileContext, use: (dir: string) => Promise<T>): Promise<T> {
   const dir = join(await ctx.tempDir(), `${Date.now().toString(36)}-${(sequence++).toString(36)}`);
-  await ctx.fs.mkdir(dir);
+  await ctx.fs.mkdir(dir, true);
   try {
     return await use(dir);
   } finally {

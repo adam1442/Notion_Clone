@@ -1,0 +1,95 @@
+{
+    "entryPoints" : [
+        {
+            "name" : "main",
+            "mode" : "frag"
+        }
+    ],
+    "types" : {
+        "_23" : {
+            "name" : "U",
+            "members" : [
+                {
+                    "name" : "tint",
+                    "type" : "vec4",
+                    "offset" : 0
+                },
+                {
+                    "name" : "a",
+                    "type" : "float",
+                    "array" : [
+                        2
+                    ],
+                    "array_size_is_literal" : [
+                        true
+                    ],
+                    "offset" : 16,
+                    "array_stride" : 16
+                }
+            ]
+        },
+        "_36" : {
+            "name" : "P",
+            "members" : [
+                {
+                    "name" : "m",
+                    "type" : "mat4",
+                    "offset" : 0,
+                    "matrix_stride" : 16
+                },
+                {
+                    "name" : "k",
+                    "type" : "vec2",
+                    "offset" : 64
+                }
+            ]
+        }
+    },
+    "inputs" : [
+        {
+            "type" : "vec2",
+            "name" : "uv",
+            "location" : 0
+        }
+    ],
+    "outputs" : [
+        {
+            "type" : "vec4",
+            "name" : "c",
+            "location" : 0
+        }
+    ],
+    "textures" : [
+        {
+            "type" : "sampler2D",
+            "name" : "tex",
+            "set" : 0,
+            "binding" : 0
+        }
+    ],
+    "ubos" : [
+        {
+            "type" : "_23",
+            "name" : "U",
+            "block_size" : 48,
+            "set" : 1,
+            "binding" : 2
+        }
+    ],
+    "push_constants" : [
+        {
+            "type" : "_36",
+            "name" : "pc",
+            "push_constant" : true
+        }
+    ],
+    "specialization_constants" : [
+        {
+            "name" : "N",
+            "id" : 3,
+            "type" : "int",
+            "variable_id" : 32,
+            "default_value" : 4
+        }
+    ]
+}

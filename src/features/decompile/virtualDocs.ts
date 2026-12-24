@@ -12,7 +12,7 @@ import { getSetting } from '@/features/settings/api';
 export interface VirtualMeta {
   path: string;
   title: string;
-  origin: 'server' | 'ilspy';
+  origin: 'server' | 'ilspy' | 'shader';
   /** Assembly the text came from (ILSpy origin). */
   assembly?: string;
   typeName?: string;

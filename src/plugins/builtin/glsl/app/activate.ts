@@ -13,6 +13,7 @@ import { notify } from '@/state/notifications.store';
 import { useSettings } from '@/state/settings.store';
 import { useWorkspace } from '@/state/workspace.store';
 import { startIntegration } from '../editor/integration';
+import { startToolchain } from './toolchain/register';
 import { CATEGORY, settingDefinitions } from '../editor/settings';
 import { clearProblems, createAppHost } from './appHost';
 import { registerCommands } from './commands';
@@ -33,7 +34,7 @@ export function activateInApp(ctx: PluginContext): void {
 
   runInScope(store, () => {
     registerSettings(settingDefinitions());
-    registerSettingsPage({ path: CATEGORY, title: 'GLSL', keywords: ['shader', 'glsl', 'opengl', 'vulkan', 'spir-v'] });
+    registerSettingsPage({ path: CATEGORY, title: 'GLSL', keywords: ['shader', 'glsl', 'opengl', 'vulkan', 'spir-v', 'glslang'], load: () => import('./toolchain/Provisioning') });
     statusBarWidgets.register({ id: 'glsl.target', title: 'Shader Target', align: 'right', priority: 15, component: TargetWidget });
   });
   registerCommands(ctx);
@@ -43,6 +44,7 @@ export function activateInApp(ctx: PluginContext): void {
     const { controller } = integration;
     setActiveController(controller);
     store.add(integration);
+    startToolchain(ctx, monaco);
 
     let key = settingsKey(useSettings.getState().values);
     own(

@@ -136,7 +136,7 @@ export async function installPackage(env: InstallEnv, p: ToolPackage, onProgress
   const dir = await packageDir(env, p);
   try {
     if (signal?.aborted) throw abortError();
-    await env.fs.mkdir(join(await env.dataDir(), 'cache', 'updates'));
+    await env.fs.mkdir(join(await env.dataDir(), 'cache', 'updates'), true);
     report('download');
     await env.updater.download({ url: p.url, dest: zip, maxBytes: p.size + 1024, signal, onProgress: (x) => report('download', x.received, x.total || p.size) });
     if (signal?.aborted) throw abortError();
@@ -151,7 +151,7 @@ export async function installPackage(env: InstallEnv, p: ToolPackage, onProgress
     for (const [name, data] of files) {
       if (signal?.aborted) throw abortError();
       const target = join(dir, name);
-      await env.fs.mkdir(target.slice(0, target.lastIndexOf('/')));
+      await env.fs.mkdir(target.slice(0, target.lastIndexOf('/')), true);
       await env.fs.writeBytes(target, data);
       marker.files[name] = await sha256Hex(data);
     }

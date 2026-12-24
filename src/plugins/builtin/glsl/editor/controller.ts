@@ -35,6 +35,8 @@ export class GlslController implements Monaco.IDisposable {
   private readonly sessionTargets = new Map<string, TargetChoice>();
   private noticedLarge = false;
   private disposed = false;
+  /** Lets another diagnostic source (the external validator) remove duplicates before markers are published. */
+  markerFilter: ((uri: string, markers: readonly MarkerDto[]) => MarkerDto[]) | null = null;
 
   constructor(readonly host: GlslHost) {
     this.client = new GlslClient(
@@ -153,7 +155,8 @@ export class GlslController implements Monaco.IDisposable {
   }
 
   private publish(uri: string, t: Tracked): void {
-    const all = [...t.markers, ...t.programMarkers];
+    const merged = [...t.markers, ...t.programMarkers];
+    const all = this.markerFilter?.(uri, merged) ?? merged;
     this.host.publishMarkers(
       t.model,
       all.map((m) => ({
@@ -171,6 +174,12 @@ export class GlslController implements Monaco.IDisposable {
     );
     this.host.setProblems(t.path, all);
     this.host.status(uri, { target: t.target, errors: all.filter((m) => m.severity === 8).length, warnings: all.filter((m) => m.severity === 4).length });
+  }
+
+  /** Publishes the last results again (after the marker filter's input changed). */
+  republish(uri: string): void {
+    const t = this.tracked.get(uri);
+    if (t && !t.model.isDisposed()) this.publish(uri, t);
   }
 
   private async folderOf(path: string): Promise<string[]> {

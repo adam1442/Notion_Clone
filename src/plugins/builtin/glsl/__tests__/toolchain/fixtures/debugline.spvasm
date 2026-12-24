@@ -1,0 +1,119 @@
+; SPIR-V
+; Version: 1.0
+; Generator: Khronos Glslang Reference Front End; 11
+; Bound: 89
+; Schema: 0
+               OpCapability Shader
+               OpExtension "SPV_KHR_non_semantic_info"
+          %1 = OpExtInstImport "NonSemantic.Shader.DebugInfo.102"
+          %3 = OpExtInstImport "GLSL.std.450"
+               OpMemoryModel Logical GLSL450
+               OpEntryPoint Fragment %main "main" %c %gl_FragCoord
+               OpExecutionMode %main OriginUpperLeft
+          %2 = OpString "lines.frag"
+          %8 = OpString "uint"
+         %17 = OpString "float"
+         %27 = OpString "half_of"
+         %30 = OpString "#version 450
+layout(location=0) out vec4 c;
+float half_of(float v) {
+  return v * 0.5;
+}
+void main() {
+  float x = gl_FragCoord.x;
+  c = vec4(half_of(x));
+}
+"
+         %36 = OpString "v"
+         %41 = OpString "main"
+         %44 = OpString "glslang"
+         %45 = OpString "-V -gVS -o gvs.spv lines.frag"
+         %46 = OpString "/tmp/ex"
+         %53 = OpString "c"
+         %70 = OpString "x"
+         %77 = OpString "gl_FragCoord"
+               OpName %main "main"
+               OpName %half_of_f1_ "half_of(f1;"
+               OpName %v "v"
+               OpName %c "c"
+               OpName %x "x"
+               OpName %gl_FragCoord "gl_FragCoord"
+               OpName %param "param"
+               OpDecorate %c Location 0
+               OpDecorate %gl_FragCoord BuiltIn FragCoord
+       %void = OpTypeVoid
+          %5 = OpTypeFunction %void
+       %uint = OpTypeInt 32 0
+    %uint_32 = OpConstant %uint 32
+     %uint_6 = OpConstant %uint 6
+     %uint_0 = OpConstant %uint 0
+          %9 = OpExtInst %void %1 DebugTypeBasic %8 %uint_32 %uint_6 %uint_0
+     %uint_3 = OpConstant %uint 3
+          %6 = OpExtInst %void %1 DebugTypeFunction %uint_3 %void
+      %float = OpTypeFloat 32
+         %18 = OpExtInst %void %1 DebugTypeBasic %17 %uint_32 %uint_3 %uint_0
+%_ptr_Function_float = OpTypePointer Function %float
+     %uint_7 = OpConstant %uint 7
+         %21 = OpExtInst %void %1 DebugTypePointer %18 %uint_7 %uint_0
+         %22 = OpTypeFunction %float %_ptr_Function_float
+         %23 = OpExtInst %void %1 DebugTypeFunction %uint_3 %18 %18
+         %29 = OpExtInst %void %1 DebugSource %2 %30
+     %uint_1 = OpConstant %uint 1
+     %uint_4 = OpConstant %uint 4
+     %uint_2 = OpConstant %uint 2
+         %31 = OpExtInst %void %1 DebugCompilationUnit %uint_1 %uint_4 %29 %uint_2
+         %28 = OpExtInst %void %1 DebugFunction %27 %23 %29 %uint_3 %uint_0 %31 %27 %uint_3 %uint_3
+         %35 = OpExtInst %void %1 DebugLocalVariable %36 %18 %29 %uint_3 %uint_0 %28 %uint_4 %uint_1
+         %38 = OpExtInst %void %1 DebugExpression
+         %42 = OpExtInst %void %1 DebugFunction %41 %6 %29 %uint_6 %uint_0 %31 %41 %uint_3 %uint_6
+         %43 = OpExtInst %void %1 DebugEntryPoint %42 %31 %44 %45 %46
+    %v4float = OpTypeVector %float 4
+         %48 = OpExtInst %void %1 DebugTypeVector %18 %uint_4
+%_ptr_Output_v4float = OpTypePointer Output %v4float
+         %50 = OpExtInst %void %1 DebugTypePointer %48 %uint_3 %uint_0
+          %c = OpVariable %_ptr_Output_v4float Output
+     %uint_8 = OpConstant %uint 8
+         %52 = OpExtInst %void %1 DebugGlobalVariable %53 %48 %29 %uint_2 %uint_0 %31 %53 %c %uint_8
+  %float_0_5 = OpConstant %float 0.5
+     %uint_5 = OpConstant %uint 5
+         %69 = OpExtInst %void %1 DebugLocalVariable %70 %18 %29 %uint_7 %uint_0 %42 %uint_4
+%_ptr_Input_v4float = OpTypePointer Input %v4float
+         %74 = OpExtInst %void %1 DebugTypePointer %48 %uint_1 %uint_0
+%gl_FragCoord = OpVariable %_ptr_Input_v4float Input
+         %76 = OpExtInst %void %1 DebugGlobalVariable %77 %48 %29 %uint_7 %uint_0 %31 %77 %gl_FragCoord %uint_8
+%_ptr_Input_float = OpTypePointer Input %float
+         %79 = OpExtInst %void %1 DebugTypePointer %18 %uint_1 %uint_0
+     %uint_9 = OpConstant %uint 9
+       %main = OpFunction %void None %5
+         %15 = OpLabel
+          %x = OpVariable %_ptr_Function_float Function
+      %param = OpVariable %_ptr_Function_float Function
+         %66 = OpExtInst %void %1 DebugScope %42
+         %67 = OpExtInst %void %1 DebugLine %29 %uint_6 %uint_6 %uint_0 %uint_0
+         %65 = OpExtInst %void %1 DebugFunctionDefinition %42 %main
+         %72 = OpExtInst %void %1 DebugLine %29 %uint_7 %uint_7 %uint_0 %uint_0
+         %71 = OpExtInst %void %1 DebugDeclare %69 %x %38
+         %80 = OpAccessChain %_ptr_Input_float %gl_FragCoord %uint_0
+         %81 = OpLoad %float %80
+               OpStore %x %81
+         %84 = OpExtInst %void %1 DebugLine %29 %uint_8 %uint_8 %uint_0 %uint_0
+         %83 = OpLoad %float %x
+               OpStore %param %83
+         %85 = OpFunctionCall %float %half_of_f1_ %param
+         %86 = OpCompositeConstruct %v4float %85 %85 %85 %85
+               OpStore %c %86
+         %87 = OpExtInst %void %1 DebugLine %29 %uint_9 %uint_9 %uint_0 %uint_0
+               OpReturn
+               OpFunctionEnd
+%half_of_f1_ = OpFunction %float None %22
+          %v = OpFunctionParameter %_ptr_Function_float
+         %26 = OpLabel
+         %39 = OpExtInst %void %1 DebugScope %28
+         %40 = OpExtInst %void %1 DebugLine %29 %uint_3 %uint_3 %uint_0 %uint_0
+         %37 = OpExtInst %void %1 DebugDeclare %35 %v %38
+         %55 = OpExtInst %void %1 DebugFunctionDefinition %28 %half_of_f1_
+         %57 = OpExtInst %void %1 DebugLine %29 %uint_4 %uint_4 %uint_0 %uint_0
+         %56 = OpLoad %float %v
+         %59 = OpFMul %float %56 %float_0_5
+               OpReturnValue %59
+               OpFunctionEnd
