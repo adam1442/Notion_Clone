@@ -64,11 +64,11 @@ Settings ▸ Plugins ▸ (plugin) ▸ **Runtime** ▸ Copy diagnostics. Then car
 |---|---|---|
 | 24 | Marketplace tab | Lists **Hello Language (sample)**, possibly marked as offline/bundled data (the official registry exists only after merge) |
 | 25 | Install it, then create `a.hello` | Review dialog with version; after install the file is highlighted |
-| 26 | Plugins ▸ Settings: **Additional plugin registries** = `C:\kk\samples\local-registry`, then reopen Marketplace | **Persian Snippets (sample)** appears, not marked verified |
+| 26 | Copy `samples\local-registry` to `C:\kk\registry`; there, keep `index.json` as `index.new.json` and rename `index.v1.json` to `index.json`. Plugins ▸ Settings: **Additional plugin registries** = `C:\kk\registry`; reopen Marketplace | **Persian Snippets (sample)** 1.0.0 appears, not marked verified |
 | 27 | Search `فارسی`, then `قطعه کد` | Persian Snippets is found by both |
-| 28 | Open its details; choose version **1.0.0** if a version selector is offered, otherwise skip to 30 | README renders right-to-left text correctly |
-| 29 | With 1.0.0 installed run **Check for Plugin Updates**, then Updates ▸ update | Version becomes 1.1.0; in a `.cs` file `salam2` is suggested |
-| 30 | If 28 offered no selector: install (1.1.0), then copy `samples.persian-snippets-1.0.0.kplugin` through **Install from file…**, then update as in 29 | Same result |
+| 28 | Install it and open its details | README renders right-to-left text correctly; in a `.cs` file `salam` is suggested |
+| 29 | Replace `C:\kk\registry\index.json` with `index.new.json` (rename it), then Find Action ▸ **Check for Plugin Updates** | An update to 1.1.0 is offered in the Updates tab |
+| 30 | Update it | Version is 1.1.0; `salam2` is suggested |
 | 31 | Find Action ▸ **Roll Back a Plugin to its Previous Version…** ▸ Persian Snippets | Version is 1.0.0; `salam` is suggested |
 | 32 | Disconnect the network, reopen Marketplace | Cached or bundled list with an offline note; no crash. Reconnect |
 | 33 | Uninstall Persian Snippets and Hello Language, clear the registry setting | Gone |
