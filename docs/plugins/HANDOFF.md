@@ -375,3 +375,75 @@ inferred; settings map directly to `severity`, `InlayOptions` and `FormatOptions
 **CI evidence (code commit `308c512`):** ci-check [51471019202](https://github.com/adam1442/Notion_Clone/actions/runs/51471019202) ✔
 (lint-workflows, linux incl. glslang oracle + build, windows, desktop-preview) · Build Windows portable (x64)
 [51471028206](https://github.com/adam1442/Notion_Clone/actions/runs/51471028206) ✔. Later commits only change documentation.
+
+## Agent 08 — GLSL plugin, part 3: editor integration
+
+### Done
+* Built-in plugin **`kekenik.glsl-shader-tools`** (`src/plugins/builtin/glsl/{plugin.json,icon.svg,README.md,index.ts}`), enabled by default.
+  Layout and rules: `docs/plugins/glsl/EDITOR.md`.
+* `editor/`: Monarch grammars (GLSL, SPIR-V assembly) + language configuration; worker protocol, server and client
+  (cancel, stale, crash backoff, 60 s idle stop); all Monaco providers; diagnostics → `markerPipeline` + Problems;
+  inactive-region dimming; include resolution with Workspace Trust; target precedence; shader programs + cross-stage checks.
+* `app/`: settings page (Editor ▸ Languages ▸ GLSL), status-bar target widget and picker, commands (`Alt+O`, `Ctrl+Q`, …),
+  *File ▸ New ▸ Shader File…*, templates, Search Everywhere ▸ Symbols for open shaders, file watcher, one-time tip.
+* Shared code touched: semantic legend (10 types appended, `lang-glsl` last), `themes.ts`, `tokenRules.ts`, the four
+  built-in themes, `contrast-audit.mjs`, `FileIcon` (now shows plugin-contributed icons for unknown files),
+  `ProblemSource` (+`glsl`), "Enable?" suggestion (now also for disabled built-ins), `check-bundle.mjs`, `vitest.config.ts`.
+* Engine fix: long `a + b + …` chains overflowed the stack in the checker (`checker/expressions.ts`).
+
+### Verification
+* `npm run verify` green. `__tests__/editor/monaco.test.ts`: **real Monaco under jsdom** with the real server behind an
+  in-process transport: highlighting, diagnostics, completion, hover, signature, navigation, rename (also across an
+  include), semantic tokens, symbols, folding, formatting, colours, code actions, hints, lenses, links, targets,
+  programs, language switching, disposal (no providers/markers/decorations/problems/workers left) and **0 errors on all
+  `valid/` fixtures**. Plus `client`, `pure` (legend snapshot of `main`, trust, manifest), `bundle` (engine only in the
+  worker) and `tests/glslPlugin.leak.test.ts`.
+* The worker entry bundled with esbuild (IIFE) runs in a bare `vm` context and answers, so it has no DOM dependency.
+* Numbers: `dist/index.html` 10 174 932 bytes on `beff76d` (CI) vs 9 891.80 kB after Agent 07: **≈ +283 kB**.
+  Server on a 4 200-line shader (sandbox): outline 110 ms (includes analysis), tokens 65 ms, completion 27 ms, hover 1 ms.
+  CI, 5 000 lines: analyse + first completion 195 ms, warm 11 ms.
+
+### Deviations (see DECISIONS PP08-*)
+* Providers are registered directly on Monaco (tracked in `ctx.subscriptions`), not through `ctx.languages.*`.
+* **Startup cost is not zero.** The product is one HTML file, so the adapter code (≈ 52 kB minified) plus manifest, icon
+  and README are parsed at startup; nothing runs until a shader opens. The engine is inside the worker's inlined source
+  and is not compiled on the main thread.
+* One colored 24×24 SVG icon (no separate `currentColor` / 128 px variants).
+* No `.editorconfig` `glsl_target` keys and no dedicated association settings (`files.associations` covers `.com` etc.).
+* Snippets come from completion; nothing was added to the live-template system.
+* Workspace symbol search covers open shaders and what they include, not every shader file in the folder.
+* Vulkan is inferred from Vulkan-only constructs when no target is chosen.
+
+### Known issues / NOT verified
+* **Never run in a browser, WebView2 or Windows.** Not exercised: the real `Worker`, everything in `app/` except
+  registration/disposal (status widget, picker, commands, file creation, watcher, `applyWorkspaceEdit`), on-screen
+  theme colours, peek/opening another file, the Problems window rendering, the "Enable?" notification.
+* A test of the CSS dimming, settings changes reaching the worker from the dialog, and Trust changes does not exist.
+* If any `#include` is unresolved, every watched file change triggers a re-analysis of open shaders (debounced).
+* A shader that makes the engine throw shows no diagnostics (logged in the worker console).
+
+### Commands
+```bash
+npm ci && npm run verify
+npx vitest run src/plugins/builtin/glsl/__tests__/editor tests/glslPlugin.leak.test.ts
+node scripts/contrast-audit.mjs
+```
+
+### Manual script for Windows 10 (portable build)
+1. Open a folder with `a.vert`, `a.frag`, `b.comp`, `c.geom`, `d.tesc`, `e.tese`, `f.rgen`, `g.mesh` (File ▸ New ▸ Shader File…).
+   Check the shader icon in explorer and tabs, colours, and the status-bar target per stage.
+2. Type `gl_`, `layout(`, `v.` on a `vec3`, `#`, `#include "`. Hover `texture`; type `mix(`.
+3. `#version 450` + a loose `uniform float u;`: pick **Vulkan 1.2** in the status bar → error appears; pick Automatic → gone.
+   Check the Problems window and *Explain GLSLxxxx* on the light bulb.
+4. `Shift+F6` on a symbol declared in an include; go to definition into the include; `Alt+O` between `a.vert`/`a.frag`.
+5. Break the `out`/`in` interface between `a.vert` and `a.frag` → cross-stage diagnostic.
+6. Reformat Code; `Ctrl+Q`; the colour picker on `vec3(1.0, 0.5, 0.0)`; Find Action ▸ *Open GLSL Reference*.
+7. Settings ▸ Plugins: disable **GLSL Shader Tools** with a shader open → plain text, no squiggles, no widget, no
+   Shader File menu entry, no error toast. Enable again → all back. Open a `.frag` while disabled → "Enable" suggestion.
+8. Switch all four themes; open a `.com` DOS binary (stays non-GLSL) and a GLSL `.com` file.
+9. Open a C# solution and XAML: unchanged.
+
+### What Agent 09 must know
+* Add tool/validator settings in `editor/settings.ts`; run processes from the main thread (`app/`), respecting Trust.
+* External diagnostics: publish through `markerPipeline` with their own owner, or merge in `controller.publish`.
+* `controller.targetFor(path)` gives the chosen target; `controller.siblings(path)` the program files.

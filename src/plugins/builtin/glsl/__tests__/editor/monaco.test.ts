@@ -156,6 +156,41 @@ describe('GLSL in Monaco', () => {
     model.dispose();
   });
 
+  it('answers the remaining providers', async () => {
+    const source = `${HEADER}struct Light { vec3 color; };\nfloat twice(float v)\n{\n    return v * 2.0;\n}\nvoid main()\n{\n    Light light;\n    light.color = vec3(1.0, 0.5, 0.0);\n    outColor = vec4(light.color, twi|ce(uTime));\n}\n`;
+    const { model, position } = await open(source);
+    host.flags['codeLens.references'] = true;
+    const range = model.getFullModelRange();
+    const offsetOf = (needle: string) => model.getPositionAt(model.getValue().indexOf(needle) + 1);
+    expect(await provider('referenceProvider', model).provideReferences(model, position, { includeDeclaration: true }, token)).toHaveLength(2);
+    expect((await provider('documentHighlightProvider', model).provideDocumentHighlights(model, position, token)).length).toBe(2);
+    expect((await provider('declarationProvider', model).provideDeclaration(model, position, token)).range.startLineNumber).toBe(5);
+    expect((await provider('typeDefinitionProvider', model).provideTypeDefinition(model, offsetOf('light;'), token)).range.startLineNumber).toBe(4);
+    expect((await provider('foldingRangeProvider', model).provideFoldingRanges(model, {}, token)).length).toBeGreaterThan(1);
+    expect((await provider('selectionRangeProvider', model).provideSelectionRanges(model, [position], token))[0].length).toBeGreaterThan(1);
+    expect((await provider('inlayHintsProvider', model).provideInlayHints(model, range, token)).hints.map((h: any) => h.label).join()).toContain('v');
+    expect((await provider('codeLensProvider', model).provideCodeLenses(model, token)).lenses[0].command.title).toBe('1 reference');
+    expect((await provider('documentRangeSemanticTokensProvider', model).provideDocumentRangeSemanticTokens(model, range, token)).data.length).toBeGreaterThan(0);
+    expect(await provider('documentRangeFormattingEditProvider', model).provideDocumentRangeFormattingEdits(model, range, { tabSize: 2, insertSpaces: true }, token)).not.toHaveLength(0);
+    expect(Array.isArray(await provider('onTypeFormattingEditProvider', model).provideOnTypeFormattingEdits(model, offsetOf('}'), '}', { tabSize: 4, insertSpaces: true }, token))).toBe(true);
+    const [color] = await provider('colorProvider', model).provideDocumentColors(model, token);
+    expect((await provider('colorProvider', model).provideColorPresentations(model, color, token))[0].label).toContain('vec3');
+    host.flags['codeLens.references'] = false;
+    model.dispose();
+  });
+
+  it('links includes and renames across them', async () => {
+    host.files.set('/ws/shared.glsl', 'float shared_value() { return 1.0; }\n');
+    const { model, position } = await open('#version 460 core\n#extension GL_GOOGLE_include_directive : require\n#include "shared.glsl"\nlayout(location = 0) out vec4 c;\nvoid main() { c = vec4(shared_|value()); }\n', 'use.frag');
+    await until(() => markers(model).length === 0, 'include to resolve');
+    const links = (await provider('linkProvider', model).provideLinks(model, token)).links;
+    expect(links[0].url.path).toBe('/ws/shared.glsl');
+    host.appliedEdits.length = 0;
+    await provider('renameProvider', model).provideRenameEdits(model, position, 'base_value', token);
+    expect(host.appliedEdits.map((e) => e.path).sort()).toEqual(['/ws/shared.glsl', '/ws/use.frag']);
+    model.dispose();
+  });
+
   it('follows language changes and leaves nothing behind when disposed', async () => {
     const { model } = await open(`${HEADER}void main() { outColor = vec3(1.0); }\n`, 'leak.frag');
     await until(() => markers(model).length, 'a marker');

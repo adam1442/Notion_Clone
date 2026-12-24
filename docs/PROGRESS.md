@@ -1180,3 +1180,6 @@ Registry client (ETag/TTL/backoff/shards/local folders/bundled snapshot), Persia
 
 ## Plugin platform — Agent 06 (GLSL engine front-end)
 Pure-TS engine `src/plugins/builtin/glsl/engine/` (lexer with exact trivia round-trip, preprocessor with macros/conditionals/includes/source map, error-tolerant parser, binder) + 53 valid / 92 invalid fixtures + 1 513 tests (glslang oracle included). Not wired into the app yet (Agent 08). See `docs/plugins/glsl/ENGINE.md`.
+
+## Plugin platform — Agent 08 (GLSL editor integration)
+Built-in plugin `kekenik.glsl-shader-tools` is live: highlighting, worker-hosted analysis, all editor providers, diagnostics and Problems, status-bar target, shader programs, settings, templates. Acceptance runs in headless Monaco; nothing was tried on Windows. See `docs/plugins/glsl/EDITOR.md`.
