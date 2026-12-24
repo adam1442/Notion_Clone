@@ -1119,3 +1119,7 @@ Markers go through `markerPipeline` only; wiring into `DiagnosticsStore` (Proble
 * PP09-4: tool paths are read from application settings only.
 * PP09-5: external markers have their own owner; the controller gained `markerFilter` / `republish` for de-duplication.
 * PP09-6: preview line numbers are remapped by prelude offset, not `#line`.
+
+## Agent 11 — desktop-only product code
+* The web platform keeps files, search, settings and HTTP; process, PTY and LSP report "desktop only". Simulations that pretend to work are not shipped.
+* Pure checks live in `tests/`, never behind product commands.

@@ -1,4 +1,3 @@
-import { showLanguageServerLog } from '../showLog';
 import { executeAction } from '@/actions/registry';
 import { unsupportedMessage, useInlayServer } from '@/features/inlay/state';
 import { StatusText } from '@/shell/StatusBar';
@@ -38,7 +37,7 @@ export function LspStatusWidget() {
       state === 'stopped' || state === 'crashed'
         ? { id: 'lsp-start', label: 'Start', run: () => void LanguageServerManager.restart() }
         : { id: 'lsp-restart', label: 'Restart', run: () => void LanguageServerManager.restart() },
-      { id: 'lsp-log', label: 'Show Log', run: showLanguageServerLog },
+      { id: 'lsp-log', label: 'Show Log', run: () => void executeAction('lsp.showLog') },
       { id: 'lsp-stop', label: 'Stop', disabled: state === 'stopped', run: () => void LanguageServerManager.stop() },
     ];
     showMenuBelow(e.currentTarget, items);

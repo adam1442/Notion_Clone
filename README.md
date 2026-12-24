@@ -42,7 +42,7 @@
 
 The goal is to bring everyday .NET development tasks into one cohesive workspace: editing code, exploring solutions, understanding diagnostics, working with packages and Git, using a terminal, and designing or previewing XAML interfaces.
 
-The application is built with a web-based UI hosted in a native Tauri desktop shell. A platform abstraction separates UI and application services from native Windows capabilities, while a browser mode provides a lightweight development preview with simulated services.
+The application is built with a web-based UI hosted in a native Tauri desktop shell. A platform abstraction separates UI and application services from native Windows capabilities, while a browser mode (files and settings only, no processes) is available for UI development.
 
 > **Project status:** Kekenik Code is under active development. Features, workflows and platform support may evolve; consult the documentation and the current source before relying on a feature in production.
 
@@ -71,6 +71,11 @@ The application is built with a web-based UI hosted in a native Tauri desktop sh
 - WPF preview workflow backed by a separate .NET preview host.
 - XAML code-behind and project-aware tooling.
 - Additional XAML productivity features documented in the repository.
+
+### Plugins and shader tools
+
+- Plugin platform with a plugin manager, Marketplace, permissions and an authoring SDK (see [Plugins](#plugins)). The official registry has no published plugins yet.
+- Built-in **GLSL Shader Tools** (OpenGL / Vulkan): highlighting, diagnostics and language features, plus SPIR-V tooling and a live fragment preview. The external Khronos tools are downloaded on request; the toolchain and preview still have limited real-hardware testing (see [docs/plugins/glsl](docs/plugins/glsl)).
 
 ### Integrated developer tools
 
@@ -204,7 +209,7 @@ Issues, bug reports and focused contributions are welcome. When reporting a prob
 - Application version or commit.
 - Steps to reproduce the issue.
 - Relevant application logs or build output.
-- Whether the issue occurs in the browser preview, native desktop app, or both.
+- Whether you use a release, a portable build or a development build.
 
 Please avoid including access tokens, credentials, private project files or other sensitive data in issue reports.
 

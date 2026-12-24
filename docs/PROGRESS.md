@@ -1186,3 +1186,6 @@ Built-in plugin `kekenik.glsl-shader-tools` is live: highlighting, worker-hosted
 
 ## Plugin program, Agent 09
 Khronos toolchain (provisioning, glslang validation, SPIR-V tools), Shader Tools and Shader Preview tool windows. Not run on Windows or a GPU.
+
+## Agent 11 — final cleanup
+* Removed the browser demo, dev pages and smoke scripts; checks moved to `tests/`; merged the plugin program into `main`. Details: `docs/history/plugin-program/HANDOFF.md`.

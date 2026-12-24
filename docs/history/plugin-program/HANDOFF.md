@@ -506,3 +506,43 @@ KK_SHADER_TOOLS=/folder/with/glslang+spirv-tools+spirv-cross npx vitest run src/
 ### What Agent 10 must know
 * Highest risk is everything in the list above; start with provisioning and the preview on real hardware.
 * The manifest needs a new SPIRV-Tools pin before Dec 2027.
+
+## Agent 11 — Final cleanup and merge
+
+### Done
+* Removed demo, simulation, dev-page, smoke and manual-test material (≈99 files, ≈8 100 lines net); plan and reasons in
+  `CLEANUP_PLAN.md` (this folder). One commit per category, so each can be reverted alone.
+* Pure checks and fixtures moved to `tests/` (`checks/`, `suites/`, `fixtures/`, `selfChecks.test.ts`, `suites.test.ts`).
+  15 feature suites that nothing invoked now run in `npm test`.
+* The browser platform is files + settings only (`src/platform/web/unavailable.ts`).
+* `scripts/check-bundle.mjs --assert-only` (part of `verify --ci`) fails if demo literals reach `dist/index.html`.
+
+### Fixed on the way
+* *Keyboard Shortcuts* and the status-bar *Show Log* opened `#/dev/*` pages; they now open Settings ▸ Keymap and
+  Services ▸ Output.
+* *New ▸ File* threw `Missing template text: config/empty.txt` (the file was never committed).
+
+### Behaviour changes (all removals of sample data)
+* NuGet no longer shows built-in sample packages when the source is unreachable; it shows the error. Setting
+  `nuget.offlineDemo` is gone. The 60 s network back-off that fed the sample data is gone too.
+* Language-server choice `demo` is gone (a stored value behaves as `auto`). The eight "Run Self-Checks" commands are gone.
+* Golden registry snapshot: only those commands, `workspace.openDemo*`, `build.demo.toggleError`, `nuget.offlineDemo`,
+  the `demo` enum value (and its description) and the resulting order shift of three .NET settings changed.
+
+### Kept, with reason
+* Minimal web platform and `memorySearch` (tests, `npm run dev`); `templates/`; `tools/XamlPreviewHost*`;
+  `docs/theme-examples` (referenced by `docs/THEMES.md`); developer tooling scripts; old history documents.
+* `run*SelfChecks` functions that live inside product modules (EF, emit plan, counters, binding output, test debugger):
+  called from tests, tree-shaken from the app.
+* No npm dependency became unused.
+
+### Removed checks without replacement
+Smoke/probe scripts (`smoke-ui`, `audit`, `agent32-dom-check`, `editor-intel-e2e` with `tools/e2e`, `xaml-typing-real`,
+`xaml-w2-probe`, `sim-mc3024-check`, `hunk-git-check`, `rpc-null-params-check`), the sample-package test, a check of
+demo-server parsing and multi-cursor sync against real Monaco (needed a browser), and one W5 template check that only
+passed because of demo project text.
+
+### Left for the human
+* Test the merged build on Windows 10: the cleaned build was not run on Windows by any agent.
+* Delete `feature/plugin-platform` and `feature/plugin-system-opengl-shaders` if wanted; revoke the GitHub token used by
+  the agents; the `plugin-sample-v1` GitHub release is no longer referenced and can be deleted.

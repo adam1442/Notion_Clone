@@ -1,4 +1,3 @@
-import { showLanguageServerLog } from './showLog';
 import { registerAction } from '@/actions/registry';
 import { statusBarWidgets } from '@/shell/statusBarWidgets';
 import { docEvents, listDocs } from '@/features/editor/service/documents';
@@ -31,7 +30,6 @@ registerAction({ id: 'lsp.installRoslyn', title: 'Download / Update Roslyn Langu
 registerAction({ id: 'lsp.selectRoslynFolder', title: 'Select Roslyn Language Server Folder…', category: 'Language Server', run: () => void selectRoslynFolder() });
 registerAction({ id: 'lsp.stop', title: 'Stop Language Server', category: 'Language Server', run: () => LanguageServerManager.stop() });
 registerAction({ id: 'lsp.start', title: 'Start Language Server', category: 'Language Server', run: () => LanguageServerManager.ensureStarted(EditorService.activePath ?? undefined) });
-registerAction({ id: 'lsp.showLog', title: 'Show Language Server Log', category: 'Language Server', run: () => showLanguageServerLog() });
 registerAction({
   id: 'lsp.organizeImports',
   title: 'Optimize Usings',
