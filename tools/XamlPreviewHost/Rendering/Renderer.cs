@@ -116,6 +116,7 @@ internal sealed class Renderer : IDisposable
                 Detail = XamlLoader.Chain(e),
             };
         }
+        SourceExpansion.Current = null;
         if (!resp.Ok) ReleaseLast();
         if (req.LoadAssemblies && req.Trusted) assemblies.ReportMissing(warnings);
         resp.Warnings = warnings;
@@ -269,6 +270,31 @@ internal sealed class Renderer : IDisposable
             var session = resources.Begin(priv, paths, resolver, warnings, asmActive, restrictive);
             session.AssemblyReason = reason;
             session.WpfMajor = wpfMajor;
+
+            var catalog = new SourceCatalog(req.SourceTypes, req.SourceBuffers, (req.ProjectDirs ?? new()).Append(projectDir));
+            var placeholders = new HashSet<PlaceholderInfo>();
+            SourceContext? sources = null;
+            if (!catalog.IsEmpty)
+            {
+                sources = new SourceContext
+                {
+                    Catalog = catalog, Resolver = resolver, AppResources = priv, Resources = session, Warnings = warnings, Restrictive = restrictive,
+                    Template = new PreprocessOptions
+                    {
+                        AllowExternalPack = asmActive, AssemblyReason = reason, WpfMajor = wpfMajor, GridShorthandPolyfill = GridPolyfillWanted(opt, wpfMajor),
+                        UserFontDirFor = fonts == null ? null : fonts.UserFontDirFor,
+                    },
+                };
+                placeholders = sources.Placeholders;
+                sources.Template.Sources = catalog;
+                sources.Template.Placeholders = placeholders;
+                SourceExpansion.Current = sources;
+                session.Sources = catalog;
+            }
+            session.Placeholders = placeholders;
+            resp.PlaceholderSet = placeholders;
+            resp.SourceFileSet = sources?.Files;
+
             ApplyTheme(req, text, priv, warnings, wpfMajor);
             session.AddAppAndListed(req, xamlPath);
             ThrowIfStale(isStale);
@@ -293,9 +319,16 @@ internal sealed class Renderer : IDisposable
                 GridShorthandPolyfill = GridPolyfillWanted(opt, wpfMajor),
                 UserFontDirFor = fonts == null ? null : fonts.UserFontDirFor,
                 StripThemeMode = true, // handled by ApplyTheme (the root Window is never shown, so ThemeMode itself is not applied)
+                Sources = sources == null ? null : catalog,
+                ContextRoot = projectDir,
+                Placeholders = placeholders,
             };
             outcome = XamlLoader.Load(docText, po, resolver, paths, BaseUri(xamlPath, projectDir),
-                pre => session.AddRefs(pre.DictionaryRefs), warnings, restrictive);
+                pre =>
+                {
+                    sources?.Budget.Reset(); // a retried parse creates the elements again
+                    session.AddRefs(pre.DictionaryRefs);
+                }, warnings, restrictive);
         }
         catch
         {

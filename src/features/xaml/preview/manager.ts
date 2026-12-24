@@ -4,6 +4,7 @@ import { elementAt, findAttribute } from '../parser/queries';
 import { decodedBytes, ImageBudget, type UrlApi } from './imageBudget';
 import { planIsolate, unshiftError, unshiftSpan, type IsolateShift } from './isolate';
 import type { HitTestResult, RenderRequest, RenderResult } from './protocol';
+import { placeholderAction } from './placeholderAction';
 import type { BuiltRequest, ViewParams } from './requestBuilder';
 import { RenderScheduler, type JobToken, type Priority } from './scheduler';
 import {
@@ -72,6 +73,8 @@ export interface ManagerEnv {
   host: HostPort;
   build(path: string, text: string, view: ViewParams, o: { askTrust: boolean }): Promise<BuiltRequest>;
   depKey(path: string): string;
+  /** A successful build finished (any origin). */
+  onBuilt?(cb: () => void): Unsub;
   settings(): ManagerSettings;
   store: KV | null;
   /** Shared persistence (the editor-side layout store uses the same instance); default: a private one over `store`. */
@@ -90,6 +93,8 @@ interface Meta {
   path: string;
   refs: Record<Role, number>;
   deps: Set<string>;
+  /** Control files the host read for source expansion in the last render. */
+  sources: Set<string>;
   lastBuilt: BuiltRequest | null;
   typeTimer: ReturnType<typeof setTimeout> | null;
   /** Needs a render the next time it is visible. */
@@ -189,7 +194,7 @@ export class SessionManager {
     const saved = this.prefs.isLoaded ? this.prefs.getView(path, defaults) : null;
     putSession(newSession(path, saved ?? defaults), this.reg);
     const created: Meta = {
-      key, path, refs: { split: 0, tool: 0 }, deps: new Set(), lastBuilt: null, typeTimer: null, dirty: false, reason: 'open', renderedVersion: undefined, userTouched: false,
+      key, path, refs: { split: 0, tool: 0 }, deps: new Set(), sources: new Set(), lastBuilt: null, typeTimer: null, dirty: false, reason: 'open', renderedVersion: undefined, userTouched: false,
       ready: Promise.resolve(),
     };
     created.ready = this.prefs.load(this.env.workspaceRoot()).then(() => {
@@ -227,6 +232,7 @@ export class SessionManager {
       d.onActive(() => this.onActive()),
       d.onContent((p) => this.onContent(p)),
       this.env.host.onRestarted(() => this.onRestart()),
+      ...(this.env.onBuilt ? [this.env.onBuilt(() => this.onBuilt())] : []),
       d.onStructureHover((h) => this.onStructureHover(h)),
       d.watchCaret((p, l, c) => this.caretSync(p, l, c)),
     ];
@@ -381,7 +387,16 @@ export class SessionManager {
     if (own && this.visible(own) && this.effectiveMode(path) !== 'manual') this.request(key, 'save');
     const dk = this.env.depKey(path);
     for (const m of this.meta.values()) {
-      if (m.key === key || !m.deps.has(dk)) continue;
+      if (m.key === key || !(m.deps.has(dk) || m.sources.has(dk))) continue;
+      if (this.visible(m)) this.request(m.key, 'dependency');
+      else m.dirty = true;
+    }
+  }
+
+  /** New assemblies on disk: render again (a host that holds old ones answers with a restart hint, which re-renders once more). */
+  private onBuilt(): void {
+    for (const m of this.meta.values()) {
+      if (!m.lastBuilt || !(m.lastBuilt.needsBuild || m.lastBuilt.req.loadAssemblies)) continue;
       if (this.visible(m)) this.request(m.key, 'dependency');
       else m.dirty = true;
     }
@@ -438,6 +453,11 @@ export class SessionManager {
     };
     const res = await this.env.host.render(req);
     if (res.cancelled || token.cancelled || !this.meta.has(key)) return;
+    if (!res.offline) {
+      m.sources = new Set((res.sourceFiles ?? []).map((f) => this.env.depKey(f)));
+      const action = placeholderAction(res.placeholders, built);
+      patchSession(key, { action, ...(action?.kind === 'build' && built.csproj ? { buildCsproj: built.csproj } : {}) }, this.reg);
+    }
     await this.apply(key, m, res, built, shift, isolateNote, token);
   }
 
@@ -587,7 +607,8 @@ export class SessionManager {
     return this.meta.get(sessionKey(path))?.lastBuilt ?? null;
   }
   dependencies(path: string): ReadonlySet<string> {
-    return this.meta.get(sessionKey(path))?.deps ?? new Set();
+    const m = this.meta.get(sessionKey(path));
+    return new Set([...(m?.deps ?? []), ...(m?.sources ?? [])]);
   }
   isDirty(path: string): boolean {
     return !!this.meta.get(sessionKey(path))?.dirty;

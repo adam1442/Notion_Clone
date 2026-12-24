@@ -87,6 +87,9 @@ internal sealed class ResourceLoader
 
         public string AssemblyReason { get; set; } = AssemblyHints.Reason(AssemblyStatus.NotRequested);
         public int WpfMajor { get; set; } = int.MaxValue;
+        /// <summary>Source expansion for dictionaries (templates that use user controls).</summary>
+        public SourceCatalog? Sources { get; set; }
+        public ICollection<PlaceholderInfo>? Placeholders { get; set; }
 
         internal Session(ResourceLoader owner, ResourceDictionary priv, PathResolver paths, TypeResolver tr, List<string> warnings, bool allowExternal, bool restrictive)
         {
@@ -155,7 +158,7 @@ internal sealed class ResourceLoader
             }
 
             var info = new FileInfo(full);
-            string key = full + (isApp ? "#app" : "") + (allowExternal ? "|asm" : "|no") + (restrictive ? "|r" : "|p");
+            string key = full + (isApp ? "#app" : "") + (allowExternal ? "|asm" : "|no") + (restrictive ? "|r" : "|p") + Sources?.Signature;
             if (owner.cache.TryGetValue(key, out var hit) && hit.Ticks == info.LastWriteTimeUtc.Ticks && hit.Length == info.Length)
             {
                 foreach (var n in hit.Nested) AddFile(n, depth + 1, false);
@@ -172,7 +175,7 @@ internal sealed class ResourceLoader
                 text = converted;
             }
 
-            var opts = new PreprocessOptions { AssignUids = false, PromoteDesign = false, TolerateUnknown = true, AllowExternalPack = allowExternal, AssemblyReason = AssemblyReason, WpfMajor = WpfMajor };
+            var opts = new PreprocessOptions { AssignUids = false, PromoteDesign = false, TolerateUnknown = true, AllowExternalPack = allowExternal, AssemblyReason = AssemblyReason, WpfMajor = WpfMajor, Sources = Sources, ContextRoot = paths.ProjectDir, Placeholders = Placeholders };
             var nested = new List<string>();
             var local = new List<string>();
             var outcome = XamlLoader.Load(

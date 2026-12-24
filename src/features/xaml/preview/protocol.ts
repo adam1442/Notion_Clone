@@ -21,6 +21,23 @@ export interface RenderOptions {
   emulateWpfMajor?: number;
 }
 
+/** A project type the host may expand from source when it cannot be loaded. */
+export interface SourceTypeInfo {
+  /** CLR full name. */
+  type: string;
+  assembly?: string;
+  kind: 'userControl' | 'control';
+  /** control: simple name of the first framework base class. */
+  base?: string;
+  /** userControl: the .xaml; control: the declaring .cs. */
+  file: string;
+  /** control: the project's Themes/Generic.xaml. */
+  theme?: string;
+  /** Project directory of the declaring project. */
+  root?: string;
+}
+export interface PlaceholderInfo { name: string; reason: 'unresolved' | 'undeclaredPrefix' | 'cycle' | 'depth' | 'size' | 'unreadable' | 'noStyle' }
+
 export interface RenderRequest {
   xamlText?: string;
   xamlPath?: string;
@@ -33,6 +50,11 @@ export interface RenderRequest {
   assemblyState?: 'off' | 'untrusted' | 'notBuilt';
   assemblyPaths?: string[];
   assemblyDirs?: string[];
+  sourceTypes?: SourceTypeInfo[];
+  /** Unsaved editor buffers of source files. */
+  sourceBuffers?: { path: string; text: string }[];
+  /** Directories the host may read source files from. */
+  projectDirs?: string[];
   width?: number;
   height?: number;
   dpi?: number;
@@ -74,6 +96,9 @@ export interface RenderResult {
   elementsTruncated?: boolean;
   sourceMap?: SourceSpan[];
   warnings?: string[];
+  /** Project files read (or tried) for source expansion. */
+  sourceFiles?: string[];
+  placeholders?: PlaceholderInfo[];
   elapsedMs?: number;
   restart?: boolean;
   hint?: string;

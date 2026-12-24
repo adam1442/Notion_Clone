@@ -1,3 +1,4 @@
+import { setSetting } from '@/features/settings/api';
 import { useEffect } from 'react';
 import { executeAction } from '@/actions/registry';
 import { platform } from '@/app/services';
@@ -90,8 +91,9 @@ function Problems({ path }: { path: string | null }) {
   const notice = useSession(path, (s) => s.notice);
   const csproj = useSession(path, (s) => s.buildCsproj);
   const status = useSession(path, (s) => s.status);
+  const action = useSession(path, (s) => s.action);
   const showError = error && status !== 'ok';
-  if (!showError && !warnings.length && !notice) return null;
+  if (!showError && !warnings.length && !notice && !action) return null;
   const go = (line?: number, col?: number): void => {
     if (path && line) void EditorService.openFile(path, { line, column: col ?? 1 });
   };
@@ -117,10 +119,20 @@ function Problems({ path }: { path: string | null }) {
           </div>
         </>
       )}
+      {action && path && (
+        <div className="xp-item" data-k="warn" style={{ cursor: 'default', gap: 6 }}>
+          <span className="msg">{action.text}</span>
+          {action.kind === 'enable' && (
+            <button className="btn" onClick={() => { setSetting('xaml.preview.loadAssemblies', true); sessionManager.refresh(path, 'manual'); }}>Load project assemblies</button>
+          )}
+          {action.kind === 'trust' && <button className="btn" onClick={() => sessionManager.refresh(path, 'manual')}>Confirm…</button>}
+          {action.kind === 'build' && <button className="btn" onClick={() => void sessionManager.buildThenPreview(path)}>Build then preview</button>}
+        </div>
+      )}
       {(notice || csproj) && (
         <div className="xp-item" data-k="warn" style={{ cursor: 'default' }}>
           <span className="msg">{notice}</span>
-          {csproj && path && <button className="btn" onClick={() => void sessionManager.buildThenPreview(path)}>Build then preview</button>}
+          {csproj && path && action?.kind !== 'build' && <button className="btn" onClick={() => void sessionManager.buildThenPreview(path)}>Build then preview</button>}
         </div>
       )}
       {warnings.length > 0 && (

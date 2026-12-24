@@ -1,9 +1,10 @@
 import { platform } from '@/app/services';
-import { dirname, join } from '@/platform/path';
+import { dirname, isUnder, join } from '@/platform/path';
 import { parseXaml } from '../parser/parse';
 import { fkey } from '../project/resources/resourceIndex';
 import type { WpfProject } from '../project/core/project';
 import type { PreviewBackground, RenderRequest } from './protocol';
+import { collectSourceTypes, indexReferenced } from './sourceTypes';
 import { pvLoadAssemblies, pvMaxSize, pvPromotion, pvThresholdKb } from './settings';
 import { confirmAssemblyTrust, isAssemblyTrusted } from './trust';
 
@@ -124,6 +125,31 @@ async function referencingDirs(csproj: string, askTrust: boolean, notes: string[
   return dirs;
 }
 
+/** Unsaved .xaml buffers of the project(s), other than the previewed file. */
+async function unsavedBuffers(p: WpfProject, path: string): Promise<{ path: string; text: string }[]> {
+  try {
+    const { getDocState, listDocs } = await import('@/features/editor/service/documents');
+    return listDocs()
+      .filter((d) => /\.xaml$/i.test(d.path) && fkey(d.path) !== fkey(path) && !d.model.isDisposed() && getDocState(d.path)?.dirty === true && p.roots.some((r) => isUnder(r.root, d.path, true)))
+      .map((d) => ({ path: d.path, text: d.model.getValue() }));
+  } catch {
+    return [];
+  }
+}
+
+/** Project UserControls / custom controls, so the host can show them without loading assemblies. */
+async function addSourceTypes(req: RenderRequest, p: WpfProject, path: string, text: string): Promise<void> {
+  if (!p.ready) {
+    const [{ getRuntime }, { fileIndex }] = await Promise.all([import('../project/runtime/service'), import('@/features/project/fileIndex')]);
+    const rt = getRuntime();
+    if (rt) await indexReferenced(p, text, fileIndex.files().filter((f) => /\.(xaml|cs)$/i.test(f) && !/(^|[/\\])(bin|obj)[/\\]/i.test(f)).map((f) => fileIndex.absolute(f)), (f) => rt.readText(f));
+  }
+  const sourceTypes = collectSourceTypes(p);
+  if (!sourceTypes.length) return;
+  const sourceBuffers = await unsavedBuffers(p, path);
+  Object.assign(req, { sourceTypes, projectDirs: p.roots.map((r) => r.root), ...(sourceBuffers.length ? { sourceBuffers } : {}) });
+}
+
 let tempDir: string | undefined;
 async function ensureTempDir(): Promise<string | undefined> {
   if (tempDir) return tempDir;
@@ -163,6 +189,9 @@ export async function buildRequest(path: string, text: string, view: ViewParams,
       for (const d of dicts) deps.add(fkey(d));
     } catch { notes.push('Could not resolve merged dictionaries; the host resolves them itself.'); }
     csproj = p.info.path;
+    try {
+      await addSourceTypes(req, p, path, text);
+    } catch { notes.push('Project controls could not be listed; they may show as placeholders.'); }
     if (pvLoadAssemblies()) {
       const trusted = (await isAssemblyTrusted(p.info.root)) || (opts.askTrust && (await confirmAssemblyTrust(p.info.root)));
       if (trusted) {
