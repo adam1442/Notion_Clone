@@ -51,8 +51,11 @@ const BINARY_PRECEDENCE: Record<string, number> = {
   '%': 10,
 };
 
+const MAX_CONDITION_DEPTH = 256;
+
 class CondParser {
   private index = 0;
+  private depth = 0;
 
   constructor(
     private readonly tokens: readonly Token[],
@@ -146,6 +149,16 @@ class CondParser {
   }
 
   private unary(live: boolean): Val {
+    // Parentheses and prefix operators recurse: bound it so a hostile `#if` cannot overflow the stack.
+    if (++this.depth > MAX_CONDITION_DEPTH) {
+      throw new CondFailure({ code: Codes.InvalidCondition, message: 'Conditional expression is nested too deeply', token: this.tokens[this.index] ?? null });
+    }
+    const value = this.operand(live);
+    this.depth--;
+    return value;
+  }
+
+  private operand(live: boolean): Val {
     const token = this.tokens[this.index];
     if (!token) {
       throw new CondFailure({ code: Codes.InvalidCondition, message: 'Unexpected end of conditional expression', token: this.tokens[this.index - 1] ?? null });

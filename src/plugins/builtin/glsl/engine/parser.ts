@@ -343,8 +343,11 @@ class Parser extends ExpressionParser {
       if (name) {
         this.declareType(name.name);
       }
-      members = this.parseMembers();
-      this.expectP('}', 'to close the struct');
+      if (this.enter()) {
+        members = this.parseMembers();
+        this.expectP('}', 'to close the struct');
+        this.leave();
+      }
     } else if (name === null) {
       this.reportExpected("'{' after 'struct'");
     }

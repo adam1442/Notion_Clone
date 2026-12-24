@@ -72,6 +72,10 @@ function isUnary(previous: Token | undefined): boolean {
   return previous.text === 'return' || previous.text === 'case' || previous.text === '(' || previous.text === '[' || previous.text === '{' || previous.text === ',' || previous.text === ';' || previous.text === '}' || BINARY.has(previous.text);
 }
 
+/** Deeper nesting keeps this indentation: otherwise the output (and memory) grows with the square of the depth. */
+const MAX_INDENT_DEPTH = 64;
+const clampDepth = (depth: number): number => Math.min(MAX_INDENT_DEPTH, Math.max(0, depth));
+
 export function formatEdits(text: string, partial: Partial<FormatOptions> = {}): TextEdit[] {
   const options = { ...DEFAULT_FORMAT, ...partial };
   const tokens = lex(text).tokens.filter((t) => t.kind !== 'eof');
@@ -160,7 +164,7 @@ export function formatEdits(text: string, partial: Partial<FormatOptions> = {}):
     if (token && !directive && (inParens || initializer || (!statementBoundary && value !== '{' && value !== '}' && value !== 'else'))) {
       depth += value === ')' && parens.length === 1 ? 0 : 1;
     }
-    let indent = unit.repeat(Math.max(0, depth));
+    let indent = unit.repeat(clampDepth(depth));
     if (directive && !options.indentDirectives) {
       indent = '';
     }
@@ -210,7 +214,7 @@ export function formatEdits(text: string, partial: Partial<FormatOptions> = {}):
         if (lines === 0) {
           replacement += previous || k > 0 ? ' ' : '';
         } else {
-          replacement += newline.repeat(Math.min(lines, options.maxBlankLines + 1)) + unit.repeat(Math.max(0, value === '}' ? depth + 1 : depth));
+          replacement += newline.repeat(Math.min(lines, options.maxBlankLines + 1)) + unit.repeat(clampDepth(value === '}' ? depth + 1 : depth));
         }
         replacement += comment[0];
         cursor = (comment.index ?? 0) + comment[0].length;

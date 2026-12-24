@@ -75,10 +75,14 @@ export abstract class ExpressionParser extends ParserBase {
     if (!this.isP('?')) {
       return test;
     }
+    if (!this.enter()) {
+      return this.makeError('Nesting is too deep', this.advance());
+    }
     this.advance();
     const consequent = this.parseExpression();
     this.expectP(':', 'in the conditional expression');
     const alternate = this.parseAssignment();
+    this.leave();
     return this.make<Expression & { kind: 'ConditionalExpression' }>('ConditionalExpression', mark, { test, consequent, alternate });
   }
 

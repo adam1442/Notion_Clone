@@ -77,10 +77,14 @@ export const Codes = {
 export type DiagnosticCode = (typeof Codes)[keyof typeof Codes];
 
 /** Collects diagnostics; the engine never throws, it reports. */
+export const MAX_DIAGNOSTICS_PER_PASS = 2000;
+
 export class DiagnosticBag {
   readonly items: Diagnostic[] = [];
 
   add(code: string, severity: Severity, message: string, fileId: number, range: TextRange, extra?: Partial<Diagnostic>): void {
+    // A broken generated file can produce one finding per token; more than this is noise the editor has to render.
+    if (this.items.length >= MAX_DIAGNOSTICS_PER_PASS) return;
     this.items.push({ code, severity, message, fileId, range, ...extra });
   }
 
