@@ -6,6 +6,7 @@ import { platform } from '@/app/services';
 import { toDisposable } from '@/core/disposable';
 import { registerDocBar } from '@/features/editor/ui/docBars';
 import { EditorService } from '@/features/editor/service/EditorService';
+import { clearExtraProblems } from '@/features/problems/extra';
 import { registerSettings } from '@/features/settings/registry';
 import { useTrust } from '@/features/trust/trustCore';
 import type { PluginContext } from '@/plugins/api/types';
@@ -162,6 +163,7 @@ export function startToolchain(ctx: PluginContext, monaco: typeof Monaco): void 
     unregister();
     service.cancelInstall();
     service.cancelBatch();
+    clearExtraProblems(service.BATCH_OWNER);
     validation?.dispose();
     validation = null;
     linking.dispose();

@@ -3,6 +3,7 @@ import { createElement } from 'react';
 import { platform } from '@/app/services';
 import { EditorService } from '@/features/editor/service/EditorService';
 import { chooseDialog, confirmDialog } from '@/features/project/dialogs';
+import { clearExtraProblems, setExtraProblems } from '@/features/problems/extra';
 import { getSetting } from '@/features/settings/api';
 import { checkTrust, isTrusted } from '@/features/trust/trustCore';
 import { basename, dirname, join } from '@/platform/path';
@@ -271,6 +272,7 @@ export async function workspaceShaders(root: string): Promise<string[]> {
   return out.sort();
 }
 
+export const BATCH_OWNER = 'glslang-batch';
 let batchAbort: AbortController | null = null;
 export const cancelBatch = (): void => batchAbort?.abort();
 
@@ -280,6 +282,7 @@ async function batch(title: string, spv: boolean): Promise<void> {
   if (batchAbort) return showTools('validation');
   const controller = (batchAbort = new AbortController());
   showTools('validation');
+  clearExtraProblems(BATCH_OWNER);
   const rows: BatchRow[] = [];
   try {
     const files = await workspaceShaders(root);
@@ -294,6 +297,18 @@ async function batch(title: string, spv: boolean): Promise<void> {
       if (outcome.cancelled) break;
       const errors = outcome.diagnostics.filter((d) => d.severity === 'error');
       const warnings = outcome.diagnostics.length - errors.length;
+      // Open shaders already list their findings through the live validator.
+      if (!EditorService.getModel(path)) {
+        for (const file of new Set(outcome.diagnostics.map((d) => d.path))) {
+          setExtraProblems(
+            BATCH_OWNER,
+            file,
+            outcome.diagnostics
+              .filter((d) => d.path === file)
+              .map((d, i) => ({ id: `${BATCH_OWNER}:${file}:${i}`, source: 'glslang' as const, severity: d.severity, code: 'glslang', message: d.message, path: file, line: d.line, column: d.column, endLine: d.line, endColumn: d.endColumn })),
+          );
+        }
+      }
       rows.push({
         path,
         ok: outcome.ok,

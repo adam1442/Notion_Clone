@@ -14,6 +14,8 @@ export interface ToolRun {
   timeoutMs?: number;
   maxBytes?: number;
   signal?: AbortSignal;
+  /** The shader behind a temporary input file, for links in the output log. */
+  sourcePath?: string;
 }
 
 export interface ToolResult {

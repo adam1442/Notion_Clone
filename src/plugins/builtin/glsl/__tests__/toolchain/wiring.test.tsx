@@ -82,6 +82,26 @@ describe('toolchain wiring', () => {
     model.dispose();
   });
 
+  it('links output lines to the shader and runs a workspace batch into Problems', async () => {
+    const { outputPath } = await import('../../app/toolchain/env');
+    const run = { cwd: 'C:/w', sourcePath: 'C:/w/a.frag' };
+    expect(outputPath(run, 'C:/data/tmp/x/input.frag')).toBe('C:/w/a.frag');
+    expect(outputPath(run, './lib/common.glsl')).toBe('C:/w/lib/common.glsl');
+    expect(outputPath(run, 'D:\\other\\b.glsl')).toBe('D:/other/b.glsl');
+    expect(outputPath({}, 'x.frag')).toBeUndefined();
+
+    const { useWorkspace } = await import('@/state/workspace.store');
+    const { useExtraProblems } = await import('@/features/problems/extra');
+    const { validateAll } = await import('../../app/toolchain/service');
+    await platform().fs.mkdir('/batch/bin', true);
+    for (const file of ['/batch/one.frag', '/batch/bin/skipped.frag', '/batch/notes.txt']) await platform().fs.writeBytes(file, new TextEncoder().encode('#version 460\nvoid main() {}\n'));
+    useWorkspace.setState({ root: '/batch' });
+    useTrust.setState({ trusted: true });
+    await validateAll();
+    expect(useTools.getState().batch).toMatchObject({ done: 1, total: 1, running: false, rows: [{ path: '/batch/one.frag', ok: false }] });
+    expect(Object.keys(useExtraProblems.getState().owners['glslang-batch'] ?? {})).toHaveLength(1);
+  });
+
   it('renders every tab of the Shader Tools window and the preview without WebGL', async () => {
     (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     (globalThis as unknown as Record<string, unknown>).IntersectionObserver = class {

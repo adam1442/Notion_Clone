@@ -106,7 +106,7 @@ export async function compileShader(
     const request = { stage: source.stage, target, input, output, includeDirs: ['.', ...settings.includeDirs], defines: settings.defines, debug: o.debug, spirvVal: settings.spirvVal };
     const command = glslang?.path ?? glslc!.path;
     const args = glslang ? glslangArgs(request) : glslcArgs({ ...request, output: output ?? join(dir, 'output.spv') });
-    const result: ToolResult = await ctx.runner.run({ command, args, cwd: dirname(source.path), timeoutMs: settings.timeoutMs, signal: o.signal });
+    const result: ToolResult = await ctx.runner.run({ command, args, cwd: dirname(source.path), sourcePath: source.path, timeoutMs: settings.timeoutMs, signal: o.signal });
     const failure = failureOf(glslang ? 'glslang' : 'glslc', result);
     const output_ = `${result.stdout}${result.stderr}`.split(input).join(source.path);
     const found = parseToolOutput(`${result.stdout}\n${result.stderr}`);

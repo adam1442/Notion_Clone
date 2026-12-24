@@ -23,6 +23,14 @@ import { appendOutput, useTools } from './store';
 
 export const toolPathKey = (id: ToolId): string => `glsl.tools.${id.replace(/-(\w)/g, (_, c: string) => c.toUpperCase())}Path`;
 
+/** File a tool message points at: the shader itself for the temporary input, else relative to the shader's folder. */
+export function outputPath(run: Pick<ToolRun, 'cwd' | 'sourcePath'>, file: string | null): string | undefined {
+  if (file === null || !run.sourcePath) return undefined;
+  const printed = file.replace(/\\/g, '/');
+  if (/^\d+$/.test(printed) || /(^|\/)input\.[a-z]+$/.test(printed)) return run.sourcePath;
+  return /^([A-Za-z]:|\/)/.test(printed) ? printed : join(run.cwd ?? '', printed.replace(/^\.\//, ''));
+}
+
 function logRun(run: ToolRun, result: ToolResult): void {
   const name = run.command.slice(run.command.lastIndexOf('/') + 1);
   const text = `${result.stdout}\n${result.stderr}`.split('\n').filter((l) => l.trim());
@@ -30,7 +38,10 @@ function logRun(run: ToolRun, result: ToolResult): void {
     { kind: 'command', text: `${name} ${run.args.map((a) => (/\s/.test(a) ? `"${a}"` : a)).join(' ')}  (${result.ms} ms, exit ${result.code ?? '—'})` },
     ...text.slice(0, 200).map((line) => {
       const found = parseToolOutput(line)[0];
-      return { kind: found?.severity === 'error' ? ('error' as const) : ('out' as const), text: line };
+      const path = found?.line ? outputPath(run, found.file) : undefined;
+      // The temporary file name means nothing to the user: show the shader.
+      const shown = path && found?.file ? line.replace(found.file, path) : line;
+      return { kind: found?.severity === 'error' ? ('error' as const) : ('out' as const), text: shown, path, line: path ? found!.line : undefined };
     }),
   ]);
 }
@@ -61,7 +72,11 @@ export function onToolsChanged(listener: () => void): () => void {
   return () => void listeners.delete(listener);
 }
 
+let detectAgain = false;
+
 export function detectTools(): Promise<void> {
+  // A request during a running detection (a tool path changed) must not be answered with the old paths.
+  if (detection) detectAgain = true;
   detection ??= (async () => {
     useTools.setState({ detecting: true });
     try {
@@ -74,6 +89,10 @@ export function detectTools(): Promise<void> {
       useTools.setState({ detecting: false });
       detection = null;
       for (const listener of listeners) listener();
+      if (detectAgain) {
+        detectAgain = false;
+        void detectTools();
+      }
     }
   })();
   return detection;
