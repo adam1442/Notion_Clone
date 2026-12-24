@@ -1,13 +1,13 @@
 # PROGRESS
 
 ## Plugin platform — Agent 07: GLSL semantics and language service (2026-12-24)
-* ✅ engine-only (not wired into the app): built-in catalog, type checker, diagnostics, language-service logic, formatter; 3379 GLSL tests including a glslang differential oracle. Details: `docs/plugins/glsl/{SERVICE,DIAGNOSTICS,CATALOG}.md`, `docs/plugins/HANDOFF.md`.
+* ✅ engine-only (not wired into the app): built-in catalog, type checker, diagnostics, language-service logic, formatter; 3379 GLSL tests including a glslang differential oracle. Details: `docs/plugins/glsl/{SERVICE,DIAGNOSTICS,CATALOG}.md`, `docs/history/plugin-program/HANDOFF.md`.
 * 🟡 cold completion on 5 000 lines ≈ 210 ms (target 120 ms); some extension built-ins not modelled; no editor integration yet (Agent 08).
 
 **Marker legend (Agent 10A, kept by 10B–10J):** ✅ implemented, wired, type-checks, builds and verified (evidence on the line) · 🟡 partial — the line says precisely what is missing · ❌ not started · ⏭ cannot be completed in the web preview, needs the desktop backend (the line names the dependency; see docs/TAURI_HANDOFF.md) · ⛔ dropped by an explicit decision (reason in DECISIONS.md). Older lines that say “✅/🟡” mean “works, some parts unverified”; read their text. Evidence harness: `node scripts/audit.mjs` (needs `npm i --no-save jsdom`) and `node scripts/smoke-ui.mjs`.
 
 ## Plugin platform — Agent 01: baseline audit, CI repair, test/verify tooling (2026-12-23)
-* ✅ `ci-check` was invalid YAML (zero-job runs) → rewritten, validated by `scripts/validate-workflows.mjs` + actionlint, now runs on feature branches/PRs; green on `feature/plugin-platform` (see `docs/plugins/HANDOFF.md` for run URLs).
+* ✅ `ci-check` was invalid YAML (zero-job runs) → rewritten, validated by `scripts/validate-workflows.mjs` + actionlint, now runs on feature branches/PRs; green on `feature/plugin-platform` (see `docs/history/plugin-program/HANDOFF.md` for run URLs).
 * ✅ `tsc --noEmit` = 0 errors (dead `xaml/preview/controller.ts` removed, plus 3 more provably dead files); `npm run verify` (≈40 s), vitest 4.0.18, `scripts/gh-ci.mjs`, build stamp in About.
 * 🟡 not verified: anything on Windows / in a browser; the app was not started. Details: `docs/plugins/{AUDIT,BASELINE,HANDOFF}.md`.
 
@@ -1166,7 +1166,7 @@ The global `usePreview` store / `previewController` singleton are replaced by a 
 C# 14/15 tolerant declaration index (union/closed/extension blocks/field/with), Monarch keywords, LangVersion 14/15; Rider-class XAML inspections (`xaml.inspections.*`) with Alt+Enter fixes and intentions (virtualization killers, redundant attributes/containers, duplicate Name/Setter, BasedOn cycles, unused resources, Click→Command, Create command, binding intentions); SDK/runtime parsers (`features/dotnet/sdkRuntime.ts`); perf budget + duplicate-id scripts; acceptance pack. See `docs/wpf-roadmap/HANDOFF-W5.md`.
 
 ## Plugin platform — Agent 02 (core)
-Plugin host, `.kplugin` packaging (fflate), storage with crash repair, lifecycle/activation/dependencies/error budget, Tier A/B/C runtimes (Tier C = sandboxed blob worker over RPC), dynamic language registry + live re-detection, Monaco bridge, API v1 docs. 496 unit tests. No UI yet (Agent 03). Details: `docs/plugins/HANDOFF.md`.
+Plugin host, `.kplugin` packaging (fflate), storage with crash repair, lifecycle/activation/dependencies/error budget, Tier A/B/C runtimes (Tier C = sandboxed blob worker over RPC), dynamic language registry + live re-detection, Monaco bridge, API v1 docs. 496 unit tests. No UI yet (Agent 03). Details: `docs/history/plugin-program/HANDOFF.md`.
 
 ## Plugin platform — Agent 03 (Plugin Manager UI)
 Settings ▸ Plugins (installed list with query language, detail pane, install review, uninstall/disable with dependents, runtime log), commands/menu/status widget, safe Markdown renderer with XSS corpus, catalog seam + Marketplace/Updates UI (tested with a fake source), sample `.kplugin` packages + generator script.

@@ -54,4 +54,4 @@ Feature registrations, in order: `trust`, `updates`, `spell`, `explorer`, `git`,
 ## Not measured (and why)
 
 Startup time in a real WebView2, memory of the running app, Monaco load time: no browser/Windows in the sandbox. `docs/WINDOWS_TEST_CHECKLIST.md`
-and `docs/plugins/HANDOFF.md` list what a human must time on Windows.
+and `docs/history/plugin-program/HANDOFF.md` list what a human must time on Windows.

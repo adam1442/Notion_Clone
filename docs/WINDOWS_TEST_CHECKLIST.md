@@ -59,7 +59,7 @@ Prerequisites: .NET SDK 9 (and optionally 8), Git for Windows, PowerShell 7 (opt
 38. [ ] Status bar memory indicator shows app + children (language server, shells). "Free Memory" lowers it; "Restart Language Server" brings the server RSS back down.
 39. [ ] 30 min idle with solution + server + 2 terminals: app < 600 MB total on the weak laptop (note actual numbers).
 
-## 9. Context menus (also see `#/dev/menus` in a dev build)
+## 9. Context menus
 40. [ ] Right-click: editor, tab, breadcrumbs, gutter, Explorer (solution / project / folder / file / package), tool-window header, stripe button, terminal tab and body, Problems / Build rows, Run console, Find results, Git log / changes / branches, status bar widgets, Welcome recent list: each opens one polished menu, Esc closes, focus returns.
 41. [ ] Shift+F10 and the Menu key open the menu of the focused row/tab/field; Alt+letter activates a mnemonic; underlines appear with Alt.
 42. [ ] Menu longer than the screen (Settings gear at 150 % DPI on a 768 px screen): chevrons scroll it. Submenu near the right/bottom edge flips.
@@ -266,7 +266,7 @@ Prepare three tiny solutions: xUnit (`[Fact]`, `[Theory]+[InlineData]`, one fail
 9. Clean output with the output folder outside the project: log line says it was not cleaned by Kekenik.
 10. History: publish twice; *History* section shows both rows (size/time); restart the app, history persists.
 ### .resx
-11. Open `Strings.resx` (demo: Shop.Wpf/Properties) — grid opens; **XML** toggles to text and back. Edit a value, wait ~1 s: “Saved”, file changed only on that line (`git diff`), BOM/CRLF unchanged. Local History has an entry “Edit resources”.
+11. Open `Strings.resx` (any WPF project) — grid opens; **XML** toggles to text and back. Edit a value, wait ~1 s: “Saved”, file changed only on that line (`git diff`), BOM/CRLF unchanged. Local History has an entry “Edit resources”.
 12. fa/en round trip: **Add culture…** `fa`; type Persian values (RTL text displays correctly in the cell, columns stay LTR); “Only missing” filter; save; open `Strings.fa.resx` as XML and check UTF-8 text; reopen app.
 13. CSV: Export, open in Excel (Persian text readable thanks to the BOM, delimiter matches your locale), edit, Import — values land in the right culture columns. Paste 3 rows copied from Excel.
 14. Rename a key with usages in a `.cs` and a `.xaml` file: preview dialog lists both; confirm; build succeeds.
@@ -468,7 +468,7 @@ Run “Hot Reload: Run Pattern Self-Checks” and “Binding Errors: Run Parser 
 Do each test in **Islands Dark and Islands Light**, at Windows scaling **100 %, 125 %, 150 %** (and once at 200 %).
 * 32-1 **Menu crispness:** right-click in the editor. Borders, separators and text must be sharp (no blurry or doubled 1 px lines, no half-pixel text). Icons 16 px aligned in one column, labels aligned even where an item has no icon.
 * 32-2 **Menu anatomy:** editor menu has ≤ 12 top-level rows; “Persian Text ▸” holds the two Persian helpers; shortcuts right-aligned and dim; disabled rows dimmed (no hover); open any menu with a checked item (View ▸ Tool Windows) — check mark in the icon column, no extra empty column.
-* 32-3 **Open speed:** open a 100-item menu (Settings ▸ Tool Windows or Search Everywhere filter menus, or `#/dev/ui-kit` ▸ “More”): it must appear instantly (< 50 ms). In DevTools (F12 with Advanced ▸ Enable DevTools) run `__kkMenuPerf()` and write the numbers into UI_GUIDE.md.
+* 32-3 **Open speed:** open a 100-item menu (Settings ▸ Tool Windows or Search Everywhere filter menus): it must appear instantly (< 50 ms). In DevTools (F12 with Advanced ▸ Enable DevTools) run `__kkMenuPerf()` and write the numbers into UI_GUIDE.md.
 * 32-4 **Submenu hover bridge:** open Explorer ▸ New ▸ …; move the pointer *diagonally* from the item toward the submenu across the rows below — the submenu must stay open; hovering a different row without heading for the submenu switches after ≈ 120 ms; near the right window edge the submenu flips to the left.
 * 32-5 **Keyboard:** arrows/Home/End/PageUp/PageDown, Right opens, Left/Esc closes one level, Enter/Space runs, **single letters** run `&`-mnemonic items (main menu ▸ File ▸ press the underlined letter), other letters type-ahead, Alt shows the underlines, Shift+F10 / Menu key opens at the focused element, focus returns to the opener after Esc.
 * 32-6 **Long menus:** with the window ~500 px high, open the editor menu: chevrons appear, hover scrolls, nothing overflows the window; menus with > 12 entries show the filter field and typing filters.
@@ -484,7 +484,7 @@ Do each test in **Islands Dark and Islands Light**, at Windows scaling **100 %, 
 
 ## WPF roadmap W1 — XAML typing (needs the real desktop app / WebView2)
 Everything below was proven in headless Chromium 161 + Monaco 0.58 and in the simulator; WebView2 (Windows) is UNVERIFIED.
-1. [ ] Open `#/dev/xaml-typing` (dev route; in the desktop app via the dev menu or by setting the hash) → the table must end with **ALL PASSED**.
+1. [ ] (Automated: `node scripts/run-wpf-roadmap-checks.mjs`, suite *W1 typing harness*.)
 2. [ ] In a `.xaml` file type `<Grid` then `>` → `</Grid>` appears after the caret; Ctrl+Z once removes both `>` and `</Grid>`.
 3. [ ] Put the caret in `Button` of `<Button>…</Button>`, **immediately** type `x` (no pause) → both tags show `Buttonx`; Ctrl+Z once reverts both. Repeat from the end tag.
 4. [ ] Select the whole name with a double-click and type `Border` → both tags renamed (also for `local:Foo` and `Grid.RowDefinitions`).
@@ -520,7 +520,7 @@ Everything below was proven in headless Chromium 161 + Monaco 0.58 and in the si
 9. First `Fonts` completion after opening the preview: list contains the user/project fonts; the cache file `xaml-catalog\fonts.json` appears in the app-data folder.
 
 
-## WPF roadmap W4 — preview sessions & design surface (browser: `#/dev/xaml-preview`; Windows for the host items)
+## WPF roadmap W4 — preview sessions & design surface (Windows)
 1. Open two `.xaml` files; in each tab click **Split** (top-right `Code | Split | Design`). Zoom one to 200 %, change its background/size, click an element in it → the other tab's picture, zoom and selection are unchanged. Switch tabs back and forth: each pane shows its own state instantly (no re-render when the file is unchanged).
 2. Close a tab and reopen it: layout (Split/Design, side/stacked, pane width), zoom, size, DPI, background, theme/flow/culture are restored. Restart the IDE: same.
 3. Rename a `.xaml` in the Explorer while its tab shows a split preview: the pane keeps its picture/zoom, re-renders under the new name; no leftover pane for the old name.

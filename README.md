@@ -131,7 +131,7 @@ npm ci
 npm run dev
 ```
 
-This starts the Vite browser preview. It uses the web platform implementation and simulated/in-memory services; it is useful for frontend development, but it is not a replacement for testing native Windows functionality.
+This starts the frontend alone in a browser. Files and settings live in memory / browser storage; anything that needs a program (terminal, build, Git, language server, debugger) requires the desktop app. It is useful for UI work, not a replacement for testing on Windows.
 
 ### Run the native desktop application
 
