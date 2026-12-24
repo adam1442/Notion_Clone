@@ -6,7 +6,7 @@ import { platformReady } from '@/app/services';
 import { APP_VERSION } from '@/app/version';
 import { getSetting, setSetting } from '@/features/settings/api';
 import { join } from '@/platform/path';
-import { compareVersions, getPluginHost, inspectPluginPackage, usePluginStore, type InspectedPackage, type PluginRecord } from '@/plugins';
+import { compareVersions, getPluginHost, inspectPluginPackage, usePluginStore, type InspectedPackage } from '@/plugins';
 import { Marketplace } from '@/plugins/catalog/marketplace';
 import { DEFAULT_REGISTRY_URL, RegistryClient, resolveRegistrySources, type CatalogItem, type RegistrySource } from '@/plugins/catalog/client';
 import { runInstall, type InstallDeps, type InstallOutcome, type InstallProgress, type ConsentDecision, type ConsentRequest } from '@/plugins/install/pipeline';

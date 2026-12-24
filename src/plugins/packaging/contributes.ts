@@ -3,7 +3,7 @@ import { svgProblems } from './images';
 import {
   at, isRecord, Issues, packagePathProblem, readNumber, readString, readStringArray, warnUnknown, type Json,
 } from './validation';
-import { CONTRIBUTION_POINTS, type ConfigurationProperty, type Contributes, type PluginKind } from './manifestTypes';
+import { CONTRIBUTION_POINTS, type Contributes, type PluginKind } from './manifestTypes';
 
 const LANG_ID = /^[a-z][a-z0-9_-]{0,39}$/;
 const COMMAND_ID = /^[A-Za-z][A-Za-z0-9_.-]{1,79}$/;

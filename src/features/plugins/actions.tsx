@@ -19,7 +19,6 @@ const PLUGINS_PAGE = ['Plugins'];
 const KPLUGIN_EXTENSION = /\.kplugin$/i;
 
 const errorText = (e: unknown): string => (e instanceof Error ? e.message : String(e));
-const nameOf = (id: string): string => usePluginStore.getState().plugins.find((p) => p.id === id)?.manifest.displayName ?? id;
 
 export interface ShowOptions {
   id?: string;

@@ -4,10 +4,6 @@ import type { GlslSymbol } from '../engine';
 
 const V = '#version 450\n';
 
-function symbolsNamed(source: string, name: string): GlslSymbol[] {
-  return analyze(source).bind.symbols.filter((symbol) => symbol.name === name);
-}
-
 function codesOf(source: string): string[] {
   return analyze(source)
     .diagnostics.filter((d) => d.severity !== 'hint')
