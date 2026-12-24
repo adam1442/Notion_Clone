@@ -37,13 +37,15 @@ export interface KPluginContents {
   warnings: Issue[];
 }
 
-interface CentralEntry {
+export interface CentralEntry {
   name: string;
   isDir: boolean;
   method: number;
   crc: number;
   compressed: number;
   size: number;
+  /** Offset of the local file header. */
+  offset: number;
 }
 
 const EOCD_SIGNATURE = 0x06054b50;
@@ -69,7 +71,7 @@ export function crc32(data: Uint8Array): number {
 }
 
 /** Parses the central directory ourselves: fflate does not expose symlink bits, duplicates or the declared CRC. */
-function readCentralDirectory(bytes: Uint8Array, limits: KPluginLimits, issues: Issues): CentralEntry[] {
+export function readCentralDirectory(bytes: Uint8Array, limits: KPluginLimits, issues: Issues): CentralEntry[] {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   let eocd = -1;
   for (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 22 - 0xffff); i--) {
@@ -117,6 +119,7 @@ function readCentralDirectory(bytes: Uint8Array, limits: KPluginLimits, issues: 
     const extraLen = view.getUint16(pos + 30, true);
     const commentLen = view.getUint16(pos + 32, true);
     const externalAttrs = view.getUint32(pos + 38, true);
+    const offset = view.getUint32(pos + 42, true);
     const rawName = bytes.subarray(pos + 46, pos + 46 + nameLen);
     pos += 46 + nameLen + extraLen + commentLen;
     // Same rule as fflate: UTF-8 only when bit 11 is set, otherwise Latin-1.
@@ -147,7 +150,7 @@ function readCentralDirectory(bytes: Uint8Array, limits: KPluginLimits, issues: 
       if (size > 1024 * 1024 && compressed > 0 && size / compressed > limits.maxRatio) issues.error(name, 'compression ratio is suspiciously high (zip bomb?)');
       totalSize += size;
     }
-    entries.push({ name, isDir, method, crc, compressed, size });
+    entries.push({ name, isDir, method, crc, compressed, size, offset });
   }
   if (totalSize > limits.maxUncompressedBytes) issues.error('', `archive expands to ${totalSize} bytes (limit ${limits.maxUncompressedBytes})`);
   return entries;

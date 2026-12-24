@@ -1,5 +1,6 @@
 // The worker side of the GLSL plugin: document store, analysis cache and every language feature, converted to
 // Monaco-shaped data. It has no DOM and no Monaco, so tests drive it directly with plain messages.
+import { reflectShader } from '../engine/service/reflect';
 import { SEMANTIC_LEGEND } from '@/features/editor/monaco/semanticLegend';
 import {
   analyzeProgram, analyzeSemantics, codeActions, colorPresentations, colors, completionsAt, convertToModern,
@@ -405,6 +406,8 @@ export class GlslServer {
         return documentSymbols(model)
           .filter((s) => s.kind === 'function' && !s.entry)
           .map((s) => ({ range: range(s.selectionRange.start, s.selectionRange.end), count: referencesAt(model, s.selectionRange.start, false).length }));
+      case 'reflect':
+        return reflectShader(model);
       case 'program': {
         const siblings = (p.files ?? []).map((f) => {
           const open = [...this.docs.values()].find((d) => d.path === f.path);
