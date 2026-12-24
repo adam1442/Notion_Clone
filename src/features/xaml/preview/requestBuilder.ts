@@ -59,10 +59,26 @@ const exists = async (path: string): Promise<number | null> => {
   }
 };
 
-/** Newest bin/<Debug|Release>/<tfm>/<assembly>.dll, else `dotnet msbuild -getProperty:TargetPath`. */
-export async function findOutputAssembly(root: string, assembly: string, csproj: string): Promise<string | null> {
+/** `win-x64`, `win10-arm64`, `linux-x64`, …: the extra folder a RuntimeIdentifier adds below the target framework. */
+const RID_DIR = /^(win|linux|osx)[0-9.]*(-[a-z0-9]+)+$/i;
+
+/**
+ * Newest bin/<Debug|Release>/<tfm>[/<rid>] output, else `dotnet msbuild -getProperty:TargetPath` (unless `msbuild` is false).
+ * Inside one folder `<assembly>.dll` always wins: on .NET (Core) the `.exe` next to it is the native apphost (often newer
+ * than the dll) and cannot be loaded. The `.exe` is the managed assembly only when there is no dll (.NET Framework).
+ */
+export async function findOutputAssembly(root: string, assembly: string, csproj: string, msbuild = true): Promise<string | null> {
   const fs = platform().fs;
   let best: { path: string; m: number } | null = null;
+  const consider = async (dir: string): Promise<void> => {
+    for (const ext of ['.dll', '.exe']) {
+      const f = join(dir, `${assembly}${ext}`);
+      const m = await exists(f);
+      if (m === null) continue;
+      if (!best || m > best.m) best = { path: f, m };
+      return;
+    }
+  };
   for (const cfg of ['Debug', 'Release']) {
     let entries;
     try {
@@ -72,20 +88,40 @@ export async function findOutputAssembly(root: string, assembly: string, csproj:
     }
     for (const e of entries) {
       if (e.kind !== 'dir') continue;
-      for (const ext of ['.dll', '.exe']) {
-        const f = join(e.path, `${assembly}${ext}`);
-        const m = await exists(f);
-        if (m !== null && (!best || m > best.m)) best = { path: f, m };
+      await consider(e.path);
+      for (const sub of await fs.readDir(e.path).catch(() => [])) {
+        if (sub.kind === 'dir' && RID_DIR.test(sub.name)) await consider(sub.path);
       }
     }
   }
-  if (best) return best.path;
+  const found = best as { path: string; m: number } | null;
+  if (found) return found.path;
+  if (!msbuild) return null;
   try {
     const r = await platform().process.run({ command: 'dotnet', args: ['msbuild', csproj, '-getProperty:TargetPath', '-nologo'], cwd: root, timeoutMs: 25_000 });
     const p = r.stdout.trim().split(/\r?\n/).pop()?.trim();
     if (r.code === 0 && p && (await exists(p)) !== null) return p.replace(/\\/g, '/');
   } catch { /* dotnet not available */ }
   return null;
+}
+
+/**
+ * A class library's own output usually lacks its NuGet dependencies. Offers the output folders of workspace projects that
+ * reference it. Each folder belongs to another project, so it needs that project's own assembly confirmation.
+ */
+async function referencingDirs(csproj: string, askTrust: boolean, notes: string[]): Promise<string[]> {
+  const dirs: string[] = [];
+  try {
+    const { referencingProjects } = await import('./referencers');
+    for (const r of await referencingProjects(csproj)) {
+      if (dirs.length >= 3) break;
+      const out = await findOutputAssembly(r.root, r.assembly, r.path, false);
+      if (!out) continue;
+      if ((await isAssemblyTrusted(r.root)) || (askTrust && (await confirmAssemblyTrust(r.root)))) dirs.push(dirname(out));
+      else notes.push(`Dependencies from the output of ${r.assembly} are not used (that project was not confirmed).`);
+    }
+  } catch { /* the project model is unavailable: the host reports missing dependencies by name */ }
+  return dirs;
 }
 
 let tempDir: string | undefined;
@@ -108,7 +144,7 @@ export async function buildRequest(path: string, text: string, view: ViewParams,
   const notes: string[] = [];
   const max = pvMaxSize();
   const req: RenderRequest = {
-    xamlText: text, xamlPath: path, loadAssemblies: false, trusted: false, dpi: Math.round(96 * view.dpi / 100), background: 'transparent',
+    xamlText: text, xamlPath: path, loadAssemblies: false, trusted: false, assemblyState: 'off', dpi: Math.round(96 * view.dpi / 100), background: 'transparent',
     width: view.width ? Math.min(max, view.width) : undefined, height: view.height ? Math.min(max, view.height) : undefined,
     options: { promoteDesignAttributes: pvPromotion(), tolerateUnknownTypes: true, assignUids: true, pngInlineLimitKb: pvThresholdKb(), tempDir: await ensureTempDir() },
   };
@@ -131,12 +167,18 @@ export async function buildRequest(path: string, text: string, view: ViewParams,
       const trusted = (await isAssemblyTrusted(p.info.root)) || (opts.askTrust && (await confirmAssemblyTrust(p.info.root)));
       if (trusted) {
         const dll = await findOutputAssembly(p.info.root, p.info.assembly, p.info.path);
-        if (dll) Object.assign(req, { loadAssemblies: true, trusted: true, assemblyPaths: [dll], assemblyDirs: [dirname(dll)] });
-        else {
+        if (dll) {
+          const assemblyDirs = [dirname(dll), ...(await referencingDirs(p.info.path, opts.askTrust, notes))];
+          Object.assign(req, { loadAssemblies: true, trusted: true, assemblyState: undefined, assemblyPaths: [dll], assemblyDirs });
+        } else {
+          req.assemblyState = 'notBuilt';
           needsBuild = true;
           notes.push('Project assemblies are not built yet.');
         }
-      } else notes.push('Project assemblies are not loaded (workspace not confirmed).');
+      } else {
+        req.assemblyState = 'untrusted';
+        notes.push('Project assemblies are not loaded (workspace not confirmed).');
+      }
     }
   } else notes.push('No WPF project found for this file; rendering with the file only.');
   return { req, deps, needsBuild, csproj, notes };
