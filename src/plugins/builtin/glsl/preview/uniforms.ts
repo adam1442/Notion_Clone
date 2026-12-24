@@ -51,7 +51,7 @@ export function parseUniforms(text: string): UniformControl[] {
   const seen = new Set<string>();
   code.forEach((line, index) => {
     const m = /^\s*(?:layout\s*\([^)]*\)\s*)?uniform\s+(?:(?:highp|mediump|lowp)\s+)?(\w+)\s+([^;]+);/.exec(line);
-    if (!m || !(m[1] in SIZES)) return;
+    if (!m || !Object.hasOwn(SIZES, m[1])) return;
     const type = m[1];
     const size = SIZES[type];
     // Annotations: the rest of this line, else a comment-only line directly above.
@@ -74,7 +74,7 @@ export function parseUniforms(text: string): UniformControl[] {
       const min = bounds[0] ?? Math.min(0, ...value);
       const max = bounds[1] ?? Math.max(integer ? 10 : 1, ...value);
       const step = bounds[2] ?? (integer ? 1 : (max - min) / 200);
-      const auto = AUTO[name];
+      const auto = Object.hasOwn(AUTO, name) ? AUTO[name] : undefined;
       const isAuto = (auto === 'time' && type === 'float') || ((auto === 'resolution' || auto === 'mouse') && (type === 'vec2' || (auto === 'mouse' && type === 'vec4') || (auto === 'resolution' && type === 'vec3')));
       const kind: ControlKind = size === 0 ? 'texture' : isAuto ? 'auto' : type === 'bool' ? 'checkbox' : /@color\b/.test(note) && (type === 'vec3' || type === 'vec4') ? 'color' : /@pad\b/.test(note) && type === 'vec2' ? 'pad' : 'slider';
       out.push({ name, type, kind, size, integer, min, max, step, value, ...(isAuto ? { source: auto } : {}) });
@@ -90,5 +90,5 @@ export const fromHex = (hex: string): number[] => [1, 3, 5].map((i) => parseInt(
 
 /** Keeps the values the user already set for uniforms that still exist with the same size. */
 export function mergeValues(controls: readonly UniformControl[], previous: Record<string, number[]>): Record<string, number[]> {
-  return Object.fromEntries(controls.filter((c) => c.size > 0).map((c) => [c.name, previous[c.name]?.length === c.size ? previous[c.name] : c.value]));
+  return Object.fromEntries(controls.filter((c) => c.size > 0).map((c) => [c.name, Object.hasOwn(previous, c.name) && previous[c.name].length === c.size ? previous[c.name] : c.value]));
 }
