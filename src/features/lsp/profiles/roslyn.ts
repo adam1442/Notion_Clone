@@ -6,6 +6,7 @@ import { platformReady } from '@/app/services';
 import { roslynOptions, stripLanguagePrefix } from './roslynConfig';
 import { buildLegendMap, ROSLYN_TOKEN_TYPES } from '../semanticLegend';
 import type { ProfileContext, ServerProfile } from './types';
+import type { WorkspaceDescriptor } from '../types';
 
 /** Fired when Roslyn reports projects that need `dotnet restore` (agent 5 wires this to DotnetService). */
 export const roslynEvents = { projectNeedsRestore: new Emitter<string[]>() };
@@ -31,6 +32,9 @@ async function findProjects(root: string): Promise<string[]> {
   await walk(root, 0);
   return found;
 }
+
+/** Folder workspaces in which projects were found and opened. */
+const foldersWithProjects = new WeakSet<WorkspaceDescriptor>();
 
 /**
  * Roslyn language server (Microsoft.CodeAnalysis.LanguageServer). ALL server-specific strings live in this file.
@@ -64,8 +68,12 @@ export const roslynProfile: ServerProfile = {
     else if (kind === 'project' && entryFile) client.notify('project/open', { projects: [toFileUri(entryFile)] });
     else {
       const projects = await findProjects(root);
-      if (projects.length) client.notify('project/open', { projects: projects.map(toFileUri) });
-      else client.signalReady();
+      if (projects.length) {
+        foldersWithProjects.add(ctx.workspace);
+        // The server may already have asked for its configuration: make it ask again before the projects load.
+        client.notify('workspace/didChangeConfiguration', { settings: null });
+        client.notify('project/open', { projects: projects.map(toFileUri) });
+      } else client.signalReady();
     }
   },
   registerHandlers(client) {
@@ -80,7 +88,9 @@ export const roslynProfile: ServerProfile = {
     });
   },
   settings(section, ctx) {
-    const v = roslynOptions(ctx.settings)[stripLanguagePrefix(section)];
+    const { kind, entryFile } = ctx.workspace;
+    const loadsProjects = ((kind === 'solution' || kind === 'project') && !!entryFile) || foldersWithProjects.has(ctx.workspace);
+    const v = roslynOptions(ctx.settings, loadsProjects)[stripLanguagePrefix(section)];
     return v === undefined ? null : v;
   },
   normalizeLegend: (legend) => buildLegendMap(legend),

@@ -4,11 +4,12 @@ import { createLogger } from '@/core/log';
 import { fromFileUri, toFileUri } from '@/platform/path';
 import type { LspTransport } from '@/platform/types';
 import { notify } from '@/state/notifications.store';
+import { listDocs } from '@/features/editor/service/documents';
 import { EditorService } from '@/features/editor/service/EditorService';
 import { applyWorkspaceEdit } from './applyWorkspaceEdit';
 import { buildClientCapabilities } from './clientCapabilities';
 import type { ProfileContext, ServerProfile } from './profiles/types';
-import { JsonRpcConnection, RpcError, ErrorCodes } from './rpc/jsonrpc';
+import { JsonRpcConnection, RpcError, ErrorCodes, isCancellation } from './rpc/jsonrpc';
 import { countResult, featureOf, recordConfig, recordRequest, summarizeParams } from './featureTelemetry';
 import { getLspSettings } from './settings';
 import { lspLogStore } from './stores/logStore';
@@ -24,6 +25,11 @@ export interface ProgressItem {
   percentage?: number;
 }
 export type RefreshKind = 'semanticTokens' | 'inlayHint' | 'diagnostic' | 'codeLens';
+
+/** Roslyn reports this even for solutions without Razor. Exact text only, after its `[request context]` prefixes. */
+function isUnusedRazorNoise(message: string): boolean {
+  return message.replace(/^(\s*\[[^\]]*\])+/, '').trim() === 'RazorDynamicFileInfoProvider not initialized' && !listDocs().some((d) => d.model.getLanguageId() === 'razor');
+}
 
 /** method → does the static capability object claim support? */
 const STATIC: Record<string, (c: ServerCapabilities) => unknown> = {
@@ -83,6 +89,11 @@ export class LspClient {
   private readonly registrations = new Map<string, Registration>();
   private ready = false;
   private closed = false;
+  /** Document requests are held until the manager has sent `didOpen` (see `releaseDocumentRequests`). */
+  private holdDocuments: boolean;
+  private readonly held = new Set<(err?: RpcError) => void>();
+  /** Last sign that the server is still working (log / progress); drives the ready fallback. */
+  lastActivity = Date.now();
   /** `partialResultToken` → handler for `$/progress` chunks of an in-flight request. */
   private readonly partials = new Map<string | number, (value: unknown) => void>();
   private partialSeq = 0;
@@ -93,6 +104,7 @@ export class LspClient {
     readonly ctx: ProfileContext,
   ) {
     this.conn = new JsonRpcConnection(transport);
+    this.holdDocuments = profile.readySignal === 'projectInitializationComplete';
     resetLoadHealth();
     this.installHandlers();
     profile.registerHandlers?.(this, ctx);
@@ -100,20 +112,55 @@ export class LspClient {
 
   // ---------- public API ----------
   request<R>(method: string, params: unknown, token?: CancellationToken, timeoutMs?: number): Promise<R> {
+    const gate = this.documentGate(method, token);
+    return gate ? gate.then(() => this.send<R>(method, params, token, timeoutMs)) : this.send<R>(method, params, token, timeoutMs);
+  }
+  private send<R>(method: string, params: unknown, token?: CancellationToken, timeoutMs?: number): Promise<R> {
     const feature = featureOf(method);
     if (!feature) return this.conn.sendRequest<R>(method, params, token, timeoutMs);
     const t0 = performance.now();
     const summary = summarizeParams(params);
+    const record = (count: number | null, extra?: { error?: string; cancelled?: boolean }): void =>
+      recordRequest(feature, { t: Date.now(), method, params: summary, ms: Math.round(performance.now() - t0), count, ...extra });
     return this.conn.sendRequest<R>(method, params, token, timeoutMs).then(
       (res) => {
-        recordRequest(feature, { t: Date.now(), method, params: summary, ms: Math.round(performance.now() - t0), count: countResult(res) });
+        record(countResult(res));
         return res;
       },
       (err: unknown) => {
-        recordRequest(feature, { t: Date.now(), method, params: summary, ms: Math.round(performance.now() - t0), count: null, error: err instanceof Error ? err.message : String(err) });
+        record(null, isCancellation(err) ? { cancelled: true } : { error: err instanceof Error ? err.message : String(err) });
         throw err;
       },
     );
+  }
+  /** `null` when `method` may be sent now; otherwise resolves once the documents are open on the server. */
+  private documentGate(method: string, token?: CancellationToken): Promise<void> | null {
+    if (!this.holdDocuments || this.closed || !(method.startsWith('textDocument/') || method === 'workspace/diagnostic')) return null;
+    return new Promise<void>((resolve, reject) => {
+      let off: (() => void) | undefined;
+      const settle = (err?: RpcError): void => {
+        if (!this.held.delete(settle)) return;
+        off?.();
+        if (err) reject(err);
+        else resolve();
+      };
+      this.held.add(settle);
+      off = token?.onCancellationRequested(() => settle(new RpcError(ErrorCodes.RequestCancelled, 'Cancelled')));
+    });
+  }
+  /** False while document requests are still being held for the server's ready signal. */
+  get documentsReady(): boolean {
+    return !this.holdDocuments;
+  }
+  /** Call after the open documents were sent to the server. */
+  releaseDocumentRequests(): void {
+    this.holdDocuments = false;
+    for (const settle of Array.from(this.held)) settle();
+  }
+  /** Runs `cb` once the server is ready (immediately if it already is). */
+  whenReady(cb: () => void): void {
+    if (this.ready) cb();
+    else this.onReady.event(cb);
   }
   /** True when the *static* initialize result claims support for `method` (diagnostics view). */
   hasStatic(method: string): boolean {
@@ -143,6 +190,8 @@ export class LspClient {
       }
     });
     try {
+      const gate = this.documentGate(method, token);
+      if (gate) await gate;
       return await this.conn.sendRequest<R>(method, { ...params, partialResultToken }, token, timeoutMs);
     } finally {
       this.partials.delete(partialResultToken);
@@ -254,6 +303,7 @@ export class LspClient {
   }
   dispose(): void {
     this.closed = true;
+    for (const settle of Array.from(this.held)) settle(new RpcError(ErrorCodes.RequestCancelled, 'Language server stopped'));
     this.conn.dispose('Language server stopped');
     [this.onDiagnostics, this.onRefresh, this.onProgress, this.onCapabilitiesChanged, this.onReady].forEach((e) => e.dispose());
   }
@@ -317,11 +367,14 @@ export class LspClient {
       if (p.type <= 3) notify({ kind: p.type === 1 ? 'error' : p.type === 2 ? 'warning' : 'info', title: this.profile.displayName, message: p.message, timeoutMs: p.type === 1 ? 8000 : 5000 });
     });
     c.onNotification<{ type: number; message: string }>('window/logMessage', (p) => {
-      lspLogStore.append(p.type === 1 ? 'error' : p.type === 2 ? 'warn' : p.type === 3 ? 'info' : 'log', p.message);
+      this.lastActivity = Date.now();
+      const level = isUnusedRazorNoise(p.message) ? 'log' : p.type === 1 ? 'error' : p.type === 2 ? 'warn' : p.type === 3 ? 'info' : 'log';
+      lspLogStore.append(level, p.message);
       if (p.type <= 3) observeLspLog(p.message);
     });
     c.onNotification<{ uri: string; version?: number; diagnostics: Diagnostic[] }>('textDocument/publishDiagnostics', (p) => this.onDiagnostics.fire(p));
     c.onNotification<{ token: string | number; value: unknown }>('$/progress', (p) => {
+      this.lastActivity = Date.now();
       const partial = this.partials.get(p.token);
       if (partial) partial(p.value);
       else this.handleProgress(p);
@@ -331,8 +384,6 @@ export class LspClient {
     c.onNotification('$/setTrace', () => undefined);
     c.onUnhandledNotification.event((n) => lspLogStore.append('trace', `unhandled notification ${n.method}`));
     // Anything else is answered with MethodNotFound by the connection.
-    void RpcError;
-    void ErrorCodes;
   }
 
   private handleProgress(p: { token: string | number; value: unknown }): void {

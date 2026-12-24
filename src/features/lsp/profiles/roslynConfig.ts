@@ -11,7 +11,7 @@ import type { LspSettings } from '../settings';
  * ⏭ `code_lens.*` keys follow the vscode-csharp mapping and are NOT verified against a running server — check the
  * “Configuration requests” table in Language Features diagnostics on the device.
  */
-export function roslynOptions(s: LspSettings): Record<string, unknown> {
+export function roslynOptions(s: LspSettings, loadsProjects = false): Record<string, unknown> {
   const i = getInlaySettings();
   const lens = getCodeLensSettings();
   const values = useSettings.getState().values;
@@ -48,6 +48,9 @@ export function roslynOptions(s: LspSettings): Record<string, unknown> {
     'navigation.dotnet_navigate_to_decompiled_sources': useSettings.getState().values['decompile.serverFirst'] !== false,
     'auto_insert.dotnet_enable_auto_insert': true,
     'projects.dotnet_enable_automatic_restore': true,
+    // With real projects loaded, a `.cs` file must not become its own file-based program (virtual project + extra restore).
+    // Left unanswered (server default: on) otherwise, so loose / scratch files keep working in plain folders.
+    ...(loadsProjects ? { 'projects.dotnet_enable_file_based_programs': false } : {}),
   };
 }
 

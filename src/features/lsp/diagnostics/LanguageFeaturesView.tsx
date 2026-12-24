@@ -42,7 +42,7 @@ export default function LanguageFeaturesView() {
               <td style={cell}>
                 {f.last.length === 0 ? <span style={{ opacity: 0.6 }}>no request yet</span> : f.last.slice(-6).map((q, i) => (
                   <div key={i} style={{ color: q.error ? 'var(--error, #f14c4c)' : undefined }}>
-                    {new Date(q.t).toISOString().slice(14, 23)} {q.method.split('/').slice(1).join('/')} {q.params} · {q.ms} ms · {q.count ?? '–'} result(s){q.error ? ` · ${q.error}` : ''}
+                    {new Date(q.t).toISOString().slice(14, 23)} {q.method.split('/').slice(1).join('/')} {q.params} · {q.ms} ms · {q.count ?? '–'} result(s){q.cancelled ? ' · cancelled' : q.error ? ` · ${q.error}` : ''}
                   </div>
                 ))}
               </td>
@@ -53,9 +53,9 @@ export default function LanguageFeaturesView() {
       <div className="st-title" style={{ padding: '8px 8px 2px' }}>workspace/configuration requests ({report.configs.length})</div>
       <div className="st-mono" style={{ padding: '0 8px 8px' }}>
         {report.configs.length === 0 ? <span style={{ opacity: 0.6 }}>The server has not asked for configuration yet.</span> : report.configs.filter((c) => !c.known || /inlay|code_lens/.test(c.section)).map((c) => (
-          <div key={c.section} style={{ color: c.known ? undefined : 'var(--warn, #cca700)' }}>{c.known ? 'ok     ' : 'UNKNOWN'} {c.section} = {JSON.stringify(c.value)}</div>
+          <div key={c.section} style={{ whiteSpace: 'pre', opacity: c.known ? undefined : 0.75 }}>{c.known ? 'ok            ' : 'server default'} {c.section} = {JSON.stringify(c.value)}</div>
         ))}
-        <div style={{ opacity: 0.6 }}>(inlay/code-lens keys and unknown sections are listed; “Copy report” has everything.)</div>
+        <div style={{ opacity: 0.6 }}>(inlay/code-lens keys and unanswered (server default) sections are listed; “Copy report” has everything.)</div>
       </div>
     </div>
   );

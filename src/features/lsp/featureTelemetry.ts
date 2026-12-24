@@ -41,6 +41,8 @@ export interface RequestRecord {
   /** Array length / item count; null when the result has no natural count. */
   count: number | null;
   error?: string;
+  /** Cancelled or superseded by a newer request: expected, not a failure. */
+  cancelled?: boolean;
 }
 
 export interface ProviderRecord {
