@@ -37,6 +37,8 @@ internal sealed partial class XamlPreprocessor
     private readonly PreprocessResult res = new();
     private readonly HashSet<string> usedUids = new(StringComparer.Ordinal);
     private readonly HashSet<string> warned = new(StringComparer.Ordinal);
+    /// <summary>Elements replaced by the host element of a source type: their property elements follow.</summary>
+    private readonly Dictionary<XNode, (string Name, Type Type)> sourceElements = new();
     private int uidCounter;
     private bool gridPolyfillNoted;
     private readonly Dictionary<string, IReadOnlyList<string>> fontDirCache = new(StringComparer.OrdinalIgnoreCase);
@@ -124,6 +126,11 @@ internal sealed partial class XamlPreprocessor
         int dot = local.IndexOf('.');
         if (dot >= 0)
         {
+            if (n.Parent != null && sourceElements.TryGetValue(n.Parent, out var host) && n.Parent.Local == local.Substring(0, dot))
+            {
+                WalkSourceProperty(n, scope, host, local.Substring(dot + 1));
+                return;
+            }
             WalkPropertyElement(n, scope, uri, local, dot, placeholderOwner);
             return;
         }
@@ -137,6 +144,19 @@ internal sealed partial class XamlPreprocessor
             type = uri == null ? null : tr.Resolve(uri, local);
             bool clr = uri != null && uri.StartsWith("clr-namespace:", StringComparison.Ordinal);
             unknown = uri == null || !tr.IsKnownNamespace(uri) || (type == null && clr);
+        }
+
+        // ---- a project type that cannot be loaded is expanded from its source
+        SourceTypeInfo? source = null;
+        string? whyNot = null;
+        if (unknown && n.Parent != null && o.Sources?.Find(uri, local, o.ContextRoot) is { } found)
+        {
+            whyNot = ExpansionLimits.Check(o.Chain, found.Id);
+            if (whyNot == null)
+            {
+                source = found;
+                unknown = false;
+            }
         }
 
         // ---- whole-element removals (decided before any other edit of this element)
@@ -192,9 +212,13 @@ internal sealed partial class XamlPreprocessor
             int contentChildren = n.Children.Count(c => !c.Local.Contains('.')); // property elements are dropped/renamed
             bool hasText = contentChildren == 0 && HasDirectText(n);
             phName = hasText ? "TextBlock" : contentChildren > 0 ? "Grid" : "Border";
+            o.Placeholders?.Add(new PlaceholderInfo(n.Local, whyNot ?? (uri == null ? "undeclaredPrefix" : "unresolved")));
             edits.Add(new Edit(n.NameStart, n.NameEnd - n.NameStart, phName));
             if (n.EndTagStart >= 0) edits.Add(new Edit(n.EndTagStart + 2, n.Name.Length, phName));
-            Warn("Unknown type '" + n.Name + "' is shown as a placeholder (" + (uri == null ? "its xmlns prefix is not declared" : o.AssemblyReason) + ").");
+            string why = whyNot == "cycle" ? "user controls use each other in a cycle"
+                : whyNot == "depth" ? "user controls are nested deeper than " + ExpansionLimits.MaxDepth
+                : uri == null ? "its xmlns prefix is not declared" : o.AssemblyReason;
+            Warn("Unknown type '" + n.Name + "' is shown as a placeholder (" + why + ").");
         }
 
         if (!unknown && !placeholder && uri == TypeResolver.PresentationNs)
@@ -215,9 +239,30 @@ internal sealed partial class XamlPreprocessor
             }
         }
 
-        string? userUid = ProcessAttrs(n, scope, type, placeholder, kept);
-
         var inject = new StringBuilder();
+        bool skipChildren = false;
+        if (source != null)
+        {
+            var host = SourceHost.For(tr, source);
+            type = host.Type;
+            sourceElements[n] = host;
+            string name = "kkw:" + host.Name;
+            edits.Add(new Edit(n.NameStart, n.NameEnd - n.NameStart, name));
+            if (n.EndTagStart >= 0) edits.Add(new Edit(n.EndTagStart + 2, n.Name.Length, name));
+            string token = string.Join(ExpansionLimits.ChainSeparator, o.Chain.Append(source.Id));
+            inject.Append(" xmlns:kkw=\"").Append(TypeResolver.PresentationNs)
+                .Append("\" xmlns:kkp=\"clr-namespace:XamlPreviewHost.Rendering;assembly=").Append(typeof(SourceExpansion).Assembly.GetName().Name)
+                .Append("\" kkp:SourceExpansion.Token=\"").Append(XmlText.Encode(token)).Append('"');
+            if (!SourceHost.AcceptsContent(type) && n.EndTagStart >= 0 && (HasDirectText(n) || n.Children.Any(c => !c.Local.Contains('.'))))
+            {
+                skipChildren = true;
+                edits.Add(new Edit(n.TagEnd, n.EndTagStart - n.TagEnd, ""));
+                Warn("The content of <" + n.Name + "> is not shown: its base class " + host.Name + " takes no content.");
+            }
+        }
+
+        string? userUid = ProcessAttrs(n, scope, type, placeholder, kept, source);
+
         if (placeholder) inject.Append(PlaceholderStyle(phName!, kept));
         bool uiElement = placeholder || (type != null && typeof(UIElement).IsAssignableFrom(type));
         if (o.AssignUids && uiElement)
@@ -235,7 +280,26 @@ internal sealed partial class XamlPreprocessor
         }
         if (inject.Length > 0) edits.Add(new Edit(n.NameEnd, 0, inject.ToString()));
 
-        foreach (var child in n.Children) Walk(child, scope, placeholder ? phName : null);
+        if (!skipChildren)
+            foreach (var child in n.Children) Walk(child, scope, placeholder ? phName : null);
+    }
+
+    private static bool HasSettableProperty(Type type, string name) =>
+        type.GetProperties().Any(p => p.Name == name && (p.SetMethod?.IsPublic == true || p.PropertyType != typeof(string)));
+
+    /// <summary><c>&lt;local:Card.Resources&gt;</c> of an expanded element moves to the host element; unknown properties are dropped.</summary>
+    private void WalkSourceProperty(XNode n, NsScope scope, (string Name, Type Type) host, string prop)
+    {
+        if (!HasSettableProperty(host.Type, prop))
+        {
+            Warn("Property element <" + n.Name + "> is not applied in a source preview.");
+            Remove(n);
+            return;
+        }
+        string renamed = "kkw:" + host.Name + "." + prop;
+        edits.Add(new Edit(n.NameStart, n.NameEnd - n.NameStart, renamed));
+        if (n.EndTagStart >= 0) edits.Add(new Edit(n.EndTagStart + 2, n.Name.Length, renamed));
+        foreach (var c in n.Children) Walk(c, scope, null);
     }
 
     /// <summary>Non-whitespace text directly inside the element (outside of child elements).</summary>

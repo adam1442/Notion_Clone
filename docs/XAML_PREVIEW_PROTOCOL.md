@@ -39,6 +39,7 @@ Request (all optional except one of `xamlText` / `xamlPath`):
 | `resourceDictionaries` | extra dictionaries (absolute paths, max 64), loaded after App.xaml, later wins |
 | `loadAssemblies`, `trusted`, `assemblyPaths`, `assemblyDirs` | phase 2, see §5. **Both flags must be true**, otherwise nothing is loaded |
 | `assemblyState` | only when `loadAssemblies` is false: `off` \| `untrusted` \| `notBuilt`. Used to word warnings; grants nothing |
+| `sourceTypes`, `sourceBuffers`, `projectDirs` | project controls that may be expanded from source, see §4a |
 | `width`, `height` | layout size in DIPs (override document size) |
 | `dpi` | 48…384, default 96. Pixels = DIPs × dpi/96 |
 | `background` | `transparent` (default) \| `white` \| `dark` \| `checker` |
@@ -59,6 +60,8 @@ Response:
   "elementsTruncated":true,                                       // only when the element cap was hit
   "sourceMap":[{"uid":"kk3","startLine":22,"startCol":9,"endLine":22,"endCol":75,"tagEndLine":22,"tagEndCol":60}],  // ORIGINAL text, 1-based, end exclusive
   "warnings":["…"],"elapsedMs":84,
+  "sourceFiles":["C:/ws/App/Views/Card.xaml"],                    // §4a: files read (or tried); saving one should re-render
+  "placeholders":[{"name":"Badge","reason":"unresolved"}],        // §4a: project types still shown as placeholders
   "restart":true,"hint":"restart: …" }                            // optional lifecycle hint
 ```
 
@@ -102,6 +105,26 @@ The tolerant tag scanner (`XmlScanner`) never throws; edits are non-overlapping 
 | missing resources | `{StaticResource K}` for a key the parser cannot find is turned into `{DynamicResource K}` and the render retried (warning, not a crash). Binding `Converter` is not a dependency property, so a missing *converter* is still an error |
 | unknown types | elements whose xmlns/type cannot be resolved (custom controls, third-party libraries — unless assemblies are loaded) become placeholders: `Border` (empty) / `Grid` (has children) / `TextBlock` (has text) with a red tint, keeping only layout attributes (`Width Height Min/Max* Margin alignment Visibility Opacity FlowDirection Background Name Grid.* DockPanel.Dock Canvas.* Panel.ZIndex`). Their property elements are removed (`.Resources` is kept), keyed resources of unknown types are removed (references become dynamic), `Style/Template TargetType="local:X"` is removed, attributes using unresolved prefixes and markup extensions of unknown types are removed — each with a warning |
 | sandbox | when the workspace is **not trusted** (`trusted:false`): `ObjectDataProvider, XmlDataProvider, XamlReader, XamlWriter, Process, ProcessStartInfo, WebBrowser, SoundPlayerAction, WindowsFormsHost, Assembly, AppDomain, Activator` elements are removed. (WPF's built-in "restrictive" reader is an allow-list that rejects `Style/Setter/Binding/x:Static`, so it cannot be used.) |
+
+## 4a. Source expansion (UserControls and custom controls without a build)
+
+A project type that the type resolver cannot find (loading off, untrusted, not built, or newer than the loaded build) is expanded from
+its source instead of becoming a placeholder. Nothing is compiled or executed; the files go through §4 (no `x:Class`, no events, same
+sandbox when untrusted). Older hosts ignore the three request fields.
+
+| request field | content |
+|---|---|
+| `sourceTypes` | ≤2000 × `{type, assembly, kind, base?, file, theme?, root}`. `type` = CLR full name; `kind` = `userControl` (`file` = its `.xaml`) or `control` (`file` = the declaring `.cs`, `base` = simple name of the first framework base class, `theme` = the project's `Themes/Generic.xaml`); `root` = its project directory |
+| `sourceBuffers` | `[{path, text}]` unsaved editor buffers; used instead of the file on disk |
+| `projectDirs` | directories source files may be read from, in addition to `projectDir`. A file (including every merged dictionary, links followed) outside them is refused |
+
+* Matching: `clr-namespace:` xmlns + element name (+ `assembly=` when written; otherwise the referring file's project wins). XmlnsDefinition URIs are not matched.
+* The usage element becomes the framework base element (`UserControl` for user controls); it keeps the usage-site attributes of that base class, its `Uid` and its source range. Attributes and property elements that only exist in project code are dropped with a warning. Expanded content has no uids, so a click selects the usage element.
+* UserControl: its XAML with its own resources and merged dictionaries. Layout values of its root (`Width`, `Height`, `Margin`, alignment, min/max) move to the usage element unless set there. Content written at the usage site replaces the control's content.
+* Custom control: the default style of `Themes/Generic.xaml` and its merged dictionaries, re-targeted to the base class. `TemplateBinding`, `Setter` and `Trigger` on properties the base class does not have are dropped (warning). Without a style, a base class with its own look keeps it; a bare `Control`/`ContentControl` shows a placeholder.
+* Limits: nesting ≤8, cycles stop with a placeholder, ≤200 expanded files and ≤4 M characters per render, ≤512 K characters per file.
+* `placeholders[].reason`: `unresolved | undeclaredPrefix | cycle | depth | size | unreadable | noStyle`.
+* Restart: after `restart:true` with hint `restart: project assemblies changed` the editor stops the host **and renders again**; it also renders again after a successful build when the preview uses (or waits for) project assemblies.
 
 ## 5. Hosting, resources, layout, capture
 

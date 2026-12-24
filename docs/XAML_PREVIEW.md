@@ -44,6 +44,15 @@ Errors: grouped under a title by kind (XML syntax, XAML parse, unknown type, fon
 * **Idle stop**: when no preview view is visible the host is stopped after `idleStopMinutes`. No timer runs while the preview is hidden (see *Sessions* for the two cheap subscriptions that remain while sessions exist).
 * Services window ▸ *XAML Preview*: PID, working set (from the 5 s memory poll, only while Services is visible), renders, auto-restarts, Restart / Stop.
 
+## Project controls without a build
+
+With assembly loading off (the default), untrusted, not built, or for a control newer than the last build, the preview expands your
+UserControls from their XAML and your custom controls from `Themes/Generic.xaml` (protocol §4a). Nothing is built or executed. Code-behind
+does not run, so properties and content set in C# are missing. Saving a used control file re-renders the parent; unsaved edits of open
+control files are used at the next render. While placeholders remain, the preview shows one action (build, load assemblies, confirm) or
+says why neither helps. Not covered: XmlnsDefinition URIs, `Style TargetType="local:X"` written in your own document or App.xaml.
+While the project is not indexed (Power Save Mode) controls are found by file name (`Name.xaml`, `Name.cs`).
+
 ## Project assemblies (opt-in, trust-gated)
 `xaml.preview.loadAssemblies` (default **off**, experimental). When on, the first render per workspace asks: *“Loading project assemblies runs project code in the
 preview process”* (choice stored per workspace; Settings page has *Forget assembly trust*). Only then `loadAssemblies:true, trusted:true, assemblyPaths, assemblyDirs`
@@ -55,7 +64,7 @@ Without the opt-in the request carries `loadAssemblies:false, trusted:false`, so
 ## Limitations (by design of the host)
 * **No live code-behind**: `x:Class` is removed, event handlers never run, constructors / `DataContext` set in C# do not exist (use `d:DataContext` / `d:DesignInstance` with assemblies loaded).
 * Events are stripped; `Loaded` never fires.
-* Third-party / project controls are red placeholders **unless** assemblies are loaded.
+* Third-party controls are red placeholders **unless** assemblies are loaded. Project controls are shown from source (below).
 * Window chrome (title bar, border, icon) is not drawn; only the content.
 * Animations are frozen (nothing starts); `MediaElement`, web content, `http(s)` images are removed.
 * Max 4096 px per side (the host lowers DPI and warns), 5000 elements in the element map.

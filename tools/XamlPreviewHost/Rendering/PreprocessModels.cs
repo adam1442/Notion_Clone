@@ -22,6 +22,22 @@ internal sealed class PreprocessOptions
     public Func<string, string?>? UserFontDirFor;
     /// <summary>Resource keys whose {StaticResource K} must become {DynamicResource K} (missing resources must not abort the render).</summary>
     public HashSet<string> ForceDynamic = new(StringComparer.Ordinal);
+
+    /// <summary>Project types that are expanded from source when they cannot be resolved.</summary>
+    public SourceCatalog? Sources;
+    /// <summary>Ids of the source types this text is nested in (cycle / depth guard).</summary>
+    public string[] Chain = Array.Empty<string>();
+    /// <summary>Project directory of the file (xmlns without <c>assembly=</c>).</summary>
+    public string? ContextRoot;
+    public ICollection<PlaceholderInfo>? Placeholders;
+
+    /// <summary>Options for a file of a source type: same trust and runtime rules, no uids, no design values.</summary>
+    public PreprocessOptions ForSource(string[] chain, string? root) => new()
+    {
+        AssignUids = false, PromoteDesign = false, TolerateUnknown = true, AllowExternalPack = AllowExternalPack, AssemblyReason = AssemblyReason,
+        WpfMajor = WpfMajor, GridShorthandPolyfill = GridShorthandPolyfill, UserFontDirFor = UserFontDirFor, StripThemeMode = true,
+        Sources = Sources, Chain = chain, ContextRoot = root, Placeholders = Placeholders,
+    };
 }
 
 /// <summary>uid -> range in the ORIGINAL text (offsets; converted to line/col by the renderer).</summary>

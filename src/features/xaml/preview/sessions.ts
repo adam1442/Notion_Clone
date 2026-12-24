@@ -1,3 +1,4 @@
+import type { PlaceholderAction } from './placeholderAction';
 import { create } from 'zustand';
 import { useShallow } from 'zustand/react/shallow';
 import { normalizeKey } from '@/platform/path';
@@ -28,6 +29,8 @@ export interface SessionState extends ViewSettings {
   notice: string | null;
   /** The .csproj to build when project assemblies are wanted but missing (“Build then preview”). */
   buildCsproj: string | null;
+  /** What to do about the placeholders of the last render. */
+  action: PlaceholderAction | null;
   /** Pointer hover / editor caret / click selection / Structure-window hover — per session. */
   hoverUid: string | null;
   caretUid: string | null;
@@ -53,7 +56,7 @@ export const sessionKey = (path: string): string => normalizeKey(path);
 export function newSession(path: string, view: ViewSettings = defaultView()): SessionState {
   return {
     ...view, key: sessionKey(path), path, status: 'idle', stale: false, image: null, index: null, elements: [], error: null, warnings: [], elapsedMs: undefined, rootType: '', notice: null,
-    buildCsproj: null, hoverUid: null, caretUid: null, selectedUid: null, outlineUid: null, panX: 0, panY: 0, isolateAt: null, isolateLabel: null, suspended: true, lastRenderAt: undefined,
+    buildCsproj: null, action: null, hoverUid: null, caretUid: null, selectedUid: null, outlineUid: null, panX: 0, panY: 0, isolateAt: null, isolateLabel: null, suspended: true, lastRenderAt: undefined,
     renderCount: 0, imageBytes: 0, imageLive: false, imageKb: 0,
   };
 }

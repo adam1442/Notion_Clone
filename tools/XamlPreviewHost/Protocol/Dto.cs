@@ -24,6 +24,12 @@ public sealed class Request
     public bool Trusted { get; set; }
     /// <summary>Why loadAssemblies is false: off | untrusted | notBuilt. Only used to word warnings.</summary>
     public string? AssemblyState { get; set; }
+    /// <summary>render: project types that are expanded from source when they cannot be loaded.</summary>
+    public List<Rendering.SourceTypeInfo>? SourceTypes { get; set; }
+    /// <summary>render: unsaved editor buffers of source files.</summary>
+    public List<Rendering.SourceBuffer>? SourceBuffers { get; set; }
+    /// <summary>render: directories source files may be read from (in addition to projectDir).</summary>
+    public List<string>? ProjectDirs { get; set; }
     public double? Width { get; set; }
     public double? Height { get; set; }
     public double? Dpi { get; set; }
@@ -168,6 +174,13 @@ public sealed class FontProbeDto
 
 public sealed class Response
 {
+    /// <summary>Collected while rendering; serialized as <see cref="SourceFiles"/> / <see cref="Placeholders"/> (templates fill them during layout).</summary>
+    [JsonIgnore] public HashSet<string>? SourceFileSet { get; set; }
+    [JsonIgnore] public HashSet<Rendering.PlaceholderInfo>? PlaceholderSet { get; set; }
+    /// <summary>render: project files read (or tried) for source expansion — the editor re-renders when one is saved.</summary>
+    public List<string>? SourceFiles => SourceFileSet is { Count: > 0 } f ? f.ToList() : null;
+    public List<Rendering.PlaceholderInfo>? Placeholders => PlaceholderSet is { Count: > 0 } p ? p.ToList() : null;
+
     public string? Type { get; set; }
     public long Id { get; set; }
     public bool Ok { get; set; }

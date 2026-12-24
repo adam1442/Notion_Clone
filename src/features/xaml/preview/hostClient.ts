@@ -68,6 +68,10 @@ export class PreviewHostClient {
   private readonly restartedCbs = new Set<() => void>();
   private factory: (() => Promise<HostTransport>) | null = null;
 
+  constructor(factory?: () => Promise<HostTransport>) {
+    this.factory = factory ?? null;
+  }
+
   /** Test seam (scripts/xaml-preview-checks.ts): replaces process spawning. */
   setTransportFactory(f: (() => Promise<HostTransport>) | null): void {
     this.factory = f;
@@ -283,7 +287,10 @@ export class PreviewHostClient {
       patchHost({ renders: usePreviewHost.getState().renders + 1, lastMs: r.elapsedMs, retries: 0 });
       if (r.restart) {
         log.info(`host asked for a restart: ${r.hint ?? ''}`);
-        setTimeout(() => void this.stop('restart-hint'), 0); // lazily started again by the next render
+        // Changed assemblies: the shown picture is stale, so ask for a new render (which starts a fresh host).
+        // Memory restarts only stop it (re-rendering could loop); the next render starts it again.
+        const stale = r.hint?.startsWith('restart: project assemblies') === true;
+        setTimeout(() => void this.stop('restart-hint').then(() => { if (stale) this.restartedCbs.forEach((cb) => cb()); }), 0);
       }
       return r;
     } catch (e) {

@@ -83,6 +83,17 @@ export function createDefaultEnv(): ManagerEnv {
       return built;
     },
     depKey: fkey,
+    onBuilt: (cb) => {
+      let off: (() => void) | null = null;
+      let disposed = false;
+      void import('@/features/build/buildService').then(({ BuildService }) => {
+        if (!disposed) off = BuildService.onDidFinish((r) => { if (r.ok) cb(); });
+      });
+      return () => {
+        disposed = true;
+        off?.();
+      };
+    },
     settings: () => {
       const [w, h] = pvDefaultSize();
       return { enabled: pvEnabled(), refresh: pvRefresh(), debounceMs: pvDebounce(), powerSave: isPowerSave(), defaults: { presetW: w, presetH: h, dpi: pvDefaultDpi(), background: pvDefaultBackground(), showHover: pvDefaultOverlays() }, liveCapMb: pvImageCapMb() };

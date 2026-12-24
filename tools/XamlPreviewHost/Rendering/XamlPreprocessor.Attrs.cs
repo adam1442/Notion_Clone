@@ -20,7 +20,7 @@ internal sealed partial class XamlPreprocessor
     };
 
     /// <summary>Handles every attribute of an element-type node. Returns the user's own Uid/x:Uid value, if any.</summary>
-    private string? ProcessAttrs(XNode n, NsScope scope, Type? type, bool placeholder, HashSet<string> kept)
+    private string? ProcessAttrs(XNode n, NsScope scope, Type? type, bool placeholder, HashSet<string> kept, SourceTypeInfo? source)
     {
         string? userUid = null;
         bool isRoot = n.Parent == null;
@@ -76,6 +76,12 @@ internal sealed partial class XamlPreprocessor
             if ((ap.Length == 0 || auri == TypeResolver.PresentationNs) && IsEventAttr(type, scope, auri, al))
             {
                 RemoveAttr(a);
+                continue;
+            }
+            if (source != null && ap.Length == 0 && type != null && !al.Contains('.') && !HasSettableProperty(type, al))
+            {
+                RemoveAttr(a);
+                Warn("'" + al + "' of " + source.SimpleName + " is defined in project code and is not applied in a source preview.");
                 continue;
             }
             ApplyValueRules(n, a, al, scope);

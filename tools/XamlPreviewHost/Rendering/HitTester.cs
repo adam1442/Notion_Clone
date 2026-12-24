@@ -38,7 +38,7 @@ internal static class ElementMapper
                             list.Add(new ElementDto
                             {
                                 Uid = uid,
-                                Type = ue.GetType().Name,
+                                Type = SourceExpansion.TypeNameOf(ue) ?? ue.GetType().Name,
                                 Name = (ue as FrameworkElement)?.Name is { Length: > 0 } nm ? nm : null,
                                 X = Math.Round(r.X, 2),
                                 Y = Math.Round(r.Y, 2),
