@@ -30,7 +30,16 @@ function ownerOf(p: WpfProject, file: string): { root: string; assembly: string 
   return best;
 }
 
+const cache = new WeakMap<WpfProject, { version: number; types: SourceTypeInfo[] }>();
+
+/** Cached until a file of the project changes (every render asks). */
 export function collectSourceTypes(p: WpfProject): SourceTypeInfo[] {
+  let hit = cache.get(p);
+  if (hit?.version !== p.version) cache.set(p, (hit = { version: p.version, types: scan(p) }));
+  return hit.types;
+}
+
+function scan(p: WpfProject): SourceTypeInfo[] {
   const out: SourceTypeInfo[] = [];
   const views = new Map<string, SourceTypeInfo>();
   const windows = new Set<string>();

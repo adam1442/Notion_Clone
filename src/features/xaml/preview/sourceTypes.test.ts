@@ -44,6 +44,14 @@ describe('collectSourceTypes', () => {
     expect(m['Lib.Fancy']).toMatchObject({ kind: 'userControl', file: '/ws/App/Views/Card.xaml', assembly: 'Lib' });
   });
 
+  it('rescans only after a project file changed', () => {
+    const p = project();
+    const first = collectSourceTypes(p);
+    expect(collectSourceTypes(p)).toBe(first);
+    p.setXaml('/ws/App/Views/Two.xaml', xaml('UserControl', 'App.Views.Two'));
+    expect(collectSourceTypes(p).map((t) => t.type)).toContain('App.Views.Two');
+  });
+
   it('indexes only what the document refers to while the project is not indexed', async () => {
     const full = project();
     const disk: Record<string, string> = {

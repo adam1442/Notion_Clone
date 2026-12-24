@@ -266,6 +266,38 @@ describe('preview host with a real build', () => {
     expect(r.elements?.some((e) => e.type === 'PackageCard')).toBe(true);
   });
 
+  it('asks for a restart with the hint the editor re-renders on, once a loaded assembly is rebuilt', async () => {
+    const req = await request(`${appDir}/MainWindow.xaml`);
+    const dll = `${output}/Fixture.App.dll`;
+    const child = spawn(host, [], { stdio: ['pipe', 'pipe', 'ignore'] });
+    let out = Buffer.alloc(0);
+    let next: (r: { restart?: boolean; hint?: string }) => void = () => undefined;
+    child.stdout.on('data', (d: Buffer) => {
+      out = Buffer.concat([out, d]);
+      const head = out.indexOf('\r\n\r\n');
+      if (head < 0) return;
+      const length = Number(/Content-Length: (\d+)/i.exec(out.subarray(0, head).toString())?.[1]);
+      if (out.length < head + 4 + length) return;
+      const reply = JSON.parse(out.subarray(head + 4, head + 4 + length).toString('utf8')) as { restart?: boolean; hint?: string };
+      out = out.subarray(head + 4 + length);
+      next(reply);
+    });
+    const send = (id: number): Promise<{ restart?: boolean; hint?: string }> => new Promise((resolve) => {
+      next = resolve;
+      const body = Buffer.from(JSON.stringify({ type: 'render', id, ...req, options: { ...req.options, timeoutMs: 60_000 } }));
+      child.stdin.write(`Content-Length: ${body.length}\r\n\r\n`);
+      child.stdin.write(body);
+    });
+    try {
+      expect((await send(1)).restart).toBeFalsy();
+      const later = new Date(statSync(dll).mtimeMs + 5_000);
+      utimesSync(dll, later, later); // what a rebuild does; the loaded copy is a shadow, so the file is not locked
+      expect(await send(2)).toMatchObject({ restart: true, hint: 'restart: project assemblies changed' });
+    } finally {
+      child.stdin.end();
+    }
+  });
+
   it('dumps the catalog of the project assembly', () => {
     const out = path.join(os.tmpdir(), `kk-catalog-${process.pid}.json`);
     const p = spawnSync(host, ['--dump-catalog', out, '--assembly', `${output}/Fixture.App.dll`], { encoding: 'utf8' });
