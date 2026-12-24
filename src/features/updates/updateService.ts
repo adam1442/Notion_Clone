@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { BUILD_STAMP } from '@/app/buildStamp';
 import { APP_VERSION } from '@/app/version';
 import { platform } from '@/app/services';
 import { join } from '@/platform/path';
@@ -133,8 +134,15 @@ export function skipVersion(): void {
   set({ phase: 'idle' });
 }
 
+/**
+ * A test build of an unmerged branch must not nudge the tester to replace it with an official release, which would not
+ * contain what is being tested. “Check for Updates” still works when asked for.
+ */
+export const isBranchPreview = (branch: string): boolean => /^(feature|agent)\//.test(branch);
+
 /** One-shot background check (called once, shortly after start; never a timer loop). */
 export function autoCheckIfDue(): void {
+  if (isBranchPreview(BUILD_STAMP.branch)) return;
   if (!getSetting<boolean>('updates.autoCheck')) return;
   if (getSetting<boolean>('system.powerSave') || document.visibilityState === 'hidden') return;
   const last = getSetting<number>('updates.lastCheck');

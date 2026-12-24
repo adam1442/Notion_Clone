@@ -7,7 +7,7 @@
   "description": "__DESCRIPTION__",
   "kind": "declarative",
   "engines": {
-    "kekenik": "^0.0.20",
+    "kekenik": ">=0.0.20",
     "api": 1
   },
   "icon": "icon.svg",
