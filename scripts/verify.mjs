@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // One-command verification ladder.
 //   node scripts/verify.mjs        fast: workflows + case collisions + tsc + WPF roadmap suites + vitest
-//   node scripts/verify.mjs --ci   additionally runs the production build and the bundle report
+//   node scripts/verify.mjs --ci   additionally runs the production build, the demo-leftover check and the size report
 // Every step is run even if an earlier one fails (so a single run shows all problems); the exit code is non-zero if any failed.
 import { spawnSync } from 'node:child_process';
 
@@ -19,6 +19,7 @@ const steps = [
 ];
 if (withBuild) {
   steps.push({ name: 'npm run build', command: process.platform === 'win32' ? 'npm.cmd' : 'npm', args: ['run', 'build'] });
+  steps.push({ name: 'no demo code in bundle', command: node, args: ['scripts/check-bundle.mjs', '--assert-only'] });
   steps.push({ name: 'bundle size', command: node, args: ['scripts/report-size.mjs'] });
 }
 

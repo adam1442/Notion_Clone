@@ -6,7 +6,6 @@ dist
 # Rust / Tauri
 src-tauri/target/
 src-tauri/gen/schemas/
-.shots/
 
 # XAML preview host build output
 tools/**/bin/

@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Bundle budget report. Usage: node scripts/check-bundle.mjs [--no-build]
 // The shipped dist/index.html is a single file (template contract), so chunk analysis runs a separate multi-chunk build
-// into .bundle-report/ with the same sources. Fails softly: prints warnings, always exits 0.
+// into .bundle-report/ with the same sources. Size budgets fail softly (warnings only).
+// `--assert-only` checks the shipped dist/index.html for demo leftovers and exits 1 if any is found (run by `verify --ci`).
 import { execSync } from 'node:child_process';
 import { readdirSync, readFileSync, statSync, existsSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
@@ -13,6 +14,20 @@ const out = join(root, '.bundle-report');
 const INITIAL_BUDGET = 350 * 1024;
 const CHUNK_BUDGET = 1.5 * 1024 * 1024;
 const kb = (n) => `${(n / 1024).toFixed(1)} KB`;
+
+// String literals survive minification, so these catch demo code that slipped back into the shipped app.
+const DEMO_MARKERS = ['sampleWorkspace', 'seedSampleWorkspace', 'DemoTransport', 'C:/Demo/', 'workspace.openDemo', '#/dev/', 'Offline demo data', 'Demo server (heuristic)'];
+
+if (process.argv.includes('--assert-only')) {
+  const shipped = readFileSync(join(root, 'dist', 'index.html'), 'utf8');
+  const found = DEMO_MARKERS.filter((marker) => shipped.includes(marker));
+  if (found.length) {
+    console.error(`dist/index.html contains demo leftovers: ${found.join(', ')}`);
+    process.exit(1);
+  }
+  console.log(`dist/index.html: none of ${DEMO_MARKERS.length} demo markers present`);
+  process.exit(0);
+}
 
 if (!process.argv.includes('--no-build') || !existsSync(out)) {
   console.log('Building multi-chunk report build…');

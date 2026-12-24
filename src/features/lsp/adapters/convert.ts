@@ -124,7 +124,7 @@ export function conversionSelfTest(): { name: string; ok: boolean; detail?: stri
     return line.slice(r.start.character, r.end.character) === '😀';
   });
   t('toFileUri/modelPath round trip with Persian + ZWNJ path', () => {
-    const p = 'C:/Demo/SampleSolution/src/App/Samples/سلام\u200cدنیا.cs';
+    const p = 'C:/Work/SampleApp/src/App/Samples/سلام\u200cدنیا.cs';
     const uri = toFileUri(p);
     const back = normalize(decodeURIComponent(new URL(uri).pathname).replace(/^\/([A-Za-z]:)/, '$1'));
     return back === p || back;
