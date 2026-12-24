@@ -185,7 +185,7 @@ export function typingSettings(s: XamlSettings): TypingSettings {
  * TagPairSync fallback for renaming tag pairs. Works from `model.onDidChangeContent` (there is no `onDidType` in Monaco 0.58) and
  * applies the result in a MICROTASK with `editor.executeEdits` on the editor that produced the change (found by comparing the
  * selections with the change, so there is no focus requirement: split panes, tests and IME work). `executeEdits` pushes no undo
- * stop, so the planned edit normally joins the keystroke's undo step (verified on the dev route `#/dev/xaml-typing`).
+ * stop, so the planned edit normally joins the keystroke's undo step.
  * Undo/redo/flush and multi-character insertions (paste, completion items) are ignored. All decisions are made by the pure planners
  * in `service/typing.ts` and `tagSync.ts`.
  */

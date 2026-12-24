@@ -11,7 +11,7 @@ const fake = (id: string, anchor: Anchor, group: 'top' | 'bottom', defaultVisibl
 
 export interface CheckResult { passed: number; failed: string[] }
 
-/** Pure self-checks (runnable under node: `node scripts/run-ts-check.mjs scripts/agent31-checks.ts`, or by the action “Sidebar: Run Self-Checks”). */
+/** Pure self-checks (run by tests/selfChecks.test.ts). */
 export function runSidebarChecks(): CheckResult {
   const failed: string[] = [];
   let passed = 0;

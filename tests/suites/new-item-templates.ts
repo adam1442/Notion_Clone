@@ -1,13 +1,13 @@
-// Usage: node scripts/run-vite-check.mjs scripts/newitem-checks.ts
+// Usage: node scripts/run-vite-check.mjs tests/suites (via tests/suites.test.ts)
 // Deterministic checks for the "New ▸ Resource File / Localized Resource Set / File" templates.
-import { TEMPLATES, templateText, missingTemplateTexts } from '../src/features/project/templates/library';
-import { renderTemplate } from '../src/features/project/templates/render';
-import { parseNewName, validateNewName } from '../src/features/project/newItem';
+import { TEMPLATES, templateText, missingTemplateTexts } from '../../src/features/project/templates/library';
+import { renderTemplate } from '../../src/features/project/templates/render';
+import { parseNewName, validateNewName } from '../../src/features/project/newItem';
 
 let fail = 0;
 const ok = (name: string, cond: boolean, extra = ''): void => { console.log(`${cond ? 'PASS' : 'FAIL'} ${name}${extra ? ` — ${extra}` : ''}`); if (!cond) fail++; };
 const by = (id: string) => TEMPLATES.find((t) => t.id === id);
-const ctx = { name: 'Strings', namespace: 'App', style: 'file-scoped' as const, flags: {}, vars: {}, usings: [], implicit: false, indent: '    ', eol: '\r\n' };
+const ctx = { name: 'Strings', namespace: 'App', style: 'file-scoped' as const, flags: {}, vars: {}, usings: [], implicit: new Set<string>(), indent: '    ', eol: '\r\n' };
 
 const resx = by('config.resx');
 const set = by('config.resxSet');

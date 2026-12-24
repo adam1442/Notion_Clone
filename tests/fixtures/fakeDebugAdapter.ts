@@ -67,7 +67,7 @@ export class FakeDebugAdapter implements LspTransport {
           this.source = (a.source as { path?: string } | undefined)?.path ?? this.source; this.bps = list; this.line = list[0]?.line ?? this.line;
           const ids = list.map(() => this.ids++); const src = String(this.source ?? '');
           response({ breakpoints: ids.map((id, i) => ({ id, verified: false, line: list[i]!.line })) });
-          // DEMO ONLY: like netcoredbg binding after the module loads — verification arrives later as `breakpoint` events (alternately matched by id and by path + line).
+          // Like netcoredbg binding after the module loads — verification arrives later as `breakpoint` events (alternately matched by id and by path + line).
           setTimeout(() => { if (this.running) ids.forEach((id, i) => event('breakpoint', { reason: 'changed', breakpoint: i % 2 === 0 ? { id, verified: true, line: list[i]!.line } : { verified: true, line: list[i]!.line, source: { path: /^[a-z]:/i.test(src) ? src.replace(/\//g, '\\') : src } } })); }, 120);
           break;
         }

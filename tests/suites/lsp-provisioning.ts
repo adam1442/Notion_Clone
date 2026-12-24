@@ -1,8 +1,8 @@
 // Run: npx esbuild scripts/provisioning-checks.ts --bundle --platform=node --outfile=/tmp/pc.cjs && node /tmp/pc.cjs
 // Pure-logic checks: menu mnemonics, language-server environment, .NET runtime selection.
-import { labelParts } from '../src/ui/menuLabels';
-import { buildServerEnv, parseEnvOverrides } from '../src/features/lsp/provisioning/serverEnv';
-import { roslynRuntimeSatisfied, maxNetCoreRuntimeMajor } from '../src/features/lsp/provisioning/runtime';
+import { labelParts } from '../../src/ui/menuLabels';
+import { buildServerEnv, parseEnvOverrides } from '../../src/features/lsp/provisioning/serverEnv';
+import { roslynRuntimeSatisfied, maxNetCoreRuntimeMajor } from '../../src/features/lsp/provisioning/runtime';
 const eq = (a: unknown, b: unknown, m: string) => { if (JSON.stringify(a) !== JSON.stringify(b)) { console.error('FAIL', m, JSON.stringify(a), JSON.stringify(b)); process.exit(1); } };
 const L = (l: string, extra = {}) => ({ id: l, label: l, ...extra });
 const p = labelParts([L('&Copy'), L('Copy Path'), L('Cut'), L('Select &&All'), L(''), L('Paste', { disabled: true })] as never);

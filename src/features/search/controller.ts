@@ -33,7 +33,7 @@ const ALL_CAP = 6;
 export const DEBOUNCE_MS = 60;
 
 export interface RunMetrics { query: string; tab: SeTab; firstMs: number | null; totalMs: number | null; counts: Record<string, number>; at: number }
-/** Dev-panel feed (#/dev/search). */
+
 export const useSearchMetrics = create<{ runs: RunMetrics[]; push(m: RunMetrics): void }>((set) => ({ runs: [], push: (m) => set((s) => ({ runs: [m, ...s.runs].slice(0, 30) })) }));
 
 export interface SessionState { results: SearchResult[]; busy: boolean; metrics: RunMetrics | null }

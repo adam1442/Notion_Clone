@@ -1,10 +1,10 @@
-// Usage: node scripts/run-vite-check.mjs scripts/multiline-checks.ts
+// Usage: node scripts/run-vite-check.mjs tests/suites (via tests/suites.test.ts)
 // Multi-line Find (Agent 10I): pattern flags, whole-text search over MemoryFs (LF + CRLF files), line/column math.
-import { MemoryFs } from '../src/platform/web/memoryFs';
-import { MemorySearch } from '../src/platform/web/memorySearch';
-import { DEFAULT_FIND, buildRegex, isMultiline, toSearchQuery, type FindOptions } from '../src/features/search/find/pattern';
-import { findMultiline, lineIndexAt, lineStartsOf } from '../src/platform/multiline';
-import type { SearchMatch } from '../src/platform/types';
+import { MemoryFs } from '../../src/platform/web/memoryFs';
+import { MemorySearch } from '../../src/platform/web/memorySearch';
+import { DEFAULT_FIND, buildRegex, isMultiline, toSearchQuery, type FindOptions } from '../../src/features/search/find/pattern';
+import { findMultiline, lineIndexAt, lineStartsOf } from '../../src/platform/multiline';
+import type { SearchMatch } from '../../src/platform/types';
 
 let fail = 0;
 const ok = (name: string, cond: boolean, extra = ''): void => { console.log(`${cond ? 'PASS' : 'FAIL'} ${name}${extra ? ` — ${extra}` : ''}`); if (!cond) fail++; };

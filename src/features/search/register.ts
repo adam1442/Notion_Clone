@@ -1,3 +1,4 @@
+import { openSettings } from '@/features/settings/dialogStore';
 import { contributeMenu, setFolderOrder } from '@/actions/menuModel';
 import { executeAction, getAction, registerAction } from '@/actions/registry';
 import { getKeybindingLabel, useKeymap, SCHEME_TITLES } from '@/actions/keymap/keymap';
@@ -101,7 +102,7 @@ export function registerSearchActions(): void {
     const id = ['settings.open', 'app.openSettings'].find((x) => getAction(x));
     if (id) void executeAction(id); else notify({ kind: 'info', title: 'Settings', message: 'The Settings dialog is provided by agent 8.', timeoutMs: 3000 });
   } });
-  A({ id: 'app.keyboardShortcuts', title: 'Keyboard Shortcuts', category: 'Help', run: () => { window.location.hash = '#/dev/keymap'; } });
+  A({ id: 'app.keyboardShortcuts', title: 'Keyboard Shortcuts', category: 'Help', run: () => openSettings('keymap') });
   A({ id: 'app.about', title: 'About Kekenik Code', category: 'Help', run: () => void notify({ kind: 'info', title: 'Kekenik Code', message: 'A Rider-style C#/.NET editor. Web preview build.', timeoutMs: 5000 }) });
   A({ id: 'app.exit', title: 'Exit', category: 'File', run: () => void platform().window.close() });
   for (const s of KEYMAP_SCHEMES) A({ id: `keymap.scheme.${s}`, title: `Keymap: ${SCHEMES_LABEL[s]}`, category: 'Keymap', checked: () => useKeymap.getState().scheme === s, run: () => useKeymap.getState().setScheme(s) });

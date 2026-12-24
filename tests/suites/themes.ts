@@ -1,10 +1,10 @@
-// Run: node scripts/run-ts-check.mjs scripts/themes-check.ts
+// Run: node scripts/run-ts-check.mjs tests/suites (via tests/suites.test.ts)
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { BUILTIN_THEMES, parseThemeFile, resolveTheme, themeCss, stripJsonComments } from '../src/features/themes/model';
-import { themeFileRules } from '../src/features/themes/tokenRules';
-import { SEMANTIC_TOKEN_MODIFIERS, tagLanguage } from '../src/features/editor/monaco/semanticLegend';
-import { SYMBOL_MAP } from '../src/ui/icons/sprite';
+import { BUILTIN_THEMES, parseThemeFile, resolveTheme, themeCss, stripJsonComments } from '../../src/features/themes/model';
+import { themeFileRules } from '../../src/features/themes/tokenRules';
+import { SEMANTIC_TOKEN_MODIFIERS, tagLanguage } from '../../src/features/editor/monaco/semanticLegend';
+import { SYMBOL_MAP } from '../../src/ui/icons/sprite';
 
 // built-in themes are valid and complete
 for (const [id, f] of Object.entries(BUILTIN_THEMES)) {

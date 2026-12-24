@@ -330,7 +330,7 @@ export class MaskedPaths {
   get filledCount(): number { return this.filled; }
 }
 
-// ── self checks (#/dev/search) ─────────────────────────────────────────────────────────────────────────────────
+// ── self checks ─────────────────────────────────────────────────────────────────────────────────
 export interface SelfTest { name: string; ok: boolean; detail: string }
 
 function best(query: string, items: string[]): string | undefined {

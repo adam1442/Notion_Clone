@@ -1,4 +1,4 @@
-/** Pure helpers for the update flow (checked by scripts/agent30-checks.ts). */
+/** Pure helpers for the update flow (checked by tests/suites/trust-updates-spell.ts). */
 
 export interface UpdateManifest { version: string; notes: string; url: string; sha256: string; size: number; publishedAt?: string }
 

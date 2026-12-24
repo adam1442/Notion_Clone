@@ -24,7 +24,7 @@ export async function collectPatchFiles(root: string, changes: readonly FileChan
   return { files, skipped };
 }
 
-/** Self-checks for the diff generator (used by scripts/audit.mjs and #/dev/git). */
+/** Self-checks for the diff generator (used by tests/checks/git). */
 export function runPatchSelfTests(): { name: string; ok: boolean }[] {
   const t = (name: string, ok: boolean): { name: string; ok: boolean } => ({ name, ok });
   const one = unifiedHunks('a\nb\nc\n', 'a\nB\nc\n');

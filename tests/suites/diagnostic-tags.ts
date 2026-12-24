@@ -1,9 +1,9 @@
-/** Node self-check: foreign diagnostic tags never become Deprecated; tag visibility toggles strip tags. Run: node scripts/run-ts-check.mjs scripts/diag-tags-check.ts */
-import { decide, type StageCfg } from '../src/features/diagnostics/stages';
-import { sanitizeTags } from '../src/features/diagnostics/types';
+/** Node self-check: foreign diagnostic tags never become Deprecated; tag visibility toggles strip tags. Run: node scripts/run-ts-check.mjs tests/suites (via tests/suites.test.ts) */
+import { decide, type StageCfg } from '../../src/features/diagnostics/stages';
+import { sanitizeTags } from '../../src/features/diagnostics/types';
 
-import { buildCss } from '../src/features/diagnostics/appearance/css';
-import { resolveStyles, type DiagConfig } from '../src/features/diagnostics/config';
+import { buildCss } from '../../src/features/diagnostics/appearance/css';
+import { resolveStyles, type DiagConfig } from '../../src/features/diagnostics/config';
 
 let fail = 0;
 const eq = (name: string, a: unknown, b: unknown): void => {

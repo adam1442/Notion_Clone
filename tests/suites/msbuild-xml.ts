@@ -1,10 +1,10 @@
-// Round-trip self-checks of MsbuildXmlEditor. Run: node scripts/run-ts-check.mjs scripts/msbuild-xml-checks.ts
-import { MsbuildXmlEditor } from '../src/features/project/msbuildxml/editor';
-import { scanXml } from '../src/features/project/msbuildxml/scan';
-import { analyzeMsbuild } from '../src/features/project/msbuildxml/lang/analyze';
-import { cursorContext, referenceAt } from '../src/features/project/msbuildxml/lang/context';
-import { jsonContextAt } from '../src/features/project/launch/jsonEdit';
-import { setJsonProperty, removeJsonProperty, scanJson } from '../src/features/project/launch/jsonEdit';
+// Round-trip self-checks of MsbuildXmlEditor. Run: node scripts/run-ts-check.mjs tests/suites (via tests/suites.test.ts)
+import { MsbuildXmlEditor } from '../../src/features/project/msbuildxml/editor';
+import { scanXml } from '../../src/features/project/msbuildxml/scan';
+import { analyzeMsbuild } from '../../src/features/project/msbuildxml/lang/analyze';
+import { cursorContext, referenceAt } from '../../src/features/project/msbuildxml/lang/context';
+import { jsonContextAt } from '../../src/features/project/launch/jsonEdit';
+import { setJsonProperty, removeJsonProperty, scanJson } from '../../src/features/project/launch/jsonEdit';
 
 let pass = 0;
 let fail = 0;

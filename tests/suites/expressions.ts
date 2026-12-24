@@ -1,4 +1,4 @@
-import { extractExpression, wordAt } from '../src/features/debug/expression';
+import { extractExpression, wordAt } from '../../src/features/debug/expression';
 let failed = 0;
 function t(line: string, at: string, want: string | null, nth = 0): void {
   let idx = -1; for (let i = 0; i <= nth; i++) idx = line.indexOf(at, idx + 1);

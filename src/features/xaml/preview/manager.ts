@@ -483,7 +483,7 @@ export class SessionManager {
     if (uid !== s.caretUid) patchSession(key, { caretUid: uid }, this.reg);
   }
 
-  /** Feeds a caret position directly (tests / dev route). */
+  /** Feeds a caret position directly (tests). */
   caretAt(path: string, line: number, col: number): void {
     this.applyCaret(path, line, col);
   }

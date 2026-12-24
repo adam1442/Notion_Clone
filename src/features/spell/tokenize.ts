@@ -1,5 +1,5 @@
 /**
- * Pure tokenizer for the spell checker (checked by scripts/agent30-checks.ts, no DOM / Monaco imports).
+ * Pure tokenizer for the spell checker (checked by tests/suites/trust-updates-spell.ts, no DOM / Monaco imports).
  * Finds the checkable regions of a document (C# comments / strings / identifiers, XAML text attributes, Markdown /
  * plain text), masks things that are not words (URLs, e-mail, GUIDs, hex, escapes, interpolations, user patterns) and
  * returns the candidate words with their offsets. Identifiers are split at camelCase / PascalCase / snake_case.

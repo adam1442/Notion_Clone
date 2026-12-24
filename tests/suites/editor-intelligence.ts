@@ -1,12 +1,12 @@
-// Usage: node scripts/run-vite-check.mjs scripts/editor-intel-checks.ts
+// Usage: node scripts/run-vite-check.mjs tests/suites (via tests/suites.test.ts)
 // Deterministic unit checks for the editing-intelligence core (pure modules, no Monaco/DOM).
-import { scan, contextAt, isChainPrefix, isUnbalancedOpen } from '../src/features/editor/intelligence/csScan';
-import { classifyKind, parseSignature, parseTypeParams, planFinish, trimCommitChars, bareName, labelIsGeneric, type PlanInput } from '../src/features/editor/intelligence/completionPlan';
-import { parseComplexEdit, shapeComplex, toSnippet, dropDuplicateUsings, existingUsings } from '../src/features/editor/intelligence/complexEdit';
-import { smartEnter } from '../src/features/editor/intelligence/smartEnter';
-import { shouldPairAngle } from '../src/features/editor/intelligence/angle';
-import { onTypeScope, keepInScope } from '../src/features/editor/intelligence/onType';
-import { ALL_ON } from '../src/features/editor/intelligence/settings';
+import { scan, contextAt, isChainPrefix, isUnbalancedOpen } from '../../src/features/editor/intelligence/csScan';
+import { classifyKind, parseSignature, parseTypeParams, planFinish, trimCommitChars, bareName, labelIsGeneric, type PlanInput } from '../../src/features/editor/intelligence/completionPlan';
+import { parseComplexEdit, shapeComplex, toSnippet, dropDuplicateUsings, existingUsings } from '../../src/features/editor/intelligence/complexEdit';
+import { smartEnter } from '../../src/features/editor/intelligence/smartEnter';
+import { shouldPairAngle } from '../../src/features/editor/intelligence/angle';
+import { onTypeScope, keepInScope } from '../../src/features/editor/intelligence/onType';
+import { ALL_ON } from '../../src/features/editor/intelligence/settings';
 
 let pass = 0, fail = 0;
 const t = (name: string, ok: boolean, detail?: unknown): void => { if (ok) pass++; else { fail++; console.error('FAIL', name, detail !== undefined ? JSON.stringify(detail) : ''); } };
@@ -57,7 +57,7 @@ const plan = (src: string, o: Partial<PlanInput> & { name: string; cls?: 'callab
   const { text, off } = withCaret(src);
   const wordStart = off - o.name.length;
   const lineEnd = text.indexOf('\n', off) < 0 ? text.length : text.indexOf('\n', off);
-  return planFinish({ cls: o.cls ?? 'callable', name: o.name, genericHint: false, info: null, typeParams: [], ctx: contextAt(text, wordStart), after: text.slice(off, lineEnd), settings: ALL_ON, ...o });
+  return planFinish({ cls: o.cls ?? 'callable', genericHint: false, info: null, typeParams: [], ctx: contextAt(text, wordStart), after: text.slice(off, lineEnd), settings: ALL_ON, ...o });
 };
 const info = (s: string, n: string) => parseSignature(n, '```csharp\n' + s + '\n```');
 const bodyCtx = 'class A { void M() {\n        Refresh| \n    } }';

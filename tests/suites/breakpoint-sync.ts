@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
-import { useBreakpoints } from '../src/features/debug/breakpoints';
-import { planSource, enabledFilters } from '../src/features/debug/bpSync';
-import { NETCOREDBG_CAPS } from '../src/features/debug/state';
+import { useBreakpoints } from '../../src/features/debug/breakpoints';
+import { planSource, enabledFilters } from '../../src/features/debug/bpSync';
+import { NETCOREDBG_CAPS } from '../../src/features/debug/state';
 const s = useBreakpoints.getState();
 const P = 'C:/proj/A.cs';
 const a = s.ensure(P, 3); const b = s.ensure(P, 8); const c = s.ensure(P, 12);

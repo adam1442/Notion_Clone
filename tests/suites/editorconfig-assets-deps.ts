@@ -1,12 +1,12 @@
-// node scripts/run-ts-check.mjs scripts/ec-assets-deps-checks.ts   (agent 28: pure modules only)
-import { addSection, deleteSection, duplicateSection, mergeText, moveSection, parseEc, removeKey, renameSection, setKey, setRoot } from '../src/features/editorconfig/ecModel';
-import { exampleName, readNaming, validateNaming, writeRule, writeStyle, writeSymbols, STARTER_RULES } from '../src/features/editorconfig/ecNaming';
-import { PRESETS, applyPreset, newFileFromPreset } from '../src/features/editorconfig/ecPresets';
-import { validateEc } from '../src/features/editorconfig/ecValidate';
-import { splitValue, joinValue, searchOptions, ALL_OPTIONS } from '../src/features/editorconfig/catalog';
-import { buildGraph, findCycles } from '../src/features/dependencies/graph';
-import { parsePackageList, compareVersions, explainFailure } from '../src/features/dependencies/dotnetList';
-import { readDimensions } from '../src/features/assets/imageInfo';
+// node scripts/run-ts-check.mjs tests/suites (via tests/suites.test.ts)   (agent 28: pure modules only)
+import { addSection, deleteSection, duplicateSection, mergeText, moveSection, parseEc, removeKey, renameSection, setKey, setRoot } from '../../src/features/editorconfig/ecModel';
+import { exampleName, readNaming, validateNaming, writeRule, writeStyle, writeSymbols, STARTER_RULES } from '../../src/features/editorconfig/ecNaming';
+import { PRESETS, applyPreset, newFileFromPreset } from '../../src/features/editorconfig/ecPresets';
+import { validateEc } from '../../src/features/editorconfig/ecValidate';
+import { splitValue, joinValue, searchOptions, ALL_OPTIONS } from '../../src/features/editorconfig/catalog';
+import { buildGraph, findCycles } from '../../src/features/dependencies/graph';
+import { parsePackageList, compareVersions, explainFailure } from '../../src/features/dependencies/dotnetList';
+import { readDimensions } from '../../src/features/assets/imageInfo';
 
 let ok = 0; let bad = 0;
 const check = (name: string, cond: boolean, extra = ''): void => { if (cond) ok++; else { bad++; console.log(`✗ ${name} ${extra}`); } };

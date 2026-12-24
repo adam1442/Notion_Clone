@@ -87,7 +87,7 @@ export function toSingleMarkdown(content: MdInput): M.IMarkdownString | string |
   return parts.length ? { value: parts.map((p) => p.value).join('\n\n'), isTrusted: false, supportThemeIcons: false } : undefined;
 }
 
-/** Conversion self-checks shown on `#/dev/lsp` (Persian text, surrogate pairs). */
+/** Conversion self-checks (tests/checks/lsp) (Persian text, surrogate pairs). */
 export function conversionSelfTest(): { name: string; ok: boolean; detail?: string }[] {
   const out: { name: string; ok: boolean; detail?: string }[] = [];
   const t = (name: string, fn: () => boolean | string): void => {

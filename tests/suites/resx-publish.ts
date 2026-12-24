@@ -1,16 +1,16 @@
-// node scripts/run-ts-check.mjs scripts/resx-publish-checks.ts
-import { parseResx } from '../src/features/resx/resxDoc';
-import { addEntry, cultureSkeleton, removeEntry, renameEntry, setComment, setValue } from '../src/features/resx/resxEdit';
-import { parseDelimited, toDelimited } from '../src/features/resx/csv';
-import { suggestKey, sanitizeResourceKey } from '../src/features/resx/keys';
-import { generateDesigner, propertyNames } from '../src/features/resx/designer';
-import { candidateAt, findCsLiteral, xmlnsFor } from '../src/features/resx/extractScan';
-import { tableToImport } from '../src/features/resx/resxIo';
-import { NEW_RESX } from '../src/features/resx/template';
-import { readProfile, writeProfileText, profileProps } from '../src/features/publish/pubxml';
-import { newProfile, PRESETS } from '../src/features/publish/model';
-import { validateProfile } from '../src/features/publish/validate';
-import { phaseOf } from '../src/features/publish/phases';
+// node scripts/run-ts-check.mjs tests/suites (via tests/suites.test.ts)
+import { parseResx } from '../../src/features/resx/resxDoc';
+import { addEntry, cultureSkeleton, removeEntry, renameEntry, setComment, setValue } from '../../src/features/resx/resxEdit';
+import { parseDelimited, toDelimited } from '../../src/features/resx/csv';
+import { suggestKey, sanitizeResourceKey } from '../../src/features/resx/keys';
+import { generateDesigner, propertyNames } from '../../src/features/resx/designer';
+import { candidateAt, findCsLiteral, xmlnsFor } from '../../src/features/resx/extractScan';
+import { tableToImport } from '../../src/features/resx/resxIo';
+import { NEW_RESX } from '../../src/features/resx/template';
+import { readProfile, writeProfileText, profileProps } from '../../src/features/publish/pubxml';
+import { newProfile, PRESETS } from '../../src/features/publish/model';
+import { validateProfile } from '../../src/features/publish/validate';
+import { phaseOf } from '../../src/features/publish/phases';
 
 let fails = 0;
 let n = 0;

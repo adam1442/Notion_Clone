@@ -4,7 +4,7 @@ import type { Range, XamlAttribute, XamlDocument, XamlElement } from '../parser/
 
 /**
  * Pure (Monaco-free) planner for XAML "smart typing". The Monaco adapter (`monacoAdapter.watchTyping`) and the headless
- * typing simulator (`dev/typing/*`, `scripts/xaml-typing-checks.ts`) call the SAME functions, so what the tests prove is
+ * typing simulator (`tests/checks/xaml/typing`, `scripts/xaml-typing-checks.ts`) call the SAME functions, so what the tests prove is
  * what the editor runs.
  *
  * Input is always the document AFTER the keystroke was applied (including Monaco's own auto-closing pairs) and the caret
