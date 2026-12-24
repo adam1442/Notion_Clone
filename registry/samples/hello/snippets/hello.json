@@ -1,9 +1,0 @@
-{
-  "Say": {
-    "prefix": "say",
-    "body": [
-      "say \"${1:hello}\""
-    ],
-    "description": "Print a message"
-  }
-}

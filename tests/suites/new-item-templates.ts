@@ -7,7 +7,7 @@ import { parseNewName, validateNewName } from '../../src/features/project/newIte
 let fail = 0;
 const ok = (name: string, cond: boolean, extra = ''): void => { console.log(`${cond ? 'PASS' : 'FAIL'} ${name}${extra ? ` — ${extra}` : ''}`); if (!cond) fail++; };
 const by = (id: string) => TEMPLATES.find((t) => t.id === id);
-const ctx = { name: 'Strings', namespace: 'App', style: 'file-scoped' as const, flags: {}, vars: {}, usings: [], implicit: new Set<string>(), indent: '    ', eol: '\r\n' };
+const ctx = { name: 'Strings', namespace: 'App', style: 'file-scoped' as const, flags: {}, vars: {}, usings: [], implicit: new Set<string>(), indent: '    ', eol: '\r\n' as const };
 
 const resx = by('config.resx');
 const set = by('config.resxSet');

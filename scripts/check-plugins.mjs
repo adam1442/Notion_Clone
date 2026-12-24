@@ -39,7 +39,6 @@ rmSync(out, { recursive: true, force: true });
 
 const groups = [
   { dir: 'src/plugins/builtin', builtin: true },
-  { dir: 'registry/samples', builtin: false },
   { dir: 'templates/plugins', builtin: false, placeholders: PLACEHOLDERS },
 ];
 const problems = [];
