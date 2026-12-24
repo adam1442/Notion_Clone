@@ -179,7 +179,7 @@ export const disassembleCurrent = (path: string): Promise<void> =>
 export async function refreshViews(sourcePath: string): Promise<void> {
   for (const link of [...links.values()]) {
     if (link.sourcePath !== sourcePath) continue;
-    if (!EditorService.getModel(link.viewPath)) links.delete(link.viewPath);
+    if (!EditorService.getDocument(link.viewPath)) links.delete(link.viewPath);
     else if (isTrusted()) await link.refresh().catch((e) => appendOutput([{ kind: 'error', text: `Disassembly not refreshed: ${e instanceof Error ? e.message : String(e)}` }]));
   }
 }
@@ -217,7 +217,7 @@ export async function reflectCurrent(path: string): Promise<void> {
       rows = await withModule(path, false, async (spv) => rowsFromSpirvCross(await spirv.reflectJson(compileContext(), spv)));
     } else {
       source = 'built-in engine (std140 / std430 computed by the editor)';
-      const model = EditorService.getModel(path);
+      const model = EditorService.getDocument(path)?.model;
       const controller = activeController();
       rows = model && controller ? await controller.request<ReflectionRow[]>('reflect', model) : null;
     }
@@ -298,7 +298,7 @@ async function batch(title: string, spv: boolean): Promise<void> {
       const errors = outcome.diagnostics.filter((d) => d.severity === 'error');
       const warnings = outcome.diagnostics.length - errors.length;
       // Open shaders already list their findings through the live validator.
-      if (!EditorService.getModel(path)) {
+      if (!EditorService.getDocument(path)) {
         for (const file of new Set(outcome.diagnostics.map((d) => d.path))) {
           setExtraProblems(
             BATCH_OWNER,

@@ -87,14 +87,17 @@ export function startExternalValidation(monaco: typeof Monaco, controller: GlslC
     controller.republish(uri);
   };
 
+  const failed = (e: unknown): void => appendOutput([{ kind: 'error', text: `Validation failed: ${e instanceof Error ? e.message : String(e)}` }]);
+
   const scheduler = new ValidationScheduler({
     mode: validatorMode,
     clear,
+    failed,
     async validate(uri, signal) {
       const model = modelOf(uri);
       if (!model || !available()) return;
       const version = model.getVersionId();
-      const source = await readSource(modelPath(model));
+      const source = await readSource(modelPath(model), model.getValue());
       if (source.stage === 'unknown') return;
       const outcome = await compileShader(compileContext(), source, targetFor(source), validationSettings(), { signal });
       if (signal.aborted || outcome.cancelled || model.isDisposed() || model.getVersionId() !== version) return;
@@ -146,14 +149,14 @@ export function startExternalValidation(monaco: typeof Monaco, controller: GlslC
       });
       const model = uri ? modelOf(uri) : null;
       if (!uri || !model || !available()) return;
-      void readSource(path).then(async (source) => {
+      void readSource(path, model.getValue()).then(async (source) => {
         const outcome = await compileShader(compileContext(), source, targetFor(source), validationSettings());
         if (model.isDisposed()) return;
         appendOutput([{ kind: outcome.ok ? 'info' : 'error', text: outcome.failure ?? `${path}: ${outcome.ok ? 'valid' : `${outcome.diagnostics.length} finding(s)`}` }]);
         results.set(uri, outcome.diagnostics);
         controller.republish(uri);
         merge(uri, builtinByUri.get(uri) ?? []);
-      });
+      }).catch(failed);
     },
     revalidate() {
       for (const uri of attached.keys()) {

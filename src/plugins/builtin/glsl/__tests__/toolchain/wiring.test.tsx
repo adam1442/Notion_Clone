@@ -102,6 +102,30 @@ describe('toolchain wiring', () => {
     expect(Object.keys(useExtraProblems.getState().owners['glslang-batch'] ?? {})).toHaveLength(1);
   });
 
+  it('reflects with the built-in engine without spirv-cross and keeps disassembly views fresh', async () => {
+    const { EditorService } = await import('@/features/editor/service/EditorService');
+    const service = await import('../../app/toolchain/service');
+    const { links } = await import('../../app/toolchain/views');
+    const text = '#version 450\nlayout(set = 0, binding = 1) uniform U { float a; vec3 b; };\nlayout(location = 2) in vec2 uv;\nvoid main() {}\n';
+    const model = monaco.editor.createModel(text, 'glsl', monaco.Uri.file('/ws/reflect.frag'));
+    const refresh = vi.fn(async () => undefined);
+    await platform().fs.writeBytes('/ws/reflect.frag', new TextEncoder().encode(text));
+    const lookup = vi.spyOn(EditorService, 'getDocument').mockImplementation((path) => (path.startsWith('/ws/') ? ({ model } as never) : undefined));
+    await until(() => owned('glslang', '/ws/reflect.frag').length, 'analysis');
+    await service.reflectCurrent('/ws/reflect.frag');
+    expect(useTools.getState().reflection).toMatchObject({ source: expect.stringContaining('built-in') });
+    const rows = useTools.getState().reflection!.rows;
+    expect(rows).toContainEqual({ category: 'Uniform block', name: 'U.b', type: 'vec3', layout: 'offset 16' });
+    expect(rows).toContainEqual({ category: 'Input', name: 'uv', type: 'vec2', layout: 'location=2' });
+
+    links.set('/ws/view.spvasm', { viewPath: '/ws/view.spvasm', sourcePath: '/ws/reflect.frag', map: { toAssembly: new Map(), toSource: new Map() }, refresh });
+    await service.refreshViews('/ws/reflect.frag');
+    expect(refresh).toHaveBeenCalledOnce();
+    lookup.mockRestore();
+    links.clear();
+    model.dispose();
+  });
+
   it('renders every tab of the Shader Tools window and the preview without WebGL', async () => {
     (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     (globalThis as unknown as Record<string, unknown>).IntersectionObserver = class {
@@ -115,7 +139,7 @@ describe('toolchain wiring', () => {
     document.body.append(element);
     const root = createRoot(element);
     await act(async () => root.render(createElement(ToolsPanel)));
-    for (const [tab, expected] of [['output', 'Clear'], ['validation', 'Validate All Shaders'], ['reflection', 'Show Shader Reflection'], ['provisioning', 'glslang']] as const) {
+    for (const [tab, expected] of [['output', 'Clear'], ['validation', 'Validate All Shaders'], ['reflection', 'U.b'], ['provisioning', 'glslang']] as const) {
       await act(async () => useTools.setState({ tab }));
       expect(element.textContent).toContain(expected);
     }

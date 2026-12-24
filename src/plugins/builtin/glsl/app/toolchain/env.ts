@@ -122,8 +122,8 @@ export function validationSettings(): ValidationSettings {
 
 export const validatorMode = (): ValidatorMode => getSetting<ValidatorMode>('glsl.validator.mode') ?? 'onSave';
 
-export async function readSource(path: string): Promise<SourceFile> {
-  const text = getDoc(path)?.model.getValue() ?? new TextDecoder().decode(await platform().fs.readBytes(path));
+export async function readSource(path: string, buffer?: string): Promise<SourceFile> {
+  const text = buffer ?? getDoc(path)?.model.getValue() ?? new TextDecoder().decode(await platform().fs.readBytes(path));
   const choice = activeController()?.targetFor(path) ?? {};
   return { path, text, stage: choice.stage ?? inferStage(path, text).stage };
 }

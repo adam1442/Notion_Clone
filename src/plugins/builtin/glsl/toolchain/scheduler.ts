@@ -7,6 +7,8 @@ export interface SchedulerHost {
   validate(key: string, signal: AbortSignal): Promise<void>;
   /** Results no longer match the text. */
   clear(key: string): void;
+  /** A run threw (file system error…). */
+  failed?(error: unknown): void;
 }
 
 export class ValidationScheduler {
@@ -52,9 +54,12 @@ export class ValidationScheduler {
     entry.timer = setTimeout(() => {
       entry.timer = undefined;
       entry.abort = new AbortController();
-      void this.host.validate(key, entry.abort.signal).finally(() => {
-        if (this.pending.get(key) === entry) this.pending.delete(key);
-      });
+      void this.host
+        .validate(key, entry.abort.signal)
+        .catch((error: unknown) => this.host.failed?.(error))
+        .finally(() => {
+          if (this.pending.get(key) === entry) this.pending.delete(key);
+        });
     }, delay);
   }
 }
