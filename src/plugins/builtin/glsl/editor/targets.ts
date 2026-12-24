@@ -3,7 +3,7 @@
 //   2. the per-file entry of `.kekenik/shader-targets.json`,
 //   3. the workspace default of that file,
 //   4. the `glsl.defaultTarget` setting,
-//   5. inferred (file name, content).
+//   5. inferred (file name, content: stage, and Vulkan-only constructs).
 import type { TargetChoice } from './protocol';
 
 export interface TargetPreset {
@@ -50,6 +50,14 @@ export function parseTargetFile(text: string): TargetFile {
 
 export function resolveTarget(file: TargetFile, relativePath: string, setting: TargetChoice): TargetChoice {
   return { ...setting, ...file.default, ...file.files?.[relativePath] };
+}
+
+const VULKAN_ONLY = /\blayout\s*\([^)]*\b(?:push_constant\b|set\s*=|constant_id\b|input_attachment_index\b|local_size_[xyz]_id\b|shaderRecordEXT\b|buffer_reference\b)|\bsubpass(?:Input|Load)|#\s*extension\s+GL_(?:EXT_ray_tracing|EXT_ray_query|EXT_mesh_shader|EXT_buffer_reference|KHR_vulkan_glsl)\b/;
+
+/** Last resort of the precedence list: a file that uses Vulkan-only constructs is checked as Vulkan GLSL. */
+export function inferApi(text: string, choice: TargetChoice): TargetChoice {
+  if (choice.api) return choice;
+  return VULKAN_ONLY.test(text.replace(/\/\/.*|\/\*[\s\S]*?\*\//g, '')) ? { ...choice, api: 'vulkan' } : choice;
 }
 
 const API_NAMES: Record<string, string> = { opengl: 'OpenGL', opengles: 'OpenGL ES', vulkan: 'Vulkan' };

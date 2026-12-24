@@ -104,7 +104,8 @@ export class GlslController implements Monaco.IDisposable {
     if (this.disposed || model.getLanguageId() !== GLSL || this.tracked.has(uri) || model.isDisposed()) return;
     const path = this.host.pathOf(model);
     const subscription = model.onDidChangeContent((event) => {
-      if (event.isFlush) {
+      // A new line-ending style shifts every offset without listing changes.
+      if (event.isFlush || event.isEolChange) {
         this.client.change(uri, [{ offset: 0, length: Number.MAX_SAFE_INTEGER, text: model.getValue() }]);
         return;
       }

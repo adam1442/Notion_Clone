@@ -155,7 +155,7 @@ export async function suggestForFile(path: string): Promise<void> {
   if (dismissed.has(trigger)) return;
 
   // 1) installed but disabled plugins that recommend themselves
-  const disabled = usePluginStore.getState().plugins.find((p) => !p.enabled && p.source !== 'builtin' && (p.manifest.recommendations.fileExtensions.includes(extname(name)) || p.manifest.recommendations.fileNames.includes(name)));
+  const disabled = usePluginStore.getState().plugins.find((p) => !p.enabled && (p.manifest.recommendations.fileExtensions.includes(extname(name)) || p.manifest.recommendations.fileNames.includes(name)));
   if (disabled && !state.dismissedEnable.includes(disabled.id)) {
     suggestedThisSession.add(trigger);
     notify({

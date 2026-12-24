@@ -585,6 +585,16 @@ export function installExpressionChecker(ctx: CheckContext): void {
     if (cached) {
       return cached;
     }
+    // `a + b + c + …` nests to the left: check the spine bottom-up so that long chains cannot overflow the stack.
+    if (node.kind === 'BinaryExpression') {
+      const spine: (typeof node.left)[] = [];
+      for (let left = node.left; left.kind === 'BinaryExpression' && !ctx.expressions.has(left.id); left = left.left) {
+        spine.push(left);
+      }
+      for (let i = spine.length - 1; i >= 0; i--) {
+        ctx.expressions.set(spine[i].id, compute(ctx, spine[i], undefined));
+      }
+    }
     const result = compute(ctx, node, expected);
     ctx.expressions.set(node.id, result);
     return result;

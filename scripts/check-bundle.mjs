@@ -57,4 +57,9 @@ for (const f of big) {
 }
 const single = join(root, 'dist', 'index.html');
 if (existsSync(single)) console.log(`\nShipped single file dist/index.html: ${kb(statSync(single).size)} raw, ${kb(gzipSync(readFileSync(single)).length)} gzip`);
+// The GLSL engine ships only inside its inlined worker: this message may appear once in the single file, never twice.
+if (existsSync(single)) {
+  const copies = readFileSync(single, 'utf8').split('Cannot find include file ').length - 1;
+  if (copies > 1) { warned = true; console.warn(`⚠ GLSL engine is bundled ${copies} times: something on the main thread imports it`); }
+}
 console.log(warned ? '\nResult: WARNINGS (soft failure)' : '\nResult: within budgets');

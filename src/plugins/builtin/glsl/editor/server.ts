@@ -10,6 +10,7 @@ import {
 } from '../engine/service';
 import type { CompletionOptions, SemanticModel, TextEdit } from '../engine/service';
 import { SourceText } from '../engine/source';
+import { inferApi } from './targets';
 import { remapTokens } from './tokens';
 import type { ContentChange, FromServer, IPosition, IRange, IncludeAnswer, MarkerDto, ServerSettings, TargetChoice, ToServer, WantedInclude } from './protocol';
 
@@ -197,7 +198,7 @@ export class GlslServer {
   };
 
   private analyse(path: string, text: string, target: TargetChoice): SemanticModel {
-    const model = analyzeSemantics(text, { documentKey: path, target, resolver: this.resolve, severity: this.settings.severity });
+    const model = analyzeSemantics(text, { documentKey: path, target: inferApi(text, target), resolver: this.resolve, severity: this.settings.severity });
     if (this.wanted.length) {
       this.options.post({ v: 1, type: 'needIncludes', wanted: this.wanted });
       this.wanted = [];
@@ -232,6 +233,7 @@ export class GlslServer {
       });
     } catch (error) {
       console.error('[glsl] analysis failed', error);
+      this.options.post({ v: 1, type: 'diagnostics', uri: doc.uri, version: doc.version, markers: [], inactive: [], target: 'unknown:460:core:unknown' });
     }
   }
 
@@ -406,7 +408,7 @@ export class GlslServer {
       case 'program': {
         const siblings = (p.files ?? []).map((f) => {
           const open = [...this.docs.values()].find((d) => d.path === f.path);
-          return open ? this.model(open) : this.analyse(f.path, f.text, {});
+          return open ? this.model(open) : this.analyse(f.path, f.text, { api: doc.target.api, version: doc.target.version });
         });
         return analyzeProgram([model, ...siblings])
           .filter((d) => d.file === doc.path)

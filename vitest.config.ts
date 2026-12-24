@@ -14,6 +14,8 @@ export default defineConfig({
   test: {
     environment: 'node',
     globals: false,
+    // Monaco ships ESM that imports CSS: it has to go through Vite's transform (only the jsdom editor suite loads it).
+    server: { deps: { inline: ['monaco-editor'] } },
     include: ['src/**/*.test.ts', 'src/**/*.test.tsx', 'tests/**/*.test.ts'],
   },
 });
