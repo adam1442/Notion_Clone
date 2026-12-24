@@ -7,6 +7,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { FileSystemService, ProcessService } from '@/platform/types';
+import { buildPreview } from '../../preview/source';
 import { rowsFromSpirvCross } from '../../toolchain/reflection';
 import { ToolRunner } from '../../toolchain/run';
 import * as spirv from '../../toolchain/spirv';
@@ -96,6 +97,23 @@ void main() {
     expect(r.diagnostics[0]).toMatchObject({ severity: 'error', path: shader, line: 7, column: line.indexOf('nope') + 1 });
     const include = await compileShader(ctx, source(text.replace('tint * twice(SCALE)', 'tint * twice(SCALE) * missing')), 'opengl', settings);
     expect(include.diagnostics.some((d) => d.line === 7 && d.message.includes('missing'))).toBe(true);
+  });
+
+  it.each([
+    ['ShaderToy', 'uniform float speed = 1.0;\nvoid mainImage(out vec4 f, in vec2 p) {\n  f = texture(iChannel0, p / iResolution.xy) * sin(iTime * speed) + iMouse + iDate + vec4(iChannelResolution[0], iFrame);\n}\n'],
+    ['desktop 330', '#version 330 core\n#extension GL_ARB_separate_shader_objects : enable\nlayout(location = 0) in vec2 uv;\nin vec3 pos;\nuniform sampler2D tex;\nvoid main() {\n  gl_FragColor = texture2D(tex, uv) + vec4(pos, 1.0);\n}\n'],
+    ['ES 3.00', '#version 300 es\nprecision mediump float;\nin vec2 vUv;\nlayout(location = 0) out vec4 color;\nvoid main() {\n  color = vec4(vUv, 0.0, 1.0);\n}\n'],
+  ])('generates a %s preview program that glslang accepts as GLSL ES 3.00', async (_name, shaderText) => {
+    const built = buildPreview(shaderText, 'fragment');
+    if (!built.ok) throw new Error(built.reasons.join());
+    const vert = path.join(root, 'p.vert');
+    const frag = path.join(root, 'p.frag');
+    await writeFile(vert, built.vertex);
+    await writeFile(frag, built.fragment);
+    // Linking checks that the generated vertex shader matches the fragment inputs.
+    const r = await ctx.runner.run({ command: tools.glslang!.path, args: ['-l', vert, frag] });
+    expect(`${r.stdout}${r.stderr}`).not.toContain('ERROR');
+    expect(r.code).toBe(0);
   });
 
   it('compiles, disassembles with a line map, optimises, cross-compiles and reflects', async ({ skip }) => {

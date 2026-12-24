@@ -2090,6 +2090,7 @@ function readCentralDirectory(bytes, limits, issues) {
     const extraLen = view.getUint16(pos + 30, true);
     const commentLen = view.getUint16(pos + 32, true);
     const externalAttrs = view.getUint32(pos + 38, true);
+    const offset = view.getUint32(pos + 42, true);
     const rawName = bytes.subarray(pos + 46, pos + 46 + nameLen);
     pos += 46 + nameLen + extraLen + commentLen;
     const name = flags & 2048 ? decodeUtf8(rawName) : String.fromCharCode(...rawName);
@@ -2119,7 +2120,7 @@ function readCentralDirectory(bytes, limits, issues) {
       if (size > 1024 * 1024 && compressed > 0 && size / compressed > limits.maxRatio) issues.error(name, "compression ratio is suspiciously high (zip bomb?)");
       totalSize += size;
     }
-    entries.push({ name, isDir, method, crc: crc2, compressed, size });
+    entries.push({ name, isDir, method, crc: crc2, compressed, size, offset });
   }
   if (totalSize > limits.maxUncompressedBytes) issues.error("", `archive expands to ${totalSize} bytes (limit ${limits.maxUncompressedBytes})`);
   return entries;
