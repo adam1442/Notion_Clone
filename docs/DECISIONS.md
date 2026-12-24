@@ -1095,3 +1095,11 @@ Markers go through `markerPipeline` only; wiring into `DiagnosticsStore` (Proble
 * **PP06-4 One diagnostic per mistake.** The parser deduplicates per token index and never lets the expression parser swallow sync tokens (`; } ) ,`) or a keyword that starts the next line — this is what keeps completion-while-typing (`vec3 c = a.` + more code) usable.
 * **PP06-5 The oracle is the Khronos compiler.** All 53 valid fixtures are accepted by `glslangValidator`, and every invalid fixture that we reject is rejected by it too (two documented exceptions). The test skips itself without the binary; CI downloads `glslang-main-linux-x86_64-release.zip` (`main-tot`).
 * **PP06-6 Functions are one symbol with an overload list**; interface-block *type* names have their own namespace; members of unnamed blocks are ordinary names of the enclosing scope.
+
+## PP07 — GLSL semantics and language service (Agent 07)
+* **PP07-1 The checker reuses the binder.** Names are resolved once; the checker adds types per symbol and per expression id.
+* **PP07-2 Built-ins are compact text tables expanded on first use**, with one availability mini-language shared by functions, variables, layouts and snippets.
+* **PP07-3 glslang is the arbiter.** Every overload is compiled by it in CI; where it accepts what a strict reading rejects, we warn instead of erroring.
+* **PP07-4 Include fragments are lenient** (no `#version`, no `main`): unknown names are warnings.
+* **PP07-5 The formatter only edits white space**, which guarantees token preservation and gives range / on-type formatting by filtering edits.
+

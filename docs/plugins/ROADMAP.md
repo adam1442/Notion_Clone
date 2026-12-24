@@ -12,7 +12,7 @@ Eleven agents work **sequentially** on branch `feature/plugin-platform` (never `
 | 04 | Built-in feature migration | ✅ done (18 plugins; high-risk group deferred, see MIGRATION.md) | `8857dd1` (+ docs) | ci-check [51447866989](https://github.com/adam1442/Notion_Clone/actions/runs/51447866989) ✔ · portable [51447856941](https://github.com/adam1442/Notion_Clone/actions/runs/51447856941) ✔ |
 | 05 | Marketplace, install pipeline & SDK | ✅ done (see HANDOFF for CI evidence and gaps) | `599b5da` (+ docs) | ci-check [51453063919](https://github.com/adam1442/Notion_Clone/actions/runs/51453063919) ✔ · registry [51453063761](https://github.com/adam1442/Notion_Clone/actions/runs/51453063761) ✔ · portable [51453131818](https://github.com/adam1442/Notion_Clone/actions/runs/51453131818) ✔ |
 | 06 | GLSL front-end (lexer / preprocessor / parser / binder) | ✅ done (see HANDOFF for CI evidence and gaps) | `a4fe123` (+ docs) | ci-check [51460654881](https://github.com/adam1442/Notion_Clone/actions/runs/51460654881) ✔ · portable [51460874809](https://github.com/adam1442/Notion_Clone/actions/runs/51460874809) ✔ |
-| 07 | GLSL semantics (catalog, type checker, diagnostics, language-service logic) | ⬜ | | |
+| 07 | GLSL semantics (catalog, type checker, diagnostics, language-service logic) | ✅ done (see HANDOFF for gaps and perf misses) | `308c512` (+ docs) | ci-check [51471019202](https://github.com/adam1442/Notion_Clone/actions/runs/51471019202) · portable [51471028206](https://github.com/adam1442/Notion_Clone/actions/runs/51471028206) |
 | 08 | GLSL editor integration (Monaco, worker, highlighting, UX) | ⬜ | | |
 | 09 | Shader toolchain & live preview | ⬜ | | |
 | 10 | Final QA / hardening / portable build | ⬜ | | |

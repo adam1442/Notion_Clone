@@ -317,3 +317,56 @@ mkdir -p tools-cache && curl -fsSL -o tools-cache/glslang.zip https://github.com
 * `ci-check` run **51460654881** (@ `a4fe123`, all 4 jobs incl. linux verify:ci + production build + oracle) — success: https://github.com/adam1442/Notion_Clone/actions/runs/51460654881
 * Earlier red run 51458906568 (@ `533ed24`): only the unrelated flaky Agent-05 timing test above.
 * **Build Windows portable (x64)** run **51460874809** (dispatched on `152e6de`, engine code identical to the final commit) — success: https://github.com/adam1442/Notion_Clone/actions/runs/51460874809
+
+## Agent 07 — GLSL semantics: built-in catalog, type checker, diagnostics, language service
+
+**Done** (all pure TypeScript under `src/plugins/builtin/glsl/engine/`; nothing in the app imports it yet, so no UI change):
+* `types/` — type model, per-version implicit conversions, overload ranking, operators, swizzles, std140/std430/scalar layouts, location slots.
+* `catalog/` — 294+ built-in function names expanded to 2 000+ typed overloads (`functions.ts`, `textures.ts`), variables and constants,
+  layout qualifiers, extension database (what each enables is derived from the other tables), snippets, availability spec language.
+* `checker/` — semantic pass, constant folding, diagnostic catalog with `explain(code)` and configurable severities.
+* `service/` — completion, hover, signature help, definition/references/rename, highlights, call hierarchy, outline/workspace symbols,
+  folding/selection, semantic tokens, inlay hints, colours, quick fixes, refactorings and conversions, formatter, cross-stage `analyzeProgram`.
+* `semantic.ts` — `analyzeSemantics()`, the entry point. Exact API, DTOs and performance numbers: `docs/plugins/glsl/SERVICE.md`.
+* Docs: `SERVICE.md`, generated `DIAGNOSTICS.md` and `CATALOG.md` (`node scripts/generate-glsl-docs.mjs`; a vitest test fails when stale).
+
+**Key decisions** (also `docs/DECISIONS.md` PP07-*): the checker reuses the binder's symbols instead of resolving names again; built-ins
+are compact text tables expanded lazily; glslang is the arbiter where it and a stricter reading of the spec disagreed; the formatter only
+rewrites white space, so it cannot change tokens.
+
+**Front-end changes (Agent 06's code):** `Diagnostic.data`; the parser now consumes `[[unroll]]`-style attributes (they used to produce
+errors; they are not kept in the AST); the purity test recurses into engine sub-folders and allows `../` imports inside `engine/`.
+
+**Verification**
+* `npx vitest run src/plugins/builtin/glsl` → 3379 tests passed locally with glslangValidator 16.7.0 (including every overload of the catalog
+  compiled by it, every checker case compared with it, 0 errors/warnings on all `valid/` fixtures).
+* `tsc --noEmit` 0 errors · case collisions none · 16 WPF suites pass.
+* Production build: **not completed locally** (OOM-killed, then over the time limit with `GOGC=20`); verified in CI (`ci-check` linux job:
+  `dist/index.html` 9 891.80 kB for `72085c1` vs 9 891.55 kB after Agent 06).
+
+**Deviations from the prompt**
+* Completion cold path (analyse + first completion, 5 000 lines) is ≈ 205–225 ms, above the 120 ms target; warm ≈ 13–16 ms. Front-end + checker alone ≈ 122 ms.
+* Formatter is ≈ 150 ms for 10 000 lines, i.e. at the limit, not under it.
+* `GLSL4008` (two packing qualifiers) is a warning and vertex-attribute aliasing in OpenGL is a warning: glslang accepts both.
+* Legacy built-ins (`texture2D`, `gl_FragColor`, `attribute`…) count as removed from core at **4.20** (glslang behaviour), deprecated from 1.30.
+* Oracle differences kept on purpose: missing `main`, recursion and `gl_FragColor`+`out` mixing are reported here but by glslang only at link time.
+* Extension applicability and many extension one-line docs are coarse (`<vendor> extension GL_…` where no text was written).
+* Built-in docs are one sentence each; parameters are conveyed by names, not described individually. Extension built-ins link to the extension
+  text; man-page links for ray/mesh/legacy names may 404 (URLs are generated from the name and were not fetched).
+
+**Not done / known issues**
+* Not modelled built-ins: see "Not modelled" in `CATALOG.md` (NV ray tracing/mesh/cooperative matrix, ARB ballot, most sparse texture
+  functions, int64/float16 overloads of common math, shadow LOD, atomic float2/int64).
+* Missing checks: `invariant`/`precise` placement, constant-index requirement for sampler arrays in ES 1.00, `#extension … : disable` misuse,
+  location overlap for interface block members that carry their own `location`.
+* Completion has no special handling for enum-like values beyond integer constants/macros in `case`; no doc-comment parameter completion.
+* `GLSL6001` misses cases by design. Rename is refused when the name appears in a macro body.
+* The formatter does not re-wrap lines that are already broken and has no blank-line rules around declarations.
+* Nothing was tried in an editor, a browser or on Windows: there is no Monaco adapter yet.
+
+**Test commands:** `npx vitest run src/plugins/builtin/glsl` · oracle: unzip the glslang `main-tot` Linux release into `tools-cache/`
+(see `ci-check.yml`) · `node scripts/generate-glsl-docs.mjs`.
+
+**Agent 08 must know:** import from `engine/service`; run it in a Worker (cold analysis is too slow for the UI thread on big files);
+map `TOKEN_TYPES` onto `semanticLegend.ts`; pre-read includes (synchronous resolver); pass `documentKey` = file path so the stage is
+inferred; settings map directly to `severity`, `InlayOptions` and `FormatOptions`; group program stages yourself for `analyzeProgram`.
