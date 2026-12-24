@@ -64,15 +64,19 @@ export class ProjectCatalog extends Catalog {
     return nss?.some((ns) => this.project.cs.typesIn(ns).length > 0) ? `cs:${nss.join('|')}` : id;
   }
 
-  /** Reflected / user-catalog namespace id holding the same CLR namespace, if any. */
-  private sharedId(ns: string): string | null {
-    const id = this.shared.nsIdForUri(`clr-namespace:${ns}`);
-    return id && !FRAMEWORK_IDS.has(id) ? id : null;
+  /** Reflected / user-catalog namespace ids holding the same CLR namespace (keyed by `clr-namespace:` or an XmlnsDefinition URI). */
+  private sharedIds(ns: string): string[] {
+    const uris = this.project.q.xmlnsUris().map((u) => u.uri).filter((u) => this.project.q.namespacesForUri(u)?.includes(ns));
+    const ids = [`clr-namespace:${ns}`, ...uris].map((u) => this.shared.nsIdForUri(u));
+    return ids.filter((id): id is string => !!id && !FRAMEWORK_IDS.has(id));
   }
 
   private reflected(ns: string, name: string): CatalogType | undefined {
-    const id = this.sharedId(ns);
-    return id ? this.shared.getType(id, name) : undefined;
+    for (const id of this.sharedIds(ns)) {
+      const t = this.shared.getType(id, name);
+      if (t) return t;
+    }
+    return undefined;
   }
 
   private adapt(info: TypeInfo): CatalogType {
@@ -155,8 +159,7 @@ export class ProjectCatalog extends Catalog {
       for (const info of this.project.cs.typesIn(ns)) {
         if (isElementKind(info) && !info.generics.length && info.access !== 'private' && info.fullName === (ns ? `${ns}.${info.name}` : info.name)) out.set(info.name, this.adapt(info));
       }
-      const id = this.sharedId(ns);
-      if (id) for (const t of this.shared.typesIn(id)) if (!out.has(t.name)) out.set(t.name, t);
+      for (const id of this.sharedIds(ns)) for (const t of this.shared.typesIn(id)) if (!out.has(t.name)) out.set(t.name, t);
     }
     return Array.from(out.values());
   }
@@ -176,10 +179,8 @@ export class ProjectCatalog extends Catalog {
 
   /** Unprefixed attached properties: never project ones (those need their xmlns prefix). */
   override allAttached(): MemberRef<PropDef>[] {
-    return this.shared.allAttached().filter((a) => {
-      const ns = /^clr-namespace:([^;]*)/.exec(a.owner.ns)?.[1];
-      return ns === undefined || !this.project.cs.typesIn(ns).length;
-    });
+    const own = new Set(this.project.cs.allNamespaces().filter((ns) => this.project.cs.typesIn(ns).length).flatMap((ns) => this.sharedIds(ns)));
+    return this.shared.allAttached().filter((a) => !own.has(a.owner.ns));
   }
 
   // ---- everything else is the shared catalog's

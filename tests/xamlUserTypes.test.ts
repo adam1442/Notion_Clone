@@ -241,6 +241,20 @@ describe('isolation and reflected data', () => {
   });
 });
 
+describe('XmlnsDefinition namespaces', () => {
+  it('uses reflected data keyed by the XML URI to fill gaps', () => {
+    const uri = 'http://demo/ui';
+    const p = session(buildProject({ 'Ui.cs': `using System.Windows.Markup;\n[assembly: XmlnsDefinition("${uri}", "Demo.Ui")]\nnamespace Demo.Ui { public class Pill : System.Windows.Controls.Control { public bool On { get; set; } } }` }));
+    p.cat.merge({ types: [{ name: 'Pill', ns: uri, kind: 'control', base: 'Control', props: { Baked: { type: 'bool', kind: 'bool' } } }, { name: 'Generated', ns: uri, kind: 'control', base: 'Control' }] });
+    const at = (body: string): string[] => {
+      const { text, offset } = withCaret(`<UserControl ${NS} xmlns:ui="${uri}">${body}</UserControl>`);
+      return p.svc.complete(p.doc('V.xaml', text), offset).map((e) => e.label);
+    };
+    expect(at('<ui:Pill |/>')).toEqual(expect.arrayContaining(['On', 'Baked', 'Width']));
+    expect(at('<ui:Generated |/>')).toContain('Width');
+  });
+});
+
 describe('performance', () => {
   it('stays responsive with 500 project types', () => {
     const files: Record<string, string> = {};
