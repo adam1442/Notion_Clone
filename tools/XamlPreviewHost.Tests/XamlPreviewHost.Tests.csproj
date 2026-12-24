@@ -22,6 +22,7 @@
     <Compile Include="..\XamlPreviewHost\Rendering\GridShorthand.cs" Link="Linked\GridShorthand.cs" />
     <Compile Include="..\XamlPreviewHost\Rendering\FontNameReader.cs" Link="Linked\FontNameReader.cs" />
     <Compile Include="..\XamlPreviewHost\Rendering\FontFamilyRewriter.cs" Link="Linked\FontFamilyRewriter.cs" />
+    <Compile Include="..\XamlPreviewHost\Rendering\FontReport.cs" Link="Linked\FontReport.cs" />
     <Compile Include="..\XamlPreviewHost\Rendering\ViewOverrides.cs" Link="Linked\ViewOverrides.cs" />
     <Compile Include="..\XamlPreviewHost\Rendering\ThemeModes.cs" Link="Linked\ThemeModes.cs" />
     <Compile Include="..\XamlPreviewHost\Rendering\PathResolver.cs" Link="Linked\PathResolver.cs" />
