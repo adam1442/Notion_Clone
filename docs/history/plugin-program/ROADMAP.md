@@ -16,7 +16,7 @@ Eleven agents work **sequentially** on branch `feature/plugin-platform` (never `
 | 08 | GLSL editor integration (Monaco, worker, highlighting, UX) | ✅ done (not run on Windows; see HANDOFF) | `606fd34` (+ docs) | ci-check [51477300675](https://github.com/adam1442/Notion_Clone/actions/runs/51477300675) ✔ · portable [51477297450](https://github.com/adam1442/Notion_Clone/actions/runs/51477297450) ✔ |
 | 09 | Shader toolchain & live preview | ✅ done (not run on Windows / GPU; see HANDOFF) | `7479734` (+ docs) | see HANDOFF |
 | 10 | Final QA / hardening / portable build | ⬜ | | |
-| 11 | Cleanup & merge (only after the human approves the portable build) | ⬜ | | |
+| 11 | Cleanup & merge (only after the human approves the portable build) | ✅ | e24bb6d | PR #3 merged; main CI and portable build green |
 
 Legend: ⬜ not started · ⏳ in progress · ✅ done and pushed with green CI.
 

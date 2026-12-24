@@ -1191,3 +1191,7 @@ Khronos toolchain (provisioning, glslang validation, SPIR-V tools), Shader Tools
 
 ## Agent 11 — final cleanup
 * Removed the browser demo, dev pages and smoke scripts; checks moved to `tests/`; merged the plugin program into `main`. Details: `docs/history/plugin-program/HANDOFF.md`.
+
+## Agent 11 (continuation) — leftovers and merge
+- ✅ Removed remaining demo/self-check references (plugin READMEs, docs, comments, CSS); PR #3 merged into `main` (`e24bb6d`), CI and portable build green.
+- 🟡 The cleaned build has not been run on Windows by an agent.

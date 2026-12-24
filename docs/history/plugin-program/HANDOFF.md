@@ -546,3 +546,27 @@ passed because of demo project text.
 * Test the merged build on Windows 10: the cleaned build was not run on Windows by any agent.
 * Delete `feature/plugin-platform` and `feature/plugin-system-opengl-shaders` if wanted; revoke the GitHub token used by
   the agents; the `plugin-sample-v1` GitHub release is no longer referenced and can be deleted.
+
+## Agent 11 (continuation) — leftovers, verification and merge
+
+The previous Agent 11 session finished the removals and opened PR #3 but ran out of budget before merging.
+
+### Done
+* Fixed what the removals left behind: seven built-in plugin READMEs (visible in the plugin manager) still listed removed
+  self-check commands (`tests/pluginReadmes.test.ts` now guards this); dead `simulateCrash`, dev-page CSS, stale comments,
+  a walk over the deleted `docs/fixtures`; reference docs that still described demo backends, `#/dev` pages or moved
+  scripts. Historical logs got a one-line note instead of being rewritten.
+* PR #3 merged with a merge commit: `e24bb6d33cbeee3c5ba3700a1415e3981629e7c1`.
+
+### Evidence
+* `npm run verify` on `b1d71e9`: tsc 0 errors, 16 WPF suites, vitest 4150 passed / 324 skipped; 4999 XAML typing checks.
+* `main` at `e24bb6d`: ci-check run 51552873816 (lint-workflows, linux, windows, desktop-preview), registry run
+  51552874048, portable build run 51552865694 (artifact 6 609 507 bytes) — all green.
+* `dist/index.html` 9 861 001 bytes (gzip 2 937 196): about +437 kB over `BASELINE.md` (plugin platform and GLSL),
+  about −397 kB against Agent 09's pre-cleanup build. No npm dependency became unused.
+* The portable zip holds the app, the XAML preview host and empty `data/` folders. Strings inside the exe cannot be
+  searched (assets are compressed); the demo-marker assertion on `dist/index.html` is the check that counts.
+
+### Not verified
+No agent ran the cleaned build on Windows. Smoke-test it: open a solution, New ▸ File, Keyboard Shortcuts, status-bar
+Show Log, open a `.frag` and the preview, Settings ▸ Plugins.
