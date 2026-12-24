@@ -370,3 +370,7 @@ errors; they are not kept in the AST); the purity test recurses into engine sub-
 **Agent 08 must know:** import from `engine/service`; run it in a Worker (cold analysis is too slow for the UI thread on big files);
 map `TOKEN_TYPES` onto `semanticLegend.ts`; pre-read includes (synchronous resolver); pass `documentKey` = file path so the stage is
 inferred; settings map directly to `severity`, `InlayOptions` and `FormatOptions`; group program stages yourself for `analyzeProgram`.
+
+**CI evidence (code commit `308c512`):** ci-check [51471019202](https://github.com/adam1442/Notion_Clone/actions/runs/51471019202) ✔
+(lint-workflows, linux incl. glslang oracle + build, windows, desktop-preview) · Build Windows portable (x64)
+[51471028206](https://github.com/adam1442/Notion_Clone/actions/runs/51471028206) ✔. Later commits only change documentation.
