@@ -13,8 +13,9 @@ namespace XamlPreviewHost.Host;
 /// <summary>
 /// <c>selfDiagnostics</c> (and <c>--diagnostics</c> on the command line): a deterministic report of what the spawned host process can really see —
 /// runtime, WPF, bitness, user/elevation/session, environment, font counts and a RENDER PROBE that measures the same text with a requested
-/// font, Segoe UI and a deliberately missing font. If the requested font's measured width differs from the missing font's width, WPF really
-/// applied a different face; if it is equal, WPF fell back (font not found / not accessible). Every exception is reported with its type + message.
+/// font, Segoe UI and a deliberately missing font. The requested font was applied if its measured width differs from the missing font's width,
+/// or the glyph typeface WPF resolved belongs to the requested family (the fallback font itself); otherwise WPF fell back (font not found /
+/// not accessible). Every exception is reported with its type + message.
 /// </summary>
 internal static class Diagnostics
 {
@@ -132,7 +133,8 @@ internal static class Diagnostics
                 pr.Resolved = resolved;
                 pr.Applied = name != MissingFont && FontReport.Applied(name, pr.Width, baseline, families);
                 pr.Note = name == MissingFont ? "deliberately missing: this width is the fallback width"
-                    : pr.Applied ? "applied (width differs from the fallback)"
+                    : pr.Applied && FontReport.WidthDiffers(pr.Width, baseline) ? "applied (width differs from the fallback)"
+                    : pr.Applied ? "applied (the resolved glyph typeface is the requested family; same width because it is the fallback or metrically identical to it)"
                     : "same width as the fallback — either the font is not found/accessible or it is metrically identical to the fallback";
             }
             catch (Exception e)
