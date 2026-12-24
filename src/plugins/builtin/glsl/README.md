@@ -65,6 +65,7 @@ Program groups are guessed from names; *Edit Shader Program Groups* writes `.kek
 | Action | Keys |
 | --- | --- |
 | Go to other stage | `Alt+O` |
+| Quick documentation | `Ctrl+Q` |
 | Go to definition / find usages / rename | your keymap's usual keys |
 | New shader | File ▸ New ▸ Shader File… |
 

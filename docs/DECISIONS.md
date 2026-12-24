@@ -1103,3 +1103,11 @@ Markers go through `markerPipeline` only; wiring into `DiagnosticsStore` (Proble
 * **PP07-4 Include fragments are lenient** (no `#version`, no `main`): unknown names are warnings.
 * **PP07-5 The formatter only edits white space**, which guarantees token preservation and gives range / on-type formatting by filtering edits.
 
+
+## Plugin platform — Agent 08 (GLSL editor integration)
+* **PP08-1 Convert in the worker.** The server returns Monaco-shaped ranges, so the main thread needs no engine and no file texts, and the adapters are testable in node.
+* **PP08-2 Providers go straight to Monaco**, tracked in `ctx.subscriptions`; `ctx.languages.*` lacks several provider kinds.
+* **PP08-3 `lang-glsl` is appended at the end of the modifier legend** (not among the leading language modifiers) so existing bit positions do not change; theme rules for it are ordered accordingly.
+* **PP08-4 Vulkan is inferred from Vulkan-only constructs** when nothing else chooses the API, so Vulkan shaders do not open full of errors.
+* **PP08-5 Target choices live in `.kekenik/shader-targets.json`** (no `.editorconfig` keys): one place, one precedence list.
+* **PP08-6 Real Monaco under jsdom** is the acceptance harness (`vitest.config.ts` inlines `monaco-editor`).

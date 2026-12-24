@@ -137,6 +137,9 @@ export function registerCommands(ctx: PluginContext): void {
   run('glsl.createPaired', createPaired);
   run('glsl.editPrograms', editPrograms);
   run('glsl.openReference', openReference);
+  run('glsl.quickDoc', () => {
+    if (activeShader()) activeEditor()?.trigger('glsl', 'editor.action.showHover', {});
+  });
   ctx.subscriptions.add(hookSymbolSearch());
   ctx.subscriptions.add(
     registerAction({ id: 'glsl.newShader', title: 'Shader File…', category: 'File', aliases: ['new shader', 'glsl', 'vertex shader', 'fragment shader', 'compute shader'], menu: { path: ['File', 'New'], order: 60, group: 'shader' }, run: () => newShader() }),

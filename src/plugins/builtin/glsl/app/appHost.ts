@@ -1,5 +1,7 @@
 // `GlslHost` on top of the application services. All file access goes through `platform().fs`.
 import type * as Monaco from 'monaco-editor';
+import { createElement } from 'react';
+import { Markdown } from '@/ui/markdown';
 import { platform } from '@/app/services';
 import { markerPipeline } from '@/features/diagnostics/markerPipeline';
 import { getDoc } from '@/features/editor/service/documents';
@@ -101,7 +103,7 @@ export function createAppHost(monaco: typeof Monaco): GlslHost {
       if (!result.applied) notify({ kind: 'warning', title: label, message: result.failureReason ?? 'The edit could not be applied.' });
     },
     openFile: (path, line, column) => void EditorService.openFile(path, { line, column }),
-    showText: (title, markdown) => void confirmDialog({ title, message: markdown, confirmLabel: 'Close' }),
+    showText: (title, markdown) => void confirmDialog({ title, message: createElement(Markdown, { source: markdown }), confirmLabel: 'Close' }),
     status: setShaderStatus,
     warn: (message) => log.warn(message),
     notice: (message) => void notify({ kind: 'info', title: 'GLSL Shader Tools', message }),

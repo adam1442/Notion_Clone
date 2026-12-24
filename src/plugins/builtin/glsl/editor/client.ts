@@ -150,6 +150,7 @@ export class GlslClient {
   }
 
   setActive(uri: string): void {
+    if (uri === this.activeUri) return;
     this.activeUri = uri;
     this.send({ v: 1, type: 'active', uri });
   }

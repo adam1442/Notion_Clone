@@ -140,12 +140,21 @@
         "id": "glsl.openReference",
         "title": "Open GLSL Reference for Symbol",
         "category": "GLSL"
+      },
+      {
+        "id": "glsl.quickDoc",
+        "title": "Quick Documentation (GLSL)",
+        "category": "GLSL"
       }
     ],
     "keybindings": [
       {
         "command": "glsl.otherStage",
         "key": "Alt+O"
+      },
+      {
+        "command": "glsl.quickDoc",
+        "key": "Ctrl+Q"
       }
     ],
     "fileIcons": [

@@ -2,6 +2,8 @@
 import { platform } from '@/app/services';
 import { toDisposable } from '@/core/disposable';
 import { runInScope } from '@/core/registrationScope';
+import { getDoc } from '@/features/editor/service/documents';
+import { useGroups } from '@/features/editor/service/groupsStore';
 import { onMonacoLoaded } from '@/features/editor/monaco/loader';
 import { registerSettings, registerSettingsPage } from '@/features/settings/registry';
 import { useTrust } from '@/features/trust/trustCore';
@@ -53,6 +55,16 @@ export function activateInApp(ctx: PluginContext): void {
       }),
     );
     own(useTrust.subscribe((s, previous) => void (s.trusted !== previous.trusted && controller.settingsChanged())));
+
+    // The focused shader is analysed first; background documents wait a little longer.
+    const focus = (): void => {
+      const { groups, focused } = useGroups.getState();
+      const path = groups[focused]?.active;
+      const model = path ? getDoc(path)?.model : undefined;
+      if (model) controller.client.setActive(model.uri.toString());
+    };
+    focus();
+    own(useGroups.subscribe(focus));
 
     // External changes to include files and to .kekenik/shader-targets.json.
     let unwatch: (() => void) | null = null;
