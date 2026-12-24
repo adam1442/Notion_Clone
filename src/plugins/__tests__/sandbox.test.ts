@@ -218,7 +218,7 @@ describe('Tier C: gating and failure containment', () => {
     await expect(host.install(bytes, { consent: ['editor.commands'] })).rejects.toMatchObject({ code: 'consent-required' });
     const rec = await host.install(bytes, { consent: ['editor.commands', 'ui.statusBar'] });
     expect(rec.consent?.permissions).toEqual(['editor.commands', 'ui.statusBar']);
-    expect(rec.status).toBe('enabled-inactive');
+    expect(rec.status).toBe('active'); // `onStartup` runs as soon as it is installed
   });
   it('turning the global switch off blocks and deactivates running code plugins', async () => {
     await installCode(PLUGIN);

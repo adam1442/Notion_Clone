@@ -383,6 +383,10 @@ export class PluginHost {
   private async doActivate(e: Entry, trigger?: ActivationTrigger): Promise<void> {
     if (e.status === 'active') return;
     const id = e.manifest.id;
+    // This job may have waited behind a disable, update or uninstall: decide again from the current state.
+    if (this.entries.get(id) !== e || (e.status !== 'enabled-inactive' && e.status !== 'error')) {
+      throw new PluginError('activation-failed', `Plugin "${id}" cannot be activated while it is ${e.status}`);
+    }
     this.setStatus(e, 'activating');
     this.publish(id);
     const active = new DisposableStore();
@@ -574,12 +578,10 @@ export class PluginHost {
   async reload(id: string): Promise<void> {
     const e = this.mustGet(id);
     await this.serial(id, async () => {
+      // Read first: a broken plugin.json must leave the running version untouched.
+      const fresh = e.builtin ? e.manifest : await this.readManifestFromDisk(this.repo.getState(id)!);
       await this.teardownContributions(e);
-      const st = this.repo.getState(id)!;
-      if (!e.builtin) {
-        const fresh = await this.readManifestFromDisk(st);
-        e.manifest = fresh;
-      }
+      e.manifest = fresh;
       await this.settle(e);
     });
     // Outside the per-plugin lock: `activate` takes the same lock.
@@ -633,13 +635,21 @@ export class PluginHost {
         await this.teardownContributions(old);
       }
       const consent = manifest.kind === 'code' ? { permissions: [...(opts.consent ?? [])], grantedAt: Date.now() } : undefined;
-      await this.repo.install(manifest, files, { source: opts.source ?? 'file', enable: opts.enable, consent });
+      try {
+        await this.repo.install(manifest, files, { source: opts.source ?? 'file', enable: opts.enable, consent });
+      } catch (e) {
+        // Nothing was committed: bring the previously installed version back to life.
+        if (old) await this.settle(old);
+        throw e;
+      }
       const entry = this.newEntry(manifest);
       if (old) entry.requiresReload = old.requiresReload;
       this.entries.set(id, entry);
       await this.settle(entry);
     });
     this.publish(id, 'added');
+    // Installed or updated while running: an `onStartup` plugin must not wait for the next launch.
+    await this.activateIfStartup(this.mustGet(id));
     return this.get(id)!;
   }
 
@@ -691,7 +701,12 @@ export class PluginHost {
     await this.serial(id, async () => {
       e.stopWatching?.();
       await this.teardownContributions(e);
-      await this.repo.uninstall(id, { keepData: opts.keepData });
+      try {
+        await this.repo.uninstall(id, { keepData: opts.keepData });
+      } catch (err) {
+        await this.settle(e);
+        throw err;
+      }
       this.entries.delete(id);
     });
     this.logs.delete(id);
@@ -703,10 +718,14 @@ export class PluginHost {
     const e = this.mustGet(id);
     await this.serial(id, async () => {
       await this.teardownContributions(e);
-      await this.repo.rollback(id);
-      e.manifest = await this.readManifestFromDisk(this.repo.getState(id)!);
-      await this.settle(e);
+      try {
+        await this.repo.rollback(id);
+        e.manifest = await this.readManifestFromDisk(this.repo.getState(id)!);
+      } finally {
+        await this.settle(e);
+      }
     });
+    await this.activateIfStartup(e);
   }
 
   async setPinned(id: string, pinned: boolean): Promise<void> {

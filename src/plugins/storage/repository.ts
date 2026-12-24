@@ -78,13 +78,22 @@ export class PluginRepository {
     if (await this.exists(path)) await this.fs.remove(path, { recursive: true });
   }
 
+  /** Removes a folder that nothing references any more; a locked file must not fail the operation (`init()` retries). */
+  private async discard(path: string): Promise<void> {
+    try {
+      await this.removeIfExists(path);
+    } catch (e) {
+      log.warn(`could not delete ${path}, will retry at next start: ${e instanceof Error ? e.message : String(e)}`);
+    }
+  }
+
   /** Creates the layout, loads state, purges staging and repairs interrupted installs/uninstalls. */
   async init(): Promise<RepairReport> {
     const report: RepairReport = { purgedStaging: 0, removedOrphans: [], rolledBack: [], dropped: [], corruptState: false };
     for (const dir of [this.root, this.installedDir(), this.stagingDir(), this.cacheDir(), join(this.root, 'data')]) await this.fs.mkdir(dir, true);
     report.corruptState = !(await this.loadState());
     for (const entry of await this.fs.readDir(this.stagingDir())) {
-      await this.fs.remove(entry.path, { recursive: true });
+      await this.discard(entry.path);
       report.purgedStaging++;
     }
     let dirty = report.corruptState;
@@ -106,13 +115,13 @@ export class PluginRepository {
     for (const idDir of await this.fs.readDir(this.installedDir())) {
       const st = this.state.plugins[idDir.name];
       if (!st) {
-        await this.fs.remove(idDir.path, { recursive: true });
+        await this.discard(idDir.path);
         report.removedOrphans.push(idDir.name);
         continue;
       }
       for (const versionDir of await this.fs.readDir(idDir.path)) {
         if (versionDir.name === st.installedVersion || versionDir.name === st.previousVersion) continue;
-        await this.fs.remove(versionDir.path, { recursive: true });
+        await this.discard(versionDir.path);
         report.removedOrphans.push(`${idDir.name}@${versionDir.name}`);
       }
     }
@@ -201,8 +210,17 @@ export class PluginRepository {
     await this.writeTree(staging, files);
     await this.fs.mkdir(join(this.installedDir(), id), true);
     const target = this.packageDir(id, version);
-    if (await this.exists(target)) await this.fs.remove(target, { recursive: true }); // re-install of the same version
-    await this.fs.rename(staging, target);
+    // Re-install of the same version: keep the old folder until the new one is in place.
+    const aside = `${staging}-old`;
+    const replacing = await this.exists(target);
+    if (replacing) await this.fs.rename(target, aside);
+    try {
+      await this.fs.rename(staging, target);
+    } catch (e) {
+      if (replacing) await this.fs.rename(aside, target);
+      throw e;
+    }
+    await this.discard(aside);
 
     const sameVersion = previous?.installedVersion === version;
     const next: PluginState = {
@@ -217,7 +235,13 @@ export class PluginRepository {
       failures: [],
     };
     this.state.plugins[id] = next;
-    await this.save();
+    try {
+      await this.save();
+    } catch (e) {
+      if (previous) this.state.plugins[id] = previous;
+      else delete this.state.plugins[id];
+      throw e;
+    }
     await this.collectGarbage(id);
     return next;
   }
@@ -228,7 +252,7 @@ export class PluginRepository {
     const idDir = join(this.installedDir(), id);
     if (!st || !(await this.exists(idDir))) return;
     for (const entry of await this.fs.readDir(idDir)) {
-      if (entry.name !== st.installedVersion && entry.name !== st.previousVersion) await this.fs.remove(entry.path, { recursive: true });
+      if (entry.name !== st.installedVersion && entry.name !== st.previousVersion) await this.discard(entry.path);
     }
   }
 
@@ -240,7 +264,7 @@ export class PluginRepository {
     st.installedVersion = st.previousVersion;
     st.previousVersion = undefined;
     await this.save();
-    await this.removeIfExists(this.packageDir(id, dropped));
+    await this.discard(this.packageDir(id, dropped));
     return st;
   }
 
@@ -248,8 +272,8 @@ export class PluginRepository {
     if (!this.state.plugins[id]) return;
     delete this.state.plugins[id]; // commit first; the folders below are garbage if we crash now
     await this.save();
-    await this.removeIfExists(join(this.installedDir(), id));
-    if (!opts.keepData) await this.removeIfExists(this.dataDir(id));
+    await this.discard(join(this.installedDir(), id));
+    if (!opts.keepData) await this.discard(this.dataDir(id));
   }
 
   async readFile(id: string, version: string, rel: string): Promise<Uint8Array> {

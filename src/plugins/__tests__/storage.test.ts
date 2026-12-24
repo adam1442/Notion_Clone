@@ -160,7 +160,8 @@ describe('PluginRepository', () => {
       fs.remove = async () => {
         throw new Error('power loss');
       };
-      await expect(crashing.uninstall('acme.demo')).rejects.toThrow('power loss');
+      // The commit (state.json) succeeded, so the failed folder deletion is not an error for the caller.
+      await crashing.uninstall('acme.demo');
       fs.remove = realRemove;
       const restarted = new PluginRepository(fs, ROOT);
       const report = await restarted.init();
