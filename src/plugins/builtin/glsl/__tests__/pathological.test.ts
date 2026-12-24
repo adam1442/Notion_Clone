@@ -24,3 +24,15 @@ describe('pathological shaders', () => {
     expect(format(text).length).toBeLessThan(text.length * 300 + 1000);
   }, 30_000);
 });
+
+describe('ShaderToy inputs', () => {
+  const codes = (text: string): string[] => analyzeSemantics(text, { documentKey: 'C:/a.frag' }).diagnostics.map((d) => d.message);
+  const body = 'void mainImage(out vec4 c, in vec2 p) { c = vec4(p / iResolution.xy, iTime, typo); }\n';
+  it('are not reported in a mainImage file, but real typos still are', () => {
+    expect(codes(body).join()).not.toMatch(/iTime|iResolution/);
+    expect(codes(body).join()).toMatch(/typo/);
+  });
+  it('are reported when the file has its own main()', () => {
+    expect(codes(`${body}void main() {}\n`).join()).toMatch(/iTime/);
+  });
+});

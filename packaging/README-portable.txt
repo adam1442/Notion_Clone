@@ -37,6 +37,16 @@ extract it, and place its folder (the one that contains msedgewebview2.exe) at
   data\webview2-runtime\
 Kekenik Code uses it instead of the installed runtime (nothing else to configure).
 
+PLUGINS
+-------
+Settings > Plugins lists built-in and installed plugins; you can enable, disable, install and remove them there.
+
+  data\plugins\   installed packages, their data and state.json (all portable with the folder)
+
+Safe mode (only core built-ins run): create an empty file  data\plugins\SAFE_MODE  and restart; delete it to leave.
+Full plugin reset: close the app and delete the "data\plugins" folder.
+Downloaded shader tools live in data\tools\.
+
 RESETTING SETTINGS
 ------------------
 Close the app, then delete the "data\settings" folder (everything) or single files inside it
