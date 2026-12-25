@@ -30,7 +30,12 @@ public sealed class CpuService(HeavyWorkGate gate, Func<string, object, Task> em
     public async Task<QueryResult> QueryAsync(QueryParams q, long requestId, CancellationToken ct)
     {
         await _lock.WaitAsync(ct).ConfigureAwait(false);
-        try { return (await LoadAsync(q.SessionsDir, q.WorkspaceKey, q.SessionId, requestId, ct).ConfigureAwait(false)).Query(q, ct); }
+        try
+        {
+            var result = (await LoadAsync(q.SessionsDir, q.WorkspaceKey, q.SessionId, requestId, ct).ConfigureAwait(false)).Query(q, ct);
+            // A recording that was cut off is incomplete even when nothing was counted as lost.
+            return SessionStore.Open(q.SessionsDir, q.WorkspaceKey, q.SessionId).Partial ? result with { Partial = true } : result;
+        }
         finally { _lock.Release(); }
     }
 
@@ -91,7 +96,8 @@ public sealed class CpuService(HeavyWorkGate gate, Func<string, object, Task> em
         {
             TraceReader.Build(trace, cache, p => _ = emit("analyze.progress", new AnalyzeProgressData(requestId, p.Phase, p.Percent, p.EventsRead)), ct);
         }
-        catch (Exception e) when (e is not (OperationCanceledException or ProtocolException or OutOfMemoryException or IOException))
+        // A cut-off file ends in EndOfStreamException; other I/O errors (disk full) keep their own message.
+        catch (Exception e) when (e is not (OperationCanceledException or ProtocolException or OutOfMemoryException or IOException) || e is EndOfStreamException)
         {
             log.Error("analysis failed: " + e);
             throw new ProtocolException("E_SESSION_CORRUPT", "The trace could not be read: " + e.Message);

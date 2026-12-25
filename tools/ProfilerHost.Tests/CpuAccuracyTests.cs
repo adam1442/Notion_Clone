@@ -154,6 +154,50 @@ public sealed class CpuAccuracyTests(ITestOutputHelper output) : IAsyncLifetime
         Assert.Equal([CpuService.CacheFile], Directory.GetFiles(cache).Select(f => Path.GetFileName(f))); // no .etlx left
     }
 
+    [Fact]
+    public async Task Cancelling_during_the_analysis_answers_at_once_and_frees_the_gate_later()
+    {
+        var session = await Record("CpuRatio", "net10.0", "--seconds", "1");
+        var reference = new SessionRefParams(session.SessionId, _bench.Dir, "ws");
+        using var cancel = new CancellationTokenSource();
+        using var cpu = new CpuService(new HeavyWorkGate(), (name, _) =>
+        {
+            if (name == "analyze.progress") cancel.Cancel();
+            return Task.CompletedTask;
+        }, new HostLog());
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => cpu.AnalyzeAsync(reference, 1, cancel.Token));
+        for (var attempt = 0; ; attempt++)
+        {
+            try
+            {
+                Assert.Equal("analyzed", (await cpu.AnalyzeAsync(reference, 2, default)).Summary.State);
+                return;
+            }
+            catch (ProtocolException e) when (e.Code == "E_BUSY" && attempt < 200) { await Task.Delay(100); }
+        }
+    }
+
+    [Fact]
+    public async Task A_cut_off_trace_is_reported_not_a_crash()
+    {
+        var session = await Record("CpuRatio", "net10.0", "--seconds", "2");
+        var trace = _bench.Trace(session);
+        using (var file = File.OpenWrite(trace)) file.SetLength(file.Length / 2);
+        try
+        {
+            var result = await Query(session, "cpu.hotspots");
+            output.WriteLine($"half a trace: {result.Summary.TotalSamples} samples");
+        }
+        catch (ProtocolException e)
+        {
+            output.WriteLine($"half a trace: {e.Code} {e.Message}");
+            Assert.Equal("E_SESSION_CORRUPT", e.Code);
+        }
+        File.WriteAllText(trace, "not a trace");
+        File.SetLastWriteTimeUtc(trace, DateTime.UtcNow.AddMinutes(1));
+        Assert.Equal("E_SESSION_CORRUPT", (await Assert.ThrowsAsync<ProtocolException>(() => Query(session, "cpu.hotspots"))).Code);
+    }
+
     /// <summary>About 30 s and more than a million samples: the budgets of the brief.</summary>
     [Fact]
     public async Task Budgets_for_a_30_second_trace()
