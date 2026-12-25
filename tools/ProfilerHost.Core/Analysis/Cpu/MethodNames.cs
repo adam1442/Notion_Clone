@@ -14,6 +14,9 @@ public static partial class MethodNames
     [GeneratedRegex(@"^<(.*)>d(__\d+)?(`\d+)?$")]
     private static partial Regex StateMachine();
 
+    [GeneratedRegex(@"\[(?>[^\[\]]+|\[(?<open>)|\](?<-open>))*(?(open)(?!))\]")]
+    private static partial Regex TypeArguments();
+
     /// <summary>"Ns.Type`1[System.__Canon].Method(args)" → ("Ns.Type`1[…]", "Method").</summary>
     public static (string Type, string Method) Split(string raw)
     {
@@ -44,6 +47,7 @@ public static partial class MethodNames
     public static (string Name, string TypeName, string Namespace) Friendly(string raw, bool isAsync)
     {
         var (type, method) = Split(raw);
+        type = TypeArguments().Replace(type, ""); // "List`1[System.__Canon]": the dots inside are not namespaces
         var plus = type.IndexOf('+');
         var head = plus < 0 ? type : type[..plus];
         var nsEnd = head.LastIndexOf('.');

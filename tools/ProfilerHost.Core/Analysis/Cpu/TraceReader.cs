@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using Microsoft.Diagnostics.Tracing;
 using Microsoft.Diagnostics.Tracing.Etlx;
+using Microsoft.Diagnostics.Tracing.Parsers;
 using Microsoft.Diagnostics.Tracing.Parsers.Clr;
 using ProfilerHost.Core.Capture;
 
@@ -36,36 +37,16 @@ public static class TraceReader
             // TraceLog cannot be interrupted here; cancellation takes effect when the conversion returns.
             TraceLog.CreateFromEventPipeDataFile(trace, etlx, new TraceLogOptions { ContinueOnError = true });
             ct.ThrowIfCancellationRequested();
+            // TraceLog consumes the method and IL-map events itself and does not expose them: a second, streaming read.
+            var codes = ReadCodeVersions(trace, ct);
+            var codeStarts = codes.Keys.ToArray();
             using var log = new TraceLog(etlx);
             var total = Math.Max(1, (long)log.EventCount);
-
-            // Method addresses and IL maps come partly from the rundown at the END of the trace: first pass.
-            var starts = new Dictionary<long, (ulong Start, ulong End)>();
-            var codes = new SortedDictionary<ulong, Code>();
-            foreach (var e in log.Events)
-            {
-                if ((++read & 0x3FFF) == 0)
-                {
-                    ct.ThrowIfCancellationRequested();
-                    Report("readingMethods", 100.0 * read / total);
-                }
-                if (e is MethodLoadUnloadVerboseTraceData m)
-                    starts[m.MethodID] = (m.MethodStartAddress, m.MethodStartAddress + (ulong)m.MethodSize);
-                else if (e is MethodILToNativeMapTraceData map && starts.TryGetValue(map.MethodID, out var at))
-                {
-                    var n = map.CountOfMapEntries;
-                    int[] il = new int[n], native = new int[n];
-                    for (var i = 0; i < n; i++) (il[i], native[i]) = (map.ILOffset(i), map.NativeOffset(i));
-                    codes[at.Start] = new Code(at.Start, at.End, il, native);
-                }
-            }
-            var codeStarts = codes.Keys.ToArray();
 
             var builder = new CpuCacheBuilder();
             var stacks = new Dictionary<CallStackIndex, (StackRef Stack, int Il)>();
             var methods = new Dictionary<CodeAddressIndex, int>();
             var frames = new List<int>(128);
-            read = 0;
             foreach (var e in log.Events)
             {
                 if ((++read & 0x3FFF) == 0)
@@ -120,6 +101,49 @@ public static class TraceReader
             try { File.Delete(etlx); }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException) { /* still mapped: removed with the session */ }
         }
+    }
+
+    /// <summary>
+    /// Start address → IL map of every JIT-compiled method body. Only the rundown carries these, and a map can come
+    /// before its method event: both are collected per method id and paired in order (tiered compilation makes several
+    /// bodies per method). Precompiled (ReadyToRun) code has no map.
+    /// </summary>
+    private static SortedDictionary<ulong, Code> ReadCodeVersions(string trace, CancellationToken ct)
+    {
+        var bodies = new Dictionary<long, List<(ulong Start, ulong End)>>();
+        var maps = new Dictionary<long, List<(int[] Il, int[] Native)>>();
+        using var source = new EventPipeEventSource(trace);
+        var rundown = new ClrRundownTraceEventParser(source);
+
+        void Method(MethodLoadUnloadVerboseTraceData m)
+        {
+            ct.ThrowIfCancellationRequested();
+            if (!m.IsJitted) return;
+            if (!bodies.TryGetValue(m.MethodID, out var list)) bodies[m.MethodID] = list = [];
+            list.Add((m.MethodStartAddress, m.MethodStartAddress + (ulong)m.MethodSize));
+        }
+
+        void Map(MethodILToNativeMapTraceData map)
+        {
+            var n = map.CountOfMapEntries;
+            int[] il = new int[n], native = new int[n];
+            for (var i = 0; i < n; i++) (il[i], native[i]) = (map.ILOffset(i), map.NativeOffset(i));
+            if (!maps.TryGetValue(map.MethodID, out var list)) maps[map.MethodID] = list = [];
+            list.Add((il, native));
+        }
+
+        source.Clr.MethodLoadVerbose += Method;
+        source.Clr.MethodILToNativeMap += Map;
+        rundown.MethodDCStopVerbose += Method;
+        rundown.MethodILToNativeMapDCStop += Map;
+        source.Process();
+
+        var codes = new SortedDictionary<ulong, Code>();
+        foreach (var (id, list) in bodies)
+            if (maps.TryGetValue(id, out var m))
+                for (var i = 0; i < Math.Min(list.Count, m.Count); i++)
+                    codes[list[i].Start] = new Code(list[i].Start, list[i].End, m[i].Il, m[i].Native);
+        return codes;
     }
 
     private static RawMethod Raw(TraceCodeAddress address)

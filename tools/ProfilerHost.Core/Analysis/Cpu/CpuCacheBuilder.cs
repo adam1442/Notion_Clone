@@ -121,7 +121,7 @@ public sealed class CpuCacheBuilder
         for (long seen = 0, i = 0; deltas > 0 && i < histogram.Length; i++)
             if ((seen += histogram[i]) * 2 >= deltas)
             {
-                median = (uint)(i * 50 + 25);
+                median = (uint)Math.Max(25, i * 50); // the lower edge of the bucket
                 break;
             }
 
