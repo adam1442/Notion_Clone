@@ -33,6 +33,9 @@ parentheses automatically. Put the signature in `detail` (`void draw(int count)`
 exact. Items with `insertTextFormat: 'snippet'` are never rewritten.
 
 ## Notes for maintainers (verified against roslyn-language-server 5.13)
+- List items carry no signature; `completionItem/resolve` is much slower for framework / package symbols than for
+  project symbols. `()` / `<>` are therefore baked in when the item is listed (`applyProvisional`) and only refined
+  (caret, `;`, type arguments) once the signature arrives (`anchorProvisional`). Never make `()` wait for resolve.
 - Resolve documentation is Markdown: the signature is in a ` ```csharp ` block, everything outside it is escaped
   (`\(\+&nbsp;19&nbsp;overloads\)`).
 - Extension methods list substituted type arguments (`IEnumerable<int>.Count<int>()`).

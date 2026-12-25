@@ -22,6 +22,7 @@ import { fromHex, mergeValues, parseUniforms, toHex } from '../../preview/unifor
 import type { UniformControl } from '../../preview/uniforms';
 import { usePreviewTarget } from './store';
 import '../glsl.css';
+import { observeResize } from '@/ui/observers';
 
 const RELOAD_DELAY_MS = 300;
 const SAVE_DELAY_MS = 600;
@@ -229,8 +230,7 @@ export default function PreviewPanel() {
       element.height = height;
       engine.current?.resize(width, height);
     };
-    const observer = new ResizeObserver(resize);
-    observer.observe(element);
+    const observer = observeResize(element, resize);
     resize();
     return () => observer.disconnect();
   }, [state.scale]);

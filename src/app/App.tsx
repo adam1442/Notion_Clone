@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect } from 'react';
+import { FloatingToolWindows } from '@/shell/FloatingToolWindows';
 import { installHotkeys } from '@/actions/hotkeys';
 import { MainToolbar } from '@/shell/MainToolbar';
 import { IS_NATIVE, NativeTitleBar } from '@/shell/NativeTitleBar';
@@ -89,6 +90,7 @@ export default function App() {
       <GitHost />
       <SafetyHost />
       <SearchHost />
+      <FloatingToolWindows />
       <SettingsHost />
       <DebugHost />
     </>

@@ -19,6 +19,7 @@ import { fmtSize } from './imageInfo';
 import { promptRename } from './RenameDialog';
 import { getThumb, type ThumbResult } from './thumbs';
 import './assets.css';
+import { observeResize } from '@/ui/observers';
 
 const ROW = 36;
 type Filter = 'all' | AssetKind | 'excluded';
@@ -74,8 +75,7 @@ export default function AssetsPanel() {
   useEffect(() => {
     const el = box.current;
     if (!el) return;
-    const ro = new ResizeObserver(() => setHeight(el.clientHeight));
-    ro.observe(el);
+    const ro = observeResize(el, () => setHeight(el.clientHeight));
     return () => ro.disconnect();
   }, []);
 

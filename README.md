@@ -59,6 +59,8 @@ The application is built with a web-based UI hosted in a native Tauri desktop sh
 
 ### .NET projects and solution workflows
 
+- Tool windows can be docked or floated into their own native window (header menu → View Mode → Float).
+- Each run configuration can choose whether starting it opens the Run window.
 - Solution and project discovery for common .NET formats, including `.sln`, `.slnx` and project files such as `.csproj`.
 - Project Explorer with project-aware file operations and navigation.
 - Project templates, namespace generation and project-property workflows.

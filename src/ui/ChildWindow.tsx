@@ -19,6 +19,12 @@ interface Props {
   focusKey?: unknown;
   /** The user asked the OS to close the window, or it disappeared. */
   onClose(): void;
+  /** Native window flavour: `'dialog'` (Settings) or `'tool'` (floating tool window, smaller minimum size). */
+  kind?: 'dialog' | 'tool';
+  /** The window was resized by the user (not reported while maximized). */
+  onResize?(width: number, height: number): void;
+  /** Called with the child's DOM window once it is usable; the returned function undoes the wiring. */
+  onWindow?(win: Window): () => void;
   /** The native window could not be created. */
   onFail(): void;
   children(handle: ChildWindowHandle): ReactNode;
@@ -80,12 +86,17 @@ function lockDown(win: Window): void {
  * A real, separate native window whose content is rendered by THIS React tree (window.open + portal),
  * so it shares every store and service with the main window. Rust creates the window (see `window.rs`).
  */
-export function ChildWindow({ name, title, width, height, focusKey, onClose, onFail, children }: Props) {
+export function ChildWindow({ name, title, width, height, kind = 'dialog', focusKey, onClose, onFail, onResize, onWindow, children }: Props) {
   const [mount, setMount] = useState<HTMLElement | null>(null);
   const [maximized, setMaximized] = useState(false);
   const native = useRef<TauriWin | null>(null);
-  const callbacks = useRef({ onClose, onFail });
-  callbacks.current = { onClose, onFail };
+  const callbacks = useRef({ onClose, onFail, onResize, onWindow });
+  callbacks.current = { onClose, onFail, onResize, onWindow };
+  const popup = useRef<Window | null>(null);
+  // Only the size at opening matters: resizing must not recreate the window.
+  const initial = useRef({ width, height });
+  const titleRef = useRef(title);
+  titleRef.current = title;
 
   useEffect(() => {
     let disposed = false;
@@ -95,7 +106,7 @@ export function ChildWindow({ name, title, width, height, focusKey, onClose, onF
 
     const attach = async (win: Window): Promise<void> => {
       const doc = win.document;
-      doc.title = title;
+      doc.title = titleRef.current;
       offs.push(mirrorDocument(doc));
       lockDown(win);
       const root = doc.createElement('div');
@@ -106,13 +117,28 @@ export function ChildWindow({ name, title, width, height, focusKey, onClose, onF
       const focusMain = (): void => useOverlayDoc.setState({ doc: document });
       win.addEventListener('focus', focusChild);
       window.addEventListener('focus', focusMain);
-      offs.push(() => { win.removeEventListener('focus', focusChild); window.removeEventListener('focus', focusMain); focusMain(); });
+      offs.push(() => {
+        win.removeEventListener('focus', focusChild);
+        window.removeEventListener('focus', focusMain);
+        // Another child window may own the floating UI by now.
+        if (useOverlayDoc.getState().doc === doc) focusMain();
+      });
       focusChild();
       setMount(root);
+      const unwire = callbacks.current.onWindow?.(win);
+      if (unwire) offs.push(unwire);
+      const resized = (): void => {
+        if (!doc.documentElement.dataset.maximized && win.innerWidth > 0) callbacks.current.onResize?.(win.innerWidth, win.innerHeight);
+      };
+      win.addEventListener('resize', resized);
+      offs.push(() => win.removeEventListener('resize', resized));
+      // Browser mode has no native window handle: the popup is all there is.
+      if (!('__TAURI_INTERNALS__' in window)) return;
 
       const { getAllWindows } = await import('@tauri-apps/api/window');
-      const serial = (l: string): number => Number(l.slice(name.length + 1));
-      const found = (await getAllWindows()).filter((w) => w.label.startsWith(`${name}-`)).sort((a, b) => serial(b.label) - serial(a.label))[0];
+      // Labels are `<name>-<serial>`; `git` must not match `git-log-3`.
+      const serial = (l: string): number => (l.startsWith(`${name}-`) && /^\d+$/.test(l.slice(name.length + 1)) ? Number(l.slice(name.length + 1)) : -1);
+      const found = (await getAllWindows()).filter((w) => serial(w.label) >= 0).sort((a, b) => serial(b.label) - serial(a.label))[0];
       if (!found || disposed) return;
       native.current = found;
       offs.push(await found.onCloseRequested((e) => { e.preventDefault(); callbacks.current.onClose(); }));
@@ -124,13 +150,17 @@ export function ChildWindow({ name, title, width, height, focusKey, onClose, onF
           else delete doc.documentElement.dataset.maximized;
         });
       }));
+      await found.setTitle(titleRef.current);
       await found.show();
       await found.setFocus();
     };
 
     // Deferred so that React StrictMode's mount/unmount/mount opens only one window.
     timer = setTimeout(() => {
-      child = window.open('about:blank', name, `width=${width},height=${height}`);
+      // The fragment tells `window.rs` which label and size limits to use.
+      const url = kind === 'tool' ? `about:blank#${name}` : 'about:blank';
+      child = window.open(url, name, `popup,width=${initial.current.width},height=${initial.current.height}`);
+      popup.current = child;
       if (!child) { callbacks.current.onFail(); return; }
       let tries = 0;
       const wait = (): void => {
@@ -155,10 +185,11 @@ export function ChildWindow({ name, title, width, height, focusKey, onClose, onF
       if (w) void w.destroy();
       else child?.close();
     };
-  }, [name, title, width, height]);
+  }, [name, kind]);
 
   useEffect(() => {
-    void native.current?.unminimize().then(() => native.current?.setFocus());
+    if (native.current) void native.current.unminimize().then(() => native.current?.setFocus());
+    else popup.current?.focus();
   }, [focusKey]);
 
   if (!mount) return null;

@@ -4,6 +4,7 @@ import { arrow, copyEntry, exportJsonl, stamp, toJsonl } from './dapLogExport';
 import { writeClipboard } from '@/ui/clipboard';
 import { DapLogDetail } from './DapLogDetail';
 import { Dropdown } from '@/ui/Select';
+import { observeResize } from '@/ui/observers';
 
 const ROW = 20;
 type Chip = 'request' | 'response' | 'event' | 'stderr';
@@ -43,7 +44,7 @@ export default function DapLogPanel() {
   useEffect(() => {
     const el = box.current; if (!el) return;
     const measure = (): void => setView((v) => ({ ...v, h: el.clientHeight }));
-    measure(); const ro = new ResizeObserver(measure); ro.observe(el); return () => ro.disconnect();
+    measure(); const ro = observeResize(el, measure); return () => ro.disconnect();
   }, []);
   useLayoutEffect(() => { const el = box.current; if (follow && el) el.scrollTop = el.scrollHeight; }, [rows.length, version, follow]);
   const onScroll = (): void => { const el = box.current; if (!el) return; setView({ top: el.scrollTop, h: el.clientHeight }); setFollow(el.scrollTop + el.clientHeight >= el.scrollHeight - 4); };

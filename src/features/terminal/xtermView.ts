@@ -3,6 +3,7 @@ import type { ITerminalOptions, ITheme, Terminal } from '@xterm/xterm';
 import type { FitAddon } from '@xterm/addon-fit';
 import type { SearchAddon } from '@xterm/addon-search';
 import { platform } from '@/app/services';
+import { overlayDoc } from '@/ui/overlayDoc';
 import { findLinks } from '../run/logLinks';
 import { openLogLink } from '../run/openLink';
 import { getSetting } from '../dotnet/toolSettings';
@@ -48,6 +49,8 @@ export interface LiveTerminal {
   /** Persistent element xterm renders into; moved between containers, never recreated while alive. */
   el: HTMLDivElement;
   opened: boolean;
+  /** Document the terminal is currently bound to. */
+  doc?: Document;
   /** WebGL renderer, when attached (released for hidden terminals by Free Memory). */
   gl?: { dispose(): void };
   dispose(): void;
@@ -93,14 +96,14 @@ export async function copySelection(term: Terminal): Promise<boolean> {
   const sel = term.getSelection();
   if (!sel) return false;
   try {
-    await navigator.clipboard.writeText(sel);
+    await (overlayDoc().defaultView ?? window).navigator.clipboard.writeText(sel);
   } catch { /* clipboard blocked */ }
   return true;
 }
 
 export async function pasteInto(term: Terminal): Promise<void> {
   try {
-    const t = await navigator.clipboard.readText();
+    const t = await (overlayDoc().defaultView ?? window).navigator.clipboard.readText();
     if (t) term.paste(t);
   } catch { /* clipboard blocked */ }
 }
@@ -184,9 +187,18 @@ export async function createLive(id: string): Promise<LiveTerminal> {
 
 /** First attach: `open()` the terminal into its persistent element, optionally enabling WebGL. */
 export async function openLive(lt: LiveTerminal): Promise<void> {
-  if (lt.opened) return;
-  lt.opened = true;
-  lt.term.open(lt.el);
+  const doc = lt.el.ownerDocument;
+  if (lt.opened) {
+    if (lt.doc === doc) return;
+    // Moved between the main and a floating window: xterm re-binds to the new window; a WebGL context is rebuilt.
+    lt.term.open(lt.el);
+    lt.gl?.dispose();
+    lt.gl = undefined;
+  } else {
+    lt.opened = true;
+    lt.term.open(lt.el);
+  }
+  lt.doc = doc;
   if (getSetting<boolean>('terminal.gpuAcceleration')) {
     try {
       const { WebglAddon } = await import('@xterm/addon-webgl');

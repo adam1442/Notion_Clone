@@ -8,6 +8,9 @@ import { persistStore } from './persist';
 
 export const DEFAULT_SIZES: Record<Anchor, number> = { left: 280, right: 300, bottom: 260 };
 
+export interface FloatSize { width: number; height: number }
+export const DEFAULT_FLOAT_SIZE: FloatSize = { width: 820, height: 480 };
+
 export interface LayoutState {
   sizes: Record<Anchor, number>;
   /** The visible tool window per anchor (one at a time, like Rider's default "Dock Pinned" mode). */
@@ -16,6 +19,12 @@ export interface LayoutState {
   stripeConfig: StripeConfig;
   /** `version` < SIDEBAR_VERSION after an upgrade → the “Customize your sidebar” dialog is pending (nothing was removed). */
   sidebar: { version: number; pending: boolean };
+  /** Tool windows in View Mode ▸ Float (they open in their own native window), with their last window size. */
+  floating: Record<string, FloatSize>;
+  /** Floating windows currently open. The value grows on every "show" so an open window is brought to the front. */
+  floatOpen: Record<string, number>;
+  setFloating(id: string, float: boolean): void;
+  setFloatSize(id: string, size: FloatSize): void;
   setSize(anchor: Anchor, size: number): void;
   toggleToolWindow(id: string): void;
   showToolWindow(id: string): void;
@@ -41,19 +50,48 @@ export const useLayout = create<LayoutState>((set, get) => ({
   active: { left: 'explorer', right: null, bottom: null },
   stripeConfig: {},
   sidebar: { version: SIDEBAR_VERSION, pending: false },
+  floating: {},
+  floatOpen: {},
+  setFloating: (id, float) => {
+    const a = anchorOf(id);
+    if (!a) return;
+    set((s) => {
+      const floating = { ...s.floating };
+      const floatOpen = { ...s.floatOpen };
+      if (float) {
+        floating[id] ??= { ...DEFAULT_FLOAT_SIZE };
+        floatOpen[id] = (floatOpen[id] ?? 0) + 1;
+        return { floating, floatOpen, active: s.active[a] === id ? { ...s.active, [a]: null } : s.active };
+      }
+      delete floating[id];
+      delete floatOpen[id];
+      return { floating, floatOpen, active: { ...s.active, [a]: id } };
+    });
+  },
+  setFloatSize: (id, size) => set((s) => (s.floating[id] ? { floating: { ...s.floating, [id]: size } } : s)),
   setSize: (anchor, size) => set((s) => ({ sizes: { ...s.sizes, [anchor]: Math.round(size) } })),
   showToolWindow: (id) => {
     const a = anchorOf(id);
-    if (a) set((s) => ({ active: { ...s.active, [a]: id } }));
+    if (!a) return;
+    if (get().floating[id]) set((s) => ({ floatOpen: { ...s.floatOpen, [id]: (s.floatOpen[id] ?? 0) + 1 } }));
+    else set((s) => ({ active: { ...s.active, [a]: id } }));
   },
   hideToolWindow: (id) => {
+    if (get().floatOpen[id]) {
+      set((s) => {
+        const floatOpen = { ...s.floatOpen };
+        delete floatOpen[id];
+        return { floatOpen };
+      });
+      return;
+    }
     const a = anchorOf(id);
     if (a && get().active[a] === id) set((s) => ({ active: { ...s.active, [a]: null } }));
   },
   toggleToolWindow: (id) => {
     const a = anchorOf(id);
     if (!a) return;
-    if (get().active[a] === id) get().hideToolWindow(id);
+    if (get().floatOpen[id] || get().active[a] === id) get().hideToolWindow(id);
     else get().showToolWindow(id);
   },
   hideAll: () => set({ active: { left: null, right: null, bottom: null } }),
@@ -76,18 +114,19 @@ export const useLayout = create<LayoutState>((set, get) => ({
   })),
 }));
 
-type Saved = Pick<LayoutState, 'sizes' | 'active'> & SavedSidebarLayout;
+type Saved = Pick<LayoutState, 'sizes' | 'active' | 'floating'> & SavedSidebarLayout;
 
 export function hydrateLayout(): Promise<void> {
   return persistStore<LayoutState, Saved>(
     useLayout,
     'layout',
-    (s) => ({ sizes: s.sizes, active: s.active, stripeConfig: s.stripeConfig, sidebar: { version: s.sidebar.version } }),
+    (s) => ({ sizes: s.sizes, active: s.active, floating: s.floating, stripeConfig: s.stripeConfig, sidebar: { version: s.sidebar.version } }),
     (saved, cur) => {
       const m = migrateSidebar(saved, toolWindows.list());
       return {
         sizes: { ...cur.sizes, ...saved.sizes },
         active: { ...cur.active, ...saved.active },
+        floating: { ...saved.floating },
         stripeConfig: m.config,
         sidebar: { version: m.version, pending: m.pending },
       };

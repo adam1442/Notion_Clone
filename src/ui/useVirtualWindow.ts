@@ -1,5 +1,6 @@
 import { rafCoalesce } from '@/core/observe';
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
+import { observeResize } from '@/ui/observers';
 
 /**
  * Windowing math shared by VirtualList / VirtualTree. State only changes when the first visible row
@@ -22,8 +23,7 @@ export function useVirtualWindow(count: number, rowHeight: number, overscan = 8)
     measure();
     const el = ref.current;
     if (!el) return;
-    const ro = new ResizeObserver(rafCoalesce(measure));
-    ro.observe(el);
+    const ro = observeResize(el, rafCoalesce(measure));
     return () => {
       ro.disconnect();
       cancelAnimationFrame(raf.current);

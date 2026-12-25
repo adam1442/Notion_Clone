@@ -12,6 +12,7 @@ import { getSetting } from '../dotnet/toolSettings';
 import { terminals, loadShells, useTerminals, groupOf, MAX_PANES } from './terminalStore';
 import { applyOptionsToAll, applyThemeToAll, copySelection, createLive, disposeAllLive, disposeLive, getLive, openLive, pasteInto, type LiveTerminal } from './xtermView';
 import '../dotnet/tools.css';
+import { observeResize } from '@/ui/observers';
 
 const quote = (p: string): string => (/\s|[&()^;,]/.test(p) ? `"${p}"` : p);
 
@@ -61,8 +62,7 @@ function TermHost({ id, visible, divider, canSplit }: { id: string; visible: boo
     doFit();
     lt.term.refresh(0, Math.max(0, lt.term.rows - 1));
     lt.term.focus();
-    const ro = new ResizeObserver(rafCoalesce(fitT));
-    ro.observe(host.current);
+    const ro = observeResize(host.current, rafCoalesce(fitT));
     return () => ro.disconnect();
   }, [lt, visible]);
 

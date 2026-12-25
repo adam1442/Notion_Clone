@@ -9,7 +9,7 @@ export const SIDEBAR_SETTINGS_PAGE = ['Appearance & Behavior', 'Tool Windows'];
 
 export const isOpen = (id: string): boolean => {
   const a = anchorOf(id);
-  return !!a && useLayout.getState().active[a] === id;
+  return !!a && (useLayout.getState().active[a] === id || !!useLayout.getState().floatOpen[id]);
 };
 
 /** Unchecking: the window closes if it is open, and a toast offers Undo (which restores icon AND open state). */
