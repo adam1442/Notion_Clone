@@ -2,6 +2,11 @@
 
 > **Historical document.** Demo workspaces, simulated browser backends, `#/dev/*` pages and ad-hoc check scripts mentioned below no longer exist; see `docs/BUILD.md` and `npm run verify` for the current way to check the product.
 
+## Kekenik Profiler — relay agent 03: CPU analysis
+* ✅ (xUnit on fixture apps, Linux + Windows CI) hot spots, call tree, callers/callees, flame data, threads, source file:line; `CpuRatio` measured 74.6–75.1 % for a known 75 %. 1.36 M samples: 3.2 s, 181 MB peak.
+* 🟡 host stays at 81–87 MB after an analysis (budget 60) until it stops itself.
+* ⏭ No UI yet; nothing tried on a real Windows desktop. Details: `docs/profiler/{CPU_ANALYSIS,STATE,HANDOFF-03}.md`.
+
 ## Kekenik Profiler — relay agent 02: host capture engine
 * ✅ (xUnit on real fixture apps, Linux) attach / startup launch / env-var fallback, safety limits, lost-event count, session store with quota, live counters, `ProfilerHost collect`; 12 fixtures with known answers. Minimum target is now .NET 6.
 * ⏭ No UI yet. Not run on a real Windows desktop; CPU/heap numbers are not analysed yet (agents 03+).
