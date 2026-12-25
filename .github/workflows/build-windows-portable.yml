@@ -69,6 +69,18 @@ jobs:
         shell: pwsh
         run: dotnet publish tools/XamlPreviewHost -c Release -r win-x64 --self-contained false -p:PublishSingleFile=false -o dist-portable/tools/xaml-preview
 
+      # Optional companion: profiler host (framework-dependent, needs the .NET 10+ runtime on the user's PC).
+      # continue-on-error: without it the Profiler window explains that the component is not installed.
+      - uses: actions/setup-dotnet@v4
+        continue-on-error: true
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Build profiler host (optional)
+        continue-on-error: true
+        shell: pwsh
+        run: dotnet publish tools/ProfilerHost -c Release -r win-x64 --self-contained false -p:PublishSingleFile=false -o dist-portable/tools/profiler-host
+
       - name: Package portable ZIP
         id: pack
         shell: pwsh
@@ -102,6 +114,15 @@ jobs:
             Write-Host "XAML preview host packaged: $dest"
           } else {
             Write-Host "XAML preview host not built (see the 'Build XAML preview host' step) - portable ZIP is created without it."
+          }
+          $prof = Join-Path $env:GITHUB_WORKSPACE 'dist-portable/tools/profiler-host'
+          if (Test-Path (Join-Path $prof 'ProfilerHost.exe')) {
+            $dest = Join-Path $stage 'tools/profiler-host'
+            New-Item -ItemType Directory -Path $dest -Force | Out-Null
+            Copy-Item (Join-Path $prof '*') $dest -Recurse -Force
+            Write-Host "Profiler host packaged: $dest"
+          } else {
+            Write-Host "Profiler host not built - portable ZIP is created without it."
           }
           $zip = Join-Path $out "$name.zip"
           Compress-Archive -Path $stage -DestinationPath $zip -CompressionLevel Optimal -Force

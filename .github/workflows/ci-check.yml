@@ -81,9 +81,12 @@ jobs:
         with:
           node-version: 20
           cache: npm
+      # 8 for XamlPreviewHost.Tests, 10 for the profiler host.
       - uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: 8.0.x
+          dotnet-version: |
+            8.0.x
+            10.0.x
       - run: npm ci --no-audit --no-fund
       - name: Stamp build (branch + commit)
         run: node scripts/stamp-build.mjs
@@ -100,6 +103,9 @@ jobs:
         run: npm run verify:ci
       - name: XamlPreviewHost xUnit (WPF-free logic)
         run: dotnet test tools/XamlPreviewHost.Tests -c Release
+      # Includes end-to-end tests that spawn the real host over stdio (tools/** path filter covers the profiler folders).
+      - name: ProfilerHost xUnit (protocol, golden files, stdio end-to-end)
+        run: dotnet test tools/ProfilerHost.Tests -c Release
 
   windows:
     needs: lint-workflows
@@ -114,6 +120,14 @@ jobs:
           dotnet-version: |
             8.0.x
             10.0.x
+      - name: Profiler host build, self-test and tests
+        shell: pwsh
+        run: |
+          dotnet build tools/ProfilerHost -c Release -o out/profiler-host
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          out/profiler-host/ProfilerHost.exe --selftest
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          dotnet test tools/ProfilerHost.Tests -c Release
       - name: Build the WPF host
         run: dotnet build tools/XamlPreviewHost -c Release -o out/host
       - name: Self-test (render + Grid polyfill + font probe) and diagnostics
