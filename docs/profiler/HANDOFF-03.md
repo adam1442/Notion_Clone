@@ -7,6 +7,9 @@ A recorded session can now be analysed: hot spots, call tree, callers/callees, f
 a CPU timeline and method → source mapping, through `analyze.start` / `query` / `symbols.resolve`. Accuracy is asserted
 on fixtures. **There is no new UI.**
 
+CI: run 51845399833 on `23f2c11` green (Linux, Windows with a real WPF app, desktop preview, workflow lint). Later
+commits are documentation only.
+
 ## File map (added)
 ```
 tools/ProfilerHost.Core/Analysis/Cpu/      TraceReader, CpuCacheBuilder, CpuData, WaitClassifier, MethodNames,
@@ -43,7 +46,8 @@ ProfilerHost analyze --session <id> --out <sessionsDir> [--workspace cli] [--vie
 
 ## Known bugs and limits
 See `STATE.md` ▸ Agent 03 ▸ Open problems and Unverified. Most important: 81–87 MB idle after an analysis (budget 60);
-the trace conversion cannot be cancelled midway; no real-desktop WPF verification beyond the CI runner.
+the trace conversion cannot be cancelled midway; WPF verified only on the CI runner,
+never on a real desktop.
 
 ## TODO for Agent 04, in order
 1. Events analysis (GC, exceptions, contention, thread pool, JIT/startup): a streaming `EventPipeEventSource` pass,

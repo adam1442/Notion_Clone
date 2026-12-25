@@ -137,10 +137,15 @@ The budget test also passed on Windows CI; its number was not printed there.
 | Published `win-x64` host, cross-published | 4.38 MB (1.47 MB zipped) | |
 
 ### Verified / unverified
-* ✅ (sandbox) full `dotnet test tools/ProfilerHost.Tests` (117 at that point, more added later), `tsc --noEmit`,
-  `tests/profiler` + registry golden, plugin and case checks. CI result: see HANDOFF-03.
-* ⏭ Unverified on Windows/WPF: UI-thread detection against a real WPF app (only synthetic stacks), wait-table entries
-  for Windows/WPF frames (`GetMessageW` etc.), recording-to-source with drive-letter paths.
+* ✅ CI `ci-check` run 51845399833 (commit `23f2c11`): lint, desktop preview, Linux (127 host tests passed, 3 WPF
+  skipped) and Windows (**130/130**). Sandbox: host tests, `tsc --noEmit`, `tests/profiler` + registry golden, plugin
+  and case checks. (Run 51844506680 failed only because downloading `actionlint` returned HTTP 503.)
+* ✅ Windows CI runner with the real `UiFreeze` WPF app: one UI thread, confidence high; `OnClickBlocking` 801 ms for an
+  800 ms sleep; `GetMessageW` 1007 of 1009 self samples waiting; source path with drive letter.
+* ✅ Windows CI budgets: 996 k samples, 1.6 s, 134 MB peak, first page 29 ms. Linux CI: 1.48 M, 3.4 s, 189 MB, 89 ms.
+  Fixture ratios on CI: HotA 74.1–75.3 %.
+* ⏭ Unverified: a real Windows desktop (only the CI runner), a WPF app with real user interaction, WinForms detection,
+  other wait-table entries (sockets, console, files).
 * ⏭ Waiting/native rules are verified on the fixtures only (sleep, `Task.Wait`, lock, pool idle).
 * ⏭ The .NET 6 and 9 runtimes were not tried.
 
