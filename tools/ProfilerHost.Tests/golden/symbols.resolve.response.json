@@ -1,0 +1,24 @@
+{
+  "v": 1,
+  "id": 22,
+  "ok": true,
+  "result": {
+    "methods": [
+      {
+        "methodId": 212,
+        "name": "Work.HotA",
+        "typeName": "Work",
+        "namespace": "",
+        "module": "CpuRatio",
+        "token": 100663335,
+        "isUserCode": true,
+        "file": "C:/src/CpuRatio/Program.cs",
+        "line": null,
+        "rawName": "Work.HotA(int32)",
+        "isGenerated": false,
+        "sourceHint": "The assembly was rebuilt after the recording. Record again."
+      }
+    ]
+  },
+  "error": null
+}

@@ -1,0 +1,41 @@
+{
+  "view": "cpu.threads",
+  "total": 1,
+  "offset": 0,
+  "rows": [
+    {
+      "threadId": 2788,
+      "role": "Main thread",
+      "isUi": false,
+      "uiConfidence": null,
+      "isThreadPool": false,
+      "isMain": true,
+      "startMs": 16.964,
+      "endMs": 30155.913,
+      "samples": 23315,
+      "waitSamples": 0,
+      "nativeSamples": 75,
+      "idleSamples": 0,
+      "ms": 30140.224,
+      "runningMs": 30049.573
+    }
+  ],
+  "series": null,
+  "timeKind": "wall",
+  "lostEvents": 0,
+  "partial": false,
+  "summary": {
+    "samples": "all",
+    "totalMs": 30140.224,
+    "totalSamples": 23315,
+    "runningSamples": 23240,
+    "waitingSamples": 0,
+    "nativeSamples": 75,
+    "idleSamplesHidden": 23268,
+    "truncatedStacks": 0,
+    "medianIntervalMs": 1.275,
+    "durationMs": 30210.3939,
+    "gaps": [],
+    "capped": false
+  }
+}

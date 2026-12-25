@@ -1,0 +1,36 @@
+{
+  "view": "cpu.flame",
+  "total": 28,
+  "offset": 0,
+  "rows": [
+    {
+      "id": 0,
+      "depth": 0,
+      "startFraction": 0.9999576977264668,
+      "widthFraction": 4.2302273533202676e-05,
+      "methodId": null,
+      "name": "1 small frames",
+      "samples": 1,
+      "ms": 1.275,
+      "merged": 1
+    }
+  ],
+  "series": null,
+  "timeKind": "wall",
+  "lostEvents": 0,
+  "partial": false,
+  "summary": {
+    "samples": "all",
+    "totalMs": 30140.224,
+    "totalSamples": 23315,
+    "runningSamples": 23240,
+    "waitingSamples": 0,
+    "nativeSamples": 75,
+    "idleSamplesHidden": 23268,
+    "truncatedStacks": 0,
+    "medianIntervalMs": 1.275,
+    "durationMs": 30210.3939,
+    "gaps": [],
+    "capped": false
+  }
+}

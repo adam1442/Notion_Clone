@@ -64,6 +64,32 @@ export interface LiveSample {
 }
 export interface LiveEndedEvent { subscriptionId: string; reason: ErrorInfo | null }
 
+/** `wall` = sample time from a wall-clock sampler. v1 never measures CPU time. */
+export type TimeKind = 'wall' | 'cpu';
+/** `all` = every sample (wall-clock estimate); `running` = samples in managed code only (a CPU-like estimate). */
+export type SampleFilter = 'all' | 'running';
+export type CpuView = 'cpu.hotspots' | 'cpu.calltree' | 'cpu.callers' | 'cpu.callees' | 'cpu.flame' | 'cpu.threads' | 'cpu.lines' | 'timeline.series';
+export interface TimeRange { fromMs: number; toMs: number }
+export interface QueryParams {
+  view: CpuView; sessionId: string; sessionsDir: string; workspaceKey: string; range: TimeRange | null; threads: number[] | null;
+  mode: string | null; sort: { key: 'exclusive' | 'inclusive' | 'name'; desc: boolean } | null; offset: number; limit: number; filter: string | null; parentId: number | null;
+  samples: SampleFilter | null; includeIdle: boolean; myCodeOnly: boolean; collapseExternal: boolean; userModules: string[] | null; outputDirs: string[] | null;
+  module: string | null; namespacePrefix: string | null;
+}
+export interface Method { methodId: number; name: string; typeName: string; namespace: string; module: string; token: number | null; isUserCode: boolean; file: string | null; line: number | null; rawName: string; isGenerated: boolean; sourceHint: string | null }
+export interface HotSpotRow { id: number; methodId: number; method: Method; inclusiveSamples: number; exclusiveSamples: number; inclusiveMs: number; exclusiveMs: number; timeKind: TimeKind; waitSamples: number; nativeSamples: number; percentOfTotal: number; percentSelf: number }
+export interface CallTreeRow extends HotSpotRow { parentId: number | null; childCount: number; recursive: boolean }
+export interface FlameRow { id: number; depth: number; startFraction: number; widthFraction: number; methodId: number | null; name: string; samples: number; ms: number; merged: number }
+export interface ThreadRow { threadId: number; role: string; isUi: boolean; uiConfidence: 'high' | 'medium' | null; isThreadPool: boolean; isMain: boolean; startMs: number; endMs: number; samples: number; waitSamples: number; nativeSamples: number; idleSamples: number; ms: number; runningMs: number }
+export interface LineRow { file: string | null; line: number | null; samples: number; ms: number; percentOfMethod: number }
+export interface Series { id: string; unit: string; label: string; estimate: boolean; t: number[]; v: (number | null)[] }
+export interface CpuSummary { samples: SampleFilter; totalMs: number; totalSamples: number; runningSamples: number; waitingSamples: number; nativeSamples: number; idleSamplesHidden: number; truncatedStacks: number; medianIntervalMs: number; durationMs: number; gaps: TimeRange[]; capped: boolean }
+export interface QueryResult<Row = unknown> { view: CpuView; total: number; offset: number; rows: Row[]; series: Series[] | null; timeKind: TimeKind; lostEvents: number; partial: boolean; summary: CpuSummary }
+export interface AnalyzeResult { summary: Session }
+export interface AnalyzeProgressEvent { requestId: number; phase: 'converting' | 'readingMethods' | 'readingSamples' | 'writing'; percent: number | null; eventsRead: number }
+export interface SymbolsParams { sessionId: string; sessionsDir: string; workspaceKey: string; methodIds: number[]; outputDirs: string[] | null; userModules: string[] | null }
+export interface SymbolsResult { methods: Method[] }
+
 /** Request types this client can send today, with their parameter and result shapes. */
 export interface Requests {
   hello: { params: HelloParams; result: HelloResult };
@@ -79,6 +105,9 @@ export interface Requests {
   'session.delete': { params: SessionRefParams; result: EmptyResult };
   'live.subscribe': { params: LiveSubscribeParams; result: LiveSubscribeResult };
   'live.unsubscribe': { params: LiveUnsubscribeParams; result: EmptyResult };
+  'analyze.start': { params: SessionRefParams; result: AnalyzeResult };
+  query: { params: QueryParams; result: QueryResult };
+  'symbols.resolve': { params: SymbolsParams; result: SymbolsResult };
 }
 export type RequestType = keyof Requests;
 
@@ -104,6 +133,18 @@ export const PROTOCOL_KEYS = {
   sessionProgress: keys<SessionProgressEvent>()({ sessionId: 1, elapsedMs: 1, fileBytes: 1, lostEvents: 1 }),
   liveSample: keys<LiveSample>()({ subscriptionId: 1, tMs: 1, droppedSamples: 1, cpuPercent: 1, workingSetBytes: 1, gcHeapBytes: 1, allocBytesPerSec: 1, gen0: 1, gen1: 1, gen2: 1, exceptionsPerSec: 1, threadCount: 1, threadPoolQueue: 1, lockContentionsPerSec: 1, timeInGcPercent: 1 }),
   liveEnded: keys<LiveEndedEvent>()({ subscriptionId: 1, reason: 1 }),
+  queryParams: keys<QueryParams>()({ view: 1, sessionId: 1, sessionsDir: 1, workspaceKey: 1, range: 1, threads: 1, mode: 1, sort: 1, offset: 1, limit: 1, filter: 1, parentId: 1, samples: 1, includeIdle: 1, myCodeOnly: 1, collapseExternal: 1, userModules: 1, outputDirs: 1, module: 1, namespacePrefix: 1 }),
+  queryResult: keys<QueryResult>()({ view: 1, total: 1, offset: 1, rows: 1, series: 1, timeKind: 1, lostEvents: 1, partial: 1, summary: 1 }),
+  cpuSummary: keys<CpuSummary>()({ samples: 1, totalMs: 1, totalSamples: 1, runningSamples: 1, waitingSamples: 1, nativeSamples: 1, idleSamplesHidden: 1, truncatedStacks: 1, medianIntervalMs: 1, durationMs: 1, gaps: 1, capped: 1 }),
+  method: keys<Method>()({ methodId: 1, name: 1, typeName: 1, namespace: 1, module: 1, token: 1, isUserCode: 1, file: 1, line: 1, rawName: 1, isGenerated: 1, sourceHint: 1 }),
+  hotSpotRow: keys<HotSpotRow>()({ id: 1, methodId: 1, method: 1, inclusiveSamples: 1, exclusiveSamples: 1, inclusiveMs: 1, exclusiveMs: 1, timeKind: 1, waitSamples: 1, nativeSamples: 1, percentOfTotal: 1, percentSelf: 1 }),
+  callTreeRow: keys<CallTreeRow>()({ id: 1, parentId: 1, methodId: 1, method: 1, inclusiveSamples: 1, exclusiveSamples: 1, inclusiveMs: 1, exclusiveMs: 1, timeKind: 1, waitSamples: 1, nativeSamples: 1, percentOfTotal: 1, percentSelf: 1, childCount: 1, recursive: 1 }),
+  flameRow: keys<FlameRow>()({ id: 1, depth: 1, startFraction: 1, widthFraction: 1, methodId: 1, name: 1, samples: 1, ms: 1, merged: 1 }),
+  threadRow: keys<ThreadRow>()({ threadId: 1, role: 1, isUi: 1, uiConfidence: 1, isThreadPool: 1, isMain: 1, startMs: 1, endMs: 1, samples: 1, waitSamples: 1, nativeSamples: 1, idleSamples: 1, ms: 1, runningMs: 1 }),
+  lineRow: keys<LineRow>()({ file: 1, line: 1, samples: 1, ms: 1, percentOfMethod: 1 }),
+  series: keys<Series>()({ id: 1, unit: 1, label: 1, estimate: 1, t: 1, v: 1 }),
+  analyzeProgress: keys<AnalyzeProgressEvent>()({ requestId: 1, phase: 1, percent: 1, eventsRead: 1 }),
+  symbolsParams: keys<SymbolsParams>()({ sessionId: 1, sessionsDir: 1, workspaceKey: 1, methodIds: 1, outputDirs: 1, userModules: 1 }),
 };
 
 export type HostLine =

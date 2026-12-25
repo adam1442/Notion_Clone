@@ -1,0 +1,55 @@
+{
+  "view": "cpu.calltree",
+  "total": 3,
+  "offset": 0,
+  "rows": [
+    {
+      "id": 130,
+      "parentId": null,
+      "methodId": 113,
+      "method": {
+        "methodId": 113,
+        "name": "Program.Main",
+        "typeName": "Program",
+        "namespace": "",
+        "module": "CpuRatio",
+        "token": 100663333,
+        "isUserCode": true,
+        "file": null,
+        "line": null,
+        "rawName": "Program.<Main>$(class System.String[])",
+        "isGenerated": false,
+        "sourceHint": "The assembly was rebuilt after the recording. Record again."
+      },
+      "inclusiveSamples": 23266,
+      "exclusiveSamples": 7,
+      "inclusiveMs": 30081.073,
+      "exclusiveMs": 7.812,
+      "timeKind": "wall",
+      "waitSamples": 0,
+      "nativeSamples": 47,
+      "percentOfTotal": 99.8,
+      "percentSelf": 0.03,
+      "childCount": 2,
+      "recursive": false
+    }
+  ],
+  "series": null,
+  "timeKind": "wall",
+  "lostEvents": 0,
+  "partial": false,
+  "summary": {
+    "samples": "all",
+    "totalMs": 30140.224,
+    "totalSamples": 23315,
+    "runningSamples": 23240,
+    "waitingSamples": 0,
+    "nativeSamples": 75,
+    "idleSamplesHidden": 23268,
+    "truncatedStacks": 0,
+    "medianIntervalMs": 1.275,
+    "durationMs": 30210.3939,
+    "gaps": [],
+    "capped": false
+  }
+}

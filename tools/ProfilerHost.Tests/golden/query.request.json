@@ -1,0 +1,39 @@
+{
+  "v": 1,
+  "id": 20,
+  "type": "query",
+  "params": {
+    "view": "cpu.hotspots",
+    "sessionId": "20260101-120000-ab12cd",
+    "sessionsDir": "C:/Users/me/AppData/Roaming/kekenik/profiler",
+    "workspaceKey": "ws",
+    "range": {
+      "fromMs": 0,
+      "toMs": 5000
+    },
+    "threads": [
+      1234
+    ],
+    "mode": "self",
+    "sort": {
+      "key": "exclusive",
+      "desc": true
+    },
+    "offset": 0,
+    "limit": 50,
+    "filter": null,
+    "parentId": null,
+    "samples": "running",
+    "includeIdle": false,
+    "myCodeOnly": false,
+    "collapseExternal": false,
+    "userModules": [
+      "CpuRatio"
+    ],
+    "outputDirs": [
+      "C:/src/CpuRatio/bin/Debug/net10.0"
+    ],
+    "module": null,
+    "namespacePrefix": null
+  }
+}

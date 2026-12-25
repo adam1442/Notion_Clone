@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
+using ProfilerHost.Core.Analysis.Cpu;
 using ProfilerHost.Core.Capture;
 using ProfilerHost.Core.Protocol;
 using ProfilerHost.Core.Store;
@@ -24,6 +25,7 @@ public class GoldenTests
         ["session.start"] = typeof(SessionStartParams), ["session.stop"] = typeof(SessionRefParams), ["session.list"] = typeof(SessionListParams),
         ["session.open"] = typeof(SessionRefParams), ["session.delete"] = typeof(SessionRefParams),
         ["live.subscribe"] = typeof(LiveSubscribeParams), ["live.unsubscribe"] = typeof(LiveUnsubscribeParams),
+        ["analyze.start"] = typeof(SessionRefParams), ["query"] = typeof(QueryParams), ["symbols.resolve"] = typeof(SymbolsParams),
     };
 
     private static readonly Dictionary<string, Type> Results = new()
@@ -33,6 +35,7 @@ public class GoldenTests
         ["session.start"] = typeof(SessionStartResult), ["session.stop"] = typeof(SessionResult), ["session.list"] = typeof(SessionList),
         ["session.open"] = typeof(SessionResult), ["session.delete"] = typeof(EmptyResult),
         ["live.subscribe"] = typeof(LiveSubscribeResult), ["live.unsubscribe"] = typeof(EmptyResult),
+        ["analyze.start"] = typeof(AnalyzeResult), ["query"] = typeof(QueryResult), ["symbols.resolve"] = typeof(SymbolsResult),
     };
 
     private static JsonObject Load(string name) => JsonNode.Parse(File.ReadAllText(Path.Combine(Dir, name)))!.AsObject();
@@ -58,6 +61,9 @@ public class GoldenTests
     [InlineData("session.delete")]
     [InlineData("live.subscribe")]
     [InlineData("live.unsubscribe")]
+    [InlineData("analyze.start")]
+    [InlineData("query")]
+    [InlineData("symbols.resolve")]
     public void Request_and_response_match_the_DTOs(string type)
     {
         var request = Load(type + ".request.json");
@@ -73,12 +79,31 @@ public class GoldenTests
     [InlineData("session.progress", typeof(SessionProgressData))]
     [InlineData("live.sample", typeof(LiveSample))]
     [InlineData("live.ended", typeof(LiveEnded))]
+    [InlineData("analyze.progress", typeof(AnalyzeProgressData))]
     public void Events_match_the_DTOs(string name, Type type)
     {
         var line = Load(name + ".event.json");
         Assert.Equal(name, line["event"]!.GetValue<string>());
         RoundTrips(line["data"]!, type);
     }
+
+    /// <summary>One row of every view: the row DTOs cannot drift from the TypeScript types either.</summary>
+    [Theory]
+    [InlineData("calltree", typeof(CallTreeRow))]
+    [InlineData("flame", typeof(FlameRow))]
+    [InlineData("threads", typeof(ThreadRow))]
+    [InlineData("lines", typeof(LineRow))]
+    [InlineData("timeline", null)]
+    public void View_rows_match_the_DTOs(string name, Type? row)
+    {
+        var result = Load($"cpu-view.{name}.json");
+        RoundTrips(result, typeof(QueryResult));
+        if (row is not null) RoundTrips(result["rows"]![0]!, row);
+        else RoundTrips(result["series"]![0]!, typeof(Series));
+    }
+
+    [Fact]
+    public void Hot_spot_rows_match_the_DTO() => RoundTrips(Load("query.response.json")["result"]!["rows"]![0]!, typeof(HotSpotRow));
 
     [Fact]
     public void Error_catalogue_matches()

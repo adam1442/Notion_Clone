@@ -1,0 +1,10 @@
+{
+  "v": 1,
+  "id": 21,
+  "type": "analyze.start",
+  "params": {
+    "sessionId": "20260101-120000-ab12cd",
+    "sessionsDir": "C:/Users/me/AppData/Roaming/kekenik/profiler",
+    "workspaceKey": "ws"
+  }
+}
