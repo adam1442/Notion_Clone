@@ -80,6 +80,7 @@ public sealed class CpuService(HeavyWorkGate gate, Func<string, object, Task> em
     private void Build(SessionInfo session, string dir, string trace, string cache, long requestId, CancellationToken ct)
     {
         using var heavy = gate.Enter("analysis");
+        using var trim = new ReleaseMemory();
         if (SessionStore.IsLocked(dir)) throw new ProtocolException("E_BUSY", "This session is still being recorded.");
         using var held = SessionStore.Lock(dir);
         var file = new FileInfo(trace);
@@ -110,6 +111,12 @@ public sealed class CpuService(HeavyWorkGate gate, Func<string, object, Task> em
             SampleIntervalMsMedian = data.Meta.MedianIntervalMs,
             LostEvents = Math.Max(session.LostEvents ?? 0, data.Meta.LostEvents),
         });
+    }
+
+    /// <summary>The conversion leaves a large heap behind; give it back so an idle host stays small.</summary>
+    private readonly struct ReleaseMemory : IDisposable
+    {
+        public void Dispose() => GC.Collect(GC.MaxGeneration, GCCollectionMode.Aggressive, blocking: true, compacting: true);
     }
 
     private static long? FreeDisk(string path)
