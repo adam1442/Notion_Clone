@@ -46,4 +46,18 @@ describe('protocol golden files', () => {
     sameKeys(lg, PROTOCOL_KEYS.hostLogResult);
     sameKeys(lg.lines[0], PROTOCOL_KEYS.logLine);
   });
+
+  it('session and live shapes equal the TypeScript interfaces', () => {
+    const start = load('session.start.request.json').params;
+    sameKeys(start, PROTOCOL_KEYS.sessionStartParams);
+    sameKeys(start.settings, PROTOCOL_KEYS.recordingSettings);
+    const session = load('session.stop.response.json').result.session;
+    sameKeys(session, PROTOCOL_KEYS.session);
+    sameKeys(session.target, PROTOCOL_KEYS.targetInfo);
+    for (const [name, keys] of [['session.state', PROTOCOL_KEYS.sessionState], ['session.progress', PROTOCOL_KEYS.sessionProgress], ['live.sample', PROTOCOL_KEYS.liveSample], ['live.ended', PROTOCOL_KEYS.liveEnded]] as const) {
+      const line = load(`${name}.event.json`);
+      sameKeys(line.data, keys);
+      expect(parseHostLine(JSON.stringify(line))).toMatchObject({ kind: 'event', event: name });
+    }
+  });
 });

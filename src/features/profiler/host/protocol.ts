@@ -28,6 +28,42 @@ export interface CancelParams { targetId: number }
 export interface CancelResult { cancelled: boolean }
 export type EmptyResult = Record<string, never>;
 
+export type CaptureProfileId = 'quick' | 'cpu' | 'memory' | 'startup' | 'full';
+export type RecordingGoal = 'cpu' | 'memory' | 'freeze' | 'exceptions' | 'startup';
+/** 0 = use the default. `durationSeconds: 0` records until stop or `maxDurationSeconds`. */
+export interface RecordingSettings { durationSeconds: number; maxDurationSeconds: number; bufferMB: number; maxFileMB: number; quotaMB: number; goals: RecordingGoal[]; profile: CaptureProfileId | null; counterIntervalSeconds: number; networkEvents: boolean; gcSurvival: boolean }
+export interface SessionStartParams {
+  mode: 'attach' | 'launch'; pid: number | null; exePath: string | null; args: string[] | null; cwd: string | null; env: Record<string, string> | null;
+  suspendOnStartup: boolean; method: 'port' | 'env' | null; settings: RecordingSettings; sessionsDir: string; workspaceKey: string;
+}
+export interface SessionStartResult { sessionId: string; pid: number }
+export interface SessionRefParams { sessionId: string; sessionsDir: string | null; workspaceKey: string | null }
+export interface SessionListParams { sessionsDir: string; workspaceKey: string; offset: number; limit: number }
+export interface TargetInfo { pid: number; name: string; commandLine: string | null; exePath: string | null; arch: string | null; tfm: string | null; runtimeVersion: string | null; configuration: 'debug' | 'release' | 'unknown' }
+export type SessionState = 'recording' | 'saved' | 'analyzed' | 'incomplete' | 'failed';
+/** session.json. `null` = unknown, never 0. */
+export interface Session {
+  sessionId: string; schema: number; createdUtc: string; title: string; state: SessionState; mode: 'attach' | 'launch'; profile: CaptureProfileId;
+  target: TargetInfo; settings: RecordingSettings; providers: string[]; durationMs: number; fileBytes: number;
+  sampleCount: number | null; sampleIntervalMsMedian: number | null; lostEvents: number | null; partial: boolean; truncated: boolean;
+  limitHit: 'duration' | 'fileSize' | 'targetExited' | null; reason: ErrorInfo | null; warnings: ErrorInfo[];
+  hostPeakWorkingSetBytes: number | null; hostVersion: string; protocolVersion: number; goals: RecordingGoal[]; snapshotIds: string[];
+}
+export interface SessionResult { session: Session }
+export interface SessionListResult { total: number; sessions: Session[] }
+export interface LiveSubscribeParams { pid: number; intervalMs: number }
+export interface LiveSubscribeResult { subscriptionId: string }
+export interface LiveUnsubscribeParams { subscriptionId: string }
+
+export interface SessionStateEvent { sessionId: string; state: 'starting' | 'recording' | 'stopping' | 'saved' | 'failed'; elapsedMs: number; fileBytes: number; lostEvents: number | null; reason: ErrorInfo | null }
+export interface SessionProgressEvent { sessionId: string; elapsedMs: number; fileBytes: number; lostEvents: number | null }
+export interface LiveSample {
+  subscriptionId: string; tMs: number; droppedSamples: number; cpuPercent: number | null; workingSetBytes: number | null; gcHeapBytes: number | null;
+  allocBytesPerSec: number | null; gen0: number | null; gen1: number | null; gen2: number | null; exceptionsPerSec: number | null;
+  threadCount: number | null; threadPoolQueue: number | null; lockContentionsPerSec: number | null; timeInGcPercent: number | null;
+}
+export interface LiveEndedEvent { subscriptionId: string; reason: ErrorInfo | null }
+
 /** Request types this client can send today, with their parameter and result shapes. */
 export interface Requests {
   hello: { params: HelloParams; result: HelloResult };
@@ -36,6 +72,13 @@ export interface Requests {
   'host.log': { params: HostLogParams; result: HostLogResult };
   cancel: { params: CancelParams; result: CancelResult };
   shutdown: { params: undefined; result: EmptyResult };
+  'session.start': { params: SessionStartParams; result: SessionStartResult };
+  'session.stop': { params: SessionRefParams; result: SessionResult };
+  'session.list': { params: SessionListParams; result: SessionListResult };
+  'session.open': { params: SessionRefParams; result: SessionResult };
+  'session.delete': { params: SessionRefParams; result: EmptyResult };
+  'live.subscribe': { params: LiveSubscribeParams; result: LiveSubscribeResult };
+  'live.unsubscribe': { params: LiveUnsubscribeParams; result: EmptyResult };
 }
 export type RequestType = keyof Requests;
 
@@ -53,6 +96,14 @@ export const PROTOCOL_KEYS = {
   hostLogResult: keys<HostLogResult>()({ lines: 1, dropped: 1 }),
   logLine: keys<LogLine>()({ tMs: 1, level: 1, message: 1 }),
   error: keys<ErrorInfo>()({ code: 1, message: 1, hint: 1 }),
+  recordingSettings: keys<RecordingSettings>()({ durationSeconds: 1, maxDurationSeconds: 1, bufferMB: 1, maxFileMB: 1, quotaMB: 1, goals: 1, profile: 1, counterIntervalSeconds: 1, networkEvents: 1, gcSurvival: 1 }),
+  sessionStartParams: keys<SessionStartParams>()({ mode: 1, pid: 1, exePath: 1, args: 1, cwd: 1, env: 1, suspendOnStartup: 1, method: 1, settings: 1, sessionsDir: 1, workspaceKey: 1 }),
+  targetInfo: keys<TargetInfo>()({ pid: 1, name: 1, commandLine: 1, exePath: 1, arch: 1, tfm: 1, runtimeVersion: 1, configuration: 1 }),
+  session: keys<Session>()({ sessionId: 1, schema: 1, createdUtc: 1, title: 1, state: 1, mode: 1, profile: 1, target: 1, settings: 1, providers: 1, durationMs: 1, fileBytes: 1, sampleCount: 1, sampleIntervalMsMedian: 1, lostEvents: 1, partial: 1, truncated: 1, limitHit: 1, reason: 1, warnings: 1, hostPeakWorkingSetBytes: 1, hostVersion: 1, protocolVersion: 1, goals: 1, snapshotIds: 1 }),
+  sessionState: keys<SessionStateEvent>()({ sessionId: 1, state: 1, elapsedMs: 1, fileBytes: 1, lostEvents: 1, reason: 1 }),
+  sessionProgress: keys<SessionProgressEvent>()({ sessionId: 1, elapsedMs: 1, fileBytes: 1, lostEvents: 1 }),
+  liveSample: keys<LiveSample>()({ subscriptionId: 1, tMs: 1, droppedSamples: 1, cpuPercent: 1, workingSetBytes: 1, gcHeapBytes: 1, allocBytesPerSec: 1, gen0: 1, gen1: 1, gen2: 1, exceptionsPerSec: 1, threadCount: 1, threadPoolQueue: 1, lockContentionsPerSec: 1, timeInGcPercent: 1 }),
+  liveEnded: keys<LiveEndedEvent>()({ subscriptionId: 1, reason: 1 }),
 };
 
 export type HostLine =
