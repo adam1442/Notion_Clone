@@ -6,6 +6,8 @@ import { menuSeparator, showContextMenu, showMenuBelow, type MenuItem } from '@/
 import { ErrorBoundary } from '@/ui/ErrorBoundary';
 import { hideFromSidebar } from './sidebar/sidebarActions';
 import { ToolWindowContext } from './ToolWindowContext';
+import { IS_NATIVE } from './NativeTitleBar';
+import type { ChildWindowHandle } from '@/ui/ChildWindow';
 import { useToolWindowRegistry, type Anchor, type ToolWindowDescriptor } from './toolWindows';
 
 const lazyCache = new Map<string, LazyExoticComponent<ComponentType>>();
@@ -19,7 +21,9 @@ function lazyBody(d: ToolWindowDescriptor): LazyExoticComponent<ComponentType> {
   return c;
 }
 
-function ToolWindowIsland({ d }: { d: ToolWindowDescriptor }) {
+/** One tool window: docked island, or the whole content of its own native window when `win` is given. */
+export function ToolWindowIsland({ d, win }: { d: ToolWindowDescriptor; win?: ChildWindowHandle }) {
+  const setFloating = useLayout((s) => s.setFloating);
   const hide = useLayout((s) => s.hideToolWindow);
   const setSize = useLayout((s) => s.setSize);
   const [localView, setLocalView] = useState(d.viewSwitcher?.items[0]?.id);
@@ -33,20 +37,30 @@ function ToolWindowIsland({ d }: { d: ToolWindowDescriptor }) {
     ...(d.optionsMenu ? [...d.optionsMenu(), menuSeparator('opt-sep')] : []),
     {
       id: 'viewmode', label: '&View Mode', submenu: [
-        { id: 'vm-dock', label: 'Dock Pinned', checked: true },
+        { id: 'vm-dock', label: 'Dock Pinned', checked: !win, run: () => { if (win) setFloating(d.id, false); } },
         { id: 'vm-unpinned', label: 'Dock Unpinned', checked: false, disabled: true },
-        { id: 'vm-float', label: 'Float', checked: false, disabled: true },
+        { id: 'vm-float', label: 'Float', checked: !!win, run: () => { if (!win) setFloating(d.id, true); } },
       ],
     },
-    { id: 'resize', label: 'Res&ize', submenu: [{ id: 'reset', label: 'Reset Size', run: () => setSize(anchorOf(d.id) ?? d.anchor, DEFAULT_SIZES[anchorOf(d.id) ?? d.anchor]) }] },
+    { id: 'resize', label: 'Res&ize', disabled: !!win, submenu: [{ id: 'reset', label: 'Reset Size', run: () => setSize(anchorOf(d.id) ?? d.anchor, DEFAULT_SIZES[anchorOf(d.id) ?? d.anchor]) }] },
     menuSeparator('s1'),
     { id: 'hide', label: 'Hide', icon: 'minus', run: () => hide(d.id) },
     { id: 'hide-sidebar', label: 'Hide from Sidebar', run: () => hideFromSidebar(d.id) },
   ];
 
   return (
-    <section className="island tw" aria-label={d.title}>
-      <header className="tw-header" onContextMenu={(e) => showContextMenu(e, options())}>
+    <section className={win ? 'island tw tw-float' : 'island tw'} aria-label={d.title}>
+      <header
+        className="tw-header"
+        onContextMenu={(e) => showContextMenu(e, options())}
+        onMouseDown={win ? (e) => {
+          // The header is the title bar of a floating window. Portal-rendered menus bubble here too: ignore them.
+          const t = e.target as HTMLElement;
+          if (e.button !== 0 || !e.currentTarget.contains(t) || t.closest('button, input, select, textarea, a')) return;
+          if (e.detail === 2) win.toggleMaximize();
+          else win.startDragging();
+        } : undefined}
+      >
         {d.viewSwitcher ? (
           <button
             className="tw-title tw-title-btn"
@@ -67,7 +81,15 @@ function ToolWindowIsland({ d }: { d: ToolWindowDescriptor }) {
         <span className="tw-spacer" />
         {d.headerActions?.map((a) => <IconButton key={a.id} icon={a.icon} title={a.title} size="sm" onClick={a.run} />)}
         <IconButton icon="more-v" title="Options" size="sm" onClick={(e) => showMenuBelow(e.currentTarget, options())} />
-        <IconButton icon="minus" title="Hide" size="sm" onClick={() => hide(d.id)} />
+        {win ? (
+          <>
+            <IconButton icon="arrow-down" title="Dock to Main Window" size="sm" onClick={() => setFloating(d.id, false)} />
+            {IS_NATIVE && <button className="icon-btn-win" aria-label={win.maximized ? 'Restore' : 'Maximize'} onClick={win.toggleMaximize}><UiIcon name={win.maximized ? 'restore' : 'maximize'} size={14} strokeWidth={1.4} /></button>}
+            <IconButton icon="close" title="Close" size="sm" onClick={() => hide(d.id)} />
+          </>
+        ) : (
+          <IconButton icon="minus" title="Hide" size="sm" onClick={() => hide(d.id)} />
+        )}
       </header>
       <div className="tw-body">
         <ToolWindowContext.Provider value={d}>

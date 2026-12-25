@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import type { SeriesRing } from './ring';
+import { observeResize } from '@/ui/observers';
 
 export interface ChartSeries { idx: number; label: string; color: string; unit?: string }
 interface Props {
@@ -114,8 +115,7 @@ export function LineChart(p: Props) {
   useEffect(() => {
     const c = ref.current;
     if (!c) return;
-    const ro = new ResizeObserver(request);
-    ro.observe(c);
+    const ro = observeResize(c, request);
     return () => { ro.disconnect(); cancelAnimationFrame(raf.current); raf.current = 0; };
   }, []);
 

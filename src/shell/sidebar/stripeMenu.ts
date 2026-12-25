@@ -35,7 +35,7 @@ function windowSection(d: ToolWindowDescriptor): MenuItem[] {
   const list = toolWindows.list();
   const entry = resolveEntry(d, list.findIndex((x) => x.id === d.id), useLayout.getState().stripeConfig);
   const st = useLayout.getState();
-  const open = st.active[entry.anchor] === d.id;
+  const open = st.active[entry.anchor] === d.id || !!st.floatOpen[d.id];
   const temporary = !getShownNow().has(d.id);
   const sizeOf = st.sizes[entry.anchor];
   return [
@@ -105,6 +105,6 @@ export function buildOverflowMenu(ids: readonly string[]): MenuItem[] {
     const d = toolWindows.get(id);
     if (!d) return [];
     const a = resolveEntry(d, toolWindows.list().indexOf(d), st.stripeConfig).anchor;
-    return [{ id: `ov-${id}`, label: d.title, icon: d.icon, shortcut: shortcutOf(d), checked: st.active[a] === id, run: () => st.toggleToolWindow(id) }];
+    return [{ id: `ov-${id}`, label: d.title, icon: d.icon, shortcut: shortcutOf(d), checked: st.active[a] === id || !!st.floatOpen[id], run: () => st.toggleToolWindow(id) }];
   });
 }

@@ -16,6 +16,7 @@ export function Popup({ open, anchor, onClose, placement = 'bottom-start', match
   const ref = useRef<HTMLDivElement>(null);
 
   useLayoutEffect(() => {
+    const view = anchor?.ownerDocument.defaultView ?? window;
     const el = ref.current;
     if (!open || !el || !anchor) return;
     const r = anchor.getBoundingClientRect();
@@ -23,8 +24,8 @@ export function Popup({ open, anchor, onClose, placement = 'bottom-start', match
     const h = el.offsetHeight;
     let left = placement === 'bottom-end' ? r.right - w : placement === 'right-start' ? r.right + 4 : r.left;
     let top = placement === 'top-start' ? r.top - h - 4 : placement === 'right-start' ? r.top : r.bottom + 4;
-    if (top + h > window.innerHeight - 4) top = Math.max(4, r.top - h - 4);
-    left = Math.max(4, Math.min(left, window.innerWidth - w - 4));
+    if (top + h > view.innerHeight - 4) top = Math.max(4, r.top - h - 4);
+    left = Math.max(4, Math.min(left, view.innerWidth - w - 4));
     el.style.left = `${Math.round(left)}px`;
     el.style.top = `${Math.round(top)}px`;
     if (matchWidth) el.style.minWidth = `${r.width}px`;
@@ -45,13 +46,15 @@ export function Popup({ open, anchor, onClose, placement = 'bottom-start', match
         anchor?.focus();
       }
     };
-    document.addEventListener('pointerdown', down, true);
-    document.addEventListener('keydown', key, true);
-    window.addEventListener('blur', onClose);
+    const doc = anchor?.ownerDocument ?? document;
+    const view = doc.defaultView ?? window;
+    doc.addEventListener('pointerdown', down, true);
+    doc.addEventListener('keydown', key, true);
+    view.addEventListener('blur', onClose);
     return () => {
-      document.removeEventListener('pointerdown', down, true);
-      document.removeEventListener('keydown', key, true);
-      window.removeEventListener('blur', onClose);
+      doc.removeEventListener('pointerdown', down, true);
+      doc.removeEventListener('keydown', key, true);
+      view.removeEventListener('blur', onClose);
     };
   }, [open, anchor, onClose]);
 
@@ -60,6 +63,6 @@ export function Popup({ open, anchor, onClose, placement = 'bottom-start', match
     <div ref={ref} className={`popup${className ? ` ${className}` : ''}`} style={{ visibility: 'hidden' }}>
       {children}
     </div>,
-    document.body,
+    anchor?.ownerDocument.body ?? document.body,
   );
 }

@@ -18,11 +18,13 @@ export function buildStripeModel(
   shown: ReadonlySet<string>,
   active: Record<Anchor, string | null>,
   showTemporary: boolean,
+  /** Open floating windows (they are highlighted like docked, visible ones). */
+  floatOpen: Readonly<Record<string, number>> = {},
 ): StripeModel {
   const all = resolveAll(descs, config);
   const mk = (group: 'top' | 'bottom'): StripeItem[] =>
     slotMembers(all, side, group)
-      .filter((r) => shown.has(r.d.id) || (showTemporary && active[r.entry.anchor] === r.d.id))
-      .map((r) => ({ id: r.d.id, d: r.d, entry: r.entry, temporary: !shown.has(r.d.id), active: active[r.entry.anchor] === r.d.id }));
+      .filter((r) => shown.has(r.d.id) || (showTemporary && (active[r.entry.anchor] === r.d.id || !!floatOpen[r.d.id])))
+      .map((r) => ({ id: r.d.id, d: r.d, entry: r.entry, temporary: !shown.has(r.d.id), active: active[r.entry.anchor] === r.d.id || !!floatOpen[r.d.id] }));
   return { top: mk('top'), bottom: mk('bottom') };
 }

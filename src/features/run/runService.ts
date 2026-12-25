@@ -142,7 +142,8 @@ export const RunService = {
     for (const s of stale) RunService.close(s.id);
     const meta: RunSessionMeta = { id, configId: c.id, title: c.name, status: plan.prebuild ? 'building' : 'running', startedAt: Date.now(), commandLine: plan.commandLine, version: 0, pinned: false, hotReload: hot || undefined };
     useRuns.setState((s) => ({ sessions: [...s.sessions, meta], activeId: id }));
-    useLayout.getState().showToolWindow('run');
+    const reveal = c.openRunWindow !== false;
+    if (reveal) useLayout.getState().showToolWindow('run');
     useRunConfigs.getState().select(c.id);
     tapRunStart(id, c.name);
 
@@ -205,6 +206,15 @@ export const RunService = {
       const stopped = r.cancelled;
       const status: RunStatus = stopped ? 'stopped' : r.code === 0 ? 'finished' : 'failed';
       patch(id, { status, endedAt: Date.now(), exitCode: stopped ? r.code : r.code, version: (useRuns.getState().sessions.find((s) => s.id === id)?.version ?? 0) + 1 });
+      // With the Run window kept closed a crash would otherwise go unnoticed.
+      if (!reveal && status === 'failed') {
+        notify({
+          kind: 'error',
+          title: `${c.name} exited with code ${r.code}`,
+          timeoutMs: 8000,
+          actions: [{ label: 'Show output', run: () => { RunService.setActive(id); useLayout.getState().showToolWindow('run'); } }],
+        });
+      }
       useRunConfigs.getState().recordRun(c.id, { at: Date.now(), exitCode: r.code, status });
     });
     return id;

@@ -88,7 +88,7 @@ export interface ConsoleViewProps {
  */
 export function ConsoleView({ source, version, filter, wrap, follow, onFollowChange, cwd, severity, emptyText }: ConsoleViewProps) {
   const onMenu = (e: React.MouseEvent): void => {
-    const picked = window.getSelection()?.toString() ?? '';
+    const picked = (e.currentTarget.ownerDocument.defaultView ?? window).getSelection()?.toString() ?? '';
     showContextMenu(e, [
       { id: 'copy', label: '&Copy', icon: 'copy', shortcut: 'Ctrl+C', disabled: !picked, run: () => void writeClipboard(picked) },
       { id: 'all', label: 'Copy &All Output', run: () => void writeClipboard(Array.from({ length: source.length }, (_, i) => source.at(i)).join('\n')) },

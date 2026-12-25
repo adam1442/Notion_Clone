@@ -289,22 +289,36 @@ pub fn on_window_event(window: &Window, event: &WindowEvent) {
 }
 
 // ------------------------------------------------------------------------------------------
-// Child windows (Settings)
+// Child windows (Settings, floating tool windows)
 // ------------------------------------------------------------------------------------------
 
-/// Serves the frontend's `window.open('about:blank', 'settings')`: a frameless, resizable, rounded
-/// window owned by the main one. Its content is rendered by the main webview (`ui/ChildWindow.tsx`).
+/// Label prefix of a floating tool window (`about:blank#float-terminal` -> `float-terminal`).
+fn float_name(url: &Url) -> Option<String> {
+    let name = url.fragment()?;
+    let ok = name.starts_with("float-") && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_');
+    ok.then(|| name.to_owned())
+}
+
+/// Serves the frontend's `window.open('about:blank')` (Settings) and `window.open('about:blank#float-<id>')`
+/// (floating tool windows): a frameless, resizable, rounded window owned by the main one. Its content is rendered by the main webview (`ui/ChildWindow.tsx`).
 fn open_child_window(app: &AppHandle, url: Url, features: NewWindowFeatures) -> NewWindowResponse<Wry> {
     static SERIAL: AtomicUsize = AtomicUsize::new(0);
-    if url.as_str() != "about:blank" {
+    if url.scheme() != "about" || url.path() != "blank" {
         return NewWindowResponse::Allow;
     }
     let Some(main) = app.get_webview_window(LABEL) else { return NewWindowResponse::Deny };
-    let label = format!("settings-{}", SERIAL.fetch_add(1, Ordering::Relaxed));
+    let float = float_name(&url);
+    let serial = SERIAL.fetch_add(1, Ordering::Relaxed);
+    let label = format!("{}-{serial}", float.as_deref().unwrap_or("settings"));
+    let (title, size, min) = if float.is_some() {
+        ("Kekenik Code", (820.0, 480.0), (360.0, 220.0))
+    } else {
+        ("Settings - Kekenik Code", (1040.0, 720.0), (760.0, 520.0))
+    };
     let built = WebviewWindowBuilder::new(app, label, WebviewUrl::External(url))
-        .title("Settings - Kekenik Code")
-        .inner_size(1040.0, 720.0)
-        .min_inner_size(760.0, 520.0)
+        .title(title)
+        .inner_size(size.0, size.1)
+        .min_inner_size(min.0, min.1)
         .center()
         .resizable(true)
         .decorations(false)
@@ -319,7 +333,7 @@ fn open_child_window(app: &AppHandle, url: Url, features: NewWindowFeatures) -> 
     match built {
         Ok(window) => NewWindowResponse::Create { window },
         Err(e) => {
-            log::warn!("settings window could not be created: {e}");
+            log::warn!("child window could not be created: {e}");
             NewWindowResponse::Deny
         }
     }
@@ -413,6 +427,14 @@ mod tests {
     fn overlap_math() {
         assert_eq!(rect_overlap((0, 0, 10, 10), (5, 5, 10, 10)), 25);
         assert_eq!(rect_overlap((0, 0, 10, 10), (20, 0, 10, 10)), 0);
+    }
+
+    #[test]
+    fn only_float_fragments_name_a_tool_window() {
+        let name = |u: &str| float_name(&Url::parse(u).unwrap());
+        assert_eq!(name("about:blank#float-git-log").as_deref(), Some("float-git-log"));
+        assert_eq!(name("about:blank"), None);
+        assert_eq!(name("about:blank#main"), None);
     }
 
     #[test]

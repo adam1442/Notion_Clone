@@ -29,6 +29,8 @@ export interface RunConfig {
   exePath?: string;
   /** compound: ids of configurations to start together. */
   children?: string[];
+  /** Bring up the Run window when this configuration starts. Default on. */
+  openRunWindow?: boolean;
   /** Per-config override of the global “build before run”. */
   buildBeforeRun?: boolean;
   /** Run through `dotnet watch` (Hot Reload) — project / launch-profile configurations only. */

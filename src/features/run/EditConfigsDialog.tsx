@@ -92,6 +92,15 @@ function Form({ c, onChange, all }: { c: RunConfig; onChange(p: Partial<RunConfi
           </div>
         </>
       )}
+      {c.type !== 'compound' && c.type !== 'dotnet-tests' && (
+        <>
+          <label>Run window</label>
+          <label style={{ color: 'var(--text)', display: 'flex', alignItems: 'center', gap: 6 }}>
+            <input type="checkbox" checked={c.openRunWindow !== false} onChange={(e) => onChange({ openRunWindow: e.target.checked ? undefined : false })} />
+            Open the Run window when this configuration starts
+          </label>
+        </>
+      )}
       {err && <span className="kc-error-text">{err}</span>}
     </div>
   );

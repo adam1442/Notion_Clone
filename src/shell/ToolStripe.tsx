@@ -28,6 +28,7 @@ export function ToolStripe({ side }: { side: StripeSide }) {
   const descs = useToolWindowRegistry((s) => s.items);
   const config = useLayout((s) => s.stripeConfig);
   const active = useLayout((s) => s.active);
+  const floatOpen = useLayout((s) => s.floatOpen);
   const toggle = useLayout((s) => s.toggleToolWindow);
   const place = useLayout((s) => s.placeToolWindow);
   const shown = useShownSet();
@@ -38,7 +39,7 @@ export function ToolStripe({ side }: { side: StripeSide }) {
   const [mark, setMark] = useState<DropMark | null>(null);
   const [dragId, setDragId] = useState<string | null>(null);
 
-  const model = useMemo(() => buildStripeModel(side, descs, config, shown, active, prefs.temporary), [side, descs, config, shown, active, prefs.temporary]);
+  const model = useMemo(() => buildStripeModel(side, descs, config, shown, active, prefs.temporary, floatOpen), [side, descs, config, shown, active, prefs.temporary, floatOpen]);
 
   useEffect(() => {
     const el = navRef.current;

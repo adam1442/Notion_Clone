@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import type { Unsubscribe } from '@/platform/types';
+import { isElement } from '@/ui/overlayDoc';
 import { contextKeys } from './contextKeys';
 import { eventToKey, formatKeybinding, hasCommandModifier } from './keys';
 import { doubleShiftAction, getKeymapIndex, type IndexedBinding } from './keymap/keymap';
@@ -12,7 +13,7 @@ export const DOUBLE_SHIFT_MS = 350;
 export const useChordStatus = create<{ pending: string | null }>(() => ({ pending: null }));
 
 function isEditable(t: EventTarget | null): boolean {
-  return t instanceof HTMLElement && !!t.closest('input, textarea, select, [contenteditable="true"]') && !t.closest('.monaco-editor');
+  return isElement(t) && !!t.closest('input, textarea, select, [contenteditable="true"]') && !t.closest('.monaco-editor');
 }
 
 function live(list: IndexedBinding[] | undefined): IndexedBinding[] {
@@ -34,7 +35,7 @@ function blockedByPopup(id: string): boolean {
  * Global keydown → action router (capture phase, so it runs before Monaco: registered actions win over Monaco defaults).
  * Layout independent (event.code), chords with timeout, double-Shift detection. Returns an uninstall function.
  */
-export function installHotkeys(): Unsubscribe {
+export function installHotkeys(target: Window = window, beforeRun?: (actionId: string) => void): Unsubscribe {
   let pending: string[] = [];
   let timer: ReturnType<typeof setTimeout> | null = null;
   let shiftDown = false;
@@ -66,7 +67,7 @@ export function installHotkeys(): Unsubscribe {
       reset();
       return;
     }
-    if (e.target instanceof HTMLElement && e.target.closest('[data-key-capture]')) return; // Settings ▸ Keymap capture field
+    if (isElement(e.target) && e.target.closest('[data-key-capture]')) return; // Settings ▸ Keymap capture field
     if (isEditable(e.target) && !hasCommandModifier(key)) return;
 
     const index = getKeymapIndex();
@@ -78,6 +79,7 @@ export function installHotkeys(): Unsubscribe {
         e.preventDefault();
         e.stopPropagation();
         reset();
+        beforeRun?.(exact.id);
         void executeAction(exact.id, undefined, 'keyboard');
         return 'run';
       }
@@ -112,7 +114,10 @@ export function installHotkeys(): Unsubscribe {
     if (lastShiftUp && now - lastShiftUp <= DOUBLE_SHIFT_MS) {
       lastShiftUp = 0;
       const id = doubleShiftAction();
-      if (id) void executeAction(id, undefined, 'keyboard');
+      if (id) {
+        beforeRun?.(id);
+        void executeAction(id, undefined, 'keyboard');
+      }
     } else {
       lastShiftUp = now;
     }
@@ -124,13 +129,13 @@ export function installHotkeys(): Unsubscribe {
     reset();
   };
 
-  window.addEventListener('keydown', onKeyDown, true);
-  window.addEventListener('keyup', onKeyUp, true);
-  window.addEventListener('blur', onBlur);
+  target.addEventListener('keydown', onKeyDown, true);
+  target.addEventListener('keyup', onKeyUp, true);
+  target.addEventListener('blur', onBlur);
   return () => {
-    window.removeEventListener('keydown', onKeyDown, true);
-    window.removeEventListener('keyup', onKeyUp, true);
-    window.removeEventListener('blur', onBlur);
+    target.removeEventListener('keydown', onKeyDown, true);
+    target.removeEventListener('keyup', onKeyUp, true);
+    target.removeEventListener('blur', onBlur);
     reset();
   };
 }
