@@ -1,0 +1,79 @@
+{
+  "view": "alloc.types",
+  "total": 1,
+  "offset": 0,
+  "rows": [
+    {
+      "id": 1,
+      "typeName": "System.Byte[]",
+      "estimatedBytes": 102400,
+      "estimatedCount": 1,
+      "samples": 1,
+      "percent": 100,
+      "estimate": true,
+      "topMethod": {
+        "methodId": 6,
+        "name": "Parser.Parse",
+        "typeName": "Parser",
+        "namespace": "App",
+        "module": "App",
+        "token": null,
+        "isUserCode": true,
+        "file": null,
+        "line": null,
+        "rawName": "App.Parser.Parse()",
+        "isGenerated": false,
+        "sourceHint": "Build in Debug or enable <DebugType>portable</DebugType>."
+      }
+    }
+  ],
+  "series": [
+    {
+      "id": "alloc.rate",
+      "unit": "bytes/s",
+      "label": "Estimated allocation rate",
+      "estimate": true,
+      "t": [
+        0,
+        500,
+        1000,
+        1500,
+        2000,
+        2500
+      ],
+      "v": [
+        204800,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    }
+  ],
+  "timeKind": "wall",
+  "lostEvents": 0,
+  "partial": false,
+  "summary": {
+    "samples": "all",
+    "totalMs": 0,
+    "totalSamples": 0,
+    "runningSamples": 0,
+    "waitingSamples": 0,
+    "nativeSamples": 0,
+    "idleSamplesHidden": 0,
+    "truncatedStacks": 0,
+    "medianIntervalMs": 10,
+    "durationMs": 3000,
+    "gaps": [],
+    "capped": false
+  },
+  "info": {
+    "source": "allocationTick",
+    "estimate": true,
+    "estimatedBytes": 102400,
+    "samples": 1,
+    "bytesPerSecond": 34133,
+    "capped": false
+  }
+}

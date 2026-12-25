@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using ProfilerHost.Core.Store;
 
 namespace ProfilerHost.Core.Analysis.Cpu;
@@ -30,9 +31,18 @@ public sealed record QueryParams
     public string[]? OutputDirs { get; init; }
     public string? Module { get; init; }
     public string? NamespacePrefix { get; init; }
+    /// <summary>Buckets of a time series (default 1 000, at most 2 000).</summary>
+    public int? Points { get; init; }
+    /// <summary>`ui.freezes`: shortest stretch to report, default 100 ms.</summary>
+    public double? ThresholdMs { get; init; }
 }
 
-public sealed record Series(string Id, string Unit, string Label, bool Estimate, double[] T, double?[] V);
+public sealed record Series(string Id, string Unit, string Label, bool Estimate, double[] T, double?[] V)
+{
+    /// <summary>For level values: the smallest value in each bucket (`V` is the largest).</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public double?[]? Min { get; init; }
+}
 
 public sealed record CpuSummary(
     string Samples, double TotalMs, long TotalSamples, long RunningSamples, long WaitingSamples, long NativeSamples,
@@ -40,7 +50,12 @@ public sealed record CpuSummary(
 
 public sealed record QueryResult(
     string View, int Total, int Offset, IReadOnlyList<object> Rows, IReadOnlyList<Series>? Series, string TimeKind,
-    long LostEvents, bool Partial, CpuSummary Summary);
+    long LostEvents, bool Partial, CpuSummary Summary)
+{
+    /// <summary>Summary of a runtime view (GC totals, starvation…).</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public object? Info { get; init; }
+}
 
 public sealed record MethodDto(
     int MethodId, string Name, string TypeName, string Namespace, string Module, int? Token, bool IsUserCode,

@@ -1,0 +1,35 @@
+{
+  "view": "counters.list",
+  "total": 1,
+  "offset": 0,
+  "rows": [
+    {
+      "name": "working-set",
+      "displayName": "Working Set",
+      "unit": "bytes",
+      "points": 2,
+      "min": 10000000,
+      "average": 15000000,
+      "max": 20000000,
+      "last": 20000000
+    }
+  ],
+  "series": null,
+  "timeKind": "wall",
+  "lostEvents": 0,
+  "partial": false,
+  "summary": {
+    "samples": "all",
+    "totalMs": 0,
+    "totalSamples": 0,
+    "runningSamples": 0,
+    "waitingSamples": 0,
+    "nativeSamples": 0,
+    "idleSamplesHidden": 0,
+    "truncatedStacks": 0,
+    "medianIntervalMs": 10,
+    "durationMs": 3000,
+    "gaps": [],
+    "capped": false
+  }
+}

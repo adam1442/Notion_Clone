@@ -1,0 +1,158 @@
+{
+  "view": "threads.list",
+  "total": 2,
+  "offset": 0,
+  "rows": [
+    {
+      "threadId": 1,
+      "name": null,
+      "role": "UI thread",
+      "isUi": true,
+      "isThreadPool": false,
+      "startMs": 0,
+      "endMs": 2990,
+      "samples": 300,
+      "runningPercent": 0,
+      "waitingPercent": 100,
+      "nativePercent": 0,
+      "lockWaitMs": 0,
+      "exceptions": 0
+    },
+    {
+      "threadId": 2,
+      "name": null,
+      "role": "Thread",
+      "isUi": false,
+      "isThreadPool": false,
+      "startMs": 0,
+      "endMs": 2990,
+      "samples": 300,
+      "runningPercent": 100,
+      "waitingPercent": 0,
+      "nativePercent": 0,
+      "lockWaitMs": 50,
+      "exceptions": 1
+    }
+  ],
+  "series": [
+    {
+      "id": "pool.threads",
+      "unit": "count",
+      "label": "Thread pool: worker thread goal",
+      "estimate": false,
+      "t": [
+        0,
+        500,
+        1000,
+        1500,
+        2000,
+        2500
+      ],
+      "v": [
+        null,
+        12,
+        12,
+        12,
+        12,
+        12
+      ],
+      "min": [
+        null,
+        12,
+        12,
+        12,
+        12,
+        12
+      ]
+    },
+    {
+      "id": "pool.active",
+      "unit": "count",
+      "label": "Thread pool: working threads",
+      "estimate": false,
+      "t": [
+        0,
+        500,
+        1000,
+        1500,
+        2000,
+        2500
+      ],
+      "v": [
+        null,
+        4,
+        4,
+        4,
+        4,
+        4
+      ],
+      "min": [
+        null,
+        4,
+        4,
+        4,
+        4,
+        4
+      ]
+    },
+    {
+      "id": "pool.queue",
+      "unit": "count",
+      "label": "Thread pool: queued work items",
+      "estimate": false,
+      "t": [
+        0,
+        500,
+        1000,
+        1500,
+        2000,
+        2500
+      ],
+      "v": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "min": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    }
+  ],
+  "timeKind": "wall",
+  "lostEvents": 0,
+  "partial": false,
+  "summary": {
+    "samples": "all",
+    "totalMs": 0,
+    "totalSamples": 0,
+    "runningSamples": 0,
+    "waitingSamples": 0,
+    "nativeSamples": 0,
+    "idleSamplesHidden": 0,
+    "truncatedStacks": 0,
+    "medianIntervalMs": 10,
+    "durationMs": 3000,
+    "gaps": [],
+    "capped": false
+  },
+  "info": {
+    "starvation": {
+      "suspected": true,
+      "starvationAdjustments": 1,
+      "blockingAdjustments": 0,
+      "maxWorkerThreads": 12,
+      "maxQueueLength": null,
+      "firstMs": 600,
+      "reason": "The runtime added threads because queued work was not starting."
+    },
+    "threads": 2
+  }
+}

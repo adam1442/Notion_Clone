@@ -35,6 +35,8 @@ public static class Fixture
         var actual = work();
         Console.WriteLine("DONE " + JsonSerializer.Serialize(new { fixture = name, elapsedMs = clock.ElapsedMilliseconds, actual }));
         Console.Out.Flush();
+        try { File.WriteAllText(Path.Combine(dir, $"{name}.actual.json"), JsonSerializer.Serialize(actual)); }
+        catch (IOException) { /* two instances at once */ }
 
         if (int.TryParse(Value(args, "--hold"), out var seconds) && seconds > 0)
         {

@@ -8,5 +8,6 @@ return Fixture.Run("GcPressure", args, new { forcedGen2 = Forced, lohArrays = Lo
     for (var i = 0; i < LohArrays; i++) sink = new byte[LohBytes];
     for (var i = 0; i < Forced; i++) GC.Collect(2, GCCollectionMode.Forced, blocking: true);
     GC.KeepAlive(sink);
-    return new { gen0 = GC.CollectionCount(0), gen2 = GC.CollectionCount(2) - gen2Before };
+    // The runtime's own total: the second, independent way to get the pause time.
+    return new { gen0 = GC.CollectionCount(0), gen2 = GC.CollectionCount(2) - gen2Before, totalPauseMs = GC.GetTotalPauseDuration().TotalMilliseconds };
 });

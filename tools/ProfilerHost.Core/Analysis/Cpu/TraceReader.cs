@@ -3,6 +3,7 @@ using Microsoft.Diagnostics.Tracing;
 using Microsoft.Diagnostics.Tracing.Etlx;
 using Microsoft.Diagnostics.Tracing.Parsers;
 using Microsoft.Diagnostics.Tracing.Parsers.Clr;
+using ProfilerHost.Core.Analysis.Events;
 using ProfilerHost.Core.Capture;
 
 namespace ProfilerHost.Core.Analysis.Cpu;
@@ -18,7 +19,7 @@ public static class TraceReader
 {
     private sealed record Code(ulong Start, ulong End, int[] Il, int[] Native);
 
-    public static void Build(string trace, string cache, Action<AnalyzeProgress>? progress, CancellationToken ct)
+    public static void Build(string trace, string cache, string eventCache, Action<AnalyzeProgress>? progress, CancellationToken ct)
     {
         var clock = Stopwatch.StartNew();
         var etlx = cache + ".etlx";
@@ -38,7 +39,9 @@ public static class TraceReader
             TraceLog.CreateFromEventPipeDataFile(trace, etlx, new TraceLogOptions { ContinueOnError = true });
             ct.ThrowIfCancellationRequested();
             // TraceLog consumes the method and IL-map events itself and does not expose them: a second, streaming read.
-            var codes = ReadCodeVersions(trace, ct);
+            // The same read collects what needs no stack: JIT, assembly loads and counters.
+            var events = new EventsBuilder();
+            var codes = ReadCodeVersions(trace, events, ct);
             var codeStarts = codes.Keys.ToArray();
             using var log = new TraceLog(etlx);
             var total = Math.Max(1, (long)log.EventCount);
@@ -47,6 +50,7 @@ public static class TraceReader
             var stacks = new Dictionary<CallStackIndex, (StackRef Stack, int Il)>();
             var methods = new Dictionary<CodeAddressIndex, int>();
             var frames = new List<int>(128);
+            var sites = new Dictionary<CallStackIndex, int>();
             foreach (var e in log.Events)
             {
                 if ((++read & 0x3FFF) == 0)
@@ -54,23 +58,15 @@ public static class TraceReader
                     ct.ThrowIfCancellationRequested();
                     Report("readingSamples", 100.0 * read / total);
                 }
+                if (e.ProviderName == CaptureProfiles.Runtime)
+                {
+                    Runtime(e);
+                    continue;
+                }
                 if (e.ProviderName != CaptureProfiles.SampleProfiler) continue;
                 var index = e.CallStackIndex();
                 if (index == CallStackIndex.Invalid) continue;
-                if (!stacks.TryGetValue(index, out var stack))
-                {
-                    frames.Clear();
-                    var il = -1;
-                    for (var s = e.CallStack(); s != null; s = s.Caller)
-                    {
-                        var address = s.CodeAddress;
-                        if (!methods.TryGetValue(address.CodeAddressIndex, out var id))
-                            methods[address.CodeAddressIndex] = id = builder.Method(Raw(address));
-                        if (frames.Count == 0) il = IlOffset(address.Address);
-                        frames.Add(id);
-                    }
-                    stacks[index] = stack = (builder.Stack(frames), il);
-                }
+                var stack = Intern(e, index);
                 // ClrThreadSampleType: 0 = error, 1 = external, 2 = managed.
                 var external = e.PayloadValue(0)?.ToString() is not ("Managed" or "2");
                 builder.Add(e.ThreadID, e.TimeStampRelativeMSec, external, stack.Stack, stack.Il);
@@ -79,7 +75,64 @@ public static class TraceReader
             ct.ThrowIfCancellationRequested();
             Report("writing", null, true);
             using var process = Process.GetCurrentProcess();
+            events.Build(clock.Elapsed.TotalMilliseconds).Write(eventCache);
             builder.Write(cache, log.SessionDuration.TotalMilliseconds, log.EventsLost, clock.Elapsed.TotalMilliseconds, process.PeakWorkingSet64);
+
+            (StackRef Stack, int Il) Intern(TraceEvent e, CallStackIndex index)
+            {
+                if (stacks.TryGetValue(index, out var stack)) return stack;
+                frames.Clear();
+                var il = -1;
+                for (var s = e.CallStack(); s != null; s = s.Caller)
+                {
+                    var address = s.CodeAddress;
+                    if (!methods.TryGetValue(address.CodeAddressIndex, out var id))
+                        methods[address.CodeAddressIndex] = id = builder.Method(Raw(address));
+                    if (frames.Count == 0) il = IlOffset(address.Address);
+                    frames.Add(id);
+                }
+                return stacks[index] = (builder.Stack(frames), il);
+            }
+
+            // For events the interesting IL offset is that of the first user frame (the `throw`, the `lock`).
+            EventStack Site(TraceEvent e)
+            {
+                var index = e.CallStackIndex();
+                if (index == CallStackIndex.Invalid) return EventStack.None;
+                var (stack, _) = Intern(e, index);
+                if (!sites.TryGetValue(index, out var il))
+                {
+                    il = -1;
+                    for (var s = e.CallStack(); s != null; s = s.Caller)
+                    {
+                        var module = (s.CodeAddress.Method?.MethodModuleFile ?? s.CodeAddress.ModuleFile)?.Name;
+                        if (module is null || MethodNames.IsFrameworkModule(module)) continue;
+                        // A return address points after the call: step back into the calling instruction.
+                        il = IlOffset(s.CodeAddress.Address - 1);
+                        break;
+                    }
+                    sites[index] = il;
+                }
+                return new(stack.Node, il);
+            }
+
+            void Runtime(TraceEvent e)
+            {
+                var id = (int)e.ID;
+                switch (id)
+                {
+                    case ClrEventIds.PerHeapHistory when e is GCPerHeapHistoryTraceData history:
+                        events.HeapHistory(Generations(history));
+                        return;
+                    case ClrEventIds.AllocationSampled:
+                        // TraceEvent has no parser for this event (.NET 10): read the fields by hand.
+                        var fields = AllocationSampledFields(e.EventData(), e.PointerSize);
+                        events.Runtime(id, e.TimeStampRelativeMSec, e.ThreadID, n => fields.GetValueOrDefault(n), Site(e));
+                        return;
+                }
+                var stack = id is ClrEventIds.ExceptionThrown or ClrEventIds.ContentionStart or ClrEventIds.AllocationTick ? Site(e) : EventStack.None;
+                events.Runtime(id, e.TimeStampRelativeMSec, e.ThreadID, name => e.PayloadByName(name), stack);
+            }
 
             int IlOffset(ulong address)
             {
@@ -108,7 +161,38 @@ public static class TraceReader
     /// before its method event: both are collected per method id and paired in order (tiered compilation makes several
     /// bodies per method). Precompiled (ReadyToRun) code has no map.
     /// </summary>
-    private static SortedDictionary<ulong, Code> ReadCodeVersions(string trace, CancellationToken ct)
+    private static IEnumerable<GenerationData> Generations(GCPerHeapHistoryTraceData history)
+    {
+        var list = new List<GenerationData>(5);
+        for (var g = 0; g < 5; g++)
+        {
+            try
+            {
+                var data = history.GenData((Gens)g);
+                list.Add(new(g, data.SizeBefore, data.SizeAfter, data.Fragmentation));
+            }
+            // Older runtimes have fewer generations in this event.
+            catch (Exception e) when (e is ArgumentException or IndexOutOfRangeException or InvalidOperationException) { break; }
+        }
+        return list;
+    }
+
+    /// <summary>AllocationKind u32, ClrInstanceID u16, TypeID ptr, TypeName utf-16z, Address ptr, ObjectSize u64.</summary>
+    public static Dictionary<string, object> AllocationSampledFields(byte[] data, int pointerSize)
+    {
+        var fields = new Dictionary<string, object>(StringComparer.Ordinal);
+        var at = 4 + 2 + pointerSize;
+        if (data.Length < at) return fields;
+        fields["AllocationKind"] = BitConverter.ToUInt32(data, 0);
+        var end = at;
+        while (end + 1 < data.Length && (data[end] | data[end + 1]) != 0) end += 2;
+        fields["TypeName"] = System.Text.Encoding.Unicode.GetString(data, at, Math.Min(end, data.Length) - at);
+        var size = end + 2 + pointerSize;
+        if (data.Length >= size + 8) fields["ObjectSize"] = BitConverter.ToUInt64(data, size);
+        return fields;
+    }
+
+    private static SortedDictionary<ulong, Code> ReadCodeVersions(string trace, EventsBuilder events, CancellationToken ct)
     {
         var bodies = new Dictionary<long, List<(ulong Start, ulong End)>>();
         var maps = new Dictionary<long, List<(int[] Il, int[] Native)>>();
@@ -132,7 +216,29 @@ public static class TraceReader
             list.Add((il, native));
         }
 
-        source.Clr.MethodLoadVerbose += Method;
+        void Loaded(MethodLoadUnloadVerboseTraceData m)
+        {
+            Method(m);
+            events.MethodLoaded(m.TimeStampRelativeMSec, m.ThreadID, m.MethodID, m.IsJitted, m.MethodNamespace, m.MethodName, m.ModuleID);
+        }
+
+        source.Clr.MethodJittingStarted += m => events.JitStarted(m.TimeStampRelativeMSec, m.ThreadID, m.MethodID);
+        source.Clr.All += e =>
+        {
+            if ((int)e.ID is not (290 or 291) || e.PayloadByName("AssemblyName") is not string name) return;
+            if ((int)e.ID == 290) events.AssemblyLoadStarted(e.TimeStampRelativeMSec, name);
+            else events.AssemblyLoadStopped(e.TimeStampRelativeMSec, name);
+        };
+        source.Dynamic.All += e =>
+        {
+            if (e.ProviderName != CaptureProfiles.Counters || e.EventName != "EventCounters") return;
+            if (e.PayloadValue(0) is IDictionary<string, object> outer && outer.TryGetValue("Payload", out var inner)
+                && inner is IDictionary<string, object> payload)
+                events.Counter(e.TimeStampRelativeMSec, payload);
+        };
+        source.Clr.MethodLoadVerbose += Loaded;
+        source.Clr.LoaderModuleLoad += m => events.Module(m.ModuleID, m.ModuleILPath);
+        rundown.LoaderModuleDCStop += m => events.Module(m.ModuleID, m.ModuleILPath);
         source.Clr.MethodILToNativeMap += Map;
         rundown.MethodDCStopVerbose += Method;
         rundown.MethodILToNativeMapDCStop += Map;

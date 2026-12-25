@@ -1,0 +1,124 @@
+{
+  "view": "ui.freezes",
+  "total": 1,
+  "offset": 0,
+  "rows": [
+    {
+      "id": 1,
+      "startMs": 495,
+      "durationMs": 800,
+      "resolutionMs": 10,
+      "threadId": 1,
+      "severity": "hang",
+      "kind": "sleep",
+      "confidence": "high",
+      "suspected": true,
+      "ongoing": false,
+      "culprit": {
+        "methodId": 5,
+        "name": "Handlers.OnClick",
+        "typeName": "Handlers",
+        "namespace": "App",
+        "module": "App",
+        "token": null,
+        "isUserCode": true,
+        "file": null,
+        "line": null,
+        "rawName": "App.Handlers.OnClick()",
+        "isGenerated": false,
+        "sourceHint": "Build in Debug or enable <DebugType>portable</DebugType>."
+      },
+      "file": null,
+      "line": null,
+      "leaf": {
+        "methodId": 4,
+        "name": "Thread.Sleep",
+        "typeName": "Thread",
+        "namespace": "System.Threading",
+        "module": "System.Private.CoreLib",
+        "token": null,
+        "isUserCode": false,
+        "file": null,
+        "line": null,
+        "rawName": "System.Threading.Thread.Sleep(int32)",
+        "isGenerated": false,
+        "sourceHint": null
+      },
+      "stack": [
+        {
+          "methodId": 4,
+          "name": "Thread.Sleep",
+          "typeName": "Thread",
+          "namespace": "System.Threading",
+          "module": "System.Private.CoreLib",
+          "token": null,
+          "isUserCode": false,
+          "file": null,
+          "line": null,
+          "rawName": "System.Threading.Thread.Sleep(int32)",
+          "isGenerated": false,
+          "sourceHint": null
+        },
+        {
+          "methodId": 5,
+          "name": "Handlers.OnClick",
+          "typeName": "Handlers",
+          "namespace": "App",
+          "module": "App",
+          "token": null,
+          "isUserCode": true,
+          "file": null,
+          "line": null,
+          "rawName": "App.Handlers.OnClick()",
+          "isGenerated": false,
+          "sourceHint": "Build in Debug or enable <DebugType>portable</DebugType>."
+        },
+        {
+          "methodId": 3,
+          "name": "Dispatcher.PushFrameImpl",
+          "typeName": "Dispatcher",
+          "namespace": "System.Windows.Threading",
+          "module": "System.Private.CoreLib",
+          "token": null,
+          "isUserCode": false,
+          "file": null,
+          "line": null,
+          "rawName": "System.Windows.Threading.Dispatcher.PushFrameImpl()",
+          "isGenerated": false,
+          "sourceHint": null
+        }
+      ],
+      "samples": 80,
+      "gcPauseMs": 0,
+      "lockWaitMs": 0
+    }
+  ],
+  "series": null,
+  "timeKind": "wall",
+  "lostEvents": 0,
+  "partial": false,
+  "summary": {
+    "samples": "all",
+    "totalMs": 0,
+    "totalSamples": 0,
+    "runningSamples": 0,
+    "waitingSamples": 0,
+    "nativeSamples": 0,
+    "idleSamplesHidden": 0,
+    "truncatedStacks": 0,
+    "medianIntervalMs": 10,
+    "durationMs": 3000,
+    "gaps": [],
+    "capped": false
+  },
+  "info": {
+    "thresholdMs": 100,
+    "janky": 0,
+    "freeze": 0,
+    "hang": 1,
+    "startupBusyMs": 0,
+    "threads": [
+      1
+    ]
+  }
+}

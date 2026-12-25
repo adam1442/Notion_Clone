@@ -34,6 +34,8 @@
       "C:/src/CpuRatio/bin/Debug/net10.0"
     ],
     "module": null,
-    "namespacePrefix": null
+    "namespacePrefix": null,
+    "points": null,
+    "thresholdMs": null
   }
 }

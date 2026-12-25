@@ -1,3 +1,4 @@
+using ProfilerHost.Core.Analysis.Events;
 using ProfilerHost.Core.Analysis.Symbols;
 using ProfilerHost.Core.Capture;
 using ProfilerHost.Core.Protocol;
@@ -10,11 +11,12 @@ public sealed class CpuService(HeavyWorkGate gate, Func<string, object, Task> em
 {
     public const string CacheDir = "cache";
     public const string CacheFile = "cpu.kca";
+    public const string EventCacheFile = "events.kev";
     private const long MinimumFreeRam = 450L * 1024 * 1024;
 
     private readonly SemaphoreSlim _lock = new(1, 1);
     private readonly SymbolResolver _symbols = new();
-    private (string Dir, DateTime Stamp, CpuViews Views)? _loaded;
+    private (string Dir, DateTime Stamp, CpuViews Views, RuntimeViews Runtime)? _loaded;
 
     public async Task<AnalyzeResult> AnalyzeAsync(SessionRefParams p, long requestId, CancellationToken ct)
     {
@@ -32,7 +34,8 @@ public sealed class CpuService(HeavyWorkGate gate, Func<string, object, Task> em
         await _lock.WaitAsync(ct).ConfigureAwait(false);
         try
         {
-            var result = (await LoadAsync(q.SessionsDir, q.WorkspaceKey, q.SessionId, requestId, ct).ConfigureAwait(false)).Query(q, ct);
+            var views = await LoadAsync(q.SessionsDir, q.WorkspaceKey, q.SessionId, requestId, ct).ConfigureAwait(false);
+            var result = RuntimeViews.Handles(q.View) ? _loaded!.Value.Runtime.Query(q, ct) : views.Query(q, ct);
             // A recording that was cut off is incomplete even when nothing was counted as lost.
             return SessionStore.Open(q.SessionsDir, q.WorkspaceKey, q.SessionId).Partial ? result with { Partial = true } : result;
         }
@@ -58,26 +61,29 @@ public sealed class CpuService(HeavyWorkGate gate, Func<string, object, Task> em
         var dir = SessionStore.SessionDir(sessionsDir, workspaceKey, sessionId);
         var trace = Path.Combine(dir, SessionStore.TraceFile);
         var cache = Path.Combine(dir, CacheDir, CacheFile);
+        var eventCache = Path.Combine(dir, CacheDir, EventCacheFile);
         if (_loaded is { } l && l.Dir == dir && File.Exists(cache) && File.GetLastWriteTimeUtc(cache) == l.Stamp) return l.Views;
         _loaded = null;
 
         var data = File.Exists(cache) && File.GetLastWriteTimeUtc(cache) >= File.GetLastWriteTimeUtc(trace) ? CpuData.TryLoad(cache) : null;
-        if (data is null)
+        var events = data is null ? null : EventCache.TryLoad(eventCache);
+        if (data is null || events is null)
         {
             // The background task owns the gate and the session lock: a cancelled request is answered at once, and
             // nothing else heavy starts until the work really ended.
-            var build = Task.Run(() => Build(session, dir, trace, cache, requestId, ct), CancellationToken.None);
+            var build = Task.Run(() => Build(session, dir, trace, cache, eventCache, requestId, ct), CancellationToken.None);
             _ = build.ContinueWith(t => log.Warn("analysis: " + t.Exception!.InnerException!.Message), CancellationToken.None,
                 TaskContinuationOptions.OnlyOnFaulted, TaskScheduler.Default);
             await build.WaitAsync(ct).ConfigureAwait(false);
             data = CpuData.TryLoad(cache) ?? throw new ProtocolException("E_SESSION_CORRUPT", "The analysis cache could not be read back.");
+            events = EventCache.TryLoad(eventCache) ?? throw new ProtocolException("E_SESSION_CORRUPT", "The event cache could not be read back.");
         }
         var views = new CpuViews(data, _symbols);
-        _loaded = (dir, File.GetLastWriteTimeUtc(cache), views);
+        _loaded = (dir, File.GetLastWriteTimeUtc(cache), views, new RuntimeViews(views, events, _symbols, dir));
         return views;
     }
 
-    private void Build(SessionInfo session, string dir, string trace, string cache, long requestId, CancellationToken ct)
+    private void Build(SessionInfo session, string dir, string trace, string cache, string eventCache, long requestId, CancellationToken ct)
     {
         using var heavy = gate.Enter("analysis");
         using var trim = new ReleaseMemory();
@@ -95,7 +101,7 @@ public sealed class CpuService(HeavyWorkGate gate, Func<string, object, Task> em
 
         try
         {
-            TraceReader.Build(trace, cache, p => _ = emit("analyze.progress", new AnalyzeProgressData(requestId, p.Phase, p.Percent, p.EventsRead)), ct);
+            TraceReader.Build(trace, cache, eventCache, p => _ = emit("analyze.progress", new AnalyzeProgressData(requestId, p.Phase, p.Percent, p.EventsRead)), ct);
         }
         // A cut-off file ends in EndOfStreamException; other I/O errors (disk full) keep their own message.
         catch (Exception e) when (e is not (OperationCanceledException or ProtocolException or OutOfMemoryException or IOException) || e is EndOfStreamException)

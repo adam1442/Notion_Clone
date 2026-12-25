@@ -157,7 +157,7 @@ public sealed class CpuAccuracyTests(ITestOutputHelper output, Measurements meas
         var cache = Path.Combine(_bench.Dir, "ws", session.SessionId, CpuService.CacheDir);
         Assert.False(File.Exists(Path.Combine(cache, CpuService.CacheFile)));
         Assert.Equal("analyzed", (await _cpu.AnalyzeAsync(reference, 2, default)).Summary.State);
-        Assert.Equal([CpuService.CacheFile], Directory.GetFiles(cache).Select(f => Path.GetFileName(f))); // no .etlx left
+        Assert.Equal([CpuService.CacheFile, CpuService.EventCacheFile], Directory.GetFiles(cache).Select(f => Path.GetFileName(f)).Order()); // no .etlx left
     }
 
     [Fact]
