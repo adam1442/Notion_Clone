@@ -2,6 +2,11 @@
 
 > **Historical document.** Demo workspaces, simulated browser backends, `#/dev/*` pages and ad-hoc check scripts mentioned below no longer exist; see `docs/BUILD.md` and `npm run verify` for the current way to check the product.
 
+## Kekenik Profiler — relay agent 01: foundation
+* ✅ Contracts in `docs/profiler/`; `tools/ProfilerHost` (hello, env.check, listProcesses) with xUnit on Linux + Windows CI; plugin `kekenik.profiler`, TS client, golden protocol files; host packaged in the portable ZIP.
+* ⏭ The Profiler window is a placeholder and has not been seen running on a desktop; nothing records or analyses yet. Feasibility report download failed (404), see `docs/profiler/FEASIBILITY.md`.
+* Next: `docs/profiler/HANDOFF-01.md`.
+
 ## Plugin platform — Agent 07: GLSL semantics and language service (2026-12-24)
 * ✅ engine-only (not wired into the app): built-in catalog, type checker, diagnostics, language-service logic, formatter; 3379 GLSL tests including a glslang differential oracle. Details: `docs/plugins/glsl/{SERVICE,DIAGNOSTICS,CATALOG}.md`, `docs/history/plugin-program/HANDOFF.md`.
 * 🟡 cold completion on 5 000 lines ≈ 210 ms (target 120 ms); some extension built-ins not modelled; no editor integration yet (Agent 08).
