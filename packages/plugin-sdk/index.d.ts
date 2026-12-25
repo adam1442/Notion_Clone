@@ -266,6 +266,18 @@ export interface PluginManifestInfo {
     publisher: string;
     kind: 'builtin' | 'declarative' | 'code';
 }
+export interface SmartTypingOptions {
+    /** Where Enter after `{` puts the brace. Default `allman`. */
+    braceStyle?: 'allman' | 'keep';
+    /** Smart Enter and Complete Statement (Ctrl+Shift+Enter). Default true. */
+    smartEnter?: boolean;
+    /** `;` jumps over closing brackets to the end of the statement. Default true. */
+    smartSemicolon?: boolean;
+    /** Pair `<` with `>` in type positions. Default false. */
+    angleBrackets?: boolean;
+    /** Add `()` to plain function completions. Default true. */
+    callParentheses?: boolean;
+}
 export interface PluginContext<TMonaco = never> {
     readonly subscriptions: DisposableStoreLike;
     readonly manifest: PluginManifestInfo;
@@ -300,6 +312,11 @@ export interface PluginContext<TMonaco = never> {
     };
     readonly languages: {
         registerLanguage(language: LanguageRegistration): Disposable;
+        /**
+         * Turns on the editor's smart typing for a C-like language: Smart Enter, Complete Statement, smart `;`, Tab-out and
+         * `()` on function completions (`;` too when `detail` starts with `void`). Needs `editor.language`.
+         */
+        registerSmartTyping(languageId: string, options?: SmartTypingOptions): Disposable;
         registerCompletionItemProvider(selector: DocumentSelector, provider: CompletionItemProvider): Disposable;
         registerHoverProvider(selector: DocumentSelector, provider: HoverProvider): Disposable;
         registerSignatureHelpProvider(selector: DocumentSelector, provider: SignatureHelpProvider): Disposable;

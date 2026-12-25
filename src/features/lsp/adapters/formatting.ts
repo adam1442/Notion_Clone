@@ -4,6 +4,7 @@ import { combine, type Adapter } from './context';
 import type { TextEdit } from '../types';
 import { keepInScope, onTypeScope, type LineEdit } from '@/features/editor/intelligence/onType';
 import { intel } from '@/features/editor/intelligence/settings';
+import { smartTypingFor } from '@/features/editor/intelligence/profiles';
 
 const fmtOptions = (o: M.languages.FormattingOptions): Record<string, unknown> => ({ tabSize: o.tabSize, insertSpaces: o.insertSpaces, trimTrailingWhitespace: true, insertFinalNewline: false });
 const convert = (edits: TextEdit[] | null): M.languages.TextEdit[] | undefined => edits?.map((e) => ({ range: fromLspRange(e.range), text: e.newText }));
@@ -42,7 +43,7 @@ export const formattingAdapter: Adapter = ({ monaco, client, languages, settings
           if (!sync.isOpen(model)) return undefined; // diff / in-memory models are not known to the server
           if (!settings().formatOnType || !intel().formatOnSemicolon) return undefined;
           let scope: LineEdit | null = null;
-          if (model.getLanguageId() === 'csharp') {
+          if (smartTypingFor(model.getLanguageId())) {
             // `;` formats the finished statement and `}` the closed block. Newline is owned by Smart Enter / Monaco indentation.
             if ((ch !== ';' && ch !== '}') || model.getValueLength() > 1_500_000) return undefined;
             scope = onTypeScope(model.getValue(), model.getOffsetAt(position), ch, (o) => model.getPositionAt(o).lineNumber);
@@ -52,7 +53,7 @@ export const formattingAdapter: Adapter = ({ monaco, client, languages, settings
             lastOnTypeKey = key;
           }
           const edits = convert(await guard(client.request<TextEdit[] | null>('textDocument/onTypeFormatting', { textDocument: textDocument(model), position: toLspPos(position), ch, options: fmtOptions(options) }, coreToken(token)), null, 'onTypeFormatting'));
-          return scope && edits ? keepInScope(edits, scope) : edits;
+          return scope && edits ? keepInScope(edits, scope, (e) => !e.text.trim() && !model.getValueInRange(e.range).trim()) : edits;
         },
       }),
     );

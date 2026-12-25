@@ -1,7 +1,8 @@
 import type { DisposableStore } from '@/core/disposable';
+import { registerSmartTyping } from '@/features/editor/intelligence/profiles';
 import { isUnder } from '@/platform/path';
 import type {
-  Disposable, DocumentSelector, Permission, PluginContext, PluginStorage, ProviderKind, StatusBarItem, TextDocument,
+  Disposable, DocumentSelector, Permission, PluginContext, PluginStorage, ProviderKind, SmartTypingOptions, StatusBarItem, TextDocument,
 } from '../api/types';
 import type { CommandBinder } from '../contributions/apply';
 import type { PluginManifest } from '../packaging/manifestTypes';
@@ -90,6 +91,14 @@ export function createContext(args: ContextArgs): PluginContext<unknown> {
     registerLanguage: (language: Parameters<PluginContext['languages']['registerLanguage']>[0]) => {
       need('editor.language', 'register a language');
       return track(env.editor.registerLanguage(language, id));
+    },
+    registerSmartTyping: (languageId: string, options: SmartTypingOptions = {}) => {
+      need('editor.language', 'register smart typing');
+      // Only known keys with the right types: the options may come from a sandboxed worker.
+      const profile: SmartTypingOptions = {};
+      if (options.braceStyle === 'keep' || options.braceStyle === 'allman') profile.braceStyle = options.braceStyle;
+      for (const key of ['smartEnter', 'smartSemicolon', 'angleBrackets', 'callParentheses'] as const) if (typeof options[key] === 'boolean') profile[key] = options[key];
+      return track(registerSmartTyping(String(languageId), profile));
     },
     createDiagnosticCollection: (name: string) => {
       need('editor.language', 'create a diagnostic collection');

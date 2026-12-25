@@ -51,6 +51,7 @@ The application is built with a web-based UI hosted in a native Tauri desktop sh
 ### Code editing and language intelligence
 
 - Monaco Editor with a multi-document editing workflow.
+- Rider-style smart typing: call parentheses and `;` on completion, Smart Enter, smart `;`, Complete Statement (Ctrl+Shift+Enter), shared with plugin languages ([docs/SMART_TYPING.md](docs/SMART_TYPING.md)).
 - C# language intelligence through the Language Server Protocol architecture and Roslyn-oriented server integration.
 - Diagnostics, document and workspace symbols, navigation, references, rename and code actions where supported by the active language server.
 - Code completion, semantic highlighting, CodeLens and inlay-hint integration points.

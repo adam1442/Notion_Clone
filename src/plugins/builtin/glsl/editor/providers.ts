@@ -1,6 +1,8 @@
 // Monaco providers. Each one asks the worker and adapts the (already Monaco-shaped) answer; `null` means
 // "nothing yet" and never blocks the editor.
 import type * as Monaco from 'monaco-editor';
+import { contextAt } from '@/features/editor/intelligence/csScan';
+import { intel } from '@/features/editor/intelligence/settings';
 import { SEMANTIC_LEGEND } from '@/features/editor/monaco/semanticLegend';
 import { GLSL } from './controller';
 import type { GlslController } from './controller';
@@ -40,6 +42,16 @@ export const overlaps = (a: IRange, b: IRange): boolean => !before(a.endLineNumb
 /** Typing a space should only open completion where a value or name is expected. */
 export function completesAfterSpace(before: string): boolean {
   return /(?:[=,(:?]|^\s*#\s*\w+)\s$/.test(before);
+}
+
+/** `void` calls that form a whole statement get their `;` (only inside code blocks, at the end of the line). */
+export function terminateVoidCalls(items: Monaco.languages.CompletionItem[], text: string, wordStart: number, after: string): void {
+  if (!intel().autoSemicolon || !/^\s*(?:\}\s*)?$/.test(after) || text.length > 1_500_000) return;
+  const ctx = contextAt(text, wordStart);
+  if (!ctx.inCode || ctx.scope !== 'block' || ctx.prefix.trim() !== '') return;
+  for (const item of items) {
+    if (item.command && item.detail?.startsWith('void ')) item.insertText = item.insertText.replace(/\)(\$0)?$/, ');$0');
+  }
 }
 
 export function toCompletionList(monaco: M, dto: CompletionDto): Monaco.languages.CompletionList {
@@ -117,7 +129,10 @@ export function registerProviders(controller: GlslController): Monaco.IDisposabl
           includeFiles = entries.filter((e) => !e.directory && e.path !== path).map((e) => e.path.slice(e.path.lastIndexOf('/') + 1));
         }
         const result = await ask<CompletionDto>('completion', model, { position, includeFiles }, token);
-        return result ? toCompletionList(monaco, result) : { suggestions: [], incomplete: true };
+        if (!result) return { suggestions: [], incomplete: true };
+        const list = toCompletionList(monaco, result);
+        terminateVoidCalls(list.suggestions, model.getValue(), model.getOffsetAt({ lineNumber: result.range.startLineNumber, column: result.range.startColumn }), model.getLineContent(position.lineNumber).slice(position.column - 1));
+        return list;
       },
     }),
     L.registerHoverProvider(GLSL, {

@@ -8231,7 +8231,7 @@
       "type": "boolean",
       "default": true,
       "title": "Smart Enter",
-      "description": "Enter after `{` on a header line moves the brace to its own line, adds a missing `}` and indents the block (C#).",
+      "description": "Enter after `{` moves the brace to its own line, adds a missing `}` and indents the block. Ctrl+Shift+Enter completes the current statement.",
       "category": [
         "Editor",
         "General"
@@ -8255,6 +8255,21 @@
       "multiline": false,
       "group": "Editing intelligence",
       "order": 37
+    },
+    {
+      "key": "editor.smartSemicolon",
+      "type": "boolean",
+      "default": true,
+      "title": "Smart semicolon",
+      "description": "`;` typed before closing brackets jumps to the end of the statement and types over an existing `;`.",
+      "category": [
+        "Editor",
+        "General"
+      ],
+      "scope": "workspace",
+      "multiline": false,
+      "group": "Editing intelligence",
+      "order": 38
     },
     {
       "key": "editor.smoothScrolling",
@@ -8285,6 +8300,21 @@
       "multiline": false,
       "group": "Appearance",
       "order": 9
+    },
+    {
+      "key": "editor.tabOut",
+      "type": "boolean",
+      "default": true,
+      "title": "Tab out of brackets and quotes",
+      "description": "Tab before `)`, `]`, `>` or a closing quote moves past it.",
+      "category": [
+        "Editor",
+        "General"
+      ],
+      "scope": "workspace",
+      "multiline": false,
+      "group": "Editing intelligence",
+      "order": 39
     },
     {
       "key": "editor.tabSize",

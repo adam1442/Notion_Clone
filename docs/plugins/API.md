@@ -39,3 +39,7 @@ recommendationMatches(manifest, path)                                   // src/p
 ```
 Settings added: `plugins.allowCodePlugins` (bool, default off), `plugins.safeMode`, `files.associations` (hidden in the form until Agent 03 builds an editor for it).
 Built-in descriptor: `BuiltinPlugin {manifest, load(), assets {icon, readme, files?}}` → add to `src/plugins/builtin/catalog.ts`.
+
+## Smart typing
+
+`ctx.languages.registerSmartTyping(languageId, options)` (permission `editor.language`) enables Smart Enter, smart `;` and call parentheses for a C-like language. See [SMART_TYPING.md](../SMART_TYPING.md).

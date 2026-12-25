@@ -276,6 +276,10 @@
         notify('languages.registerLanguage', language);
         return disposable(function () { notify('languages.unregisterLanguage', { id: language.id }); });
       },
+      registerSmartTyping: function (languageId, options) {
+        notify('languages.registerSmartTyping', { languageId: languageId, options: options || {} });
+        return disposable(function () { notify('languages.unregisterSmartTyping', { languageId: languageId }); });
+      },
       createDiagnosticCollection: function (name) {
         return {
           name: name,

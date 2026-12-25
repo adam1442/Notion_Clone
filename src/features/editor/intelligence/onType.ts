@@ -28,7 +28,11 @@ export function onTypeScope(text: string, offset: number, ch: string, lineOf: (o
 
 export interface RangeEdit<T> { range: { startLineNumber: number; endLineNumber: number }; edit: T }
 
-/** Keeps only edits that lie inside the allowed lines — a server must not rewrite unrelated code on a keystroke. */
-export function keepInScope<T extends { range: { startLineNumber: number; endLineNumber: number } }>(edits: T[], scope: LineEdit): T[] {
-  return edits.filter((e) => e.range.startLineNumber >= scope.startLine && e.range.endLineNumber <= scope.endLine);
+/**
+ * Keeps only edits that lie inside the allowed lines — a server must not rewrite unrelated code on a keystroke.
+ * With CRLF files Roslyn re-indents a line by replacing from the end of the *previous* line (line break + indentation);
+ * `isBlank` lets such whitespace-only edits through.
+ */
+export function keepInScope<T extends { range: { startLineNumber: number; endLineNumber: number } }>(edits: T[], scope: LineEdit, isBlank?: (edit: T) => boolean): T[] {
+  return edits.filter((e) => e.range.endLineNumber <= scope.endLine && (e.range.startLineNumber >= scope.startLine || (e.range.startLineNumber === scope.startLine - 1 && e.range.endLineNumber >= scope.startLine && !!isBlank?.(e))));
 }

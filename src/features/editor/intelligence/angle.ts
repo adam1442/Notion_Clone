@@ -26,6 +26,8 @@ export function shouldPairAngle(text: string, offset: number): boolean {
   const p = s.masked.slice(s.stmtStart, identStart).trim();
   if (top && top.ch === '{' && (top.kind === 'initializer') && p === '') return false;
   if (p === '') return !top || top.ch === '{';
+  // Member generic call (`services.GetService<`). Conditions stay unpaired; a space typed next removes the `>` anyway.
+  if (p.endsWith('.')) return !/^(?:(?:else\s+)?if|while|return)\b|[&|!<>]/.test(p) && !/(?:^|[^=!<>])==/.test(p);
   const last = /([\p{L}\p{N}_]+)$/u.exec(p)?.[1];
   if (last && TYPE_POSITION_KEYWORDS.has(last)) return true;
   if (/(?:typeof|nameof|default|sizeof)\s*\($/.test(p)) return true;
@@ -37,7 +39,8 @@ export function shouldPairAngle(text: string, offset: number): boolean {
       else if (p[i] === '<' && (depth-- <= 0) && i > 0 && IDENT_CHAR.test(p[i - 1])) return true;
       else if (';{}()'.includes(p[i])) break;
     }
-    return false;
+    // A later parameter of a declaration: `void Foo(int a, List<`.
+    return p.endsWith(',') && /^(?:[\w<>[\],.?]+\s+)+[\p{L}\p{N}_]+\s*\([^()=]*,$/u.test(p);
   }
   // Parameter list of a declaration: `void Foo(List<`, `public Foo(Dictionary<`.
   if (p.endsWith('(')) return /^(?:[\w<>[\],.?]+\s+)+[\p{L}\p{N}_]+\s*\($/u.test(p) || /^(?:[\w<>[\],.?]+\s+)*[\p{L}\p{N}_]+\s*\(.*[\p{L}\p{N}_]\s*,\s*$/u.test(p);

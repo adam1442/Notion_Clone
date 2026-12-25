@@ -46,6 +46,7 @@ export class WorkerRuntime {
   private readonly providers = new Map<number, Disposable>();
   private readonly commands = new Map<string, Disposable>();
   private readonly languagesRegistered = new Map<string, Disposable>();
+  private readonly smartTyping = new Map<string, Disposable>();
   private readonly diagnostics = new Map<string, DiagnosticCollection>();
   private readonly statusItems = new Map<number, StatusBarItem>();
   private readonly synced = new Map<string, number>();
@@ -96,13 +97,14 @@ export class WorkerRuntime {
     }
     this.peer?.dispose('plugin stopped');
     this.worker?.terminate();
-    for (const group of [this.subscriptions, this.providers.values(), this.commands.values(), this.languagesRegistered.values(), this.diagnostics.values(), this.statusItems.values()]) {
+    for (const group of [this.subscriptions, this.providers.values(), this.commands.values(), this.languagesRegistered.values(), this.smartTyping.values(), this.diagnostics.values(), this.statusItems.values()]) {
       for (const d of Array.from(group as Iterable<Disposable>)) d.dispose();
     }
     this.subscriptions.length = 0;
     this.providers.clear();
     this.commands.clear();
     this.languagesRegistered.clear();
+    this.smartTyping.clear();
     this.diagnostics.clear();
     this.statusItems.clear();
     this.worker = null;
@@ -172,6 +174,17 @@ export class WorkerRuntime {
     peer.onNotification('languages.unregisterLanguage', this.guard('languages.unregisterLanguage', (p) => {
       this.languagesRegistered.get(String(p.id))?.dispose();
       this.languagesRegistered.delete(String(p.id));
+    }));
+
+    peer.onNotification('languages.registerSmartTyping', this.guard('languages.registerSmartTyping', (p) => {
+      const languageId = String(p.languageId);
+      if (!this.smartTyping.has(languageId) && this.smartTyping.size >= 20) throw new Error('too many smart typing registrations');
+      this.smartTyping.get(languageId)?.dispose();
+      this.smartTyping.set(languageId, ctx.languages.registerSmartTyping(languageId, (p.options ?? {}) as Parameters<PluginContext['languages']['registerSmartTyping']>[1]));
+    }));
+    peer.onNotification('languages.unregisterSmartTyping', this.guard('languages.unregisterSmartTyping', (p) => {
+      this.smartTyping.get(String(p.languageId))?.dispose();
+      this.smartTyping.delete(String(p.languageId));
     }));
 
     const collection = (name: string): DiagnosticCollection => {
