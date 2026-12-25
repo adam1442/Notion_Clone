@@ -39,7 +39,6 @@ pub fn handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static 
     tauri::generate_handler![
         // app / window
         crate::window::app_ready,
-        crate::window::window_set_background,
         // filesystem
         crate::fs::fs_read_bytes,
         crate::fs::fs_write_bytes,

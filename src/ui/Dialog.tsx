@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, type KeyboardEvent as ReactKeyboardEvent, typ
 import { createPortal } from 'react-dom';
 import { Button } from './Button';
 import { UiIcon } from './icons/UiIcon';
+import { useOverlayDoc } from './overlayDoc';
 
 export interface DialogButton {
   id: string;
@@ -26,16 +27,17 @@ const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), selec
 export function Dialog({ open, title, onClose, buttons = [], width = 440, children }: DialogProps) {
   const ref = useRef<HTMLDivElement>(null);
   const titleId = useId();
+  const doc = useOverlayDoc((s) => s.doc);
   const primary = buttons.find((b) => b.primary && !b.disabled);
 
   useEffect(() => {
     if (!open) return;
-    const prev = document.activeElement as HTMLElement | null;
+    const prev = doc.activeElement as HTMLElement | null;
     const el = ref.current;
     const first = el?.querySelector<HTMLElement>('input, textarea') ?? el?.querySelector<HTMLElement>('.btn-primary') ?? el?.querySelector<HTMLElement>(FOCUSABLE);
     (first ?? el)?.focus();
     return () => prev?.focus();
-  }, [open]);
+  }, [open, doc]);
 
   if (!open) return null;
 
@@ -55,10 +57,10 @@ export function Dialog({ open, title, onClose, buttons = [], width = 440, childr
       if (nodes.length === 0) return;
       const firstEl = nodes[0];
       const lastEl = nodes[nodes.length - 1];
-      if (e.shiftKey && document.activeElement === firstEl) {
+      if (e.shiftKey && ref.current?.ownerDocument.activeElement === firstEl) {
         e.preventDefault();
         lastEl.focus();
-      } else if (!e.shiftKey && document.activeElement === lastEl) {
+      } else if (!e.shiftKey && ref.current?.ownerDocument.activeElement === lastEl) {
         e.preventDefault();
         firstEl.focus();
       }
@@ -84,6 +86,6 @@ export function Dialog({ open, title, onClose, buttons = [], width = 440, childr
         )}
       </div>
     </div>,
-    document.body,
+    doc.body,
   );
 }

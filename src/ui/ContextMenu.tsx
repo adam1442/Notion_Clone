@@ -3,6 +3,8 @@ import { closeContextMenu, refreshMenu, useMenuStore, type MenuItem, type MenuOp
 import { countSelectable, filterMenuItems } from './menuFilter';
 import { UiIcon } from './icons/UiIcon';
 import { installMenuInput } from './menuInput';
+import { createPortal } from 'react-dom';
+import { isElement, overlayDoc, useOverlayDoc } from './overlayDoc';
 import { labelParts, type LabelParts } from './menuLabels';
 import { getMenuPrefs } from './menuPrefs';
 import { recordMenuOpen } from './menuPerf';
@@ -108,8 +110,9 @@ function MenuPanel({ items: rawItems, options, x, y, anchor, depth, autoFocus, b
     if (!el) return;
     const w = el.offsetWidth;
     const h = el.offsetHeight;
-    const vw = window.innerWidth;
-    const vh = window.innerHeight;
+    const view = el.ownerDocument.defaultView ?? window;
+    const vw = view.innerWidth;
+    const vh = view.innerHeight;
     let left = x;
     let top = y;
     if (anchor) {
@@ -135,6 +138,13 @@ function MenuPanel({ items: rawItems, options, x, y, anchor, depth, autoFocus, b
     // initial focus only: `items` changes after every keepOpenOnClick refresh and must not reset the highlight
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [autoFocus, depth, byKeyboard, showFilter]);
+
+  // In a child window the first focus attempt can run while the panel is still hidden: retry once it is placed.
+  const placed = pos !== null;
+  useEffect(() => {
+    const el = panelRef.current;
+    if (placed && autoFocus && el && !el.contains(el.ownerDocument.activeElement)) (showFilter ? filterRef.current : el)?.focus({ preventScroll: true });
+  }, [placed, autoFocus, showFilter]);
 
   useEffect(() => {
     if (query) setActive(enabledIndexes(items)[0] ?? -1);
@@ -293,7 +303,7 @@ function MenuPanel({ items: rawItems, options, x, y, anchor, depth, autoFocus, b
   const onHover = useCallback(
     (i: number, px: number, py: number): void => {
       if (sub && i !== sub.index && origin.current) {
-        const subEl = document.querySelector<HTMLElement>(`[data-menu-root][data-depth="${depth + 1}"]`);
+        const subEl = panelRef.current?.ownerDocument.querySelector<HTMLElement>(`[data-menu-root][data-depth="${depth + 1}"]`);
         if (subEl) {
           const r = subEl.getBoundingClientRect();
           const nearX = r.left >= (panelRef.current?.getBoundingClientRect().right ?? 0) - 4 ? r.left : r.right;
@@ -351,7 +361,7 @@ function MenuPanel({ items: rawItems, options, x, y, anchor, depth, autoFocus, b
         data-menu-root=""
         data-mn={showMn ? 'true' : undefined}
         data-depth={depth}
-        style={{ left: pos?.left ?? 0, top: pos?.top ?? 0, visibility: pos ? 'visible' : 'hidden', maxHeight: window.innerHeight - 2 * EDGE, minWidth: options?.minWidth }}
+        style={{ left: pos?.left ?? 0, top: pos?.top ?? 0, visibility: pos ? 'visible' : 'hidden', maxHeight: overlayDoc().documentElement.clientHeight - 2 * EDGE, minWidth: options?.minWidth }}
         onKeyDown={onKeyDown}
         onKeyUp={(e) => {
           if (e.key === 'Alt' && !byKeyboard) setShowMn(false);
@@ -411,11 +421,13 @@ function MenuPanel({ items: rawItems, options, x, y, anchor, depth, autoFocus, b
 export function ContextMenuHost() {
   const open = useMenuStore((s) => s.open);
 
-  useEffect(() => installMenuInput(), []);
+  const doc = useOverlayDoc((s) => s.doc);
+
+  useEffect(() => installMenuInput(doc), [doc]);
 
   useEffect(() => {
     if (!open) return;
-    const inside = (t: EventTarget | null): boolean => t instanceof Element && !!t.closest('[data-menu-root]');
+    const inside = (t: EventTarget | null): boolean => isElement(t) && !!t.closest('[data-menu-root]');
     const down = (e: PointerEvent): void => {
       if (!inside(e.target)) closeContextMenu();
     };
@@ -423,18 +435,18 @@ export function ContextMenuHost() {
       if (!inside(e.target)) closeContextMenu();
     };
     const close = (): void => closeContextMenu();
-    document.addEventListener('pointerdown', down, true);
-    document.addEventListener('scroll', scroll, true);
-    window.addEventListener('blur', close);
-    window.addEventListener('resize', close);
+    doc.addEventListener('pointerdown', down, true);
+    doc.addEventListener('scroll', scroll, true);
+    doc.defaultView?.addEventListener('blur', close);
+    doc.defaultView?.addEventListener('resize', close);
     return () => {
-      document.removeEventListener('pointerdown', down, true);
-      document.removeEventListener('scroll', scroll, true);
-      window.removeEventListener('blur', close);
-      window.removeEventListener('resize', close);
+      doc.removeEventListener('pointerdown', down, true);
+      doc.removeEventListener('scroll', scroll, true);
+      doc.defaultView?.removeEventListener('blur', close);
+      doc.defaultView?.removeEventListener('resize', close);
     };
-  }, [open]);
+  }, [open, doc]);
 
   if (!open) return null;
-  return <MenuPanel key={open.key} items={open.items} options={open.options} x={open.x} y={open.y} depth={0} autoFocus byKeyboard={open.byKeyboard} t0={open.t0} onCloseSelf={closeContextMenu} />;
+  return createPortal(<MenuPanel key={open.key} items={open.items} options={open.options} x={open.x} y={open.y} depth={0} autoFocus byKeyboard={open.byKeyboard} t0={open.t0} onCloseSelf={closeContextMenu} />, doc.body);
 }

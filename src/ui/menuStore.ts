@@ -1,3 +1,4 @@
+import { isElement, overlayDoc } from './overlayDoc';
 import { useCallback, type MouseEvent as ReactMouseEvent } from 'react';
 import { create } from 'zustand';
 import type { UiIconName } from './icons/UiIcon';
@@ -87,8 +88,8 @@ export function markKeyboardInvocation(on: boolean): void {
 }
 
 const focusedElement = (): HTMLElement | null => {
-  const a = document.activeElement;
-  return a instanceof HTMLElement && a !== document.body ? a : null;
+  const a = overlayDoc().activeElement;
+  return isElement(a) && a !== a.ownerDocument.body ? a : null;
 };
 
 function prepare(items: MenuItem[], options?: MenuOptions): MenuItem[] {
@@ -125,7 +126,7 @@ export function showMenuBelow(el: Element, source: MenuItems, options?: MenuOpti
   if (items.length === 0) return;
   counter += 1;
   useMenuStore.setState({
-    open: { key: counter, items, build, options, t0, x: r.left, y: r.bottom + 2, returnFocus: el instanceof HTMLElement ? el : null },
+    open: { key: counter, items, build, options, t0, x: r.left, y: r.bottom + 2, returnFocus: isElement(el) ? el : null },
   });
 }
 

@@ -11,13 +11,14 @@
 use std::error::Error;
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{mpsc, Arc, Mutex};
 use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
+use tauri::webview::{NewWindowFeatures, NewWindowResponse};
 use tauri::window::Color;
-use tauri::{AppHandle, Emitter, Manager, PhysicalPosition, PhysicalSize, State, Theme, WebviewWindow, WebviewWindowBuilder, Window, WindowEvent};
+use tauri::{AppHandle, Emitter, Manager, PhysicalPosition, PhysicalSize, State, Url, WebviewUrl, WebviewWindow, WebviewWindowBuilder, Window, WindowEvent, Wry};
 
 use crate::paths::{to_frontend, AppPaths};
 use crate::store::KeyValueStore;
@@ -26,8 +27,8 @@ pub const LABEL: &str = "main";
 /// Payload: a single frontend-style path string (folder, .sln, .slnx, .csproj or file).
 pub const OPEN_PATH_EVENT: &str = "app://open-path";
 
-const DARK_BG: Color = Color(0x17, 0x18, 0x1a, 0xff); // --bg-canvas (dark)
-const LIGHT_BG: Color = Color(0xeb, 0xec, 0xf0, 0xff); // --bg-canvas (light)
+/// The window is transparent so the frontend can draw rounded corners (Windows 10 has none).
+const CLEAR_BG: Color = Color(0, 0, 0, 0);
 const SHOW_WATCHDOG: Duration = Duration::from_secs(8);
 const SAVE_DEBOUNCE: Duration = Duration::from_millis(400);
 const MIN_W: u32 = 960;
@@ -39,8 +40,6 @@ const MIN_H: u32 = 600;
 
 #[derive(Clone, Copy, Debug)]
 pub struct StartupFlags {
-    /// `Some(true)` light, `Some(false)` dark, `None` = follow the OS.
-    pub light_theme: Option<bool>,
     /// Setting `advanced.nativeFileDrop` (default on). When off, Tauri's drag-drop handler is
     /// disabled so in-app HTML5 drag & drop (tab reordering, Explorer moves) works on Windows.
     pub native_file_drop: bool,
@@ -52,13 +51,7 @@ pub fn read_flags(settings_dir: &Path) -> StartupFlags {
     let settings = KeyValueStore::peek(settings_dir, "settings");
     let values = settings.as_ref().and_then(|v| v.get("values"));
     let get = |k: &str| values.and_then(|v| v.get(k));
-    let light_theme = match get("appearance.theme").and_then(|v| v.as_str()) {
-        Some("light") => Some(true),
-        Some("system") => None,
-        _ => Some(false),
-    };
     StartupFlags {
-        light_theme,
         native_file_drop: get("advanced.nativeFileDrop").and_then(|v| v.as_bool()).unwrap_or(true),
         devtools: get("advanced.enableDevTools").and_then(|v| v.as_bool()).unwrap_or(false),
     }
@@ -275,6 +268,14 @@ pub fn on_window_event(window: &Window, event: &WindowEvent) {
         return;
     }
     let app = window.app_handle();
+    // Child windows must not keep the process alive after the main window is gone.
+    if matches!(event, WindowEvent::Destroyed) {
+        for (label, child) in app.webview_windows() {
+            if label != LABEL {
+                let _ = child.destroy();
+            }
+        }
+    }
     let Some(tracker) = app.try_state::<Arc<StateTracker>>() else { return };
     match event {
         WindowEvent::Moved(_) | WindowEvent::Resized(_) => tracker.notify(),
@@ -284,6 +285,43 @@ pub fn on_window_event(window: &Window, event: &WindowEvent) {
             }
         }
         _ => {}
+    }
+}
+
+// ------------------------------------------------------------------------------------------
+// Child windows (Settings)
+// ------------------------------------------------------------------------------------------
+
+/// Serves the frontend's `window.open('about:blank', 'settings')`: a frameless, resizable, rounded
+/// window owned by the main one. Its content is rendered by the main webview (`ui/ChildWindow.tsx`).
+fn open_child_window(app: &AppHandle, url: Url, features: NewWindowFeatures) -> NewWindowResponse<Wry> {
+    static SERIAL: AtomicUsize = AtomicUsize::new(0);
+    if url.as_str() != "about:blank" {
+        return NewWindowResponse::Allow;
+    }
+    let Some(main) = app.get_webview_window(LABEL) else { return NewWindowResponse::Deny };
+    let label = format!("settings-{}", SERIAL.fetch_add(1, Ordering::Relaxed));
+    let built = WebviewWindowBuilder::new(app, label, WebviewUrl::External(url))
+        .title("Settings - Kekenik Code")
+        .inner_size(1040.0, 720.0)
+        .min_inner_size(760.0, 520.0)
+        .center()
+        .resizable(true)
+        .decorations(false)
+        .transparent(true)
+        .shadow(false)
+        .visible(false)
+        .background_color(CLEAR_BG)
+        .zoom_hotkeys_enabled(false)
+        .window_features(features)
+        .parent(&main)
+        .and_then(|b| b.build());
+    match built {
+        Ok(window) => NewWindowResponse::Create { window },
+        Err(e) => {
+            log::warn!("settings window could not be created: {e}");
+            NewWindowResponse::Deny
+        }
     }
 }
 
@@ -316,17 +354,16 @@ pub fn create_main_window(app: &tauri::App, paths: &AppPaths, state: Arc<AppStat
 
     let mut builder = WebviewWindowBuilder::from_config(app.handle(), &cfg)?
         .data_directory(paths.webview_dir.clone())
-        .background_color(if flags.light_theme == Some(true) { LIGHT_BG } else { DARK_BG })
+        // An opaque background would fill the rounded corners.
+        .background_color(CLEAR_BG)
         .devtools(cfg!(debug_assertions) || flags.devtools)
         .zoom_hotkeys_enabled(false);
+    let handle = app.handle().clone();
+    builder = builder.on_new_window(move |url, features| open_child_window(&handle, url, features));
     if !flags.native_file_drop {
         builder = builder.disable_drag_drop_handler();
     }
     let win = builder.build()?;
-
-    if flags.light_theme.is_none() && matches!(win.theme(), Ok(Theme::Light)) {
-        let _ = win.set_background_color(Some(LIGHT_BG));
-    }
 
     let file = paths.settings_dir.join("native-window-state.json");
     let saved: SavedState = fs::read_to_string(&file).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_default();
@@ -368,14 +405,6 @@ pub fn app_ready(app: AppHandle, state: State<'_, Arc<AppState>>) -> Result<(), 
     Ok(())
 }
 
-/// Keeps the native background in sync with the theme (resize flashes, restore animation).
-#[tauri::command]
-pub fn window_set_background(app: AppHandle, theme: String) -> Result<(), String> {
-    let win = app.get_webview_window(LABEL).ok_or("window_set_background: main window not found")?;
-    let color = if theme == "light" { LIGHT_BG } else { DARK_BG };
-    win.set_background_color(Some(color)).map_err(|e| format!("window_set_background: {e}"))
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -387,10 +416,9 @@ mod tests {
     }
 
     #[test]
-    fn flags_default_to_dark_and_native_drop() {
+    fn flags_default_to_native_drop() {
         let dir = std::env::temp_dir().join("kk-flags-test-nonexistent");
         let f = read_flags(&dir);
-        assert_eq!(f.light_theme, Some(false));
         assert!(f.native_file_drop && !f.devtools);
     }
 }

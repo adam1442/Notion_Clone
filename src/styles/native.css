@@ -28,3 +28,25 @@ html[data-native='true'] { --font-ui: 'Segoe UI Variable Text', 'Segoe UI Variab
 
 /* No rubber-band / overscroll effects in the desktop shell */
 html[data-native='true'], html[data-native='true'] body { overscroll-behavior: none; }
+
+/* Project tint (Rider style): a soft glow behind the project widget that fades into the neutral chrome. */
+:root { --project-tint: 34%; }
+:root[data-theme='light'] { --project-tint: 24%; }
+html[style*='--project-color'] {
+  --project-glow: radial-gradient(620px 300px at 190px 0, color-mix(in srgb, var(--project-color) var(--project-tint), transparent), transparent 100%);
+}
+.app { background-image: var(--project-glow, none); background-repeat: no-repeat; }
+.app .toolbar { background: transparent; }
+
+/*
+ * Rounded window corners drawn by the app (Windows 10 has none). The native window is transparent and
+ * shadowless (tauri.conf.json / window.rs); clipping <body> also clips fixed overlays.
+ */
+html[data-native='true'] { --win-radius: 10px; background: transparent !important; }
+html[data-native='true'] body { clip-path: inset(0 round var(--win-radius)); }
+html[data-native='true'] body::after {
+  content: ''; position: fixed; inset: 0; z-index: 2147483647; pointer-events: none;
+  border: 1px solid color-mix(in srgb, var(--text) 16%, transparent); border-radius: var(--win-radius);
+}
+html[data-native='true'][data-maximized='true'] { --win-radius: 0px; }
+html[data-native='true'][data-maximized='true'] body::after { display: none; }

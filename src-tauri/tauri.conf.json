@@ -24,10 +24,9 @@
         "center": true,
         "resizable": true,
         "decorations": false,
-        "transparent": false,
-        "shadow": true,
-        "visible": false,
-        "backgroundColor": "#17181a"
+        "transparent": true,
+        "shadow": false,
+        "visible": false
       }
     ],
     "security": {

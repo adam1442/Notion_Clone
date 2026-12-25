@@ -9,7 +9,6 @@
 import { APP_NAME } from '@/app/brand';
 import { platformReady } from '@/app/services';
 import { getSetting } from '@/features/settings/api';
-import { useSettings } from '@/state/settings.store';
 import { useWorkspace } from '@/state/workspace.store';
 import { useGroups } from '@/features/editor/service/groupsStore';
 import { basename } from '../path';
@@ -118,6 +117,19 @@ async function installFocus(): Promise<Off> {
   });
 }
 
+/** Square corners while maximized or full screen. */
+async function installCorners(): Promise<Off> {
+  const { getCurrentWindow } = await loadWindowApi();
+  const win = getCurrentWindow();
+  const update = async (): Promise<void> => {
+    const square = (await win.isMaximized()) || (await win.isFullscreen());
+    if (square) document.documentElement.dataset.maximized = 'true';
+    else delete document.documentElement.dataset.maximized;
+  };
+  await update();
+  return win.onResized(() => void update());
+}
+
 async function installTitle(): Promise<Off> {
   const p = await platformReady;
   let last = '';
@@ -137,14 +149,6 @@ async function installTitle(): Promise<Off> {
     a();
     b();
   };
-}
-
-async function installBackground(): Promise<Off> {
-  const apply = (theme: string): void => void invoke<void>('window_set_background', { theme }).catch(() => undefined);
-  apply(useSettings.getState().theme);
-  return useSettings.subscribe((s, prev) => {
-    if (s.theme !== prev.theme) apply(s.theme);
-  });
 }
 
 async function installCloseGuard(): Promise<Off> {
@@ -235,7 +239,7 @@ export async function installNativeShell(): Promise<Off> {
     await guard('drag-drop', installDragDrop);
     await guard('focus', installFocus);
     await guard('title', installTitle);
-    await guard('background', installBackground);
+    await guard('corners', installCorners);
     await guard('close-guard', installCloseGuard);
     await guard('shortcuts', installShortcutLockdown);
     await guard('context-menu', installContextMenuGuard);
