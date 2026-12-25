@@ -25,9 +25,10 @@ Principles, in priority order: **honest** (measured or clearly labelled), **ligh
 |---|---|
 | .NET 10, .NET 11 | Supported (attach and launch). Fixtures must verify both. |
 | .NET newer than 11 | Allowed, shown as untested. |
-| .NET 8/9 and older .NET Core | "Not supported" message (v1 = .NET 10+). |
+| .NET 6–9 | Supported (.NET 8 covered by tests). Allocation data comes from the coarser `AllocationTick`. |
+| .NET Core 3.1 and 5 | "Not supported" message (v1 = .NET 6+, relay brief). |
 | .NET Framework 4.x | "Not supported" message. No attempt to attach. |
-| Self-contained apps | Supported if the bundled runtime is .NET 10+ and diagnostics are enabled. |
+| Self-contained apps | Supported if the bundled runtime is .NET 6+ and diagnostics are enabled. |
 | Other user / elevated process | `E_ACCESS_DENIED` with a hint. |
 
 ## Features by milestone

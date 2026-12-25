@@ -388,6 +388,7 @@ public sealed class Recording
             if (_connector is not null) await _connector.DisposeAsync().ConfigureAwait(false);
         }
         catch (Exception e) { _log.Warn("cleanup: " + e.Message); }
+        _launched?.CloseLog();
         try { SessionStore.Write(_dir, _session); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { _log.Error("could not write session.json: " + e.Message); }
         _lock?.Dispose();

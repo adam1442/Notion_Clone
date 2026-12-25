@@ -25,26 +25,33 @@ Adding a golden file: add the request/response pair, the DTO mapping in `GoldenT
 `PROTOCOL_KEYS`. Changing registrations (actions, settings, windows) needs a deliberate update of
 `tests/golden/registries.main.json`.
 
-## Fixtures (Agent 02 and later, `tools/ProfilerFixtures/`, `net10.0`; also run on net11.0 when installed)
-Each fixture prints `ready <pid>` to stdout, runs its scenario until stdin closes or a time limit, and documents its
-expected numbers in code.
+## Capture tests and fixtures
+```bash
+dotnet test tools/ProfilerHost.Tests -c Release            # builds the fixtures too; ~70 s incl. one 30 s recording
+dotnet test tools/ProfilerHost.Tests -c Release --logger "console;verbosity=detailed"   # prints peak memory
+tools/ProfilerFixtures/build.sh                            # fixtures only (build.ps1 on Windows, incl. WPF)
+```
+.NET 8 runtime optional (its test is skipped without it). WPF tests are skipped outside Windows.
 
-| Fixture | Scenario | Accuracy criterion |
+Every fixture accepts `--selfcheck` (ground truth as JSON), `--gate` (wait for a stdin line before the work),
+`--hold <s>`, `--out <dir>`; it prints `READY {json}` and `DONE {json}` and writes `<name>.expected.json`.
+Targets: `net8.0;net10.0`; WPF ones `net10.0-windows`.
+
+| Fixture | Known answer (for analysis agents) | Checked today (capture only) |
 |---|---|---|
-| `CpuRatio` | `Heavy()` = 3 × `Light()` on one thread | 75 % / 25 % of their samples, **±5 percentage points** |
-| `Recursion` | recursive method | inclusive ≤ 100 %, no double counting |
-| `SleepWait` | `Thread.Sleep` + busy loop | sleeping frames **labelled wait, not CPU** |
-| `AllocCount` | keeps exactly 10 000 `Widget`s | snapshot reports **exactly 10 000** |
-| `EventLeak` | static event holds subscribers | **correct root path**: static field → delegate → subscriber |
-| `TimerLeak` (WPF) | running `DispatcherTimer` | path names the timer; finding "Suspected" |
-| `Exceptions` | 500 × one type, 20 × another | exact counts |
-| `LockContention` | two threads, one lock | contention attributed to the method |
-| `GcPressure` | short-lived + LOH allocations | gen0 and LOH activity reported |
-| `ThreadPoolStarvation` | blocking `.Result` in pool work | starvation suspected |
-| `SlowStartup` | 1 s sleep in a static constructor | visible in the startup recording |
-| `UiFreeze` (WPF, `net10.0-windows`) | `Thread.Sleep(500)`, `.Result` | freeze ≥ 500 ms − resolution, culprit named |
+| `CpuRatio` | `HotA` : `HotB` = 3 : 1 iterations → 75 / 25 % **±5 points** | samples, both names in rundown |
+| `SleepWait` | sleep, delay and lock wait, 1.5 s each; waiting, ≤ 10 % CPU | recorded |
+| `AllocCount` | keeps exactly 10 000 `LeakItem` + `byte[64]` each, 1 000 strings | allocation events exist |
+| `GcPressure` | 5 forced gen2, 200 × 100 000-byte LOH arrays, 2 M small objects | ≥ 5 GC starts; size cap |
+| `Exceptions` | 300 = 150 InvalidOperation + 100 Argument + 50 Format, from `Thrower.Throw` | **exactly 300** events |
+| `Contention` | 4 threads × 25 acquisitions × 10 ms, `Locker.Fight` | contention events exist |
+| `ThreadPoolStarve` | 4 × CPUs blocked work items, `Starver.Block` | recorded |
+| `StaticEventLeak` | 500 `Subscriber`s held by `Publisher.Changed` (suspected) | recorded |
+| `StaticEventLeakWpf` | 20 closed `LeakyWindow`s held by `Theme.Changed` | recorded (Windows) |
+| `UiFreeze` (WPF) | `Handlers.OnClickBlocking` ~800 ms; `--healthy` none | recorded (Windows) |
+| `Recursion` | 200 frames of `Recurse.Down`; inclusive ≤ 100 % | recorded |
+| `Startup` | `Boot.FirstMethod` (~300 ms) | JIT events of `<Main>$` and `FirstMethod`, loader events |
 
-Also test: target exits mid-recording, lost events surfaced (tiny buffer), limits stop the recording, Persian and long
-paths, x86 target with x64 host (`E_ARCH_MISMATCH`), .NET 8 target (`E_UNSUPPORTED_RUNTIME`).
+Still to add with their analysis: tiny-buffer lost events, `DispatcherTimer` leak, x86 target, long paths.
 
 Never write "verified" without saying how: `✅ verified (how)` / `⏭ unverified on Windows/WPF`.

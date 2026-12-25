@@ -2,6 +2,11 @@
 
 > **Historical document.** Demo workspaces, simulated browser backends, `#/dev/*` pages and ad-hoc check scripts mentioned below no longer exist; see `docs/BUILD.md` and `npm run verify` for the current way to check the product.
 
+## Kekenik Profiler — relay agent 02: host capture engine
+* ✅ (xUnit on real fixture apps, Linux) attach / startup launch / env-var fallback, safety limits, lost-event count, session store with quota, live counters, `ProfilerHost collect`; 12 fixtures with known answers. Minimum target is now .NET 6.
+* ⏭ No UI yet. Not run on a real Windows desktop; CPU/heap numbers are not analysed yet (agents 03+).
+* Details: `docs/profiler/{CAPTURE,STATE,HANDOFF-02}.md`.
+
 ## Kekenik Profiler — relay agent 01: foundation
 * ✅ Contracts in `docs/profiler/`; `tools/ProfilerHost` (hello, env.check, listProcesses) with xUnit on Linux + Windows CI; plugin `kekenik.profiler`, TS client, golden protocol files; host packaged in the portable ZIP.
 * ⏭ The Profiler window is a placeholder and has not been seen running on a desktop; nothing records or analyses yet. Feasibility report download failed (404), see `docs/profiler/FEASIBILITY.md`.

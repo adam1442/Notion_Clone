@@ -8,18 +8,22 @@ ids are integers that are stable within one session.
 type TimeKind = 'wall' | 'cpu';           // v1 EventPipe sampling yields 'wall' only. 'cpu' is reserved for a measured CPU source.
 type Range = { fromMs: number; toMs: number };
 
-type Session = {
+type Session = {                        // BUILT (Store/SessionStore.cs; TS: host/protocol.ts)
   sessionId: string; schema: 1; createdUtc: string; title: string;
-  state: 'recording' | 'recorded' | 'analyzed' | 'incomplete' | 'failed';
+  state: 'recording' | 'saved' | 'analyzed' | 'incomplete' | 'failed';
+  mode: 'attach' | 'launch'; profile: 'quick'|'cpu'|'memory'|'startup'|'full';
   target: { pid: number; name: string; commandLine: string|null; exePath: string|null; arch: string|null;
             tfm: string|null; runtimeVersion: string|null; configuration: 'debug'|'release'|'unknown' };
   settings: RecordingSettings;            // PROTOCOL.md
+  providers: string[];                    // Name:0xKeywords:Level[:args] actually enabled
   durationMs: number; fileBytes: number;
-  sampleCount: number; sampleIntervalMsMedian: number|null;   // measured from timestamps
-  lostEvents: number; partial: boolean; limitHit: 'duration'|'fileSize'|'targetExited'|null;
-  hostVersion: string; protocolVersion: number;
+  sampleCount: number|null; sampleIntervalMsMedian: number|null;   // filled by analysis, measured from timestamps
+  lostEvents: number|null /* null = unknown */; partial: boolean; truncated: boolean;
+  limitHit: 'duration'|'fileSize'|'targetExited'|null; reason: ErrorInfo|null; warnings: ErrorInfo[];
+  hostPeakWorkingSetBytes: number|null; hostVersion: string; protocolVersion: number;
   goals: string[]; snapshotIds: string[];
 };
+// configuration: 'debug' = the entry assembly's DebuggableAttribute disables the optimiser; 'release' otherwise.
 
 type Series = { id: 'cpu'|'workingSet'|'gcHeap'|'allocRate'|'exceptions'|'threads'|'gcPause'|'uiBusy';
                 unit: '%'|'bytes'|'bytes/s'|'count'|'count/s'|'ms'; label: string; estimate: boolean;

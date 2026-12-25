@@ -52,7 +52,8 @@ result: { hostVersion: string; protocolVersion: number; runtimeVersion: string; 
 record HelloParams(int ProtocolMin, int ProtocolMax, ClientInfo Client);
 record HelloResult(string HostVersion, int ProtocolVersion, string RuntimeVersion, string Arch, string Os, int Pid, string[] Capabilities);
 ```
-Current capabilities: `cancel`, `env.check`, `listProcesses`, `host.log`.
+Current capabilities: `cancel`, `env.check`, `listProcesses`, `host.log`, `session.start`, `session.stop`,
+`session.list`, `session.open`, `session.delete`, `live.subscribe`, `live.unsubscribe`.
 
 ### env.check  [built]
 ```ts
@@ -62,7 +63,7 @@ result: { ram: { totalBytes; availableBytes; estimate: true }; disk: { path; fre
           warnings: ErrorInfo[] }                // E_LOW_MEMORY < 700 MB, E_LOW_DISK < 1 GB, E_UNSUPPORTED_RUNTIME
 ```
 RAM comes from `GC.GetGCMemoryInfo` (rounded by the runtime). `disk: null` = unknown (e.g. UNC share).
-[planned, Agent 02] `params.target?: { pid } | { projectPath, exePath }` → `result.target: { arch, tfm,
+[planned] `params.target?: { pid } | { projectPath, exePath }` → `result.target: { arch, tfm,
 runtimeVersion, configuration: 'debug'|'release'|'unknown', supported: boolean }`.
 
 ### listProcesses  [built]
@@ -70,7 +71,7 @@ runtimeVersion, configuration: 'debug'|'release'|'unknown', supported: boolean }
 result: { processes: { pid; name; commandLine: string|null; arch: string|null; runtimeVersion: string|null; isHost: boolean }[];
           truncated: boolean }                   // ≤ 200 entries; commandLine ≤ 1000 chars
 ```
-`runtimeVersion` is always `null` in host 0.1.0. The UI hides `isHost`.
+`runtimeVersion` is `null` when the process does not answer within 0.5 s or is older than .NET 6. The UI hides `isHost`.
 
 ### host.log  [built]
 `params?: { limit: number|null }` (default 100) → `{ lines: { tMs; level: 'info'|'warn'|'error'; message }[]; dropped }`.
@@ -79,30 +80,39 @@ Ring buffer of 500 lines.
 ### cancel [built] · shutdown [built]
 `cancel {targetId} → {cancelled}`. `shutdown → {}` then the process exits 0. Closing stdin does the same.
 
-## Planned messages
-### Recording and sessions  [planned, Agent 02]
+### Recording and sessions  [built]
 ```ts
-'session.start': {
-  params: { mode: 'attach'; pid: number; settings: RecordingSettings; sessionsDir: string; workspaceKey: string }
-        | { mode: 'launch'; exePath: string; args: string[]; cwd: string; env: Record<string,string>; suspendOnStartup: boolean;
-            settings: RecordingSettings; sessionsDir: string; workspaceKey: string };
-  result: { sessionId: string; pid: number } };              // answers once events are flowing
-type RecordingSettings = { durationSeconds: number; maxDurationSeconds: number; bufferMB: number; maxFileMB: number;
-  quotaMB: number; goals: ('cpu'|'memory'|'freeze'|'exceptions'|'startup')[] };
-'session.stop':   { params: { sessionId }; result: { session: Session } };
-'session.list':   { params: { sessionsDir; workspaceKey; offset; limit }; result: { total: number; sessions: Session[] } };
+'session.start':  { params: SessionStartParams; result: { sessionId: string; pid: number } };   // answers once events are flowing
+type SessionStartParams = { mode: 'attach'|'launch'; pid: number|null; exePath: string|null; args: string[]|null; cwd: string|null;
+  env: Record<string,string>|null; suspendOnStartup: boolean; method: 'port'|'env'|null; settings: RecordingSettings;
+  sessionsDir: string /* <data>/profiler */; workspaceKey: string };
+type RecordingSettings = { durationSeconds: number; maxDurationSeconds: number; bufferMB: number; maxFileMB: number; quotaMB: number;
+  goals: ('cpu'|'memory'|'freeze'|'exceptions'|'startup')[]; profile: 'quick'|'cpu'|'memory'|'startup'|'full'|null;
+  counterIntervalSeconds: number; networkEvents: boolean; gcSurvival: boolean };    // 0 / null = default
+'session.stop':   { params: { sessionId; sessionsDir: null; workspaceKey: null }; result: { session: Session } };
+'session.list':   { params: { sessionsDir; workspaceKey; offset; limit /* ≤ 200 */ }; result: { total: number; sessions: Session[] } };
 'session.open':   { params: { sessionsDir; workspaceKey; sessionId }; result: { session: Session } };
 'session.delete': { params: { sessionsDir; workspaceKey; sessionId }; result: {} };
 ```
-Events: `session.state { sessionId, state: 'starting'|'recording'|'stopping'|'recorded'|'failed', elapsedMs, fileBytes,
-lostEvents, reason: ErrorInfo|null }`. Duration/size limits stop the recording and report `E_LIMIT_REACHED` in `reason`;
-a target that exits reports `E_TARGET_EXITED`; the data is kept in both cases.
+`session.stop` also answers for a recording of this host process that already ended by itself. `sessionId` and
+`workspaceKey` must be plain names (`[A-Za-z0-9._-]`, ≤ 128). Behaviour, limits and profiles: [CAPTURE.md](CAPTURE.md).
 
-### Live counters  [planned, Agent 02]
-`live.subscribe { pid, intervalMs ≥ 1000 } → { subscriptionId }`, `live.unsubscribe { subscriptionId } → {}`,
-event `live.sample { subscriptionId, tMs, droppedSamples, cpuPercent|null, workingSetBytes|null, gcHeapBytes|null,
-allocBytesPerSec|null, gen0, gen1, gen2, exceptionsPerSec|null, threadCount|null, threadPoolQueue|null,
-lockContentionsPerSec|null }`. `null` = not provided by the runtime; never send 0 for unknown.
+Events:
+* `session.state { sessionId, state: 'starting'|'recording'|'stopping'|'saved'|'failed', elapsedMs, fileBytes,
+  lostEvents: number|null, reason: ErrorInfo|null }`. `lostEvents` is `null` until the trace was read after the stop.
+  A safety limit reports `E_LIMIT_REACHED` in `reason`, an app that exits `E_TARGET_EXITED`; the data is kept.
+* `session.progress { sessionId, elapsedMs, fileBytes, lostEvents: null }`, once per second while recording.
+
+Deviations from the version 1 plan (Agent 02; no client had used them): final state is `saved` (was `recorded`);
+`session.start` has one flat shape; `lostEvents` is nullable; the settings gained four optional fields.
+
+### Live counters  [built]
+`live.subscribe { pid, intervalMs ≥ 1000 } → { subscriptionId }` (one per host; a new one replaces it),
+`live.unsubscribe { subscriptionId } → {}`, event `live.sample { subscriptionId, tMs, droppedSamples, cpuPercent,
+workingSetBytes, gcHeapBytes, allocBytesPerSec, gen0, gen1, gen2 /* collections in this interval */, exceptionsPerSec,
+threadCount /* thread-pool threads */, threadPoolQueue, lockContentionsPerSec, timeInGcPercent }`; every value is
+`number|null`, `null` = not provided, never 0 for unknown. `live.ended { subscriptionId, reason }` when the stream ends
+without `unsubscribe`.
 
 ### Analysis  [planned, Agents 03/04]
 `analyze.start { sessionId, sessionsDir, workspaceKey } → { summary: Session }` (long; cancellable),

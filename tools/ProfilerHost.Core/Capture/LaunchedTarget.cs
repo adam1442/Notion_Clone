@@ -7,7 +7,7 @@ namespace ProfilerHost.Core.Capture;
 
 /// <summary>
 /// An app started by the profiler. Its output must never reach our stdout (that is the protocol), so it is captured into
-/// `app-output.log` (first 1 MB). The app belongs to the user: it is not killed when a recording ends.
+/// `app-output.log` (first 1 MB, while the recording runs). The app belongs to the user: it is not killed when a recording ends.
 /// </summary>
 public sealed class LaunchedTarget
 {
@@ -85,7 +85,7 @@ public sealed class LaunchedTarget
         {
             if (line is null)
             {
-                if (--_openStreams == 0) { _log?.Dispose(); _log = null; }
+                if (--_openStreams == 0) CloseLog();
                 return;
             }
             if (line.Length > 500) line = line[..500];
@@ -97,9 +97,27 @@ public sealed class LaunchedTarget
         }
     }
 
+    /// <summary>
+    /// Ends the log when the recording ends: the app may live much longer, and an open file would keep the session from
+    /// being deleted (Windows). Its pipes are still drained, so it never blocks on output.
+    /// </summary>
+    public void CloseLog()
+    {
+        lock (_tail)
+        {
+            _log?.Dispose();
+            _log = null;
+        }
+    }
+
     public void Kill()
     {
-        try { if (!Process.HasExited) Process.Kill(entireProcessTree: true); }
+        try
+        {
+            if (Process.HasExited) return;
+            Process.Kill(entireProcessTree: true);
+            Process.WaitForExit(3000);
+        }
         catch (Exception e) when (e is InvalidOperationException or Win32Exception) { /* already gone */ }
     }
 }

@@ -560,3 +560,12 @@ Full numbered script with expected results and "what to send": `docs/wpf-roadmap
 - [ ] Task Manager: idle working set of `ProfilerHost` ≤ 60 MB.
 - [ ] Dark and light theme: the window is readable.
 - [ ] Performance Monitor still picks the app process of a `dotnet run` session.
+
+## Kekenik Profiler — capture engine (relay agent 02) ⏭ unverified on a real desktop
+Run in a terminal with the packaged host (`tools\profiler-host\ProfilerHost.exe`):
+- [ ] `collect --launch <your WPF app>.exe --profile startup --seconds 15 --out %TEMP%\kk` saves a session; the app window appears normally and stays open afterwards.
+- [ ] `collect --pid <running .NET app> --seconds 10 --out %TEMP%\kk`: `state: saved`, `lostEvents: 0`, plausible `runtimeVersion` and `configuration`.
+- [ ] An app started "as administrator" → `E_ACCESS_DENIED`; an x86 app → `E_ARCH_MISMATCH`; a .NET Framework app → `E_NOT_DOTNET`.
+- [ ] A project path with Persian characters and longer than 260 characters records normally.
+- [ ] Task Manager: `ProfilerHost` stays ≤ 250 MB during a 30 s recording of a busy app.
+- [ ] `trace.nettrace` opens in PerfView.

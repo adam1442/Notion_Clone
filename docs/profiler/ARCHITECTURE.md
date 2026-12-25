@@ -6,7 +6,7 @@ Status legend: **[built]** exists and is tested; **[planned]** design for a late
 ```
  Kekenik Code (Tauri)                         ProfilerHost (.NET console, on demand)      Target app
  ┌──────────────────────────┐  stdin  JSONL  ┌───────────────────────────────┐  diag IPC  ┌──────────┐
- │ WebView: React panels    │ ─────────────▶ │ ProtocolServer                │ ─────────▶ │ .NET 10+ │
+ │ WebView: React panels    │ ─────────────▶ │ ProtocolServer                │ ─────────▶ │ .NET 6+  │
  │  ProfilerHostClient      │ ◀───────────── │  capture · analyze · query    │ ◀───────── │ runtime  │
  │ Rust: ProcessService     │  stdout JSONL  │  stderr = diagnostics only    │ EventPipe  └──────────┘
  └──────────────────────────┘                └──────────────┬────────────────┘
@@ -27,9 +27,10 @@ tools/ProfilerHost/             exe: CLI, GC settings                           
 tools/ProfilerHost.Core/        all logic, platform neutral                              [built]
   Protocol/  Messages, Errors, LineReader, ProtocolServer
   HostService.cs (registers handlers)  EnvCheck.cs  Processes.cs  HostLog.cs
-  Capture/  Store/  Analysis/  Heap/                                                     [planned]
+  Capture/  Store/                                                                        [built]
+  Analysis/  Heap/                                                                        [planned]
 tools/ProfilerHost.Tests/       xUnit + golden/*.json                                    [built]
-tools/ProfilerFixtures/         apps with known answers                                  [planned, Agent 02]
+tools/ProfilerFixtures/         apps with known answers                                  [built]
 tests/profiler/                 vitest                                                   [built]
 ```
 Pure logic lives outside components (there is no browser in the relay sandbox): e.g. `views/model.ts`.
@@ -38,7 +39,8 @@ Pure logic lives outside components (there is no browser in the relay sandbox): 
 | Package | Version | Why |
 |---|---|---|
 | `Microsoft.Diagnostics.NETCore.Client` | **0.2.756701** | Newest stable on nuget.org when pinned. Public API used: `GetPublishedProcesses`; later `StartEventPipeSession(Async)`, `ResumeRuntime`, `DiagnosticsClientConnector`. |
-| `Microsoft.Diagnostics.Tracing.TraceEvent` | not added (Agent 02/03) | Pin the newest stable that restores and passes fixtures; record it here. |
+| `Microsoft.Diagnostics.Tracing.TraceEvent` | **4.0.2** | Newest stable when pinned. Capture only uses `EventPipeEventSource` (lost events, live counters). Its native ETW/PDB libraries are deleted after build. |
+| `Xunit.SkippableFact` | 1.4.13 | tests only |
 | `Microsoft.Diagnostics.Runtime` (ClrMD) | not added (Agent 05) | Stay on **4.x** (relay decision). |
 | xunit 2.9.2, runner 2.8.2, Test.Sdk 17.11.1 | tests | Same as `XamlPreviewHost.Tests`. |
 
@@ -54,9 +56,9 @@ The IDE also sets `DOTNET_GCConserveMemory=5` when spawning.
 * One **reader** loop (stdin) parses and dispatches. It never does work itself.                               [built]
 * Every request runs on the thread pool with its own `CancellationTokenSource`; ≤ 16 in flight.               [built]
 * One **writer** at a time (semaphore); `Console.Out` is redirected to stderr.                                [built]
-* A single **heavy-work gate**: at most one of {recording, analysis, heap snapshot}; others get `E_BUSY`.     [planned]
+* A single **heavy-work gate**: at most one of {recording, analysis, heap snapshot}; others get `E_BUSY`.     [gate built; recording uses it]
 * Recording: one dedicated task copies the EventPipe stream straight to `trace.nettrace` (no parsing on the hot path);
-  live counters use a second, tiny EventPipe session.                                                        [planned]
+  live counters use a second, tiny EventPipe session.                                                        [built]
 * Handlers must check the token at least every 100 ms of work.
 
 ## Lifecycle
@@ -68,7 +70,7 @@ The IDE also sets `DOTNET_GCConserveMemory=5` when spawning.
 | stdin EOF | Host cancels work and exits 0 within 2 s. [built] |
 | Crash | Pending requests fail with `E_HOST_EXITED`. No background restart: the next request starts a new host. 3 crashes in 5 min → refuse until the user presses *Restart profiler*. [built] |
 | Corrupt output | A bad line is ignored; 10 in a row or a line > 1 MB kills the host. [built] |
-| Crash during a recording | The partial `trace.nettrace` stays; the session is marked `incomplete`. [planned] |
+| Crash during a recording | The partial `trace.nettrace` stays; the session is marked `incomplete`. [built] |
 
 ## Data flow
 ```
@@ -79,7 +81,7 @@ view   : UI ─query{view,range,offset,limit}─▶ read cache ─▶ one page (
 heap   : UI ─snapshot.take─▶ ClrMD process snapshot ─▶ snapshots/<id> ─▶ query heap.*
 ```
 
-## Session store                                                                                        [planned]
+## Session store                                                                                        [built]
 ```
 <appDataDir>/profiler/
   <workspaceKey>/                 16 hex chars of SHA-256(lower-cased forward-slash workspace root)
@@ -100,14 +102,13 @@ helpers and a `dotnet` process that has children, and takes the largest working 
 the Run PID → intersect with `listProcesses` (only .NET processes answer diagnostics) → `pickAppProcess`. If more than
 one candidate remains, let the user choose. Wait up to 15 s for the app to appear after *Run*.
 
-## Startup profiling                                                                                    [planned]
+## Startup profiling                                                              [built: see CAPTURE.md]
 The app must be suspended before its first managed code.
 
 **A. Reverse diagnostic port (preferred).** The host listens on a port and starts the app with
 `DOTNET_DiagnosticPorts=<port>,suspend` (port: a pipe name on Windows, a socket path elsewhere). With this library
 version use the public `DiagnosticsClientConnector.FromDiagnosticPort("<port>", ct)`: start it listening, launch the
-target, await the connector, start the EventPipe session on `connector.Instance`, then `ResumeRuntime()`. The exact
-port string for listen mode must be verified by Agent 02 with a fixture. Children inherit the variable, so for
+target, await the connector, start the EventPipe session on `connector.Instance`, then `ResumeRuntime()`. Port strings: `<port>,listen` (host) and `<port>,connect,suspend` (app), ✅ verified on Linux. Children inherit the variable, so for
 `dotnet run` **build first, then start the produced apphost directly** (`dotnet build`, then the `.exe`).
 
 **B. Environment variables (fallback, no connection needed).** `DOTNET_EnableEventPipe=1`,
