@@ -64,10 +64,12 @@ export const EDITOR_SETTING_DEFS: readonly SettingDef[] = [
   B('autoParens', true, 'Insert parentheses for methods', 'Accepting a method/constructor completion inserts `()`; the caret goes inside when arguments are needed.', 'Editing intelligence'),
   B('autoSemicolon', true, 'Insert semicolon after standalone calls', 'Accepting a method completion that forms a complete statement appends `;` (never inside expressions, conditions or declarations).', 'Editing intelligence'),
   B('autoGenerics', true, 'Insert generic brackets', 'Accepting a generic type (or a generic method whose type arguments cannot be inferred) inserts `<>` and places the caret inside; also pairs `<` in type contexts.', 'Editing intelligence'),
-  B('smartEnter', true, 'Smart Enter', 'Enter after `{` on a header line moves the brace to its own line, adds a missing `}` and indents the block (C#).', 'Editing intelligence'),
+  B('smartEnter', true, 'Smart Enter', 'Enter after `{` moves the brace to its own line, adds a missing `}` and indents the block. Ctrl+Shift+Enter completes the current statement.', 'Editing intelligence'),
   B('autoBraceCompletion', true, 'Auto-close brackets and quotes', 'Insert the matching closer, type over it, and delete empty pairs with Backspace.', 'Editing intelligence'),
   B('formatOnSemicolon', true, 'Format statement on `;`', 'Ask the language server to format the current statement when `;` is typed (C#; needs a server with on-type formatting).', 'Editing intelligence'),
   B('smartIndent', true, 'Smart indentation', 'Indent/outdent automatically after Enter and when typing closing brackets.', 'Editing intelligence'),
+  B('smartSemicolon', true, 'Smart semicolon', '`;` typed before closing brackets jumps to the end of the statement and types over an existing `;`.', 'Editing intelligence'),
+  B('tabOut', true, 'Tab out of brackets and quotes', 'Tab before `)`, `]`, `>` or a closing quote moves past it.', 'Editing intelligence'),
 ];
 
 export interface EditorSettings {
@@ -109,6 +111,8 @@ export interface EditorSettings {
   autoBraceCompletion: boolean;
   formatOnSemicolon: boolean;
   smartIndent: boolean;
+  smartSemicolon: boolean;
+  tabOut: boolean;
 }
 
 export const EDITOR_DEFAULTS = Object.fromEntries(EDITOR_SETTING_DEFS.map((d) => [d.key.slice(7), d.default])) as unknown as EditorSettings;

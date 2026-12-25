@@ -9,6 +9,10 @@ export interface SymbolInfo {
   typeParams: string[];
   /** Generic method whose type parameters cannot all be inferred from its parameter list. */
   explicitTypeArgs: boolean;
+  /** `void` calls cannot be chained, so they can be terminated with `;`. */
+  returnsVoid: boolean;
+  /** Non-generic `Task` / `ValueTask`: nothing to chain once awaited. */
+  returnsTask: boolean;
   /** True when a signature was actually found (otherwise counts are unknown). */
   known: boolean;
 }
@@ -47,6 +51,37 @@ function balancedAfter(text: string, open: number, o: string, c: string): string
   return null;
 }
 
+/** Roslyn escapes Markdown punctuation and spaces outside code blocks (`\(\+&nbsp;19&nbsp;overloads\)`). */
+export const unescapeMarkdown = (src: string): string =>
+  src.split(/(```[\s\S]*?```)/).map((part, i) => (i % 2 ? part : part.replace(/&nbsp;/g, ' ').replace(/\\([\\`*_{}[\]()#+\-.!<> ])/g, '$1'))).join('');
+
+/** Return type written before the symbol (`void Foo.Bar(`) or after the parameter list (`bar(): void`). */
+function returnType(before: string, after: string): string {
+  const head = before.replace(/^(?:\([a-z]+(?: [a-z]+)?\)\s*)+/, '');
+  let depth = 0;
+  for (let i = 0; i < head.length; i++) {
+    if ('<(['.includes(head[i])) depth++;
+    else if ('>)]'.includes(head[i])) depth--;
+    else if (head[i] === ' ' && depth === 0) return head.slice(0, i);
+  }
+  return /^\s*:\s*([\w.]+)/.exec(after)?.[1] ?? '';
+}
+
+/** Extension methods show the receiver's concrete type arguments (`IEnumerable<int>.Count<int>()`): those are inferred. */
+function inferredFromReceiver(line: string, before: string, typeParam: string): boolean {
+  if (!line.startsWith('(extension)') || !before.endsWith('.')) return false;
+  let depth = 0;
+  let from = 0;
+  for (let i = before.length - 2; i >= 0; i--) {
+    if (before[i] === '>') depth++;
+    else if (before[i] === '<') depth--;
+    else if (before[i] === ' ' && depth === 0) { from = i + 1; break; }
+  }
+  const receiver = before.slice(from, -1);
+  const esc = typeParam.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return new RegExp(`(?:^|[^\\p{L}\\p{N}_])${esc}(?![\\p{L}\\p{N}_])`, 'u').test(receiver);
+}
+
 /** First fenced code line (Roslyn resolve returns ```csharp blocks) or the plain text itself. */
 function signatureLines(src: string): string[] {
   const fence = /```[a-z]*\r?\n([\s\S]*?)```/i.exec(src);
@@ -60,9 +95,10 @@ function signatureLines(src: string): string[] {
 export function parseSignature(name: string, ...sources: Array<string | undefined>): SymbolInfo | null {
   const esc = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const re = new RegExp(`(?:^|[^\\p{L}\\p{N}_])${esc}\\s*(<[^()]*?>)?\\s*\\(`, 'u');
-  for (const src of sources) {
-    if (!src) continue;
-    const overloads = Number(/\(\+\s*(\d+)\s+overloads?\)/i.exec(src)?.[1] ?? 0);
+  for (const raw of sources) {
+    if (!raw) continue;
+    const src = unescapeMarkdown(raw);
+    const overloads = Number(/\(\+\s*(\d+)\s+(?:generic\s+)?overloads?\)/i.exec(src)?.[1] ?? 0);
     for (const line of signatureLines(src)) {
       const m = re.exec(line);
       if (!m) continue;
@@ -75,8 +111,14 @@ export function parseSignature(name: string, ...sources: Array<string | undefine
       const optional = params.filter((p) => /(?:^|[^=!<>])=(?!=)/.test(p) || /^\[Optional/.test(p)).length;
       const typeParams = m[1] ? splitTop(m[1].slice(1, -1)).map((t) => t.replace(/^(?:in|out)\s+/, '')) : [];
       const paramText = all.join(' ');
-      const explicit = typeParams.length > 0 && typeParams.some((t) => !new RegExp(`(?:^|[^\\p{L}\\p{N}_])${t}(?![\\p{L}\\p{N}_])`, 'u').test(paramText));
-      return { params: params.length, required: params.length - optional, overloads, typeParams, explicitTypeArgs: explicit, known: true };
+      const nameAt = m.index + m[0].indexOf(name);
+      const before = line.slice(0, nameAt);
+      const explicit = typeParams.some((t) => {
+        const e = t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        return !new RegExp(`(?:^|[^\\p{L}\\p{N}_])${e}(?![\\p{L}\\p{N}_])`, 'u').test(paramText) && !inferredFromReceiver(line, before, t);
+      });
+      const result = returnType(before, line.slice(openAt + inner.length + 2));
+      return { params: params.length, required: params.length - optional, overloads, typeParams, explicitTypeArgs: explicit, returnsVoid: result === 'void', returnsTask: result === 'Task' || result === 'ValueTask', known: true };
     }
   }
   return null;
@@ -133,23 +175,31 @@ export function planFinish(i: PlanInput): Plan | null {
   const hasAngle = /^</.test(after);
   const isNew = afterNew(ctx.prefix);
 
+  if (/(?:^|[^\p{L}\p{N}_])nameof\s*\(\s*(?:[\p{L}\p{N}_]+\.)*$/u.test(ctx.prefix)) return null;
+  const statementEnd = settings.autoSemicolon && (ctx.scope === 'block' || ctx.scope === 'lambda' || ctx.scope === 'top') && /^\s*(?:\}\s*)?$/.test(after);
+
   if (i.cls === 'type') {
     const generic = i.genericHint || i.typeParams.length > 0;
     const wantGen = generic && settings.autoGenerics && !hasAngle;
     const wantParen = isNew && settings.autoParens && !hasParen;
     if (!wantGen && !wantParen) return null;
-    return { suffix: `${wantGen ? '<$1>' : ''}${wantParen ? '($0)' : ''}`, insideParens: wantParen && !wantGen };
+    const thrown = wantParen && statementEnd && /^\s*throw\s+new\s+$/.test(ctx.prefix) ? ';' : '';
+    return { suffix: `${wantGen ? '<$1>' : ''}${wantParen ? '($0)' : ''}${thrown}`, insideParens: wantParen && !wantGen };
   }
 
   // callable
   const declScope = ctx.scope === 'type' || ctx.scope === 'namespace';
   if (declScope && !/(?:=|=>)/.test(ctx.prefix)) return null; // method name in a declaration position
+  // A `void` method where a value is expected (`ForEach(Console.WriteLine)`, `Click += OnClick`) is a method group.
+  if (info?.returnsVoid && /(?:[(,]|(?:^|[^=!<>])=|[+-]=)\s*(?:[\p{L}\p{N}_]+\??\.)*$/u.test(ctx.prefix)) return null;
   const generic = settings.autoGenerics && !hasAngle && !!info?.explicitTypeArgs;
   const wantParen = settings.autoParens && !hasParen;
   if (!generic && !wantParen) return null;
   if (!wantParen) return { suffix: '<$1>', insideParens: false };
   const needsArgs = !info || !info.known || info.required > 0 || info.overloads > 0;
-  const statement = settings.autoSemicolon && (ctx.scope === 'block' || ctx.scope === 'lambda' || ctx.scope === 'top') && isChainPrefix(ctx.prefix) && /^\s*(?:\}\s*)?$/.test(after);
+  // `;` only when nothing can be chained onto the call: a `void` result, or an awaited non-generic task.
+  const awaited = /^(?:\s*(?:else|do)\b)*\s*await\s/.test(ctx.prefix);
+  const statement = statementEnd && isChainPrefix(ctx.prefix) && !!info && (info.returnsVoid || (awaited && info.returnsTask));
   const semi = statement ? ';' : '';
   const gen = generic ? '<$1>' : '';
   // Optional-only / parameterless: caret after `()` (never force optional arguments). With arguments: caret inside.
@@ -160,8 +210,11 @@ export function planFinish(i: PlanInput): Plan | null {
 /** Escapes plain text for snippet syntax (`\`, `$`, `}`). */
 export const escapeSnippet = (t: string): string => t.replace(/[\\$}]/g, '\\$&');
 
-/** Commit characters that would duplicate characters we insert ourselves. */
-export function trimCommitChars(chars: string[] | undefined, plan: boolean): string[] | undefined {
-  if (!chars || !plan) return chars;
-  return chars.filter((c) => !'(<;)['.includes(c));
+/**
+ * Commit characters for one item. Space never accepts (it silently replaced names being typed), and items that get
+ * parentheses / `<>` added accept with Enter / Tab only, so a typed `.`, `{` or `(` can not land inside them.
+ */
+export function commitCharsFor(chars: string[] | undefined, finishes: boolean): string[] | undefined {
+  if (!chars) return chars;
+  return finishes ? [] : chars.filter((c) => c !== ' ');
 }

@@ -1,6 +1,7 @@
 // Wires grammar, configuration, controller and providers into one disposable. No application imports: the app
 // passes a `GlslHost`, tests pass a fake one.
 import type * as Monaco from 'monaco-editor';
+import { registerSmartTyping } from '@/features/editor/intelligence/profiles';
 import { GlslController, GLSL } from './controller';
 import type { GlslHost } from './host';
 import { glslConfiguration, glslMonarch, spirvMonarch } from './language';
@@ -22,6 +23,7 @@ export function startIntegration(host: GlslHost): Integration {
     languages.setMonarchTokensProvider('spirv-asm', spirvMonarch),
     languages.setLanguageConfiguration('spirv-asm', { comments: { lineComment: ';' } }),
   ];
+  disposables.push(registerSmartTyping(GLSL, { braceStyle: () => (host.formatPreferences().braceStyle === 'kr' ? 'keep' : 'allman') }));
   const controller = new GlslController(host);
   disposables.push(...registerProviders(controller));
   const ready = controller.start();

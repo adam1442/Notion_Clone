@@ -1,3 +1,4 @@
+import { callFinisher } from '@/features/editor/intelligence/pluginFinish';
 import type * as Monaco from 'monaco-editor';
 import { onMonacoLoaded } from '@/features/editor/monaco/loader';
 import { createLogger } from '@/core/log';
@@ -125,8 +126,9 @@ function register(m: M, kind: ProviderKind, selector: string | readonly string[]
           const word = model.getWordUntilPosition(position);
           const fallback = { startLineNumber: position.lineNumber, endLineNumber: position.lineNumber, startColumn: word.startColumn, endColumn: word.endColumn };
           const items = await safely<Api.CompletionItem[]>(kind, () => call(impl, 'provideCompletionItems')(toDocumentDto(model), fromMonacoPosition(position), token) as Promise<Api.CompletionItem[]>);
+          const finish = callFinisher(model, position, { startLineNumber: fallback.startLineNumber, startColumn: fallback.startColumn });
           return {
-            suggestions: (items ?? []).slice(0, 2000).map((i) => ({
+            suggestions: (items ?? []).slice(0, 2000).map((i) => finish(i, {
               label: i.label,
               kind: completionKind(m, i.kind),
               detail: i.detail,

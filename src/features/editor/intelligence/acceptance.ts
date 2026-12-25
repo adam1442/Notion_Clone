@@ -103,11 +103,12 @@ const snippetsOf = (ed: M.editor.ICodeEditor): SnippetController | null => ed.ge
  * server's complex edit, or the parentheses / generic / semicolon suffix, to the live document. Aborts when the user typed in
  * the meantime (a commit character, fast typing) rather than guessing.
  */
-export function finishAfterAccept(ed: M.editor.ICodeEditor, st: ItemState, versionAtAccept: number): void {
+export function finishAfterAccept(ed: M.editor.ICodeEditor, st: ItemState, lineAtAccept: string): void {
   const model = ed.getModel();
-  if (!model || model !== st.model || model.getVersionId() !== versionAtAccept) return;
+  if (!model || model !== st.model) return;
   const cur = ed.getPosition();
-  if (!cur) return;
+  // Edits elsewhere (an added `using`) are fine; typing on the line in the meantime is not.
+  if (!cur || model.getLineContent(cur.lineNumber) !== lineAtAccept) return;
   if (st.complex) {
     const rg = fromLspRangeIn(model, st.complex.range);
     const sh = shapeComplex(st.complex, model.getOffsetAt({ lineNumber: rg.startLineNumber, column: rg.startColumn }));

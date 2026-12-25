@@ -5,9 +5,10 @@ import { completionKind } from './kinds';
 import { combine, type Adapter } from './context';
 import type { CompletionItem, CompletionList, Command, TextEdit } from '../types';
 import { applyResolved, buildCtx, finishAfterAccept, type ItemState } from '@/features/editor/intelligence/acceptance';
-import { bareName, classifyKind, labelIsGeneric, trimCommitChars } from '@/features/editor/intelligence/completionPlan';
+import { bareName, classifyKind, labelIsGeneric, commitCharsFor } from '@/features/editor/intelligence/completionPlan';
 import { COMPLEX_EDIT_COMMAND, parseComplexEdit } from '@/features/editor/intelligence/complexEdit';
 import { intel } from '@/features/editor/intelligence/settings';
+import { trackCompletionClosers } from '@/features/editor/intelligence/attach';
 
 interface ItemDefaults {
   commitCharacters?: string[];
@@ -35,14 +36,15 @@ export const completionAdapter: Adapter = ({ monaco, client, languages, settings
 
   const edits = (list?: TextEdit[]): M.languages.TextEdit[] | undefined => list?.map((e) => ({ range: fromLspRange(e.range), text: e.newText }));
 
-  const ensureResolved = (item: M.languages.CompletionItem, token?: M.CancellationToken): Promise<void> => {
+  // Deliberately not tied to Monaco's cancellation token: closing the suggest list (i.e. accepting) cancels it, which used
+  // to throw away the signature just when the accept path needed it.
+  const ensureResolved = (item: M.languages.CompletionItem): Promise<void> => {
     const st = states.get(item);
     if (!st) return Promise.resolve();
     if (!st.resolving) {
       st.resolving = (async () => {
         let r: CompletionItem | null = null;
-        if (client.supports('completionItem/resolve')) r = await guard(client.request<CompletionItem>('completionItem/resolve', st.orig, token ? coreToken(token) : undefined), null, 'completionItem/resolve');
-        if (!r && token?.isCancellationRequested) { st.resolving = undefined; return; } // cancelled by Monaco → a later accept re-requests
+        if (client.supports('completionItem/resolve')) r = await guard(client.request<CompletionItem>('completionItem/resolve', st.orig), null, 'completionItem/resolve');
         applyResolved(monaco, st, item, r);
       })();
     }
@@ -54,19 +56,36 @@ export const completionAdapter: Adapter = ({ monaco, client, languages, settings
     return eds.find((e) => e.hasTextFocus()) ?? eds[0];
   };
 
+  /** Moves the caret behind `()` when the server says no signature takes parameters (`new StringWriter()` stays inside). */
+  const leaveEmptyParens = async (ed: M.editor.ICodeEditor, model: M.editor.ITextModel): Promise<void> => {
+    const at = ed.getPosition();
+    if (!at || !client.supports('textDocument/signatureHelp')) return;
+    const version = model.getVersionId();
+    const help = await guard(client.request<{ signatures: { parameters?: unknown[] }[] } | null>('textDocument/signatureHelp', { textDocument: textDocument(model), position: toLspPos(at) }), null, 'signatureHelp');
+    const now = ed.getPosition();
+    if (!help?.signatures.length || help.signatures.some((s) => s.parameters?.length) || model.getVersionId() !== version || !now?.equals(at)) return;
+    const line = model.getLineContent(at.lineNumber);
+    if (line[at.column - 2] !== '(' || line[at.column - 1] !== ')') return;
+    ed.setPosition({ lineNumber: at.lineNumber, column: at.column + 1 });
+    ed.trigger('kk.completion', 'closeParameterHints', {});
+  };
+
   const accepted = monaco.editor.registerCommand(ACCEPT_CMD, (_a, item: M.languages.CompletionItem) => {
     const st = states.get(item);
     const ed = st && editorFor(st.model);
     if (!st || !ed) return;
     const done = (): void => {
+      if (st.plan) trackCompletionClosers(ed, st.plan.suffix);
+      // A constructor (or a call whose signature never arrived) may take no arguments after all.
+      if (st.plan?.insideParens && (st.cls === 'type' || !st.info?.known)) void leaveEmptyParens(ed, st.model);
       if (st.plan?.insideParens && ed.getOption(monaco.editor.EditorOption.parameterHints).enabled) ed.trigger('kk.completion', 'editor.action.triggerParameterHints', {});
       if (st.serverCommand) void runLspCommand(monaco, client, st.serverCommand);
     };
     if (st.baked) return done();
     st.acceptedUnresolved = true;
-    const version = st.model.getVersionId();
+    const line = st.model.getLineContent(ed.getPosition()?.lineNumber ?? 1);
     void ensureResolved(item).then(() => {
-      finishAfterAccept(ed, st, version);
+      finishAfterAccept(ed, st, line);
       done();
     });
   });
@@ -93,6 +112,7 @@ export const completionAdapter: Adapter = ({ monaco, client, languages, settings
       const cfg = intel();
       const finishing = cfg.autoParens || cfg.autoGenerics || cfg.autoSemicolon;
       const wordStart = { lineNumber: position.lineNumber, column: word.startColumn };
+      const afterNew = /\bnew\s+(?:[\p{L}\p{N}_]+\.)*$/u.test(model.getLineContent(position.lineNumber).slice(0, word.startColumn - 1));
       let ctxMemo: ReturnType<typeof buildCtx> | undefined;
       const getCtx = (): ReturnType<typeof buildCtx> => (ctxMemo === undefined ? (ctxMemo = buildCtx(model, wordStart, position)) : ctxMemo);
       const suggestions: M.languages.CompletionItem[] = [];
@@ -135,7 +155,7 @@ export const completionAdapter: Adapter = ({ monaco, client, languages, settings
           sortText: it.sortText,
           filterText: it.filterText,
           preselect: it.preselect,
-          commitCharacters: trimCommitChars(cc, attach && cls !== 'other'),
+          commitCharacters: commitCharsFor(cc, attach && (cls === 'callable' ? cfg.autoParens : cls === 'type' && (labelIsGeneric(it.label) || afterNew))),
           tags: it.tags?.includes(1) || it.deprecated ? [monaco.languages.CompletionItemTag.Deprecated] : undefined,
           insertText: text,
           range,
@@ -159,9 +179,9 @@ export const completionAdapter: Adapter = ({ monaco, client, languages, settings
       }
       return { suggestions, incomplete: list.isIncomplete };
     },
-    async resolveCompletionItem(item, token) {
+    async resolveCompletionItem(item) {
       if (states.has(item)) {
-        await ensureResolved(item, token);
+        await ensureResolved(item);
         return item;
       }
       return item; // items without finishing logic: documentation only comes from the list

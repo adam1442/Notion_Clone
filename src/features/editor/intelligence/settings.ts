@@ -9,6 +9,8 @@ export interface IntelSettings {
   autoBraceCompletion: boolean;
   formatOnSemicolon: boolean;
   smartIndent: boolean;
+  smartSemicolon: boolean;
+  tabOut: boolean;
 }
 
 let lastValues: unknown;
@@ -24,4 +26,4 @@ export function intel(): IntelSettings {
   return cached;
 }
 
-export const ALL_ON: IntelSettings = { autoParens: true, autoSemicolon: true, autoGenerics: true, smartEnter: true, autoBraceCompletion: true, formatOnSemicolon: true, smartIndent: true };
+export const ALL_ON: IntelSettings = { autoParens: true, autoSemicolon: true, autoGenerics: true, smartEnter: true, autoBraceCompletion: true, formatOnSemicolon: true, smartIndent: true, smartSemicolon: true, tabOut: true };
