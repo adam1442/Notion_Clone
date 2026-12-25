@@ -1,6 +1,8 @@
 using System.Runtime.InteropServices;
 using System.Text.Json;
+using ProfilerHost.Core.Capture;
 using ProfilerHost.Core.Protocol;
+using ProfilerHost.Core.Store;
 
 namespace ProfilerHost.Core;
 
@@ -12,9 +14,42 @@ public static class HostService
         var server = new ProtocolServer(input, output, log);
         server.Register("hello", (p, _) => Task.FromResult<object>(Hello(Read<HelloParams>(p))));
         server.Register("env.check", async (p, ct) => await EnvCheck.RunAsync(p is null ? null : Read<EnvCheckParams>(p).DataDir, ct).ConfigureAwait(false));
-        server.Register("listProcesses", (_, ct) => Task.FromResult<object>(Processes.List(ct)));
+        server.Register("listProcesses", async (_, ct) => await Processes.ListAsync(ct).ConfigureAwait(false));
         server.Register("host.log", (p, _) => Task.FromResult<object>(log.Read(p is null ? 100 : Read<HostLogParams>(p).Limit ?? 100)));
+        RegisterCapture(server, new CaptureEngine(server.EmitAsync, log));
         return server;
+    }
+
+    private static void RegisterCapture(ProtocolServer server, CaptureEngine engine)
+    {
+        server.OnShutdown(() => engine.DisposeAsync().AsTask());
+        server.Register("session.start", async (p, ct) =>
+        {
+            var recording = await engine.StartAsync(Read<SessionStartParams>(p), ct).ConfigureAwait(false);
+            return new SessionStartResult(recording.SessionId, recording.Pid);
+        });
+        server.Register("session.stop", async (p, ct) => new SessionResult(await engine.StopAsync(Read<SessionRefParams>(p).SessionId, ct).ConfigureAwait(false)));
+        server.Register("session.list", (p, _) =>
+        {
+            var q = Read<SessionListParams>(p);
+            return Task.FromResult<object>(SessionStore.List(q.SessionsDir, q.WorkspaceKey, q.Offset, q.Limit));
+        });
+        server.Register("session.open", (p, _) =>
+        {
+            var q = Read<SessionRefParams>(p);
+            return Task.FromResult<object>(new SessionResult(SessionStore.Open(q.SessionsDir ?? "", q.WorkspaceKey ?? "", q.SessionId)));
+        });
+        server.Register("session.delete", (p, _) =>
+        {
+            engine.Delete(Read<SessionRefParams>(p));
+            return Task.FromResult<object>(new EmptyResult());
+        });
+        server.Register("live.subscribe", async (p, ct) => new LiveSubscribeResult(await engine.SubscribeAsync(Read<LiveSubscribeParams>(p), ct).ConfigureAwait(false)));
+        server.Register("live.unsubscribe", async (p, _) =>
+        {
+            await engine.UnsubscribeAsync(Read<LiveUnsubscribeParams>(p).SubscriptionId).ConfigureAwait(false);
+            return new EmptyResult();
+        });
     }
 
     public static HelloResult Hello(HelloParams p)

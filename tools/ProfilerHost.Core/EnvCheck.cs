@@ -12,7 +12,7 @@ public static partial class EnvCheck
 {
     public const long LowMemoryBytes = 700L * 1024 * 1024;
     public const long LowDiskBytes = 1024L * 1024 * 1024;
-    public const int MinTargetMajor = 10;
+    public const int MinTargetMajor = 6;
 
     [GeneratedRegex(@"^(?<name>\S+)\s+(?<version>\d+\.\d+\.\d+\S*)\s+\[(?<path>.+)\]\s*$")]
     private static partial Regex RuntimeLine();

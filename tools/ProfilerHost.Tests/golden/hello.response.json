@@ -13,7 +13,14 @@
       "cancel",
       "env.check",
       "listProcesses",
-      "host.log"
+      "host.log",
+      "session.start",
+      "session.stop",
+      "session.list",
+      "session.open",
+      "session.delete",
+      "live.subscribe",
+      "live.unsubscribe"
     ]
   },
   "error": null

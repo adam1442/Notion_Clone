@@ -1,0 +1,31 @@
+{
+  "v": 1,
+  "id": 10,
+  "type": "session.start",
+  "params": {
+    "mode": "attach",
+    "pid": 5150,
+    "exePath": null,
+    "args": null,
+    "cwd": null,
+    "env": null,
+    "suspendOnStartup": true,
+    "method": null,
+    "settings": {
+      "durationSeconds": 30,
+      "maxDurationSeconds": 300,
+      "bufferMB": 64,
+      "maxFileMB": 1024,
+      "quotaMB": 2048,
+      "goals": [
+        "cpu"
+      ],
+      "profile": null,
+      "counterIntervalSeconds": 1,
+      "networkEvents": false,
+      "gcSurvival": false
+    },
+    "sessionsDir": "C:/Users/سارا/AppData/kekenik/profiler",
+    "workspaceKey": "shop-1a2b"
+  }
+}

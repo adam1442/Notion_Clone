@@ -1,0 +1,61 @@
+{
+  "v": 1,
+  "id": 13,
+  "ok": true,
+  "result": {
+    "session": {
+      "sessionId": "20260101-120000-a1b2c3",
+      "schema": 1,
+      "createdUtc": "2026-01-01T12:00:00.0000000Z",
+      "title": "Shop",
+      "state": "saved",
+      "mode": "attach",
+      "profile": "cpu",
+      "target": {
+        "pid": 5150,
+        "name": "Shop",
+        "commandLine": "C:/src/Shop/bin/Debug/net10.0/Shop.exe",
+        "exePath": "C:/src/Shop/bin/Debug/net10.0/Shop.exe",
+        "arch": "x64",
+        "tfm": "net10.0",
+        "runtimeVersion": "10.0.1",
+        "configuration": "debug"
+      },
+      "settings": {
+        "durationSeconds": 30,
+        "maxDurationSeconds": 300,
+        "bufferMB": 64,
+        "maxFileMB": 1024,
+        "quotaMB": 2048,
+        "goals": [
+          "cpu"
+        ],
+        "profile": null,
+        "counterIntervalSeconds": 1,
+        "networkEvents": false,
+        "gcSurvival": false
+      },
+      "providers": [
+        "Microsoft-DotNETCore-SampleProfiler:0xF00000000000:4"
+      ],
+      "durationMs": 30004,
+      "fileBytes": 2621440,
+      "sampleCount": null,
+      "sampleIntervalMsMedian": null,
+      "lostEvents": 0,
+      "partial": false,
+      "truncated": false,
+      "limitHit": null,
+      "reason": null,
+      "warnings": [],
+      "hostPeakWorkingSetBytes": 92274688,
+      "hostVersion": "0.1.0",
+      "protocolVersion": 1,
+      "goals": [
+        "cpu"
+      ],
+      "snapshotIds": []
+    }
+  },
+  "error": null
+}

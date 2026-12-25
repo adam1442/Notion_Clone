@@ -35,7 +35,7 @@ export const STRINGS = {
     runtime: '.NET for your apps',
     host: 'Profiler component',
     unknown: 'Unknown',
-    noRuntime: '.NET 10 or newer not found',
+    noRuntime: '.NET 6 or newer not found',
     allGood: 'Everything looks fine.',
   },
 } as const;

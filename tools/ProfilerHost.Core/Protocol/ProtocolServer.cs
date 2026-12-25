@@ -17,6 +17,11 @@ public sealed class ProtocolServer(Stream input, Stream output, HostLog log)
     private readonly ConcurrentDictionary<long, (CancellationTokenSource Cts, Task Task)> _running = new();
     private readonly SemaphoreSlim _writeLock = new(1, 1);
 
+    private readonly List<Func<Task>> _shutdown = [];
+
+    /// <summary>Runs after the last request ended, before <see cref="RunAsync"/> returns.</summary>
+    public void OnShutdown(Func<Task> hook) => _shutdown.Add(hook);
+
     public void Register(string type, RequestHandler handler) => _handlers[type] = handler;
 
     public Task EmitAsync(string @event, object data) => WriteAsync(new EventEnvelope(ProtocolInfo.Version, @event, data), null);
@@ -41,6 +46,11 @@ public sealed class ProtocolServer(Stream input, Stream output, HostLog log)
         var pending = _running.Values.ToArray();
         foreach (var r in pending) TryCancel(r.Cts);
         await Task.WhenAny(Task.WhenAll(pending.Select(r => r.Task)), Task.Delay(2000, CancellationToken.None)).ConfigureAwait(false);
+        foreach (var hook in _shutdown)
+        {
+            try { await hook().ConfigureAwait(false); }
+            catch (Exception e) { log.Warn("shutdown: " + e.Message); }
+        }
     }
 
     /// <returns>false when the server must stop.</returns>

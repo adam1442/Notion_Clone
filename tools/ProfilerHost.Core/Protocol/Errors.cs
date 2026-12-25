@@ -23,7 +23,7 @@ public static class ErrorCatalog
         ["E_NOT_DOTNET"] = "Only .NET apps can be profiled.",
         ["E_ACCESS_DENIED"] = "The app runs as another user or as administrator. Run it the same way as Kekenik Code.",
         ["E_ARCH_MISMATCH"] = "The app and the profiler use different CPU types (x86, x64, Arm64). Build the app for the same type.",
-        ["E_UNSUPPORTED_RUNTIME"] = "Only .NET 10 or newer can be profiled. .NET Framework is not supported.",
+        ["E_UNSUPPORTED_RUNTIME"] = "Only .NET 6 or newer can be profiled. .NET Framework is not supported.",
         ["E_LOW_MEMORY"] = "Your PC is low on memory. Close other programs and try again.",
         ["E_LOW_DISK"] = "Your disk is almost full. Delete old profiler sessions or free some space.",
         ["E_LIMIT_REACHED"] = "A safety limit stopped the recording. The data recorded up to that point is kept.",

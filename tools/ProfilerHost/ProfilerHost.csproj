@@ -26,4 +26,13 @@
     <ProjectReference Include="..\ProfilerHost.Core\ProfilerHost.Core.csproj" />
   </ItemGroup>
 
+  <!-- TraceEvent ships native ETW/PDB libraries; EventPipe traces and portable PDBs do not need them. -->
+  <Target Name="RemoveUnusedNativeFiles" AfterTargets="Build;Publish">
+    <ItemGroup>
+      <_Unused Include="$(OutDir)amd64\*.*;$(OutDir)x86\*.*;$(OutDir)arm64\*.*" />
+      <_Unused Include="$(PublishDir)amd64\*.*;$(PublishDir)x86\*.*;$(PublishDir)arm64\*.*" />
+    </ItemGroup>
+    <Delete Files="@(_Unused)" />
+  </Target>
+
 </Project>

@@ -1,0 +1,9 @@
+{
+  "v": 1,
+  "id": 15,
+  "type": "live.subscribe",
+  "params": {
+    "pid": 5150,
+    "intervalMs": 1000
+  }
+}

@@ -1,7 +1,9 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
+using ProfilerHost.Core.Capture;
 using ProfilerHost.Core.Protocol;
+using ProfilerHost.Core.Store;
 using Xunit;
 
 namespace ProfilerHost.Tests;
@@ -19,12 +21,18 @@ public class GoldenTests
     {
         ["hello"] = typeof(HelloParams), ["env.check"] = typeof(EnvCheckParams), ["listProcesses"] = null,
         ["host.log"] = typeof(HostLogParams), ["cancel"] = typeof(CancelParams), ["shutdown"] = null,
+        ["session.start"] = typeof(SessionStartParams), ["session.stop"] = typeof(SessionRefParams), ["session.list"] = typeof(SessionListParams),
+        ["session.open"] = typeof(SessionRefParams), ["session.delete"] = typeof(SessionRefParams),
+        ["live.subscribe"] = typeof(LiveSubscribeParams), ["live.unsubscribe"] = typeof(LiveUnsubscribeParams),
     };
 
     private static readonly Dictionary<string, Type> Results = new()
     {
         ["hello"] = typeof(HelloResult), ["env.check"] = typeof(EnvCheckResult), ["listProcesses"] = typeof(ListProcessesResult),
         ["host.log"] = typeof(HostLogResult), ["cancel"] = typeof(CancelResult), ["shutdown"] = typeof(EmptyResult),
+        ["session.start"] = typeof(SessionStartResult), ["session.stop"] = typeof(SessionResult), ["session.list"] = typeof(SessionList),
+        ["session.open"] = typeof(SessionResult), ["session.delete"] = typeof(EmptyResult),
+        ["live.subscribe"] = typeof(LiveSubscribeResult), ["live.unsubscribe"] = typeof(EmptyResult),
     };
 
     private static JsonObject Load(string name) => JsonNode.Parse(File.ReadAllText(Path.Combine(Dir, name)))!.AsObject();
@@ -43,6 +51,13 @@ public class GoldenTests
     [InlineData("host.log")]
     [InlineData("cancel")]
     [InlineData("shutdown")]
+    [InlineData("session.start")]
+    [InlineData("session.stop")]
+    [InlineData("session.list")]
+    [InlineData("session.open")]
+    [InlineData("session.delete")]
+    [InlineData("live.subscribe")]
+    [InlineData("live.unsubscribe")]
     public void Request_and_response_match_the_DTOs(string type)
     {
         var request = Load(type + ".request.json");
@@ -51,6 +66,18 @@ public class GoldenTests
         var response = Load(type + ".response.json");
         Assert.True(response["ok"]!.GetValue<bool>());
         RoundTrips(response["result"]!, Results[type]);
+    }
+
+    [Theory]
+    [InlineData("session.state", typeof(SessionStateData))]
+    [InlineData("session.progress", typeof(SessionProgressData))]
+    [InlineData("live.sample", typeof(LiveSample))]
+    [InlineData("live.ended", typeof(LiveEnded))]
+    public void Events_match_the_DTOs(string name, Type type)
+    {
+        var line = Load(name + ".event.json");
+        Assert.Equal(name, line["event"]!.GetValue<string>());
+        RoundTrips(line["data"]!, type);
     }
 
     [Fact]

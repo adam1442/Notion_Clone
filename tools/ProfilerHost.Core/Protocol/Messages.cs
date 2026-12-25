@@ -13,13 +13,15 @@ public static class ProtocolInfo
     public const string HostVersion = "0.1.0";
 
     /// <summary>Implemented features only: the client must not call anything that is not listed here.</summary>
-    public static readonly string[] Capabilities = ["cancel", "env.check", "listProcesses", "host.log"];
+    public static readonly string[] Capabilities = [
+        "cancel", "env.check", "listProcesses", "host.log",
+        "session.start", "session.stop", "session.list", "session.open", "session.delete", "live.subscribe", "live.unsubscribe",
+    ];
 
     /// <summary>Message types that PROTOCOL.md defines but this host version does not implement yet.</summary>
     public static readonly string[] Planned =
     [
-        "session.start", "session.stop", "session.list", "session.delete", "session.open",
-        "live.subscribe", "live.unsubscribe", "analyze.start", "analyze.cancel", "query",
+        "analyze.start", "analyze.cancel", "query",
         "snapshot.take", "snapshot.list", "snapshot.delete", "symbols.resolve",
     ];
 }

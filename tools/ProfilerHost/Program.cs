@@ -6,6 +6,7 @@ using ProfilerHost.Core.Protocol;
 // ProfilerHost serve        stdio protocol (docs/profiler/PROTOCOL.md)
 // ProfilerHost --selftest   hello + env.check + listProcesses through the real server loop; exit code 0 = healthy
 // ProfilerHost --version
+// ProfilerHost collect | sessions list   (Cli.cs)
 var command = args.Length > 0 ? args[0] : "";
 
 switch (command)
@@ -28,8 +29,11 @@ switch (command)
     case "--selftest":
         return await SelfTestAsync();
 
+    case "collect" or "sessions":
+        return await Cli.RunAsync(args);
+
     default:
-        Console.Error.WriteLine("Usage: ProfilerHost serve | --selftest | --version");
+        Console.Error.WriteLine("Usage: ProfilerHost serve | --selftest | --version\n" + Cli.Usage);
         return 2;
 }
 

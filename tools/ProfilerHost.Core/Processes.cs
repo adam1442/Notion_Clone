@@ -14,7 +14,7 @@ public static class Processes
     private const int MaxProcesses = 200;
     private const int MaxCommandLine = 1000;
 
-    public static ListProcessesResult List(CancellationToken ct = default)
+    public static async Task<ListProcessesResult> ListAsync(CancellationToken ct = default)
     {
         var pids = DiagnosticsClient.GetPublishedProcesses().Distinct().Order().ToArray();
         var list = new List<ProcessEntry>(Math.Min(pids.Length, MaxProcesses));
@@ -34,8 +34,15 @@ public static class Processes
             }
             var (commandLine, arch) = Describe(pid);
             if (commandLine?.Length > MaxCommandLine) commandLine = commandLine[..MaxCommandLine] + "…";
-            // The runtime version of the target needs the diagnostics IPC ProcessInfo command: added with attach (Agent 02).
-            list.Add(new ProcessEntry(pid, name, commandLine, arch, null, pid == Environment.ProcessId));
+            string? version = null;
+            if (pid == Environment.ProcessId) version = Environment.Version.ToString();
+            else
+            {
+                // Short timeout: a suspended or stuck process must not stall the list.
+                try { version = (await Capture.DiagnosticsIpc.GetProcessInfoAsync(pid, ct, 500).ConfigureAwait(false))?.ClrVersion.Split('+')[0]; }
+                catch (ProtocolException) { /* unknown */ }
+            }
+            list.Add(new ProcessEntry(pid, name, commandLine, arch, version, pid == Environment.ProcessId));
         }
         return new ListProcessesResult(list, false);
     }

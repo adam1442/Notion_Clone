@@ -1,0 +1,10 @@
+{
+  "v": 1,
+  "id": 11,
+  "type": "session.stop",
+  "params": {
+    "sessionId": "20260101-120000-a1b2c3",
+    "sessionsDir": null,
+    "workspaceKey": null
+  }
+}
