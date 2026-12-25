@@ -5,11 +5,19 @@ import { DEFAULT_FLOAT_SIZE, useLayout } from '@/state/layout.store';
 import { ChildWindow } from '@/ui/ChildWindow';
 import { ToolWindowIsland } from './ToolWindowHost';
 import { useToolWindowRegistry, type ToolWindowDescriptor } from './toolWindows';
+import { IS_NATIVE } from './NativeTitleBar';
 import './floating.css';
+
+/** Search and navigation popups (and their results) live in the main window, so bring it forward first. */
+function focusMainFor(actionId: string): void {
+  if (!/^(search|nav)\./.test(actionId)) return;
+  if (IS_NATIVE) void import('@tauri-apps/api/window').then((m) => m.getCurrentWindow().setFocus());
+  else window.focus();
+}
 
 /** Keyboard shortcuts and `toolWindowFocus:*` keep working while a floating window has the focus. */
 function wire(win: Window): () => void {
-  const offKeys = installHotkeys(win);
+  const offKeys = installHotkeys(win, focusMainFor);
   const offFocus = trackToolWindowFocus(win.document);
   return () => { offKeys(); offFocus(); };
 }

@@ -35,7 +35,7 @@ function blockedByPopup(id: string): boolean {
  * Global keydown → action router (capture phase, so it runs before Monaco: registered actions win over Monaco defaults).
  * Layout independent (event.code), chords with timeout, double-Shift detection. Returns an uninstall function.
  */
-export function installHotkeys(target: Window = window): Unsubscribe {
+export function installHotkeys(target: Window = window, beforeRun?: (actionId: string) => void): Unsubscribe {
   let pending: string[] = [];
   let timer: ReturnType<typeof setTimeout> | null = null;
   let shiftDown = false;
@@ -79,6 +79,7 @@ export function installHotkeys(target: Window = window): Unsubscribe {
         e.preventDefault();
         e.stopPropagation();
         reset();
+        beforeRun?.(exact.id);
         void executeAction(exact.id, undefined, 'keyboard');
         return 'run';
       }
@@ -113,7 +114,10 @@ export function installHotkeys(target: Window = window): Unsubscribe {
     if (lastShiftUp && now - lastShiftUp <= DOUBLE_SHIFT_MS) {
       lastShiftUp = 0;
       const id = doubleShiftAction();
-      if (id) void executeAction(id, undefined, 'keyboard');
+      if (id) {
+        beforeRun?.(id);
+        void executeAction(id, undefined, 'keyboard');
+      }
     } else {
       lastShiftUp = now;
     }
