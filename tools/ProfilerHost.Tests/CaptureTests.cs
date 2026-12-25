@@ -210,6 +210,34 @@ public class CaptureTests(ITestOutputHelper output)
         Assert.NotNull(last.ThreadCount);
     }
 
+    /// <summary>Forces real drops: a tiny buffer and a reader that waits until the app has flooded it.</summary>
+    [Fact]
+    public async Task Events_dropped_by_the_runtime_are_counted()
+    {
+        await using var app = await RunningFixture.StartAsync("Exceptions", "net10.0", "--gate", "--storm", "60000", "--hold", "60");
+        var provider = new ProviderSpec(CaptureProfiles.Runtime, System.Diagnostics.Tracing.EventLevel.Informational,
+            RuntimeKeywords.Exception | RuntimeKeywords.Stack).ToEventPipe();
+        var client = new Microsoft.Diagnostics.NETCore.Client.DiagnosticsClient(app.Process.Id);
+        using var session = await client.StartEventPipeSessionAsync([provider], requestRundown: false, circularBufferMB: 4, default);
+        await app.GoAsync();
+        await app.WaitForLineAsync("DONE ");
+        var path = Path.Combine(Path.GetTempPath(), "kk-drop-" + Guid.NewGuid().ToString("n")[..8] + ".nettrace");
+        try
+        {
+            await using (var file = File.Create(path))
+            {
+                var copy = session.EventStream.CopyToAsync(file);
+                await session.StopAsync(default);
+                await copy.WaitAsync(TimeSpan.FromSeconds(60));
+            }
+            var lost = Recording.CountLostEvents(path);
+            output.WriteLine($"lost events: {lost}");
+            Assert.True(lost > 0, $"lost: {lost}");
+            Assert.True(TraceFacts.Read(path).Exceptions < 60_300);
+        }
+        finally { File.Delete(path); }
+    }
+
     /// <summary>SPEC budget: host ≤ 250 MB while recording for 30 s. Uses the real host process.</summary>
     [Fact]
     public async Task Host_peak_working_set_for_a_30_second_recording_is_within_budget()
