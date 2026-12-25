@@ -5,7 +5,7 @@
   "result": null,
   "error": {
     "code": "E_NOT_IMPLEMENTED",
-    "message": "`query` is not implemented yet.",
+    "message": "`snapshot.take` is not implemented yet.",
     "hint": "This feature is not available in this version yet."
   }
 }

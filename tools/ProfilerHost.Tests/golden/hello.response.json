@@ -20,7 +20,7 @@
       "session.open",
       "session.delete",
       "live.subscribe",
-      "live.unsubscribe"
+      "live.unsubscribe", "analyze.start", "query", "symbols.resolve"
     ]
   },
   "error": null

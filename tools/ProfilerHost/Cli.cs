@@ -1,5 +1,6 @@
 using System.Text.Json;
 using ProfilerHost.Core;
+using ProfilerHost.Core.Analysis.Cpu;
 using ProfilerHost.Core.Capture;
 using ProfilerHost.Core.Protocol;
 using ProfilerHost.Core.Store;
@@ -8,13 +9,15 @@ using ProfilerHost.Core.Store;
 /// Headless commands for CI and debugging. stdout = JSON lines (the same events and session.json as the protocol).
 /// collect  (--pid N | --launch app [-- args…]) [--profile cpu] [--seconds 10] [--method port|env] (--out dir | --data-dir dir)
 /// sessions list (--out dir | --data-dir dir) [--workspace key]
+/// analyze  --session id (--out dir | --data-dir dir) [--view cpu.hotspots] [--filter x] [--limit n] [--samples running]
 /// </summary>
 internal static class Cli
 {
     public const string Usage =
         "  ProfilerHost collect (--pid N | --launch <exe|dll> [-- args]) [--profile quick|cpu|memory|startup|full]\n" +
         "                       [--seconds 30] [--max-file-mb 1024] [--method port|env] --out <dir> [--workspace cli]\n" +
-        "  ProfilerHost sessions list --out <dir> [--workspace cli]";
+        "  ProfilerHost sessions list --out <dir> [--workspace cli]\n" +
+        "  ProfilerHost analyze --session <id> --out <dir> [--view cpu.hotspots] [--filter text] [--limit 30] [--samples running]";
 
     public static async Task<int> RunAsync(string[] args)
     {
@@ -39,6 +42,17 @@ internal static class Cli
             {
                 if (args.Length < 2 || args[1] != "list") return Fail(Usage);
                 foreach (var s in SessionStore.List(dir, workspace, 0, 200).Sessions) Write(s);
+                return 0;
+            }
+
+            if (args[0] == "analyze")
+            {
+                using var cpu = new CpuService(new HeavyWorkGate(), (name, data) => Task.CompletedTask, new HostLog(Console.Error));
+                Write(await cpu.QueryAsync(new QueryParams
+                {
+                    View = Option("--view") ?? "cpu.hotspots", SessionId = Option("--session") ?? "", SessionsDir = dir, WorkspaceKey = workspace,
+                    Filter = Option("--filter"), Limit = Number("--limit", 30), Samples = Option("--samples"),
+                }, 0, CancellationToken.None));
                 return 0;
             }
 

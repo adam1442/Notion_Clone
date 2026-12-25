@@ -87,7 +87,7 @@ public class ServerTests
 
     [Theory]
     [InlineData("nope", "E_UNKNOWN_TYPE")]
-    [InlineData("analyze.start", "E_NOT_IMPLEMENTED")]
+    [InlineData("snapshot.take", "E_NOT_IMPLEMENTED")]
     [InlineData("hello", "E_BAD_REQUEST")] // no params
     public async Task Error_codes(string type, string expected)
     {

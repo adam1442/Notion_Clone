@@ -13,6 +13,11 @@ public sealed class ProtocolServer(Stream input, Stream output, HostLog log)
 {
     private const int MaxInFlight = 16;
 
+    private static readonly AsyncLocal<long> RequestId = new();
+
+    /// <summary>The id of the request whose handler is running (for progress events).</summary>
+    public static long CurrentRequestId => RequestId.Value;
+
     private readonly Dictionary<string, RequestHandler> _handlers = new(StringComparer.Ordinal);
     private readonly ConcurrentDictionary<long, (CancellationTokenSource Cts, Task Task)> _running = new();
     private readonly SemaphoreSlim _writeLock = new(1, 1);
@@ -124,6 +129,7 @@ public sealed class ProtocolServer(Stream input, Stream output, HostLog log)
     {
         object? result = null;
         ErrorInfo? error = null;
+        RequestId.Value = request.Id;
         try
         {
             result = await handler(request.Params, ct).ConfigureAwait(false);

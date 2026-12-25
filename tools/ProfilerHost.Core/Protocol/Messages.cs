@@ -16,13 +16,14 @@ public static class ProtocolInfo
     public static readonly string[] Capabilities = [
         "cancel", "env.check", "listProcesses", "host.log",
         "session.start", "session.stop", "session.list", "session.open", "session.delete", "live.subscribe", "live.unsubscribe",
+        "analyze.start", "query", "symbols.resolve",
     ];
 
     /// <summary>Message types that PROTOCOL.md defines but this host version does not implement yet.</summary>
     public static readonly string[] Planned =
     [
-        "analyze.start", "analyze.cancel", "query",
-        "snapshot.take", "snapshot.list", "snapshot.delete", "symbols.resolve",
+        "analyze.cancel",
+        "snapshot.take", "snapshot.list", "snapshot.delete",
     ];
 }
 
