@@ -88,3 +88,14 @@ string table · method table (6 string ids, token, PDB guid, framework flag) · 
 precede children) · sample count · samples sorted by time, 20 bytes each
 (`timeUs u32, weightUs u32, node i32, ilOffset i32, thread u16, kind u8, flags u8`). Tables are loaded; samples are read
 in 320 KB blocks, with a binary search for the range start.
+
+## Event cache `cache/events.kev` (Agent 04)
+Built in the same `analyze` pass as `cpu.kca`; rebuilt together when either is missing, older than the trace, or of
+another version. Layout: magic `KEV1`, version, JSON header (`EventHeader`: strings, GCs, pauses, pool adjustments,
+slowest JIT methods, assembly loads, counters, totals), then three length-prefixed arrays of packed structs:
+`ExceptionRecord` (28 B), `ContentionRecord` (32 B), `AllocationRecord` (45 B). Stacks are node ids of the trie in
+`cpu.kca` (event-only nodes have no samples and do not show in CPU views).
+Caps: 100 000 exceptions, 100 000 contentions, 300 000 allocation samples, 20 000 GCs / pauses / strings; hitting one
+sets `partial`. Times are ms from the start of the trace.
+The `Series` ids and row shapes of the runtime views replace `GcEvent`, `ExceptionGroup`, `LockStat`, `ThreadInfo`,
+`AllocStat` and `UiFreeze` sketched above: see `host/protocol.ts` and PROTOCOL.md ▸ Runtime views.

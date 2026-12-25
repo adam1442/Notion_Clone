@@ -1210,3 +1210,8 @@ Khronos toolchain (provisioning, glslang validation, SPIR-V tools), Shader Tools
 ## Agent 11 (continuation) — leftovers and merge
 - ✅ Removed remaining demo/self-check references (plugin READMEs, docs, comments, CSS); PR #3 merged into `main` (`e24bb6d`), CI and portable build green.
 - 🟡 The cleaned build has not been run on Windows by an agent.
+
+## Kekenik Profiler — Agent 04 (runtime events)
+- ✅ Host queries for GC, allocations (estimates), exceptions, locks, threads/pool starvation, startup, counters, UI freezes (Suspected) and the master timeline; TypeScript wrappers. No UI yet.
+- ✅ Known-answer tests on Linux and on the Windows CI runner (real WPF freeze 805 ms for an 800 ms sleep; healthy variant: none).
+- 🟡 Idle host ~100 MB (budget 60). ⏭ Not run on a real Windows desktop. Details: `docs/profiler/HANDOFF-04.md`.

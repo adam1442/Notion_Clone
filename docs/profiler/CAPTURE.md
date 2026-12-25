@@ -90,3 +90,7 @@ ProfilerHost collect --pid 1234 --profile memory --seconds 10 --data-dir <ide da
 ProfilerHost sessions list --out /tmp/sessions
 ```
 stdout = JSON lines; the last line of `collect` is `session.json`. Ctrl+C stops and saves.
+
+## Note (Agent 04)
+`startup` and `full` also enable keyword `0x2000000000` (CompilationDiagnostic) for `R2RGetEntryPoint`, the source of
+the precompiled-method count. The `memory` profile has no sample profiler: CPU, thread and freeze views are empty.

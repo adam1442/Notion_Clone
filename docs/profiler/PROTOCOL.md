@@ -129,11 +129,12 @@ A query for a session without a cache analyses it first (same progress events, s
 ```ts
 params: { view; sessionId; sessionsDir; workspaceKey;
           range: { fromMs; toMs } | null;  threads: number[] | null;  mode: string | null;
-          sort: { key: 'exclusive'|'inclusive'|'name'; desc } | null;  offset; limit /* 0 = 100, ≤ 500 */;
+          sort: { key: 'exclusive'|'inclusive'|'name'|'pause'; desc } | null;  offset; limit /* 0 = 100, ≤ 500 */;
           filter: string | null;  parentId: number | null;
           samples: 'all'|'running'|null /* null = all */;  includeIdle: boolean;  myCodeOnly: boolean;
           collapseExternal: boolean;  userModules: string[]|null;  outputDirs: string[]|null;
-          module: string|null;  namespacePrefix: string|null };
+          module: string|null;  namespacePrefix: string|null;
+          points: number|null /* series buckets, null = 1000, ≤ 2000 */;  thresholdMs: number|null /* ui.freezes, null = 100 */ };
 result: { view; total; offset; rows: object[]; series: Series[]|null; timeKind: 'wall';
           lostEvents: number; partial: boolean;
           summary: { samples; totalMs; totalSamples; runningSamples; waitingSamples; nativeSamples; idleSamplesHidden;
@@ -149,13 +150,40 @@ result: { view; total; offset; rows: object[]; series: Series[]|null; timeKind: 
 | `cpu.flame` | `FlameRow`, depth first; boxes too narrow are merged ("N small frames") | `limit` 0 = 2 000, ≤ 5 000; the host also keeps the line under 1 MB; `parentId` = zoom root |
 | `cpu.threads` | `ThreadRow` (ignores `threads`) | |
 | `cpu.lines` | `LineRow`: self time of one method by line (`line: null` = unknown) | `filter` = methodId |
-| `timeline.series` | `series`: `cpu.ui`, `cpu.pool`, `cpu.other`, running samples per second, ≤ 2 000 points, min/max kept | `range`, `threads` |
+| `timeline.series` | see Runtime views | `range`, `threads`, `points` |
 
 `parentId` of a top-down row is stable for the same filter. Ids of bottom-up, callers and callees trees live only while
 the host keeps that tree (4 kept): an unknown id is `E_BAD_REQUEST`, expand from the root again.
 
-Still **[planned]** (other agents): `gc.events`, `exceptions.list`, `locks.list`, `threads.list`, `alloc.types`,
-`ui.freezes`, `heap.*`, `insights.list`; they answer `E_NOT_IMPLEMENTED`.
+Still **[planned]** (other agents): `heap.*`, `insights.list`; they answer `E_NOT_IMPLEMENTED`.
+
+### Runtime views  [built, Agent 04]
+Same `query` message. `result.info` is the view's summary (absent for CPU views); `result.summary` carries only
+`durationMs`, `medianIntervalMs`, `gaps`, `capped` (its sample counts are 0). `partial` is also true when an event cap
+was hit. Row and `info` types: `host/protocol.ts`; one golden file per view: `golden/runtime-view.<view>.json`.
+Wrappers: `host/runtimeQueries.ts`. Meaning of the numbers: GC_ANALYSIS.md, UI_FREEZE.md.
+
+| view | rows / info | series | parameters |
+|---|---|---|---|
+| `gc.events` | `GcEvent` / `GcInfo` (totals, p50/p95/max pause, histogram) | `gc.size.{gen0,gen1,gen2,loh,poh}`, `gc.count.gen{0,1,2}`, `gc.timeInGc` | `range`, `sort: pause` |
+| `alloc.types` | `AllocTypeRow` / `AllocInfo` | `alloc.rate` | `range`, `threads`, `filter` (type) |
+| `alloc.callsites` | `AllocSiteRow` (with stack) / `AllocInfo` | `alloc.rate` | `range`, `threads` |
+| `alloc.large` | `LargeAllocRow` / `AllocInfo` | `alloc.rate` | `range`, `threads` |
+| `exceptions.group` / `.list` | `ExceptionGroupRow` / `ExceptionRow`; `ExceptionInfo` | `exceptions` | `range`, `threads`, `filter` (type) |
+| `locks.list` | `LockRow` (by call site) / `LockInfo` (per thread) | | `range`, `threads` |
+| `threads.list` | `ThreadListRow` / `PoolInfo` (starvation) | `pool.threads`, `pool.active`, `pool.queue` | `range`, `threads` |
+| `startup.summary` | `JitRow` (≤ 50 slowest) / `StartupInfo` | | |
+| `counters.list` | `CounterRow` | | `range` |
+| `counters.series` | none | one per name | `filter` = 1–16 counter names, comma separated; `range`, `points` |
+| `ui.freezes` | `FreezeRow` / `FreezeInfo` | | `range`, `threads` (default: UI threads), `thresholdMs` (≥ 50) |
+| `timeline.series` | none | `cpu.ui`, `cpu.pool`, `cpu.other` (running samples/s), `cpu`, `workingSet`, `gcHeap`, `gcCommitted`, `threads` (pool), `allocRate`, `exceptions`, `contentions` | `range`, `threads` (cpu.* only), `points` |
+| `timeline.markers` | `MarkerRow`: `gc` (pauses), `exception`, `contention`, `freeze`, `bookmark`, `snapshot` | | `range`, paging |
+
+All series of one answer share `t` (bucket start, ms). `v` is the largest value in the bucket; level series also have
+`min`; `null` = no data. Rate series are sums per bucket ÷ bucket width.
+
+**Session markers.** The IDE may write `<session>/markers.json`: `[{ "kind": "bookmark"|"snapshot", "startMs",
+"durationMs", "count": 1, "label" }]`. `timeline.markers` includes them.
 
 ### symbols.resolve  [built]
 `{ sessionId, sessionsDir, workspaceKey, methodIds /* ≤ 200 */, outputDirs|null, userModules|null } → { methods: Method[] }`

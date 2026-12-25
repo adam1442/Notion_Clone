@@ -156,3 +156,53 @@ The budget test also passed on Windows CI; its number was not printed there.
 * Analysis of one session blocks queries for other sessions (one lock).
 * Traces above ~100 MB were not measured; only the free-RAM and free-disk checks protect them. Samples cap at 8 M.
 * NuGet packages count as user code unless `userModules` is passed.
+
+## Agent 04 — runtime events analysis (`agent/profiler-04-runtime-events`)
+
+### Done
+`ProfilerHost.Core/Analysis/Events/` (GC, allocations, exceptions, lock contention, threads and pool starvation,
+startup/JIT, counters, UI freeze detector, master timeline) behind 14 `query` views; `cache/events.kev`; TypeScript
+types and `RuntimeQueries`; golden file per view; docs `GC_ANALYSIS.md`, `UI_FREEZE.md`. No UI.
+
+### Decisions
+| Decision | Why |
+|---|---|
+| One pipeline: the `TraceLog` loop also feeds `EventsBuilder`; the existing second streaming pass also collects JIT, loader and counter events | No third pass; event stacks go into the same trie as samples. |
+| Own GC state machine, fed by event **id** and field name | Ids are stable across versions; testable without a trace. |
+| Suspend/restart paired **per thread** | The sample profiler suspends the runtime every ~1.3 ms; its restart closed GC suspensions (found: pauses of 0). |
+| `GCHeapStats` goes to the GC that just ended | It is logged after `GCEnd` for blocking GCs. |
+| `timeline.series` moved to `RuntimeViews` (adds 8 series; `cpu.*` keep their meaning) | One aligned grid. `CpuViews` still answers it in unit tests but the service no longer routes there. |
+| `result.info` + `Series.min` are omitted when null | CPU goldens unchanged. |
+| `startup`/`full` profiles add keyword CompilationDiagnostic | R2R methods raise no method-load event; without it the share read as 0. |
+
+### Measured
+| What | Linux sandbox (2 CPUs) | Windows CI | Budget |
+|---|---|---|---|
+| First query of a 30 s `SampleStorm` trace (builds both caches) | 1.6–2.4 s | 1.1 s | |
+| Each runtime view from cache, same trace | ≤ 16 ms | ≤ 6 ms | 100 ms |
+| Exception storm: 120 300 thrown, 46 MB trace: analyze / peak | 2.1 s / 164 MB | 1.4 s / 149 MB | 400 MB |
+| Same, slowest view (100 000 exceptions) | 40 ms | 23 ms | 100 ms |
+| `events.kev`: storm sample / exception storm | 70 KB / 2.7 MB | 68 KB / 2.7 MB | |
+| `serve` host: after hello / after capture / peak during analyze / 5 s after queries | 37 / 93 / 202 / **100 MB** | not measured | idle 60 MB: **exceeded** |
+| Views over the protocol, first call (cold JIT) | 4–41 ms | | |
+
+Cache build memory is inside the analysis peak above; it was not measured separately. Capture memory: see Agent 02.
+
+Accuracy: `LeakItem` allocation estimate −3.7…+5.6 %; GC pause sum vs `GC.GetTotalPauseDuration()` within 6 %
+(2.0/1.9, 2.2/2.1, 4.2/4.0, 3.7/3.6 ms); 800 ms WPF freeze measured 805 ms.
+
+### Verified / unverified
+* ✅ CI `ci-check` run 51857809291 (commit `22f5077`), Windows job: 159/159 host tests including the real WPF app:
+  blocking = one `sleep`/high freeze on `Handlers.OnClickBlocking`, healthy = no freeze. Lint, Linux and desktop preview jobs green too.
+* ✅ Sandbox: host tests, `tsc --noEmit`, `tests/profiler` + registry golden, plugin and case checks.
+* ⏭ Unverified: a real Windows desktop; WPF apps with real input; WinForms freezes; `syncIo`, `lock` and `gc`
+  freeze kinds on real traces (hand-made samples only); background/foreground GC on a real trace (hand-made only);
+  Server GC; .NET 6, 9 and 11; x86 targets (`AllocationSampled` with 4-byte pointers is unit-tested only).
+
+### Open problems and ideas
+* Idle host memory is still above budget (~93 MB already after a capture, ~100 MB after queries).
+* Committed memory and fragmentation: per-GC fragmentation only; committed is the 1 s counter.
+* Thread names are not in the runtime events. Lock owner is only what `ContentionStart` reports.
+* Freeze detection re-reads all samples on each `ui.freezes` / `timeline.markers` call (≤ 16 ms here; cache it if
+  multi-million-sample traces need it).
+* The `memory` profile has no sample profiler, so threads and freezes are empty: the UI must say why.
