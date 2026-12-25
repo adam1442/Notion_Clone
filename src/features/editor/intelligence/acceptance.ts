@@ -27,6 +27,11 @@ export interface ItemState {
   /** Resolve result was already folded into the Monaco item (so Monaco's own insertion is final). */
   baked: boolean;
   plan: Plan | null;
+  /**
+   * Finishing baked into the item when it was *listed*, before any signature is known. Roslyn only sends signatures through
+   * `completionItem/resolve`, which is slow for framework / package symbols (XML documentation), so it can not be waited for.
+   */
+  provisional: Plan | null;
   complex: ComplexEdit | null;
   info: SymbolInfo | null;
   typeParams: string[];
@@ -85,15 +90,110 @@ export function applyResolved(monaco: typeof M, st: ItemState, item: M.languages
   }
   if (st.cls !== 'other' && !st.deferred && !st.snippetItem) {
     const c = st.getCtx();
-    st.plan = c ? planFinish({ cls: st.cls, name: st.name, genericHint: st.genericHint, info: st.info, typeParams: st.typeParams, ctx: c.ctx, after: c.after, settings: intel() }) : null;
+    st.plan = c ? finalPlan(st, c) : null;
     if (st.plan) {
       item.insertText = escapeSnippet(st.name) + st.plan.suffix;
       item.insertTextRules = (item.insertTextRules ?? 0) | rules.InsertAsSnippet;
+    } else if (st.provisional) {
+      // The signature shows nothing should be added after all (e.g. a `void` method group).
+      item.insertText = st.name;
+      item.insertTextRules = (item.insertTextRules ?? 0) & ~rules.InsertAsSnippet;
     }
     st.baked = true;
     return;
   }
   st.baked = !st.deferred;
+}
+
+function finalPlan(st: ItemState, c: { ctx: CaretContext; after: string }): Plan | null {
+  return planFinish({ cls: st.cls, name: st.name, genericHint: st.genericHint, info: st.info, typeParams: st.typeParams, ctx: c.ctx, after: c.after, settings: intel() });
+}
+
+/** Adds `()` / `<>` to a freshly listed item so that accepting it never depends on how fast the server resolves it. */
+export function applyProvisional(monaco: typeof M, st: ItemState, item: M.languages.CompletionItem): void {
+  if (st.cls === 'other' || st.deferred || st.snippetItem) return;
+  const c = st.getCtx();
+  // After `+=` / `-=` a method name is nearly always an event handler (method group): wait for the signature there.
+  if (!c || /[+-]=\s*(?:[\p{L}\p{N}_]+\??\.)*$/u.test(c.ctx.prefix)) return;
+  st.provisional = finalPlan(st, c);
+  if (!st.provisional) return;
+  item.insertText = escapeSnippet(st.name) + st.provisional.suffix;
+  item.insertTextRules = (item.insertTextRules ?? 0) | monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet;
+}
+
+/** Text a finishing suffix leaves in the document, and where its caret lands. */
+export function renderSuffix(suffix: string): { text: string; caret: number } {
+  const stop = suffix.indexOf('$1') >= 0 ? '$1' : '$0';
+  const at = suffix.indexOf(stop);
+  const text = suffix.replace(/\$\d/g, '');
+  return { text, caret: at < 0 ? text.length : suffix.slice(0, at).replace(/\$\d/g, '').length };
+}
+
+/** Column (1-based) of the `)` closing the `(` at index `open` of `line`, ignoring strings and characters; 0 if absent. */
+export function closingParenColumn(line: string, open: number): number {
+  let depth = 0;
+  let quote = '';
+  for (let i = open; i < line.length; i++) {
+    const c = line[i];
+    if (quote) {
+      if (c === '\\') i++;
+      else if (c === quote) quote = '';
+    } else if (c === '"' || c === "'") quote = c;
+    else if (c === '(') depth++;
+    else if (c === ')' && --depth === 0) return i + 1;
+  }
+  return 0;
+}
+
+/**
+ * Called right after Monaco inserted a provisional `name()`. Remembers where it went (a `using` may be added above later) and
+ * returns the function that corrects it once the signature is known: caret behind `()` for parameterless calls, `;`, `<>`.
+ */
+export function anchorProvisional(ed: M.editor.ICodeEditor, st: ItemState): (() => boolean) | null {
+  const model = ed.getModel();
+  const pos = ed.getPosition();
+  if (!model || model !== st.model || !pos || !st.provisional) return null;
+  const before = renderSuffix(st.provisional.suffix);
+  const startColumn = pos.column - before.caret - st.name.length;
+  if (startColumn < 1) return null;
+  const range = { startLineNumber: pos.lineNumber, startColumn, endLineNumber: pos.lineNumber, endColumn: startColumn + st.name.length + before.text.length };
+  if (model.getValueInRange(range) !== st.name + before.text) return null;
+  // NeverGrowsWhenTypingAtEdges (1): the anchor keeps covering exactly what was inserted.
+  const anchor = ed.createDecorationsCollection([{ range, options: { stickiness: 1 } }]);
+
+  /** Returns true when the caret was moved out of the parentheses. */
+  return () => {
+    const at = anchor.getRange(0);
+    anchor.clear();
+    const caret = ed.getPosition();
+    const c = st.getCtx();
+    if (!at || !caret || !c || ed.getModel() !== model) return false;
+    const plan = finalPlan(st, c);
+    st.plan = plan;
+    if (plan?.suffix === st.provisional?.suffix) return false;
+    const after = renderSuffix(plan?.suffix ?? '');
+    const suffixStart = at.startColumn + st.name.length;
+    const untouched = model.getValueInRange(at) === st.name + before.text && caret.lineNumber === at.startLineNumber && caret.column === suffixStart + before.caret;
+    if (untouched) {
+      const suffixRange = { startLineNumber: at.startLineNumber, startColumn: suffixStart, endLineNumber: at.startLineNumber, endColumn: at.endColumn };
+      ed.setSelection(suffixRange);
+      const snip = plan ? snippetsOf(ed) : null;
+      if (snip) snip.insert(plan!.suffix, { overwriteBefore: 0, overwriteAfter: 0, adjustWhitespace: false, undoStopBefore: false });
+      else {
+        ed.executeEdits('kk.completion.refine', [{ range: suffixRange, text: after.text }]);
+        ed.setPosition({ lineNumber: at.startLineNumber, column: suffixStart + after.caret });
+      }
+      return !plan?.insideParens;
+    }
+    // Arguments are already being typed: the only safe late addition is the `;` behind the closing parenthesis.
+    if (!plan?.suffix.endsWith(';')) return false;
+    const line = model.getLineContent(at.startLineNumber);
+    if (!line.startsWith(st.name + '(', at.startColumn - 1)) return false;
+    const close = closingParenColumn(line, suffixStart - 1);
+    if (!close || line.slice(close).trim() || (caret.lineNumber === at.startLineNumber && caret.column > close)) return false;
+    ed.executeEdits('kk.completion.semicolon', [{ range: { startLineNumber: at.startLineNumber, startColumn: close + 1, endLineNumber: at.startLineNumber, endColumn: close + 1 }, text: ';' }]);
+    return false;
+  };
 }
 
 const snippetsOf = (ed: M.editor.ICodeEditor): SnippetController | null => ed.getContribution<M.editor.IEditorContribution & SnippetController>('snippetController2');

@@ -4,7 +4,7 @@ import { coreToken, fromLspRange, fromLspRangeIn, guard, textDocument, toLspPos,
 import { completionKind } from './kinds';
 import { combine, type Adapter } from './context';
 import type { CompletionItem, CompletionList, Command, TextEdit } from '../types';
-import { applyResolved, buildCtx, finishAfterAccept, type ItemState } from '@/features/editor/intelligence/acceptance';
+import { anchorProvisional, applyProvisional, applyResolved, buildCtx, finishAfterAccept, type ItemState } from '@/features/editor/intelligence/acceptance';
 import { bareName, classifyKind, labelIsGeneric, commitCharsFor } from '@/features/editor/intelligence/completionPlan';
 import { COMPLEX_EDIT_COMMAND, parseComplexEdit } from '@/features/editor/intelligence/complexEdit';
 import { intel } from '@/features/editor/intelligence/settings';
@@ -74,15 +74,33 @@ export const completionAdapter: Adapter = ({ monaco, client, languages, settings
     const st = states.get(item);
     const ed = st && editorFor(st.model);
     if (!st || !ed) return;
+    const triggerHints = (): void => {
+      if (st.plan?.insideParens && ed.getOption(monaco.editor.EditorOption.parameterHints).enabled) ed.trigger('kk.completion', 'editor.action.triggerParameterHints', {});
+    };
     const done = (): void => {
       if (st.plan) trackCompletionClosers(ed, st.plan.suffix);
       // A constructor (or a call whose signature never arrived) may take no arguments after all.
       if (st.plan?.insideParens && (st.cls === 'type' || !st.info?.known)) void leaveEmptyParens(ed, st.model);
-      if (st.plan?.insideParens && ed.getOption(monaco.editor.EditorOption.parameterHints).enabled) ed.trigger('kk.completion', 'editor.action.triggerParameterHints', {});
+      triggerHints();
       if (st.serverCommand) void runLspCommand(monaco, client, st.serverCommand);
     };
     if (st.baked) return done();
     st.acceptedUnresolved = true;
+    if (st.provisional) {
+      // `()` is already in the document: behave as usual now and refine when the signature arrives.
+      st.plan = st.provisional;
+      const refine = anchorProvisional(ed, st);
+      trackCompletionClosers(ed, st.plan.suffix);
+      triggerHints();
+      void ensureResolved(item).then(() => {
+        const moved = refine?.();
+        if (st.plan !== st.provisional && st.plan?.suffix.includes(';')) trackCompletionClosers(ed, st.plan.suffix);
+        if (moved) ed.trigger('kk.completion', 'closeParameterHints', {});
+        else if (st.plan?.insideParens && (st.cls === 'type' || !st.info?.known)) void leaveEmptyParens(ed, st.model);
+        if (st.serverCommand) void runLspCommand(monaco, client, st.serverCommand);
+      });
+      return;
+    }
     const line = st.model.getLineContent(ed.getPosition()?.lineNumber ?? 1);
     void ensureResolved(item).then(() => {
       finishAfterAccept(ed, st, line);
@@ -171,9 +189,10 @@ export const completionAdapter: Adapter = ({ monaco, client, languages, settings
           (item.command as { arguments: unknown[] }).arguments = [item];
           states.set(item, {
             orig: it, model, cls: isSnippet ? 'other' : cls, name: text, genericHint: labelIsGeneric(it.label), deferred, snippetItem: isSnippet,
-            wordStart, getCtx, acceptedUnresolved: false, baked: false, plan: null, complex: null, info: null, typeParams: [],
+            wordStart, getCtx, acceptedUnresolved: false, baked: false, plan: null, provisional: null, complex: null, info: null, typeParams: [],
             serverCommand: it.command && it.command.command !== COMPLEX_EDIT_COMMAND ? it.command : undefined,
           });
+          applyProvisional(monaco, states.get(item)!, item);
         }
         suggestions.push(item);
       }

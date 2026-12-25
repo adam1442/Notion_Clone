@@ -159,7 +159,7 @@ export interface Plan {
 }
 
 const wordAfterCaret = /^[\p{L}\p{N}_]/u;
-const afterNew = (prefix: string): boolean => /(?:^|[^\p{L}\p{N}_.])new\s+$/u.test(prefix);
+const afterNew = (prefix: string): boolean => /(?:^|[^\p{L}\p{N}_.])new\s+(?:[\p{L}\p{N}_]+(?:\.|::))*$/u.test(prefix);
 
 /**
  * Decides what to append after an accepted completion. Pure: depends only on metadata + caret context.
@@ -183,7 +183,7 @@ export function planFinish(i: PlanInput): Plan | null {
     const wantGen = generic && settings.autoGenerics && !hasAngle;
     const wantParen = isNew && settings.autoParens && !hasParen;
     if (!wantGen && !wantParen) return null;
-    const thrown = wantParen && statementEnd && /^\s*throw\s+new\s+$/.test(ctx.prefix) ? ';' : '';
+    const thrown = wantParen && statementEnd && /^\s*throw\s+new\s+(?:\w+(?:\.|::))*$/.test(ctx.prefix) ? ';' : '';
     return { suffix: `${wantGen ? '<$1>' : ''}${wantParen ? '($0)' : ''}${thrown}`, insideParens: wantParen && !wantGen };
   }
 
