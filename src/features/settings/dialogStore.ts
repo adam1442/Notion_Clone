@@ -6,6 +6,8 @@ interface DialogState {
   page: string[];
   focusKey?: string;
   query: string;
+  /** Bumped on every open request, so an already open window comes to the front. */
+  seq: number;
   show(page: string[], focusKey?: string, query?: string): void;
   close(): void;
 }
@@ -14,7 +16,8 @@ export const useSettingsDialog = create<DialogState>((set) => ({
   open: false,
   page: ['Appearance & Behavior', 'Appearance'],
   query: '',
-  show: (page, focusKey, query = '') => set({ open: true, page, focusKey, query }),
+  seq: 0,
+  show: (page, focusKey, query = '') => set((s) => ({ open: true, page, focusKey, query, seq: s.seq + 1 })),
   close: () => set({ open: false, focusKey: undefined, query: '' }),
 }));
 

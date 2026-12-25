@@ -1,6 +1,7 @@
 import { getKeybindingLabel } from '@/actions/keymap/keymap';
 import { notify } from '@/state/notifications.store';
 import { markKeyboardInvocation, menuSeparator, showContextMenu, type MenuItem } from './menuStore';
+import { isElement, overlayDoc } from './overlayDoc';
 import { readClipboard, writeClipboard } from './clipboard';
 
 /**
@@ -14,8 +15,8 @@ const TEXT_INPUT_TYPES = new Set(['text', 'search', 'url', 'tel', 'email', 'pass
 type TextField = HTMLInputElement | HTMLTextAreaElement;
 
 function textField(t: Element): TextField | null {
-  if (t instanceof HTMLTextAreaElement) return t;
-  if (t instanceof HTMLInputElement && TEXT_INPUT_TYPES.has(t.type)) return t;
+  if (t.nodeName === 'TEXTAREA') return t as HTMLTextAreaElement;
+  if (t.nodeName === 'INPUT' && TEXT_INPUT_TYPES.has((t as HTMLInputElement).type)) return t as HTMLInputElement;
   return null;
 }
 
@@ -23,10 +24,10 @@ const label = (id: string, dflt: string): string => getKeybindingLabel(id) ?? df
 
 function selectedText(field: TextField | null): string {
   if (field) {
-    if (field instanceof HTMLInputElement && field.type === 'password') return '';
+    if (field.type === 'password') return '';
     return field.value.slice(field.selectionStart ?? 0, field.selectionEnd ?? 0);
   }
-  return window.getSelection()?.toString() ?? '';
+  return overlayDoc().getSelection()?.toString() ?? '';
 }
 
 export function buildEditMenu(el: HTMLElement): MenuItem[] {
@@ -39,13 +40,13 @@ export function buildEditMenu(el: HTMLElement): MenuItem[] {
     const text = await readClipboard();
     if (text !== null) {
       back();
-      if (!document.execCommand('insertText', false, text) && field) field.setRangeText(text, field.selectionStart ?? 0, field.selectionEnd ?? 0, 'end');
+      if (!overlayDoc().execCommand('insertText', false, text) && field) field.setRangeText(text, field.selectionStart ?? 0, field.selectionEnd ?? 0, 'end');
       return;
     }
     back();
     let ok = false;
     try {
-      ok = document.execCommand('paste');
+      ok = overlayDoc().execCommand('paste');
     } catch {
       ok = false;
     }
@@ -58,7 +59,7 @@ export function buildEditMenu(el: HTMLElement): MenuItem[] {
         void writeClipboard(sel).then((ok) => {
           if (!ok) return;
           back();
-          document.execCommand('delete');
+          overlayDoc().execCommand('delete');
         });
       },
     },
@@ -70,14 +71,14 @@ export function buildEditMenu(el: HTMLElement): MenuItem[] {
       run: () => {
         back();
         if (field) field.select();
-        else document.execCommand('selectAll');
+        else overlayDoc().execCommand('selectAll');
       },
     },
   ];
 }
 
 function onContextMenu(e: MouseEvent): void {
-  if (e.defaultPrevented || !(e.target instanceof Element)) return;
+  if (e.defaultPrevented || !isElement(e.target)) return;
   const t = e.target;
   if (t.closest('.monaco-editor, .xterm, .kk-native-menu')) return;
   const field = textField(t);
@@ -90,11 +91,11 @@ const isMenuKey = (e: KeyboardEvent): boolean => e.key === 'ContextMenu' || (e.s
 
 function onKeyDown(e: KeyboardEvent): void {
   if (e.defaultPrevented || !isMenuKey(e)) return;
-  const active = document.activeElement;
-  if (!(active instanceof HTMLElement) || active === document.body) return;
+  const active = overlayDoc().activeElement;
+  if (!isElement(active) || active === active.ownerDocument.body) return;
   if (active.closest('.monaco-editor, [data-menu-root]')) return; // Monaco has its own handling; open menus handle keys themselves
   const descendant = active.getAttribute('aria-activedescendant');
-  const target = (descendant ? document.getElementById(descendant) : null) ?? active;
+  const target = (descendant ? active.ownerDocument.getElementById(descendant) : null) ?? active;
   const r = target.getBoundingClientRect();
   const ev = new MouseEvent('contextmenu', {
     bubbles: true,
@@ -107,14 +108,15 @@ function onKeyDown(e: KeyboardEvent): void {
   const notHandled = target.dispatchEvent(ev);
   markKeyboardInvocation(false);
   if (!notHandled) e.preventDefault(); // some handler opened a menu: suppress the native one
-  else if (!(active instanceof HTMLInputElement || active instanceof HTMLTextAreaElement)) e.preventDefault();
+  else if (!(active.nodeName === 'INPUT' || active.nodeName === 'TEXTAREA')) e.preventDefault();
 }
 
-export function installMenuInput(): () => void {
-  window.addEventListener('contextmenu', onContextMenu);
-  window.addEventListener('keydown', onKeyDown);
+export function installMenuInput(doc: Document = document): () => void {
+  const win = doc.defaultView ?? window;
+  win.addEventListener('contextmenu', onContextMenu);
+  win.addEventListener('keydown', onKeyDown);
   return () => {
-    window.removeEventListener('contextmenu', onContextMenu);
-    window.removeEventListener('keydown', onKeyDown);
+    win.removeEventListener('contextmenu', onContextMenu);
+    win.removeEventListener('keydown', onKeyDown);
   };
 }

@@ -1,3 +1,4 @@
+import { overlayDoc } from '@/ui/overlayDoc';
 import { useEffect, useMemo, useState } from 'react';
 import { platform } from '@/app/services';
 import { notify } from '@/state/notifications.store';
@@ -11,7 +12,7 @@ const TEMPLATE_OVERRIDES_KEY = 'templates.overrides';
 
 function download(name: string, text: string): void {
   const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
-  const a = document.createElement('a'); a.href = url; a.download = name; a.click();
+  const a = overlayDoc().createElement('a'); a.href = url; a.download = name; a.click();
   setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
 
@@ -32,7 +33,7 @@ export function LiveTemplatesPage() {
         <Button onClick={() => { setSelected('(new)'); setForm({ prefix: '', name: '', description: '', body: ['$0'] }); }}>New</Button>
         <Button onClick={() => download('kekenik-live-templates.json', JSON.stringify(user, null, 2))}>Export</Button>
         <Button onClick={() => {
-          const input = document.createElement('input'); input.type = 'file'; input.accept = '.json';
+          const input = overlayDoc().createElement('input'); input.type = 'file'; input.accept = '.json';
           input.onchange = () => void input.files?.[0]?.text().then((t) => {
             try {
               const list = JSON.parse(t) as LiveTemplate[];

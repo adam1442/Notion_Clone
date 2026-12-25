@@ -3,6 +3,11 @@ import { useSettings } from '@/state/settings.store';
 import { useWorkspace } from '@/state/workspace.store';
 import { notify } from '@/state/notifications.store';
 import { Dialog } from '@/ui/Dialog';
+import { Button } from '@/ui/Button';
+import { ChildWindow } from '@/ui/ChildWindow';
+import { UiIcon } from '@/ui/icons/UiIcon';
+import { overlayDoc } from '@/ui/overlayDoc';
+import { IS_NATIVE } from '@/shell/NativeTitleBar';
 import { IconButton } from '@/ui/IconButton';
 import { showMenuBelow } from '@/ui/menuStore';
 import { ErrorBoundary } from '@/ui/ErrorBoundary';
@@ -111,6 +116,7 @@ function Tree({ nodes, selected, expanded, onToggle, onSelect, visible }: { node
 
 export default function SettingsDialog() {
   const dlg = useSettingsDialog();
+  const [windowFailed, setWindowFailed] = useState(false);
   const appValues = useSettings((s) => s.appValues);
   const wsValues = useSettings((s) => s.workspaceValues);
   const powerSave = useSettings((s) => s.values['system.powerSave'] === true);
@@ -178,11 +184,11 @@ export default function SettingsDialog() {
     showMenuBelow(anchor, [
       { id: 'export', label: 'Export Settings…', run: () => {
         const url = URL.createObjectURL(new Blob([exportSettings()], { type: 'application/json' }));
-        const a = document.createElement('a'); a.href = url; a.download = 'kekenik-settings.json'; a.click();
+        const a = overlayDoc().createElement('a'); a.href = url; a.download = 'kekenik-settings.json'; a.click();
         setTimeout(() => URL.revokeObjectURL(url), 2000);
       } },
       { id: 'import', label: 'Import Settings…', run: () => {
-        const input = document.createElement('input'); input.type = 'file'; input.accept = '.json,application/json';
+        const input = overlayDoc().createElement('input'); input.type = 'file'; input.accept = '.json,application/json';
         input.onchange = () => void input.files?.[0]?.text().then((t) => {
           try { const r = importSettings(t); notify({ kind: 'success', title: 'Settings imported', message: `${r.applied} applied${r.skipped.length ? `, ${r.skipped.length} skipped` : ''}.` }); }
           catch (err) { notify({ kind: 'error', title: 'Import failed', message: err instanceof Error ? err.message : String(err) }); }
@@ -198,32 +204,66 @@ export default function SettingsDialog() {
   if (!dlg.open) return null;
   const select = (n: PageNode): void => { useSettingsDialog.getState().show(n.path); };
 
-  return (
-    <Dialog
-      open
-      title="Settings"
-      width={1020}
-      onClose={dlg.close}
-      buttons={[
+  const buttons = [
         { id: 'cancel', label: 'Cancel', onClick: dlg.close },
         { id: 'apply', label: 'Apply', disabled: !dirty || Object.keys(errors).length > 0, onClick: () => void apply() },
         { id: 'ok', label: 'OK', primary: true, disabled: Object.keys(errors).length > 0, onClick: ok },
-      ]}
-    >
-      <DraftContext.Provider value={api}>
-        <div className="st-root" onKeyDown={(e) => { if (e.key === 'Enter' && (e.target as HTMLElement).matches('input[type=search]')) e.preventDefault(); }}>
-          <aside className="st-side">
-            <div className="st-search">
-              <input className="input" type="search" autoFocus aria-label="Search settings" placeholder="Search settings" value={query} onChange={(e) => setQuery(e.target.value)} />
-              <IconButton icon="more-v" title="Export, import, reset" size="sm" onClick={(e) => menu(e.currentTarget)} />
+  ];
+  const content = (
+    <DraftContext.Provider value={api}>
+      <div className="st-root" onKeyDown={(e) => { if (e.key === 'Enter' && (e.target as HTMLElement).matches('input[type=search]')) e.preventDefault(); }}>
+        <aside className="st-side">
+          <div className="st-search">
+            <input className="input" type="search" autoFocus aria-label="Search settings" placeholder="Search settings" value={query} onChange={(e) => setQuery(e.target.value)} />
+            <IconButton icon="more-v" title="Export, import, reset" size="sm" onClick={(e) => menu(e.currentTarget)} />
+          </div>
+          <Tree nodes={tree} selected={selectedId} expanded={expanded} visible={visible} onSelect={select} onToggle={(id) => setExpanded((p) => { const n = new Set(p); if (n.has(id)) n.delete(id); else n.add(id); return n; })} />
+        </aside>
+        <main className="st-main" key={tokens.length ? 'search' : selectedId}>
+          {tokens.length ? <SearchResults tokens={tokens} query={query} onOpen={(p) => { setQuery(''); useSettingsDialog.getState().show(p); }} /> : <PageView path={dlg.page} />}
+        </main>
+      </div>
+    </DraftContext.Provider>
+  );
+
+  if (!IS_NATIVE || windowFailed) {
+    return (
+      <Dialog open title="Settings" width={1020} onClose={dlg.close} buttons={buttons}>
+        {content}
+      </Dialog>
+    );
+  }
+
+  return (
+    <ChildWindow name="settings" title="Settings – Kekenik Code" width={1040} height={720} focusKey={dlg.seq} onClose={dlg.close} onFail={() => setWindowFailed(true)}>
+      {(win) => (
+        <div
+          className="stw"
+          onKeyDown={(e) => {
+            if (e.key === 'Escape' && !e.defaultPrevented) { e.preventDefault(); dlg.close(); }
+          }}
+        >
+          <header
+            className="stw-title"
+            onMouseDown={(e) => {
+              if (e.button !== 0 || (e.target as HTMLElement).closest('button')) return;
+              if (e.detail === 2) win.toggleMaximize();
+              else win.startDragging();
+            }}
+          >
+            <span className="stw-name">Settings</span>
+            <div className="winctl-group">
+              <button className="winctl" aria-label="Minimize" onClick={win.minimize}><UiIcon name="minus" size={16} strokeWidth={1.4} /></button>
+              <button className="winctl" aria-label={win.maximized ? 'Restore' : 'Maximize'} onClick={win.toggleMaximize}><UiIcon name={win.maximized ? 'restore' : 'maximize'} size={14} strokeWidth={1.4} /></button>
+              <button className="winctl winctl-close" aria-label="Close" onClick={dlg.close}><UiIcon name="close" size={16} strokeWidth={1.4} /></button>
             </div>
-            <Tree nodes={tree} selected={selectedId} expanded={expanded} visible={visible} onSelect={select} onToggle={(id) => setExpanded((p) => { const n = new Set(p); if (n.has(id)) n.delete(id); else n.add(id); return n; })} />
-          </aside>
-          <main className="st-main" key={tokens.length ? 'search' : selectedId}>
-            {tokens.length ? <SearchResults tokens={tokens} query={query} onOpen={(p) => { setQuery(''); useSettingsDialog.getState().show(p); }} /> : <PageView path={dlg.page} />}
-          </main>
+          </header>
+          <div className="stw-body">{content}</div>
+          <footer className="stw-footer">
+            {buttons.map((b) => <Button key={b.id} variant={b.primary ? 'primary' : 'default'} disabled={b.disabled} onClick={b.onClick}>{b.label}</Button>)}
+          </footer>
         </div>
-      </DraftContext.Provider>
-    </Dialog>
+      )}
+    </ChildWindow>
   );
 }

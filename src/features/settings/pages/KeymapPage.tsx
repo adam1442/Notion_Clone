@@ -1,3 +1,4 @@
+import { overlayDoc } from '@/ui/overlayDoc';
 import { useMemo, useState } from 'react';
 import { listActions } from '@/actions/registry';
 import { KEYMAP_SCHEMES, type KeymapScheme } from '@/actions/types';
@@ -11,7 +12,7 @@ import { KeyCapture } from '../SettingsForm';
 
 function download(name: string, text: string): void {
   const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
-  const a = document.createElement('a');
+  const a = overlayDoc().createElement('a');
   a.href = url; a.download = name; a.click();
   setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
@@ -46,7 +47,7 @@ export default function KeymapPage() {
         <input className="input" style={{ flex: 1, minWidth: 140 }} type="search" aria-label="Filter actions" placeholder="Search actions or shortcuts" value={q} onChange={(e) => setQ(e.target.value)} />
         <Button onClick={() => download('kekenik-keymap.json', JSON.stringify(exportKeymap(), null, 2))}>Export</Button>
         <Button onClick={() => {
-          const input = document.createElement('input'); input.type = 'file'; input.accept = '.json';
+          const input = overlayDoc().createElement('input'); input.type = 'file'; input.accept = '.json';
           input.onchange = () => void input.files?.[0]?.text().then((t) => {
             try { const f = JSON.parse(t) as KeymapFile; if (f.version !== 1) throw new Error('Unsupported keymap file version'); useKeymap.getState().importFile(f); notify({ kind: 'success', title: 'Keymap imported' }); }
             catch (err) { notify({ kind: 'error', title: 'Import failed', message: err instanceof Error ? err.message : String(err) }); }

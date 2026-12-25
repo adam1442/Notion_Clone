@@ -4,6 +4,7 @@ import { MainToolbar } from '@/shell/MainToolbar';
 import { IS_NATIVE, NativeTitleBar } from '@/shell/NativeTitleBar';
 import { IslandLayout } from '@/shell/IslandLayout';
 import { StatusBar } from '@/shell/StatusBar';
+import { badgeFor } from '@/shell/toolbarWidgets';
 import { useSettings } from '@/state/settings.store';
 import { ContextMenuHost } from '@/ui/ContextMenu';
 import { SpriteSheet } from '@/ui/icons/FileIcon';
@@ -34,6 +35,14 @@ export default function App() {
   const reduceMotion = useSettings((s) => s.reduceMotion);
   const ready = useBoot((s) => s.ready);
   const noWorkspace = useWorkspace((s) => s.kind === 'none');
+  const projectName = useWorkspace((s) => s.name);
+
+  // Rider-style tint: the chrome takes the colour of the project badge.
+  useEffect(() => {
+    const style = document.documentElement.style;
+    if (noWorkspace) style.removeProperty('--project-color');
+    else style.setProperty('--project-color', badgeFor(projectName || 'KC').color);
+  }, [noWorkspace, projectName]);
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;

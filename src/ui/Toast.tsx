@@ -1,4 +1,6 @@
 import { suppressNotification, useNotifications, type NotificationKind } from '@/state/notifications.store';
+import { createPortal } from 'react-dom';
+import { useOverlayDoc } from './overlayDoc';
 import { UiIcon, type UiIconName } from './icons/UiIcon';
 
 const ICON: Record<NotificationKind, UiIconName> = { info: 'info', success: 'success', warning: 'warning', error: 'error' };
@@ -6,8 +8,9 @@ const ICON: Record<NotificationKind, UiIconName> = { info: 'info', success: 'suc
 export function ToastHost() {
   const items = useNotifications((s) => s.items);
   const dismiss = useNotifications((s) => s.dismiss);
+  const doc = useOverlayDoc((s) => s.doc);
   if (items.length === 0) return null;
-  return (
+  return createPortal(
     <div className="toast-host" role="status" aria-live="polite">
       {items.map((n) => (
         <div key={n.id} className="toast" data-kind={n.kind}>
@@ -38,6 +41,7 @@ export function ToastHost() {
           </button>
         </div>
       ))}
-    </div>
+    </div>,
+    doc.body,
   );
 }

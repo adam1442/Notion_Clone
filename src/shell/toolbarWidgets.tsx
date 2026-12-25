@@ -9,7 +9,7 @@ import { UiIcon } from '@/ui/icons/UiIcon';
 
 const BADGE_COLORS = ['#9B59E8', '#E8743B', '#3C8DEB', '#2FA86B', '#D6477B', '#C79A1F'];
 
-function badgeFor(name: string): { letters: string; color: string } {
+export function badgeFor(name: string): { letters: string; color: string } {
   const letters = (name.match(/[\p{L}\p{N}]/gu)?.slice(0, 2).join('') ?? '?').toUpperCase();
   let h = 0;
   for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
