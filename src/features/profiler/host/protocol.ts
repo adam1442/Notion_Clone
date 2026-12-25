@@ -69,12 +69,21 @@ export type TimeKind = 'wall' | 'cpu';
 /** `all` = every sample (wall-clock estimate); `running` = samples in managed code only (a CPU-like estimate). */
 export type SampleFilter = 'all' | 'running';
 export type CpuView = 'cpu.hotspots' | 'cpu.calltree' | 'cpu.callers' | 'cpu.callees' | 'cpu.flame' | 'cpu.threads' | 'cpu.lines' | 'timeline.series';
+/** Views over runtime events (PROTOCOL.md ▸ Runtime views). */
+export type RuntimeView =
+  | 'gc.events' | 'alloc.types' | 'alloc.callsites' | 'alloc.large' | 'exceptions.group' | 'exceptions.list' | 'locks.list'
+  | 'threads.list' | 'startup.summary' | 'counters.list' | 'counters.series' | 'ui.freezes' | 'timeline.series' | 'timeline.markers';
+export type QueryView = CpuView | RuntimeView;
 export interface TimeRange { fromMs: number; toMs: number }
 export interface QueryParams {
-  view: CpuView; sessionId: string; sessionsDir: string; workspaceKey: string; range: TimeRange | null; threads: number[] | null;
-  mode: string | null; sort: { key: 'exclusive' | 'inclusive' | 'name'; desc: boolean } | null; offset: number; limit: number; filter: string | null; parentId: number | null;
+  view: QueryView; sessionId: string; sessionsDir: string; workspaceKey: string; range: TimeRange | null; threads: number[] | null;
+  mode: string | null; sort: { key: 'exclusive' | 'inclusive' | 'name' | 'pause'; desc: boolean } | null; offset: number; limit: number; filter: string | null; parentId: number | null;
   samples: SampleFilter | null; includeIdle: boolean; myCodeOnly: boolean; collapseExternal: boolean; userModules: string[] | null; outputDirs: string[] | null;
   module: string | null; namespacePrefix: string | null;
+  /** Buckets of a time series (null = 1 000, ≤ 2 000). */
+  points: number | null;
+  /** `ui.freezes` only (null = 100 ms). */
+  thresholdMs: number | null;
 }
 export interface Method { methodId: number; name: string; typeName: string; namespace: string; module: string; token: number | null; isUserCode: boolean; file: string | null; line: number | null; rawName: string; isGenerated: boolean; sourceHint: string | null }
 export interface HotSpotRow { id: number; methodId: number; method: Method; inclusiveSamples: number; exclusiveSamples: number; inclusiveMs: number; exclusiveMs: number; timeKind: TimeKind; waitSamples: number; nativeSamples: number; percentOfTotal: number; percentSelf: number }
@@ -84,8 +93,45 @@ export interface ThreadRow { threadId: number; role: string; isUi: boolean; uiCo
 export interface LineRow { file: string | null; line: number | null; samples: number; ms: number; percentOfMethod: number }
 export interface Series { id: string; unit: string; label: string; estimate: boolean; t: number[]; v: (number | null)[] }
 export interface CpuSummary { samples: SampleFilter; totalMs: number; totalSamples: number; runningSamples: number; waitingSamples: number; nativeSamples: number; idleSamplesHidden: number; truncatedStacks: number; medianIntervalMs: number; durationMs: number; gaps: TimeRange[]; capped: boolean }
-export interface QueryResult<Row = unknown> { view: CpuView; total: number; offset: number; rows: Row[]; series: Series[] | null; timeKind: TimeKind; lostEvents: number; partial: boolean; summary: CpuSummary }
+export interface QueryResult<Row = unknown> { view: QueryView; total: number; offset: number; rows: Row[]; series: Series[] | null; timeKind: TimeKind; lostEvents: number; partial: boolean; summary: CpuSummary }
 export interface AnalyzeResult { summary: Session }
+
+/** `v` is the largest value of a bucket; `min` (level series only) the smallest. */
+export interface LevelSeries extends Series { min?: (number | null)[] }
+export interface RuntimeResult<Row, Info = undefined> extends Omit<QueryResult<Row>, 'series'> { series: LevelSeries[] | null; info?: Info }
+
+export interface GcEvent {
+  index: number; generation: number; reason: string; type: 'blocking' | 'background' | 'foreground'; startMs: number;
+  /** GC start → end. A background GC runs mostly beside the app: this is not the pause. */
+  durationMs: number;
+  /** Time the app's threads were stopped. */
+  pauseMs: number;
+  compacting: boolean | null; promotedBytes: number | null; heapBeforeBytes: number | null; heapAfterBytes: number | null;
+  /** Gen0, gen1, gen2, LOH, POH. */
+  sizeBefore: number[] | null; sizeAfter: number[] | null; fragmentation: number[] | null;
+}
+export interface PauseBucket { fromMs: number; toMs: number | null; count: number }
+export interface GcInfo { count: number; gen0: number; gen1: number; gen2: number; induced: number; totalPauseMs: number; p50PauseMs: number; p95PauseMs: number; maxPauseMs: number; timeInGcPercent: number; maxHeapBytes: number | null; committedBytes: number | null; pauseHistogram: PauseBucket[] }
+export interface AllocTypeRow { id: number; typeName: string; estimatedBytes: number; estimatedCount: number | null; samples: number; percent: number; estimate: boolean; topMethod: Method | null }
+export interface AllocSiteRow { id: number; method: Method | null; estimatedBytes: number; samples: number; percent: number; estimate: boolean; topType: string; stack: Method[] }
+export interface LargeAllocRow { id: number; timeMs: number; typeName: string; objectBytes: number; threadId: number; method: Method | null }
+export interface AllocInfo { source: 'allocationSampled' | 'allocationTick' | 'none'; estimate: boolean; estimatedBytes: number; samples: number; bytesPerSecond: number | null; capped: boolean }
+export interface ExceptionGroupRow { id: number; typeName: string; message: string; count: number; firstMs: number; lastMs: number; topMethod: Method | null; file: string | null; line: number | null }
+export interface ExceptionRow { id: number; timeMs: number; threadId: number; typeName: string; message: string; method: Method | null; file: string | null; line: number | null }
+export interface ExceptionInfo { total: number; listed: number; groups: number; firstChance: boolean; capped: boolean }
+export interface LockRow { id: number; contentions: number; totalWaitMs: number; maxWaitMs: number; method: Method | null; file: string | null; line: number | null; ownerThreadId: number | null; threads: number }
+export interface LockInfo { contentions: number; totalWaitMs: number; threads: { threadId: number; contentions: number; waitMs: number }[]; capped: boolean }
+export interface ThreadListRow { threadId: number; name: string | null; role: string; isUi: boolean; isThreadPool: boolean; startMs: number; endMs: number; samples: number; runningPercent: number; waitingPercent: number; nativePercent: number; lockWaitMs: number; exceptions: number }
+export interface Starvation { suspected: boolean; starvationAdjustments: number; blockingAdjustments: number; maxWorkerThreads: number | null; maxQueueLength: number | null; firstMs: number | null; reason: string }
+export interface PoolInfo { starvation: Starvation; threads: number }
+export interface JitRow { name: string; module: string; startMs: number; durationMs: number }
+export interface StartupInfo { timeToMainMs: number | null; jittedMethods: number; jitTotalMs: number | null; timedMethods: number; precompiledMethods: number | null; precompiledPercent: number | null; assembliesLoaded: number; assemblyLoadTotalMs: number | null; slowestAssemblies: { name: string; startMs: number; durationMs: number | null }[] }
+export interface CounterRow { name: string; displayName: string; unit: string; points: number; min: number | null; average: number | null; max: number | null; last: number | null }
+export type FreezeSeverity = 'janky' | 'freeze' | 'hang';
+export type FreezeKind = 'busy' | 'sleep' | 'syncOverAsync' | 'syncIo' | 'lock' | 'gc' | 'unknown';
+export interface FreezeRow { id: number; startMs: number; durationMs: number; resolutionMs: number; threadId: number; severity: FreezeSeverity; kind: FreezeKind; confidence: 'low' | 'medium' | 'high'; suspected: boolean; ongoing: boolean; culprit: Method | null; file: string | null; line: number | null; leaf: Method | null; stack: Method[]; samples: number; gcPauseMs: number; lockWaitMs: number }
+export interface FreezeInfo { thresholdMs: number; janky: number; freeze: number; hang: number; startupBusyMs: number; threads: number[] }
+export interface MarkerRow { kind: 'gc' | 'exception' | 'contention' | 'freeze' | 'bookmark' | 'snapshot'; startMs: number; durationMs: number; count: number; label: string }
 export interface AnalyzeProgressEvent { requestId: number; phase: 'converting' | 'readingMethods' | 'readingSamples' | 'writing'; percent: number | null; eventsRead: number }
 export interface SymbolsParams { sessionId: string; sessionsDir: string; workspaceKey: string; methodIds: number[]; outputDirs: string[] | null; userModules: string[] | null }
 export interface SymbolsResult { methods: Method[] }
@@ -133,7 +179,27 @@ export const PROTOCOL_KEYS = {
   sessionProgress: keys<SessionProgressEvent>()({ sessionId: 1, elapsedMs: 1, fileBytes: 1, lostEvents: 1 }),
   liveSample: keys<LiveSample>()({ subscriptionId: 1, tMs: 1, droppedSamples: 1, cpuPercent: 1, workingSetBytes: 1, gcHeapBytes: 1, allocBytesPerSec: 1, gen0: 1, gen1: 1, gen2: 1, exceptionsPerSec: 1, threadCount: 1, threadPoolQueue: 1, lockContentionsPerSec: 1, timeInGcPercent: 1 }),
   liveEnded: keys<LiveEndedEvent>()({ subscriptionId: 1, reason: 1 }),
-  queryParams: keys<QueryParams>()({ view: 1, sessionId: 1, sessionsDir: 1, workspaceKey: 1, range: 1, threads: 1, mode: 1, sort: 1, offset: 1, limit: 1, filter: 1, parentId: 1, samples: 1, includeIdle: 1, myCodeOnly: 1, collapseExternal: 1, userModules: 1, outputDirs: 1, module: 1, namespacePrefix: 1 }),
+  queryParams: keys<QueryParams>()({ view: 1, sessionId: 1, sessionsDir: 1, workspaceKey: 1, range: 1, threads: 1, mode: 1, sort: 1, offset: 1, limit: 1, filter: 1, parentId: 1, samples: 1, includeIdle: 1, myCodeOnly: 1, collapseExternal: 1, userModules: 1, outputDirs: 1, module: 1, namespacePrefix: 1, points: 1, thresholdMs: 1 }),
+  gcEvent: keys<GcEvent>()({ index: 1, generation: 1, reason: 1, type: 1, startMs: 1, durationMs: 1, pauseMs: 1, compacting: 1, promotedBytes: 1, heapBeforeBytes: 1, heapAfterBytes: 1, sizeBefore: 1, sizeAfter: 1, fragmentation: 1 }),
+  gcInfo: keys<GcInfo>()({ count: 1, gen0: 1, gen1: 1, gen2: 1, induced: 1, totalPauseMs: 1, p50PauseMs: 1, p95PauseMs: 1, maxPauseMs: 1, timeInGcPercent: 1, maxHeapBytes: 1, committedBytes: 1, pauseHistogram: 1 }),
+  allocTypeRow: keys<AllocTypeRow>()({ id: 1, typeName: 1, estimatedBytes: 1, estimatedCount: 1, samples: 1, percent: 1, estimate: 1, topMethod: 1 }),
+  allocSiteRow: keys<AllocSiteRow>()({ id: 1, method: 1, estimatedBytes: 1, samples: 1, percent: 1, estimate: 1, topType: 1, stack: 1 }),
+  largeAllocRow: keys<LargeAllocRow>()({ id: 1, timeMs: 1, typeName: 1, objectBytes: 1, threadId: 1, method: 1 }),
+  allocInfo: keys<AllocInfo>()({ source: 1, estimate: 1, estimatedBytes: 1, samples: 1, bytesPerSecond: 1, capped: 1 }),
+  exceptionGroupRow: keys<ExceptionGroupRow>()({ id: 1, typeName: 1, message: 1, count: 1, firstMs: 1, lastMs: 1, topMethod: 1, file: 1, line: 1 }),
+  exceptionRow: keys<ExceptionRow>()({ id: 1, timeMs: 1, threadId: 1, typeName: 1, message: 1, method: 1, file: 1, line: 1 }),
+  exceptionInfo: keys<ExceptionInfo>()({ total: 1, listed: 1, groups: 1, firstChance: 1, capped: 1 }),
+  lockRow: keys<LockRow>()({ id: 1, contentions: 1, totalWaitMs: 1, maxWaitMs: 1, method: 1, file: 1, line: 1, ownerThreadId: 1, threads: 1 }),
+  lockInfo: keys<LockInfo>()({ contentions: 1, totalWaitMs: 1, threads: 1, capped: 1 }),
+  threadListRow: keys<ThreadListRow>()({ threadId: 1, name: 1, role: 1, isUi: 1, isThreadPool: 1, startMs: 1, endMs: 1, samples: 1, runningPercent: 1, waitingPercent: 1, nativePercent: 1, lockWaitMs: 1, exceptions: 1 }),
+  poolInfo: keys<PoolInfo>()({ starvation: 1, threads: 1 }),
+  starvation: keys<Starvation>()({ suspected: 1, starvationAdjustments: 1, blockingAdjustments: 1, maxWorkerThreads: 1, maxQueueLength: 1, firstMs: 1, reason: 1 }),
+  jitRow: keys<JitRow>()({ name: 1, module: 1, startMs: 1, durationMs: 1 }),
+  startupInfo: keys<StartupInfo>()({ timeToMainMs: 1, jittedMethods: 1, jitTotalMs: 1, timedMethods: 1, precompiledMethods: 1, precompiledPercent: 1, assembliesLoaded: 1, assemblyLoadTotalMs: 1, slowestAssemblies: 1 }),
+  counterRow: keys<CounterRow>()({ name: 1, displayName: 1, unit: 1, points: 1, min: 1, average: 1, max: 1, last: 1 }),
+  freezeRow: keys<FreezeRow>()({ id: 1, startMs: 1, durationMs: 1, resolutionMs: 1, threadId: 1, severity: 1, kind: 1, confidence: 1, suspected: 1, ongoing: 1, culprit: 1, file: 1, line: 1, leaf: 1, stack: 1, samples: 1, gcPauseMs: 1, lockWaitMs: 1 }),
+  freezeInfo: keys<FreezeInfo>()({ thresholdMs: 1, janky: 1, freeze: 1, hang: 1, startupBusyMs: 1, threads: 1 }),
+  markerRow: keys<MarkerRow>()({ kind: 1, startMs: 1, durationMs: 1, count: 1, label: 1 }),
   queryResult: keys<QueryResult>()({ view: 1, total: 1, offset: 1, rows: 1, series: 1, timeKind: 1, lostEvents: 1, partial: 1, summary: 1 }),
   cpuSummary: keys<CpuSummary>()({ samples: 1, totalMs: 1, totalSamples: 1, runningSamples: 1, waitingSamples: 1, nativeSamples: 1, idleSamplesHidden: 1, truncatedStacks: 1, medianIntervalMs: 1, durationMs: 1, gaps: 1, capped: 1 }),
   method: keys<Method>()({ methodId: 1, name: 1, typeName: 1, namespace: 1, module: 1, token: 1, isUserCode: 1, file: 1, line: 1, rawName: 1, isGenerated: 1, sourceHint: 1 }),

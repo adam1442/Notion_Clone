@@ -34,7 +34,7 @@ public sealed record PoolInfo(Starvation Starvation, int Threads);
 
 public sealed record JitRow(string Name, string Module, double StartMs, double DurationMs);
 public sealed record StartupInfo(
-    double? TimeToMainMs, long JittedMethods, double? JitTotalMs, long TimedMethods, long PrecompiledMethods,
+    double? TimeToMainMs, long JittedMethods, double? JitTotalMs, long TimedMethods, long? PrecompiledMethods,
     double? PrecompiledPercent, int AssembliesLoaded, double? AssemblyLoadTotalMs, IReadOnlyList<AssemblyLoadInfo> SlowestAssemblies);
 
 public sealed record CounterRow(string Name, string DisplayName, string Unit, int Points, double? Min, double? Average, double? Max, double? Last);

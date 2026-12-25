@@ -70,7 +70,7 @@ export class CpuQueries {
   private query<Row>(view: CpuView, o: Options = {}): Promise<QueryResult<Row>> {
     const params: QueryParams = {
       view, ...this.ref, ...this.filter, mode: null, sort: null, offset: 0, limit: 0, filter: null, parentId: null,
-      myCodeOnly: false, module: null, namespacePrefix: null, ...o,
+      myCodeOnly: false, module: null, namespacePrefix: null, points: null, thresholdMs: null, ...o,
     };
     return this.share(JSON.stringify(params), (signal) => this.client.request('query', params, { signal, timeoutMs: ANALYSIS_TIMEOUT_MS }) as Promise<QueryResult<Row>>);
   }

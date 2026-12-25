@@ -267,7 +267,6 @@ public sealed class EventsBuilder
     public void MethodLoaded(double t, int thread, long methodId, bool jitted, string typeName, string method, long moduleId)
     {
         if (jitted) _h.JittedMethods++;
-        else _h.PrecompiledMethods++;
         // Which assembly a method is in is only known once the module events (rundown) have been read.
         if (method is "Main" or "<Main>$" && _mains.Count < 100) _mains.Add((t, moduleId));
         if (!jitted || !_jitting.Remove((thread, methodId), out var start)) return;
@@ -302,6 +301,9 @@ public sealed class EventsBuilder
                 break;
             }
     }
+
+    /// <summary>The runtime used ReadyToRun (precompiled) code for a method.</summary>
+    public void Precompiled() => _h.PrecompiledMethods++;
 
     public void AssemblyLoadStarted(double t, string name)
     {

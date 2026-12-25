@@ -143,9 +143,10 @@ public sealed class RuntimeViews(CpuViews cpu, EventCache events, SymbolResolver
             case "startup.summary":
             {
                 var loads = H.Assemblies.Where(a => a.DurationMs is not null).ToList();
-                var methods = H.JittedMethods + H.PrecompiledMethods;
-                info = new StartupInfo(H.TimeToMainMs, H.JittedMethods, H.JitTimed > 0 ? R(H.JitTotalMs) : null, H.JitTimed, H.PrecompiledMethods,
-                    methods > 0 ? Percent(H.PrecompiledMethods, methods) : null, H.Assemblies.Count,
+                // No lookup events (older cache, or a profile without them) = unknown, not zero.
+                long? precompiled = H.PrecompiledMethods > 0 ? H.PrecompiledMethods : null;
+                info = new StartupInfo(H.TimeToMainMs, H.JittedMethods, H.JitTimed > 0 ? R(H.JitTotalMs) : null, H.JitTimed, precompiled,
+                    precompiled is { } r2r ? Percent(r2r, H.JittedMethods + r2r) : null, H.Assemblies.Count,
                     loads.Count > 0 ? R(loads.Sum(a => a.DurationMs!.Value)) : null, loads.OrderByDescending(a => a.DurationMs).Take(20).ToList());
                 rows = Page(H.SlowestJit, (j, _) => new JitRow(j.Name, j.Module, R(j.StartMs), R(j.DurationMs)));
                 break;
@@ -377,7 +378,9 @@ public sealed class RuntimeViews(CpuViews cpu, EventCache events, SymbolResolver
             }));
         }
 
-        Add("gc", H.Pauses.Select(p => (p.StartMs, p.DurationMs, H.Gcs.FirstOrDefault(g => g.Index == p.GcIndex) is { } g ? $"GC gen{g.Generation}" : "GC")));
+        var generations = new Dictionary<long, int>();
+        foreach (var g in H.Gcs) generations[g.Index] = g.Generation;
+        Add("gc", H.Pauses.Select(p => (p.StartMs, p.DurationMs, generations.TryGetValue(p.GcIndex, out var gen) ? $"GC gen{gen}" : "GC")));
         Add("exception", events.Exceptions.Select(e => (e.TimeMs, 0.0, events.Text(e.Type))));
         Add("contention", events.Contentions.Select(c => (c.StartMs, c.DurationMs, "Lock wait")));
         Add("freeze", Freezes(q, FreezeDetector.DefaultThresholdMs, ct).Found.Select(f => (f.Freeze.StartMs, f.Freeze.DurationMs, f.Freeze.Kind)));

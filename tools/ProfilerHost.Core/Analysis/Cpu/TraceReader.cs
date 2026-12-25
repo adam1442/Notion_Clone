@@ -225,6 +225,8 @@ public static class TraceReader
         source.Clr.MethodJittingStarted += m => events.JitStarted(m.TimeStampRelativeMSec, m.ThreadID, m.MethodID);
         source.Clr.All += e =>
         {
+            // R2RGetEntryPoint: a non-zero entry point means precompiled code was found and no JIT was needed.
+            if ((int)e.ID == 159 && e.PayloadByName("EntryPoint") is IConvertible entry && entry.ToInt64(null) != 0) events.Precompiled();
             if ((int)e.ID is not (290 or 291) || e.PayloadByName("AssemblyName") is not string name) return;
             if ((int)e.ID == 290) events.AssemblyLoadStarted(e.TimeStampRelativeMSec, name);
             else events.AssemblyLoadStopped(e.TimeStampRelativeMSec, name);

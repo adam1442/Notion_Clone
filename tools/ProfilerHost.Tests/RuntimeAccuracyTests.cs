@@ -177,6 +177,7 @@ public sealed class RuntimeAccuracyTests(Measurements measured) : IAsyncLifetime
         Assert.True(info.AssembliesLoaded > 0);
         Assert.NotEmpty(rows);
         Assert.DoesNotContain(rows, r => r.Module == "?");
+        Assert.True(info.PrecompiledMethods > 0 && info.PrecompiledPercent is > 0 and < 100);
     }
 
     [SkippableTheory]
@@ -201,6 +202,41 @@ public sealed class RuntimeAccuracyTests(Measurements measured) : IAsyncLifetime
         Assert.InRange(freeze.DurationMs, 600, 1000);
         Assert.Equal(("sleep", "hang"), (freeze.Kind, freeze.Severity));
         Assert.Contains((await Query(session, "timeline.markers")).Rows.Cast<MarkerRow>(), m => m.Kind == "freeze");
+    }
+
+    /// <summary>More exceptions than are kept, in a profile without CPU sampling.</summary>
+    [Fact]
+    public async Task An_event_storm_is_capped_stays_fast_and_says_so()
+    {
+        var session = await _bench.RunAsync(_bench.Launch(Fixtures.Dll("Exceptions"), Bench.Settings("memory", 60), args: ["--storm", "120000"]));
+        Assert.Equal("saved", session.State);
+        var info = new ProcessStartInfo(LaunchedTarget.DotnetPath()) { RedirectStandardOutput = true, UseShellExecute = false };
+        foreach (var a in new[] { Path.Combine(AppContext.BaseDirectory, "ProfilerHost.dll"), "analyze", "--session", session.SessionId, "--out", _bench.Dir, "--workspace", "ws" })
+            info.ArgumentList.Add(a);
+        var clock = Stopwatch.StartNew();
+        using var analysis = Process.Start(info)!;
+        var output = await analysis.StandardOutput.ReadToEndAsync();
+        await analysis.WaitForExitAsync();
+        Assert.True(analysis.ExitCode == 0, output);
+        var analyzeMs = clock.Elapsed.TotalMilliseconds;
+
+        var result = await Query(session, "exceptions.group");
+        var summary = (ExceptionInfo)result.Info!;
+        var times = new List<string>();
+        foreach (var view in new[] { "exceptions.group", "exceptions.list", "timeline.series", "timeline.markers" })
+        {
+            clock.Restart();
+            await Query(session, view);
+            times.Add($"{view} {clock.Elapsed.TotalMilliseconds:F0}");
+        }
+        var dir = Path.Combine(_bench.Dir, "ws", session.SessionId);
+        var peak = CpuData.TryLoad(Path.Combine(dir, "cache", CpuService.CacheFile))!.Meta.PeakWorkingSetBytes;
+        measured.Add($"exception storm: {summary.Total} thrown, {summary.Listed} listed, lost {result.LostEvents}, trace {new FileInfo(Path.Combine(dir, "trace.nettrace")).Length >> 10} KB, "
+            + $"analyze {analyzeMs:F0} ms, peak {peak >> 20} MB, event cache {new FileInfo(Path.Combine(dir, "cache", CpuService.EventCacheFile)).Length >> 10} KB; views (ms): {string.Join(", ", times)}");
+        Assert.True(peak < 400L << 20, $"{peak >> 20} MB");
+        Assert.True(summary.Listed <= EventsBuilder.MaxExceptions);
+        Assert.Equal(summary.Total > summary.Listed || result.LostEvents > 0, result.Partial);
+        Assert.True((await Query(session, "timeline.markers")).Rows.Count <= 500);
     }
 
     [Fact]

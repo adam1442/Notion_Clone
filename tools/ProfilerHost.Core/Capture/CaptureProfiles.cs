@@ -21,6 +21,7 @@ public static class RuntimeKeywords
     public const long GCHeapSurvivalAndMovement = 0x400000;
     public const long Stack = 0x40000000;
     public const long Compilation = 0x1000000000;
+    public const long CompilationDiagnostic = 0x2000000000; // R2RGetEntryPoint: was precompiled code used?
     public const long WaitHandle = 0x40000000000;       // events exist since .NET 9
     public const long AllocationSampling = 0x80000000000; // AllocationSampled (event 303), .NET 10+
 }
@@ -76,7 +77,8 @@ public static class CaptureProfiles
         var memoryLevel = newAllocations ? EventLevel.Informational : EventLevel.Verbose;
         var memoryKeywords = Basic | RuntimeKeywords.GCHandle | RuntimeKeywords.Type | survival
             | (newAllocations ? RuntimeKeywords.AllocationSampling : 0);
-        const long Startup = Basic | Symbols | RuntimeKeywords.AssemblyLoader | RuntimeKeywords.Compilation;
+        const long Startup = Basic | Symbols | RuntimeKeywords.AssemblyLoader | RuntimeKeywords.Compilation
+            | RuntimeKeywords.CompilationDiagnostic;
 
         var (runtime, sample) = id switch
         {
