@@ -1,3 +1,4 @@
+import { detachString } from '@/core/strings';
 import { create } from 'zustand';
 import { platform } from '@/app/services';
 import type { CancellationToken } from '@/core/async';
@@ -118,7 +119,8 @@ function cleanLine(raw: string): string {
   let s = raw.endsWith('\r') ? raw.slice(0, -1) : raw;
   const i = s.lastIndexOf('\r');
   if (i >= 0 && i < s.length - 1) s = s.slice(i + 1);
-  return s;
+  // Consumers keep lines (ring buffers, diagnostics, URLs) long after the output chunk is gone.
+  return detachString(s);
 }
 
 /* ------------------------------------------------------------------ registry (feeds the Services window) */

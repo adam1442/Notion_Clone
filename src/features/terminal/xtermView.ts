@@ -8,7 +8,7 @@ import { findLinks } from '../run/logLinks';
 import { openLogLink } from '../run/openLink';
 import { getSetting } from '../dotnet/toolSettings';
 import { getSetting as getCentralSetting } from '@/features/settings/api';
-import { attachSink, terminals, useTerminals } from './terminalStore';
+import { attachSink, onTerminalClose, terminals, useTerminals } from './terminalStore';
 
 /** Everything xterm is loaded lazily (dynamic import) the first time the Terminal window opens. */
 export interface XtermLib {
@@ -112,6 +112,9 @@ export async function createLive(id: string): Promise<LiveTerminal> {
   const existing = live.get(id);
   if (existing) return existing;
   const lib = await loadXterm();
+  // Another mount may have created it while the library was loading.
+  const raced = live.get(id);
+  if (raced) return raced;
   const term = new lib.Terminal(baseOptions());
   const fit = new lib.FitAddon();
   const search = new lib.SearchAddon();
@@ -261,3 +264,5 @@ export function disposeLive(id: string): void {
   live.get(id)?.dispose();
   snapshots.delete(id);
 }
+// Tabs can also be closed outside the Terminal panel (Services window).
+onTerminalClose(disposeLive);

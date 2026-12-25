@@ -15,4 +15,6 @@ export const BUILT_IN_DROPPERS: Record<string, Dropper> = {
     return before * 120;
   },
   nuget: async () => (await import('@/features/nuget/nugetApi')).clearNuGetCache(),
+  'XAML lens files': async () => (await import('@/features/codelens/wpfContributors')).clearWpfLensCache(),
+  'CodeLens results': async () => (await import('@/features/codelens/provider')).clearCodeLensCache() * 300,
 };

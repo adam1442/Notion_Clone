@@ -37,18 +37,37 @@ export function scanXaml(text: string): XamlInfo {
   return info;
 }
 
+/** Bounded by size, not only by count: 300 files of up to 600 KB (plus their parse trees) would be hundreds of MB. */
+const CACHE_MAX_CHARS = 2 * 1024 * 1024;
+const CACHE_MAX_FILES = 100;
 const fileCache = new Map<string, { mtime: number; text: string; info?: XamlInfo }>();
+let cachedChars = 0;
+
+function dropCached(path: string): void {
+  cachedChars -= fileCache.get(path)?.text.length ?? 0;
+  fileCache.delete(path);
+}
+
+/** Free Memory: returns the estimated bytes released. */
+export function clearWpfLensCache(): number {
+  const bytes = cachedChars * 6; // UTF-16 text + parse tree (rough)
+  fileCache.clear();
+  cachedChars = 0;
+  return bytes;
+}
+
 async function readXaml(path: string): Promise<{ text: string; info: XamlInfo } | null> {
   const fs = (await platformReady).fs;
   const st = await fs.stat(path).catch(() => null);
   if (!st || st.kind !== 'file' || st.size > 600_000) return null;
   let c = fileCache.get(path);
-  if (!c || c.mtime !== st.mtimeMs) {
-    c = { mtime: st.mtimeMs, text: new TextDecoder().decode(await fs.readBytes(path)) };
-    fileCache.set(path, c);
-    if (fileCache.size > 300) fileCache.delete(fileCache.keys().next().value as string);
-  }
+  if (!c || c.mtime !== st.mtimeMs) c = { mtime: st.mtimeMs, text: new TextDecoder().decode(await fs.readBytes(path)) };
   c.info ??= scanXaml(c.text);
+  // (Re-)insert as the most recently used entry, then evict the oldest ones; the entry just read always stays.
+  dropCached(path);
+  fileCache.set(path, c);
+  cachedChars += c.text.length;
+  while (fileCache.size > 1 && (fileCache.size > CACHE_MAX_FILES || cachedChars > CACHE_MAX_CHARS)) dropCached(fileCache.keys().next().value as string);
   return { text: c.text, info: c.info };
 }
 

@@ -3,6 +3,8 @@
  * string/char literal (regular, verbatim, interpolated with nested quotes, raw `"""`) are reduced to a single `LIT` token or
  * skipped, so brace matching in the declaration parser can never be fooled by text inside literals.
  */
+import { detachString } from '@/core/strings';
+
 export const K_ID = 0;
 export const K_PUNCT = 1;
 export const K_LIT = 2;
@@ -23,8 +25,9 @@ export function intern(s: string): string {
   const hit = pool.get(s);
   if (hit !== undefined) return hit;
   if (pool.size > 60_000) pool.clear();
-  pool.set(s, s);
-  return s;
+  const own = detachString(s);
+  pool.set(own, own);
+  return own;
 }
 
 const UNI_START = /[\p{L}\p{Nl}]/u;
@@ -176,7 +179,7 @@ export function tokenize(src: string): Tok[] {
       if (d === 47) {
         let j = src.indexOf('\n', i);
         if (j < 0) j = n;
-        if (src.charCodeAt(i + 2) === 47 && src.charCodeAt(i + 3) !== 47) (doc ??= []).push(src.slice(i + 3, j));
+        if (src.charCodeAt(i + 2) === 47 && src.charCodeAt(i + 3) !== 47) (doc ??= []).push(detachString(src.slice(i + 3, j)));
         i = j;
         continue;
       }

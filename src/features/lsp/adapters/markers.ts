@@ -89,6 +89,10 @@ class PullDiagnostics {
       sync.onDidClose.event((m) => {
         const uri = wireUri(m);
         this.inflight.get(uri)?.cancel();
+        this.inflight.delete(uri);
+        const timer = this.timers.get(uri);
+        if (timer) clearTimeout(timer);
+        this.timers.delete(uri);
         this.parts.delete(uri);
         for (const k of [...this.resultIds.keys()]) if (k.startsWith(`${uri}|`)) this.resultIds.delete(k);
       }),

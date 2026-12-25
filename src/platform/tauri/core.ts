@@ -86,7 +86,14 @@ export class EventRouter<P extends { id: string }> {
   async add(id: string, handler: (p: P) => void): Promise<Unsubscribe> {
     this.routes.set(id, handler);
     this.installing ??= loadEvent().then(({ listen }) => listen<P>(this.event, (e) => this.routes.get(e.payload.id)?.(e.payload)));
-    await this.installing;
+    try {
+      await this.installing;
+    } catch (e) {
+      // Do not keep the handler (and its closure) or a permanently rejected installation around.
+      this.routes.delete(id);
+      this.installing = undefined;
+      throw e;
+    }
     return () => {
       if (this.routes.get(id) === handler) this.routes.delete(id);
       if (this.routes.size === 0) this.teardown();

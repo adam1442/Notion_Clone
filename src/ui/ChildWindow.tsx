@@ -141,8 +141,10 @@ export function ChildWindow({ name, title, width, height, kind = 'dialog', focus
       const found = (await getAllWindows()).filter((w) => serial(w.label) >= 0).sort((a, b) => serial(b.label) - serial(a.label))[0];
       if (!found || disposed) return;
       native.current = found;
-      offs.push(await found.onCloseRequested((e) => { e.preventDefault(); callbacks.current.onClose(); }));
-      offs.push(await found.onResized(() => {
+      // `listen` is async: if the component unmounted meanwhile, cleanup already ran and we must unlisten here.
+      const keep = (off: () => void): void => { if (disposed) off(); else offs.push(off); };
+      keep(await found.onCloseRequested((e) => { e.preventDefault(); callbacks.current.onClose(); }));
+      keep(await found.onResized(() => {
         void found.isMaximized().then((m) => {
           if (disposed) return;
           setMaximized(m);

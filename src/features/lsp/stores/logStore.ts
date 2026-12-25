@@ -1,3 +1,4 @@
+import { detachString } from '@/core/strings';
 import { create } from 'zustand';
 import { Emitter } from '@/core/events';
 
@@ -9,6 +10,8 @@ export interface LspLogLine {
 }
 
 const MAX_LINES = 5000;
+/** A single server line (serialized exception, JSON dump) may be huge; the buffer is bounded per line too. */
+const MAX_LINE_CHARS = 8 * 1024;
 let lines: LspLogLine[] = [];
 let timer: ReturnType<typeof setTimeout> | null = null;
 
@@ -23,7 +26,8 @@ export const lspLogStore = {
   append(level: LspLogLevel, text: string): void {
     for (const part of text.split(/\r?\n/)) {
       if (part === '' && text.length > 0 && text.includes('\n')) continue;
-      const line: LspLogLine = { t: Date.now(), level, text: part };
+      const bounded = part.length > MAX_LINE_CHARS ? `${part.slice(0, MAX_LINE_CHARS)}… (${part.length} characters)` : part;
+      const line: LspLogLine = { t: Date.now(), level, text: detachString(bounded) };
       lines.push(line);
       appended.fire(line);
     }

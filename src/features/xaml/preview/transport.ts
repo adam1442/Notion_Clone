@@ -68,7 +68,7 @@ class ProcessTransport implements HostTransport {
  * next higher major only if the requested major is missing"), so Grid shorthand / ThemeMode would not work. The csproj also says LatestMajor; the
  * env var wins for hosts built before that change.
  */
-export const SPAWN_ENV: Record<string, string> = { DOTNET_DISABLE_GUI_ERRORS: '1', DOTNET_CLI_TELEMETRY_OPTOUT: '1', DOTNET_NOLOGO: '1', DOTNET_ROLL_FORWARD: 'LatestMajor' };
+export const SPAWN_ENV: Record<string, string> = { DOTNET_DISABLE_GUI_ERRORS: '1', DOTNET_CLI_TELEMETRY_OPTOUT: '1', DOTNET_NOLOGO: '1', DOTNET_ROLL_FORWARD: 'LatestMajor', DOTNET_GCConserveMemory: '5' };
 
 /**
  * Spawns the host with framed stdio. `DOTNET_DISABLE_GUI_ERRORS=1` keeps the apphost from showing a modal “.NET required” dialog when the

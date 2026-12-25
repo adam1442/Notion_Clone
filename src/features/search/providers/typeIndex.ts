@@ -1,3 +1,4 @@
+import { detachString } from '@/core/strings';
 import { platform } from '@/app/services';
 import { fileIndex } from '@/features/project/fileIndex';
 import { tick } from '../types';
@@ -28,13 +29,13 @@ export function scanText(path: string, text: string): LocalSymbol[] {
     if (l.length > 400 || /^\s*(\/\/|\*|\/\*)/.test(l)) continue;
     const t = TYPE_RE.exec(l);
     if (t) {
-      container = t[2];
-      out.push({ name: t[2], kind: t[1] as LocalSymbol['kind'], path, line: i + 1 });
+      container = detachString(t[2]);
+      out.push({ name: container, kind: t[1] as LocalSymbol['kind'], path, line: i + 1 });
       continue;
     }
     const m = MEMBER_RE.exec(l);
     if (m && !/^(if|for|while|switch|return|using|foreach|lock|catch)$/.test(m[1])) {
-      out.push({ name: m[1], kind: m[2] === '(' ? 'method' : m[2] === ';' || m[2] === '=' ? 'field' : 'property', path, line: i + 1, container });
+      out.push({ name: detachString(m[1]), kind: m[2] === '(' ? 'method' : m[2] === ';' || m[2] === '=' ? 'field' : 'property', path, line: i + 1, container });
     }
   }
   return out;

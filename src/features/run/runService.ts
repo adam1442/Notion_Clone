@@ -158,6 +158,8 @@ export const RunService = {
         if (!r.cancelled) useLayout.getState().showToolWindow('build');
         return id;
       }
+      // The tab was closed during the build: starting now would leave a process with no UI to stop it.
+      if (!rings.has(id)) return id;
       ring.dropped = 0;
       patch(id, { status: 'running' });
     }

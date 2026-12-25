@@ -1,3 +1,4 @@
+import { detachString } from '@/core/strings';
 import { intern, K_ID, K_PUNCT, tokenize, type Tok } from './tokenizer';
 import type { Access, CsAttribute, CsFileInfo, CsMember, CsParam, CsType, MemberKind } from './types';
 
@@ -16,7 +17,7 @@ export function summarize(doc: string | undefined): string {
   if (!doc) return '';
   const m = /<summary>([\s\S]*?)<\/summary>/.exec(doc);
   const body = (m ? m[1] : doc).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
-  return body.length > 240 ? `${body.slice(0, 237)}…` : body;
+  return detachString(body.length > 240 ? `${body.slice(0, 237)}…` : body);
 }
 
 export function accessOf(m: Set<string>, dflt: Access): Access {
@@ -58,7 +59,7 @@ export abstract class ParserBase {
 
   protected text(from: number, to: number): string {
     if (to <= from) return '';
-    return this.src.slice(this.toks[from].s, this.toks[to - 1].e).replace(/\s+/g, ' ');
+    return detachString(this.src.slice(this.toks[from].s, this.toks[to - 1].e).replace(/\s+/g, ' '));
   }
 
   protected scope(from: number, to: number, owner: CsType | null): void {
@@ -136,7 +137,7 @@ export abstract class ParserBase {
         let args = '';
         if (isP(t[k], '(')) {
           const c = this.close(k);
-          args = this.src.slice(t[k].e, t[c].s).trim();
+          args = detachString(this.src.slice(t[k].e, t[c].s).trim());
         }
         out.push({ name: intern(name), args, target, start: t[a].s, ...(typeArgs.length ? { typeArgs } : {}) });
       }

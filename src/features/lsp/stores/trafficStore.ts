@@ -1,8 +1,11 @@
+import { detachString } from '@/core/strings';
 import { Emitter } from '@/core/events';
 import type { LatencySample, TrafficEntry } from '../rpc/jsonrpc';
 
 const MAX_TRAFFIC = 400;
 const MAX_SAMPLES = 2000;
+/** One didOpen / semantic-token message can be megabytes; only the head of each is retained. */
+const MAX_JSON = 8 * 1024;
 let entries: TrafficEntry[] = [];
 let samples: LatencySample[] = [];
 
@@ -11,7 +14,7 @@ export const trafficStore = {
   enabled: false,
   onChange: new Emitter<void>(),
   push(e: TrafficEntry): void {
-    entries.push(e);
+    entries.push(e.json.length > MAX_JSON ? { ...e, json: `${detachString(e.json.slice(0, MAX_JSON))}… (${e.json.length} characters)` } : e);
     if (entries.length > MAX_TRAFFIC) entries = entries.slice(-MAX_TRAFFIC);
     this.onChange.fire();
   },

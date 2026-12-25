@@ -62,7 +62,8 @@ export const semanticTokensAdapter: Adapter = ({ monaco, client, languages, sett
             raw = res.data;
             resultId = res.resultId;
           }
-          cache.set(uri, { resultId, raw });
+          // The document may have been closed while the request was in flight: do not re-add what onDidClose removed.
+          if (sync.isOpen(model)) cache.set(uri, { resultId, raw });
           return { resultId, data: tagLanguage(remapSemanticTokens(raw, mapFor(model.getLanguageId())), model.getLanguageId()) };
         },
         releaseDocumentSemanticTokens() {},

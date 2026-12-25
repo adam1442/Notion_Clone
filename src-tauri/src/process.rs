@@ -489,7 +489,8 @@ pub async fn process_run(registry: State<'_, Arc<ProcessRegistry>>, options: Spa
     }
     reg.untrack(&run_id);
 
-    let stdout = decode(&out_buf.lock().map(|b| b.clone()).unwrap_or_default());
-    let stderr = decode(&err_buf.lock().map(|b| b.clone()).unwrap_or_default());
+    // Take (not clone) the buffers: they can be up to RUN_OUTPUT_CAP each.
+    let stdout = decode(&out_buf.lock().map(|mut b| std::mem::take(&mut *b)).unwrap_or_default());
+    let stderr = decode(&err_buf.lock().map(|mut b| std::mem::take(&mut *b)).unwrap_or_default());
     Ok(RunResult { code, stdout, stderr })
 }

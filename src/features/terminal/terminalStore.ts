@@ -56,7 +56,16 @@ export const onTerminalExit = (cb: (id: string) => void): (() => void) => {
 
 const patch = (id: string, p: Partial<TermTab>): void => useTerminals.setState((s) => ({ tabs: s.tabs.map((t) => (t.id === id ? { ...t, ...p } : t)) }));
 
+const closeListeners = new Set<(id: string) => void>();
+/** A tab was closed (from any UI): the view layer releases its xterm instance and snapshot. */
+export const onTerminalClose = (cb: (id: string) => void): (() => void) => {
+  closeListeners.add(cb);
+  return () => closeListeners.delete(cb);
+};
+const hasTab = (id: string): boolean => useTerminals.getState().tabs.some((t) => t.id === id);
+
 function deliver(id: string, data: string): void {
+  if (!hasTab(id)) return; // late output of a closed tab must not be buffered forever
   const sink = sinks.get(id);
   if (sink) return sink(data);
   const q = pending.get(id) ?? [];
@@ -124,6 +133,10 @@ export const terminals = {
     useTerminals.setState((s) => ({ tabs: [...s.tabs, { id, title: n ? `${base} (${n + 1})` : base, customTitle: false, group: src?.group ?? id, profileId: profile.id, cwd, status: 'starting' }], activeId: id }));
     try {
       const pty = await platform().pty.create({ shell: profile.command, args: profile.args, cwd, env: parseEnvLines(getSetting<string>('terminal.env')), cols: opts.size?.cols ?? 100, rows: opts.size?.rows ?? 24, utf8: getSetting<boolean>('terminal.forceUtf8') });
+      if (!hasTab(id)) {
+        void pty.kill(); // closed while the shell was still starting: do not leave an orphan process
+        return null;
+      }
       ptys.set(id, pty);
       pty.onData((d) => deliver(id, d));
       pty.onExit((code) => {
@@ -180,6 +193,7 @@ export const terminals = {
     pending.delete(id);
     pendingChars.delete(id);
     exitListeners.forEach((l) => l(id));
+    closeListeners.forEach((l) => l(id));
     useTerminals.setState((s) => {
       const closing = s.tabs.find((t) => t.id === id);
       const tabs = s.tabs.filter((t) => t.id !== id);
