@@ -177,6 +177,30 @@ describe('ProfilerHostClient', () => {
   });
 });
 
+describe('ProfilerHostClient stop and trust', () => {
+  it('stopping during the handshake is not reported as a failure', async () => {
+    const c = make();
+    c.setTransportFactory(async () => { const f = new Fake(); f.autoHello = false; fakes.push(f); return f; });
+    const p = expect(c.ensureStarted()).rejects.toMatchObject({ code: 'E_CANCELLED' });
+    await flush();
+    await c.stop('test');
+    await p;
+    expect(last().killed).toBe(true);
+    expect(useProfilerHost.getState().status).toBe('stopped');
+  });
+
+  it('stops a running host once the workspace is no longer trusted', async () => {
+    let trusted = true;
+    const c = make({ isTrusted: () => trusted });
+    await c.ensureStarted();
+    trusted = false;
+    await expect(c.request('listProcesses', undefined)).rejects.toMatchObject({ code: 'E_NOT_TRUSTED' });
+    expect(last().killed).toBe(true);
+    expect(last().of('listProcesses')).toHaveLength(0);
+    expect(useProfilerHost.getState().status).toBe('untrusted');
+  });
+});
+
 describe('LineDecoder', () => {
   it('joins multi-byte characters split across chunks and enforces the limit', () => {
     const bytes = new TextEncoder().encode('{"a":"سارا"}\r\n{"b":1}\n');

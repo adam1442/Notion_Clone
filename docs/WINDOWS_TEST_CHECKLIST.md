@@ -549,3 +549,14 @@ Full numbered script with expected results and "what to send": `docs/wpf-roadmap
 3. [ ] While it is still loading: type in the file, close another one, run Restart Language Server. After ready the file content is analysed as typed.
 4. [ ] Services ▸ Output ▸ Language Features ▸ Copy report: `projects.dotnet_enable_file_based_programs = false`, Code lens has a provider line, cancelled requests are not `ERROR`.
 5. [ ] Open a folder with only loose `.cs` files: completion and diagnostics still work.
+
+## Kekenik Profiler — foundation (relay agent 01) ⏭ unverified on a real desktop
+- [ ] Portable ZIP contains `tools\\profiler-host\\ProfilerHost.exe`.
+- [ ] *Tools ▸ Profiler* (`Ctrl+Alt+Shift+O`) opens; in a trusted folder the status becomes **Ready** and the checks show plausible memory, disk and .NET values (compare with Task Manager / Explorer).
+- [ ] Rename `tools\\profiler-host`: the window says **Not installed** and nothing else breaks.
+- [ ] Restricted Mode: the window says the folder is not trusted; no `ProfilerHost` process appears.
+- [ ] Close the window and wait `profiler.idleStopMinutes`: `ProfilerHost` disappears from Task Manager.
+- [ ] Without a .NET 10+ runtime: a readable message, no modal “.NET required” dialog.
+- [ ] Task Manager: idle working set of `ProfilerHost` ≤ 60 MB.
+- [ ] Dark and light theme: the window is readable.
+- [ ] Performance Monitor still picks the app process of a `dotnet run` session.

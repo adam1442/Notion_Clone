@@ -82,7 +82,17 @@ export class ProfilerHostClient {
     return this.t !== null && this.hello !== null;
   }
 
+  /** Why the host may not be used right now. Checked on every request: trust can be revoked while a host is running. */
+  private refusal(): ProfilerError | null {
+    if (!this.deps.isEnabled()) return new ProfilerError('E_DISABLED', STRINGS.host.disabled);
+    // Profiling runs workspace code; the trust guard would also refuse to spawn the host.
+    if (!this.deps.isTrusted()) return new ProfilerError('E_NOT_TRUSTED', STRINGS.host.untrusted);
+    return null;
+  }
+
   ensureStarted(): Promise<HelloResult> {
+    const refused = this.refusal();
+    if (refused) return this.stop(refused.code).then(() => { throw this.fail(refused); });
     if (this.hello && this.t) return Promise.resolve(this.hello);
     if (!this.starting) {
       const p: Promise<HelloResult> = this.start().finally(() => { if (this.starting === p) this.starting = null; });
@@ -97,9 +107,6 @@ export class ProfilerHostClient {
   }
 
   private async start(): Promise<HelloResult> {
-    if (!this.deps.isEnabled()) throw this.fail(new ProfilerError('E_DISABLED', STRINGS.host.disabled));
-    // Profiling runs workspace code; the trust guard would also refuse to spawn the host.
-    if (!this.deps.isTrusted()) throw this.fail(new ProfilerError('E_NOT_TRUSTED', STRINGS.host.untrusted));
     const now = this.deps.now();
     while (this.crashes.length && now - (this.crashes[0] ?? 0) > CRASH_WINDOW_MS) this.crashes.shift();
     if (this.crashes.length >= MAX_CRASHES) throw this.fail(new ProfilerError('E_HOST_EXITED', STRINGS.host.crashLoop));
@@ -142,6 +149,8 @@ export class ProfilerHostClient {
         this.drop();
         await transport.kill();
       }
+      // An intentional stop during the handshake is not a failure.
+      if (generation !== this.generation) throw new ProfilerError('E_CANCELLED', STRINGS.host.stopped);
       const tail = this.stderr.trim().slice(-600);
       throw this.fail(tail ? new ProfilerError(error.code, `${error.message}\n${tail}`, error.hint) : error);
     }

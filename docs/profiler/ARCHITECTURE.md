@@ -62,7 +62,7 @@ The IDE also sets `DOTNET_GCConserveMemory=5` when spawning.
 ## Lifecycle
 | Event | Behaviour |
 |---|---|
-| Start | Only on a request from the UI (lazy). Requires enabled + trusted workspace. `hello` must answer in 20 s. [built] |
+| Start | Only on a request from the UI (lazy). Requires enabled + trusted workspace, re-checked on every request (a running host is stopped when either is lost). `hello` must answer in 20 s. [built] |
 | Locate | setting `profiler.hostPath` (`.exe`, or `.dll` run via `dotnet`) → `<exeDir>/tools/profiler-host/ProfilerHost.exe` → dev builds only: `<repo>/tools/ProfilerHost/bin/{Debug,Release}/net10.0/`. [built] |
 | Idle | No visible profiler view, no pending request, no `hold()` for `profiler.idleStopMinutes` → `shutdown`, then kill. [built] |
 | stdin EOF | Host cancels work and exits 0 within 2 s. [built] |
