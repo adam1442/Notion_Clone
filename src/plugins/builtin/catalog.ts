@@ -26,6 +26,7 @@ export const BUILTIN_ORDER: readonly string[] = [
   'generated',
   'ef',
   'performance',
+  'profiler',
   'externaltools',
   'scratch',
   // Not a migrated feature: activates only when a shader is opened.

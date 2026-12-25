@@ -1,0 +1,27 @@
+{
+  "v": 1,
+  "id": 3,
+  "ok": true,
+  "result": {
+    "processes": [
+      {
+        "pid": 1234,
+        "name": "MyApp",
+        "commandLine": "C:/src/MyApp/bin/Debug/net10.0-windows/MyApp.exe",
+        "arch": "x64",
+        "runtimeVersion": null,
+        "isHost": false
+      },
+      {
+        "pid": 4242,
+        "name": "ProfilerHost",
+        "commandLine": null,
+        "arch": null,
+        "runtimeVersion": null,
+        "isHost": true
+      }
+    ],
+    "truncated": false
+  },
+  "error": null
+}

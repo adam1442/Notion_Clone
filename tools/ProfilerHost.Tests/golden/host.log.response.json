@@ -1,0 +1,16 @@
+{
+  "v": 1,
+  "id": 4,
+  "ok": true,
+  "result": {
+    "lines": [
+      {
+        "tMs": 12,
+        "level": "info",
+        "message": "ProfilerHost 0.1.0 serving, pid 4242"
+      }
+    ],
+    "dropped": 0
+  },
+  "error": null
+}

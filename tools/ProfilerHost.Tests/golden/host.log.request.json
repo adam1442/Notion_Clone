@@ -1,0 +1,8 @@
+{
+  "v": 1,
+  "id": 4,
+  "type": "host.log",
+  "params": {
+    "limit": 50
+  }
+}

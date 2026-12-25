@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- dotnet test tools/ProfilerHost.Tests  (Linux and Windows). Same test package versions as XamlPreviewHost.Tests. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+    <NuGetAudit>false</NuGetAudit>
+    <LangVersion>latest</LangVersion>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
+    <PackageReference Include="xunit" Version="2.9.2" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\ProfilerHost.Core\ProfilerHost.Core.csproj" />
+    <!-- copies ProfilerHost.dll next to the tests so they can spawn the real host -->
+    <ProjectReference Include="..\ProfilerHost\ProfilerHost.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="golden\*.json" LinkBase="golden" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

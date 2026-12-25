@@ -2418,6 +2418,39 @@
       "category": "Tool Windows"
     },
     {
+      "id": "profiler.open",
+      "title": "Profiler",
+      "category": "View",
+      "icon": "history",
+      "keys": {
+        "rider": [
+          "Ctrl+Alt+Shift+O"
+        ],
+        "vs": [
+          "Ctrl+Alt+Shift+O"
+        ],
+        "vscode": [
+          "Ctrl+Alt+Shift+O"
+        ]
+      },
+      "aliases": [
+        "profile",
+        "slow app",
+        "memory leak",
+        "freeze",
+        "trace",
+        "diagnostics"
+      ],
+      "menu": {
+        "path": [
+          "Tools",
+          "Profiler"
+        ],
+        "order": 1,
+        "group": "window"
+      }
+    },
+    {
       "id": "project.addExisting",
       "title": "Add Existing Project…",
       "category": "Project"
@@ -4852,6 +4885,16 @@
           ]
         },
         {
+          "id": "menu:Tools/Profiler",
+          "label": "Profiler",
+          "submenu": [
+            {
+              "id": "profiler.open",
+              "label": "Profiler"
+            }
+          ]
+        },
+        {
           "id": "menu:Tools/External Tools",
           "label": "External Tools",
           "submenu": [
@@ -5335,6 +5378,17 @@
       "defaultVisible": false,
       "description": "Live CPU and memory of the running app.",
       "title": "Performance",
+      "icon": "history",
+      "anchor": "bottom",
+      "stripeGroup": "bottom",
+      "defaultSize": 360
+    },
+    {
+      "id": "profiler",
+      "category": "Tools",
+      "defaultVisible": false,
+      "description": "Find why your .NET app is slow or uses too much memory.",
+      "title": "Profiler",
       "icon": "history",
       "anchor": "bottom",
       "stripeGroup": "bottom",
@@ -10880,6 +10934,131 @@
       "order": 11
     },
     {
+      "key": "profiler.bufferMB",
+      "type": "number",
+      "default": 64,
+      "title": "Event buffer inside your app",
+      "category": [
+        "Tools",
+        "Profiler"
+      ],
+      "scope": "app",
+      "group": "Recording",
+      "min": 16,
+      "max": 256,
+      "step": 16,
+      "unit": "MB",
+      "description": "Memory the .NET runtime may use in the profiled app to queue events. Smaller saves memory but can lose events."
+    },
+    {
+      "key": "profiler.defaultDurationSeconds",
+      "type": "number",
+      "default": 30,
+      "title": "Recording length",
+      "category": [
+        "Tools",
+        "Profiler"
+      ],
+      "scope": "app",
+      "group": "Recording",
+      "min": 5,
+      "max": 300,
+      "step": 5,
+      "unit": "s"
+    },
+    {
+      "key": "profiler.enabled",
+      "type": "boolean",
+      "default": true,
+      "title": "Enable the profiler",
+      "category": [
+        "Tools",
+        "Profiler"
+      ],
+      "scope": "app",
+      "group": "General",
+      "description": "The profiler component only runs while you use it."
+    },
+    {
+      "key": "profiler.hostPath",
+      "type": "path",
+      "default": "",
+      "title": "Profiler component",
+      "category": [
+        "Tools",
+        "Profiler"
+      ],
+      "scope": "app",
+      "group": "General",
+      "description": "Empty = <app folder>\\tools\\profiler-host\\ProfilerHost.exe. Needs the .NET 10 runtime or newer."
+    },
+    {
+      "key": "profiler.idleStopMinutes",
+      "type": "number",
+      "default": 3,
+      "title": "Stop the profiler after N idle minutes",
+      "category": [
+        "Tools",
+        "Profiler"
+      ],
+      "scope": "app",
+      "group": "General",
+      "min": 1,
+      "max": 60,
+      "step": 1,
+      "unit": "min"
+    },
+    {
+      "key": "profiler.maxDurationSeconds",
+      "type": "number",
+      "default": 300,
+      "title": "Longest allowed recording",
+      "category": [
+        "Tools",
+        "Profiler"
+      ],
+      "scope": "app",
+      "group": "Recording",
+      "min": 30,
+      "max": 1800,
+      "step": 30,
+      "unit": "s"
+    },
+    {
+      "key": "profiler.mode",
+      "type": "enum",
+      "default": "simple",
+      "title": "View mode",
+      "category": [
+        "Tools",
+        "Profiler"
+      ],
+      "scope": "app",
+      "group": "General",
+      "enum": [
+        "simple",
+        "advanced"
+      ],
+      "description": "Simple explains problems in plain language. Advanced also shows every table and option."
+    },
+    {
+      "key": "profiler.sessionQuotaMB",
+      "type": "number",
+      "default": 2048,
+      "title": "Disk space for saved sessions",
+      "category": [
+        "Tools",
+        "Profiler"
+      ],
+      "scope": "app",
+      "group": "Storage",
+      "min": 256,
+      "max": 20480,
+      "step": 256,
+      "unit": "MB",
+      "description": "The oldest sessions are deleted first."
+    },
+    {
       "key": "project.confirmBeforeEdit",
       "type": "boolean",
       "default": true,
@@ -14530,6 +14709,23 @@
         "gc",
         "leak",
         "profiler"
+      ]
+    },
+    {
+      "path": [
+        "Tools",
+        "Profiler"
+      ],
+      "title": "Profiler",
+      "keywords": [
+        "profiler",
+        "performance",
+        "memory",
+        "cpu",
+        "slow",
+        "freeze",
+        "leak",
+        "trace"
       ]
     },
     {
