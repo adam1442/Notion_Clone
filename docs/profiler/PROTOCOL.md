@@ -53,7 +53,7 @@ record HelloParams(int ProtocolMin, int ProtocolMax, ClientInfo Client);
 record HelloResult(string HostVersion, int ProtocolVersion, string RuntimeVersion, string Arch, string Os, int Pid, string[] Capabilities);
 ```
 Current capabilities: `cancel`, `env.check`, `listProcesses`, `host.log`, `session.start`, `session.stop`,
-`session.list`, `session.open`, `session.delete`, `live.subscribe`, `live.unsubscribe`.
+`session.list`, `session.open`, `session.delete`, `live.subscribe`, `live.unsubscribe`, `analyze.start`, `query`, `symbols.resolve`.
 
 ### env.check  [built]
 ```ts
@@ -114,45 +114,56 @@ threadCount /* thread-pool threads */, threadPoolQueue, lockContentionsPerSec, t
 `number|null`, `null` = not provided, never 0 for unknown. `live.ended { subscriptionId, reason }` when the stream ends
 without `unsubscribe`.
 
-### Analysis  [planned, Agents 03/04]
-`analyze.start { sessionId, sessionsDir, workspaceKey } → { summary: Session }` (long; cancellable),
-event `analyze.progress { requestId, phase, percent|null, eventsRead }`, `analyze.cancel` = `cancel {targetId}`.
-`analyze.cancel` stays listed as a reserved type name; clients use `cancel`.
+### Analysis  [built, CPU: Agent 03]
+`analyze.start { sessionId, sessionsDir, workspaceKey } → { summary: Session }`, event
+`analyze.progress { requestId, phase: 'converting'|'readingMethods'|'readingSamples'|'writing', percent|null, eventsRead }`
+(at most two per second). Builds `cache/cpu.kca` once; answers at once when it is current. Sets `state: 'analyzed'`
+(an `incomplete` session stays `incomplete`), `sampleCount`, `sampleIntervalMsMedian`, `lostEvents`.
+Cancel with `cancel {targetId}`: the request fails at once, but the trace conversion step cannot be interrupted, so the
+next heavy request can get `E_BUSY` until it returns. `analyze.cancel` stays a reserved name; clients use `cancel`.
+Errors: `E_BUSY` (recording or another analysis), `E_LOW_MEMORY` (< 450 MB free), `E_LOW_DISK` (< 14 × trace size),
+`E_SESSION_CORRUPT` (no, cut-off or unreadable trace).
 
-### query  [planned]
+### query  [built for CPU views]
+A query for a session without a cache analyses it first (same progress events, same errors).
 ```ts
-params: { view: ViewName; sessionId: string; sessionsDir: string; workspaceKey: string;
-          range: { fromMs: number; toMs: number } | null;   // master-timeline brush
-          threads: number[] | null; mode: string | null; sort: { key: string; desc: boolean } | null;
-          offset: number; limit: number /* ≤ 500 */; filter: string | null; parentId: number | null };
-result: { view; total: number; offset: number; rows: object[]; series: Series[] | null;
-          timeKind: 'wall'|'cpu' | null; lostEvents: number; partial: boolean };
+params: { view; sessionId; sessionsDir; workspaceKey;
+          range: { fromMs; toMs } | null;  threads: number[] | null;  mode: string | null;
+          sort: { key: 'exclusive'|'inclusive'|'name'; desc } | null;  offset; limit /* 0 = 100, ≤ 500 */;
+          filter: string | null;  parentId: number | null;
+          samples: 'all'|'running'|null /* null = all */;  includeIdle: boolean;  myCodeOnly: boolean;
+          collapseExternal: boolean;  userModules: string[]|null;  outputDirs: string[]|null;
+          module: string|null;  namespacePrefix: string|null };
+result: { view; total; offset; rows: object[]; series: Series[]|null; timeKind: 'wall';
+          lostEvents: number; partial: boolean;
+          summary: { samples; totalMs; totalSamples; runningSamples; waitingSamples; nativeSamples; idleSamplesHidden;
+                     truncatedStacks; medianIntervalMs; durationMs; gaps: {fromMs;toMs}[]; capped } };
 ```
-| view | rows (DATA_MODEL.md) | `mode` | agent |
-|---|---|---|---|
-| `cpu.hotspots` | HotSpot | `self`\|`total` | 03 |
-| `cpu.calltree` | CallTreeNode, children of `parentId` (null = roots) | `topDown`\|`bottomUp` | 03 |
-| `cpu.callers` | CallTreeNode for `filter` = methodId | `callers`\|`callees` | 03 |
-| `cpu.flame` | FlameRow (≤ 2 000 boxes, small ones merged) | — | 03 |
-| `timeline.series` | — (`series`, ≤ 2 000 points each) | — | 04 |
-| `gc.events` | GcEvent | — | 04 |
-| `exceptions.list` | ExceptionGroup | `byType`\|`bySite` | 04 |
-| `locks.list` | LockStat | — | 04 |
-| `threads.list` | ThreadInfo | — | 04 |
-| `alloc.types` | AllocStat (sampled estimate) | — | 04 |
-| `ui.freezes` | UiFreeze | — | 04 |
-| `heap.types` | TypeStat (`filter`, `mode` = snapshotId) | | 05 |
-| `heap.diff` | DiffRow (`mode` = `<before>..<after>`) | | 05 |
-| `heap.paths` | RetentionPath (`filter` = type or object id) | | 06 |
-| `heap.dominators` | DominatorNode, children of `parentId` | | 06 |
-| `insights.list` | Finding | `all`\|`problems`\|`healthy` | 10 |
+`threads` are `threadId`s. `summary.running/waiting/native` count the filtered samples by kind.
+
+| view | rows | parameters |
+|---|---|---|
+| `cpu.hotspots` | `HotSpotRow` | `mode: 'self'`(default)\|`'total'`, or `sort`; `filter` = substring of namespace, name or module; `myCodeOnly`, `module`, `namespacePrefix` |
+| `cpu.calltree` | `CallTreeRow`: children of `parentId` (null = roots), heaviest first | `mode: null`(top-down)\|`'bottomUp'`\|`'hotPath'` (the hottest chain below `parentId`, one row per level, not paged) |
+| `cpu.callers` / `cpu.callees` | `CallTreeRow`; `parentId: null` returns the method itself, expand it for the next level | `filter` = methodId |
+| `cpu.flame` | `FlameRow`, depth first; boxes too narrow are merged ("N small frames") | `limit` 0 = 2 000, ≤ 5 000; the host also keeps the line under 1 MB; `parentId` = zoom root |
+| `cpu.threads` | `ThreadRow` (ignores `threads`) | |
+| `cpu.lines` | `LineRow`: self time of one method by line (`line: null` = unknown) | `filter` = methodId |
+| `timeline.series` | `series`: `cpu.ui`, `cpu.pool`, `cpu.other`, running samples per second, ≤ 2 000 points, min/max kept | `range`, `threads` |
+
+`parentId` of a top-down row is stable for the same filter. Ids of bottom-up, callers and callees trees live only while
+the host keeps that tree (4 kept): an unknown id is `E_BAD_REQUEST`, expand from the root again.
+
+Still **[planned]** (other agents): `gc.events`, `exceptions.list`, `locks.list`, `threads.list`, `alloc.types`,
+`ui.freezes`, `heap.*`, `insights.list`; they answer `E_NOT_IMPLEMENTED`.
+
+### symbols.resolve  [built]
+`{ sessionId, sessionsDir, workspaceKey, methodIds /* ≤ 200 */, outputDirs|null, userModules|null } → { methods: Method[] }`
+(`file`/`line` null without a matching PDB, `sourceHint` says why).
 
 ### Snapshots  [planned, Agent 05]
 `snapshot.take { pid, sessionId, sessionsDir, workspaceKey } → { snapshot: Snapshot }` (pauses the target; the UI says
 so first), `snapshot.list → { snapshots }`, `snapshot.delete { snapshotId } → {}`.
-
-### symbols.resolve  [planned, Agent 03]
-`{ sessionId, methodIds: number[] /* ≤ 200 */ } → { methods: Method[] }` (`file`/`line` null without a matching PDB).
 
 ## Errors
 Codes and hints: `golden/errors.json` (= `Errors.cs` = `ERROR_HINTS`; tests keep them equal).

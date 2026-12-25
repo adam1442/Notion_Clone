@@ -11,8 +11,14 @@ using Xunit.Abstractions;
 
 namespace ProfilerHost.Tests;
 
+/// <summary>Prints measured numbers into the `dotnet test` log, so CI shows them for Windows too.</summary>
+public sealed class Measurements(IMessageSink sink)
+{
+    public void Add(string text) => sink.OnMessage(new Xunit.Sdk.DiagnosticMessage("[measured] " + text));
+}
+
 /// <summary>Real recordings of fixture apps with known answers (TESTING.md).</summary>
-public sealed class CpuAccuracyTests(ITestOutputHelper output) : IAsyncLifetime
+public sealed class CpuAccuracyTests(ITestOutputHelper output, Measurements measured) : IAsyncLifetime, IClassFixture<Measurements>
 {
     private readonly Bench _bench = new();
     private readonly CpuService _cpu = new(new HeavyWorkGate(), (_, _) => Task.CompletedTask, new HostLog());
@@ -58,7 +64,7 @@ public sealed class CpuAccuracyTests(ITestOutputHelper output) : IAsyncLifetime
         var a = running.Single(r => r.Method.Name == "Work.HotA");
         var b = running.Single(r => r.Method.Name == "Work.HotB");
         var share = 100.0 * a.ExclusiveMs / (a.ExclusiveMs + b.ExclusiveMs);
-        output.WriteLine($"{tfm}: HotA {share:F1} % ({a.ExclusiveSamples} / {b.ExclusiveSamples} samples)");
+        measured.Add($"{tfm}: HotA {share:F1} % ({a.ExclusiveSamples} / {b.ExclusiveSamples} samples)");
         Assert.InRange(share, 70, 80);
 
         // Idle threads of the runtime do not dilute the wall-clock view either.
@@ -105,7 +111,7 @@ public sealed class CpuAccuracyTests(ITestOutputHelper output) : IAsyncLifetime
         var running = await HotSpots(session, "running");
         foreach (var r in running.Where(r => r.Method.TypeName == "Waits")) Assert.True(r.InclusiveSamples < 0.01 * total, r.Method.Name);
         var runningTotal = (await Query(session, "cpu.hotspots", new() { Samples = "running" })).Summary.TotalSamples;
-        output.WriteLine($"{tfm}: running {runningTotal} of {total} samples");
+        measured.Add($"{tfm}: running {runningTotal} of {total} samples");
         Assert.True(runningTotal < 0.1 * total);
     }
 
@@ -198,6 +204,27 @@ public sealed class CpuAccuracyTests(ITestOutputHelper output) : IAsyncLifetime
         Assert.Equal("E_SESSION_CORRUPT", (await Assert.ThrowsAsync<ProtocolException>(() => Query(session, "cpu.hotspots"))).Code);
     }
 
+    [SkippableFact]
+    public async Task A_WPF_app_has_one_UI_thread_with_the_blocking_handler_on_it()
+    {
+        Skip.IfNot(OperatingSystem.IsWindows(), "WPF needs Windows");
+        var session = await Record("UiFreeze", "net10.0-windows");
+        var threads = (await Query(session, "cpu.threads")).Rows.Cast<ThreadRow>().ToArray();
+        var ui = Assert.Single(threads, t => t.IsUi);
+        Assert.Equal("high", ui.UiConfidence);
+
+        var rows = (await Query(session, "cpu.hotspots", new() { Limit = 500, Threads = [ui.ThreadId] })).Rows.Cast<HotSpotRow>().ToArray();
+        var top = string.Join("; ", rows.OrderByDescending(r => r.ExclusiveSamples).Take(6)
+            .Select(r => $"{r.Method.Name} self={r.ExclusiveSamples} wait={r.WaitSamples} native={r.NativeSamples}"));
+        var click = rows.Single(r => r.Method.Name == "Handlers.OnClickBlocking");
+        measured.Add($"WPF UI thread: {ui.Samples} samples, {ui.WaitSamples} waiting, {ui.NativeSamples} native; OnClickBlocking {click.InclusiveMs:F0} ms; top: {top}");
+        Assert.InRange(click.InclusiveMs, 600, 1100); // Thread.Sleep(800)
+        Assert.True(click.WaitSamples >= 0.9 * click.InclusiveSamples, top);
+        Assert.True(ui.WaitSamples >= 0.4 * ui.Samples, "the idle message pump must count as waiting: " + top);
+        Assert.EndsWith("ProfilerFixtures/UiFreeze/Program.cs", click.Method.File);
+        Assert.Matches("^[A-Z]:/", click.Method.File);
+    }
+
     /// <summary>About 30 s and more than a million samples: the budgets of the brief.</summary>
     [Fact]
     public async Task Budgets_for_a_30_second_trace()
@@ -228,7 +255,7 @@ public sealed class CpuAccuracyTests(ITestOutputHelper output) : IAsyncLifetime
         var warmMs = clock.Elapsed.TotalMilliseconds;
         var bytes = JsonSerializer.SerializeToUtf8Bytes(page, Json.Options).Length;
 
-        output.WriteLine($"trace {session.FileBytes >> 10} KB, {data.Meta.SampleCount} samples, cache {new FileInfo(data.Path).Length >> 10} KB, "
+        measured.Add($"trace {session.FileBytes >> 10} KB, {data.Meta.SampleCount} samples, cache {new FileInfo(data.Path).Length >> 10} KB, "
             + $"analyze {buildMs} ms, peak {data.Meta.PeakWorkingSetBytes >> 20} MB, hotspots cold {coldMs:F0} ms warm {warmMs:F1} ms, page {bytes} bytes, lost {data.Meta.LostEvents}");
         Assert.True(buildMs < 15_000, $"analysis took {buildMs} ms");
         Assert.True(data.Meta.PeakWorkingSetBytes < 400L << 20, $"peak {data.Meta.PeakWorkingSetBytes >> 20} MB");

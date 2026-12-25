@@ -50,7 +50,20 @@ Targets: `net8.0;net10.0`; WPF ones `net10.0-windows`.
 | `StaticEventLeakWpf` | 20 closed `LeakyWindow`s held by `Theme.Changed` | recorded (Windows) |
 | `UiFreeze` (WPF) | `Handlers.OnClickBlocking` ~800 ms; `--healthy` none | recorded (Windows) |
 | `Recursion` | 200 frames of `Recurse.Down`; inclusive ≤ 100 % | recorded |
+| `SampleStorm` | `--threads` parked deep stacks: a very large trace, no ratio (budgets) | analyzed |
 | `Startup` | `Boot.FirstMethod` (~300 ms) | JIT events of `<Main>$` and `FirstMethod`, loader events |
+
+## CPU analysis: known answers (checked by `CpuAccuracyTests`, Linux and Windows CI)
+| Fixture | Assertion | Measured (Linux x64 sandbox) |
+|---|---|---|
+| `CpuRatio` net10 / net8 | `HotA` share of HotA+HotB running samples 70–80 %; wall view 68–80 % (idle threads hidden); file, line range, `cpu.lines` | 74.9 % / 75.0 %; self time on the loop line |
+| `SleepWait` net10 / net8 | `Sleep`, `Delay` > 1 s wall and ≥ 95 % waiting; `LockWait` waiting or native; running view < 10 % of samples | net10 46 of 5513, net8 9 of 5439 running |
+| `Recursion` | `Down` 80–100 %, equals the sum of its outermost tree nodes; truncated stacks counted | — |
+| `CpuRatio` attach | methods resolved for code compiled around the attach; hottest = `HotA` | — |
+| `SampleStorm` 30 s, 64 threads | analyze < 15 s, peak < 400 MB, first page < 500 ms, cached page < 100 ms | 1.36 M samples, 3.0–3.2 s, 182–184 MB, 79–98 ms, 0.4 ms |
+
+`CpuUnitTests` feeds `CpuCacheBuilder` hand-made samples (exact numbers: filters, recursion, idle, gaps, lost events,
+collapsing, truncation, flame limit, names, UI thread).
 
 Still to add with their analysis: tiny-buffer lost events, `DispatcherTimer` leak, x86 target, long paths.
 

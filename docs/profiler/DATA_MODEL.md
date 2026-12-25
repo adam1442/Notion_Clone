@@ -29,8 +29,12 @@ type Series = { id: 'cpu'|'workingSet'|'gcHeap'|'allocRate'|'exceptions'|'thread
                 unit: '%'|'bytes'|'bytes/s'|'count'|'count/s'|'ms'; label: string; estimate: boolean;
                 t: number[]; v: (number|null)[] };            // ≤ 2 000 points; min/max preserving down-sampling
 
-type Method = { methodId: number; name: string; typeName: string; namespace: string; module: string; token: number|null;
-                isUserCode: boolean; file: string|null; line: number|null };
+type Method = { methodId: number; name: string /* friendly */; typeName: string; namespace: string; module: string;
+                token: number|null; isUserCode: boolean; file: string|null; line: number|null;
+                rawName: string; isGenerated: boolean; sourceHint: string|null };
+// CPU rows are BUILT: the exact shapes (with nativeSamples, percentSelf, ThreadRow, LineRow, CpuSummary) are in
+// src/features/profiler/host/protocol.ts and golden/cpu-view.*.json. They replace CallTreeNode/HotSpot/FlameRow below
+// where they differ.
 
 type CallTreeNode = { id: number; parentId: number|null; methodId: number; method: Method;
   inclusiveSamples: number; exclusiveSamples: number;
@@ -76,3 +80,11 @@ type DominatorNode = { id: number; parentId: number|null; typeName: string; obje
                        retainedBytes: number; childCount: number };
 ```
 `ProcessEntry`, `EnvCheckResult` and `ErrorInfo` are **built**: see `host/protocol.ts`.
+
+## `cache/cpu.kca` (built)
+Little-endian, written atomically, rebuilt when missing, damaged, another version or older than the trace.
+`"KCA1"`, version, JSON meta (duration, median interval, counts, lost, gaps, threads, build time, peak memory) ·
+string table · method table (6 string ids, token, PDB guid, framework flag) · stack trie (parent, method, flags; parents
+precede children) · sample count · samples sorted by time, 20 bytes each
+(`timeUs u32, weightUs u32, node i32, ilOffset i32, thread u16, kind u8, flags u8`). Tables are loaded; samples are read
+in 320 KB blocks, with a binary search for the range start.

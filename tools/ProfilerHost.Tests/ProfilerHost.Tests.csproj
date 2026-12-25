@@ -35,6 +35,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <None Include="xunit.runner.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="golden\*.json" LinkBase="golden" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 

@@ -105,3 +105,49 @@ The budget test also passed on Windows CI; its number was not printed there.
 ### Ideas
 * `--selftest` could record 2 s of itself.
 * Offer "Open in PerfView" for `trace.nettrace`.
+
+## Agent 03 — CPU analysis (branch `agent/profiler-03-cpu-analysis`)
+### Done
+* `Analysis/Cpu` + `Analysis/Symbols`: trace → `cache/cpu.kca`, hot spots, call tree (top-down, bottom-up, hot path),
+  callers/callees, flame, threads with UI-thread heuristic, lines, timeline series; range/thread/sample-kind/idle/my-code
+  filters; portable-PDB source mapping. Protocol `analyze.start`, `analyze.progress`, `query`, `symbols.resolve`;
+  CLI `analyze`. TS types and `host/cpuQueries.ts`. Fixture `SampleStorm`. `CPU_ANALYSIS.md`. No UI.
+
+### Decisions
+| Decision | Why |
+|---|---|
+| `TraceLog`, **no** own streaming parser | Prototype on 1.34 M samples: convert 2.1 s, 109 MB peak; convert + walk 3.5 s, 116 MB. Budget is 400 MB. It is also the only public API for EventPipe stacks. |
+| `.etlx` deleted after the build | It is ~10 × the trace (161 MB for 15.5 MB). The 20-byte-per-sample cache is what is kept (26.6 MB for 1.36 M samples). |
+| Second `EventPipeEventSource` pass for IL maps | `TraceLog` swallows method and IL-map events. Maps can precede their method event: paired per method id in order. |
+| TraceEvent stays at 4.0.2 | Already pinned by Agent 02; everything needed is there. |
+| Three kinds: running / waiting / native | "Outside managed code" can be native CPU work or a wait; only a table of known blocking methods is called waiting. |
+| `samples` is its own parameter | The planned `mode` already means self/total, topDown/bottomUp. |
+| Line-level attribution is always on, not a capture option | The IL-map keyword is already in the recording profiles. A traced `CpuRatio` run has 159 maps (only JIT-compiled methods); overhead was **not** measured with/without. |
+| `cpu.threads` instead of `threads.list` | `threads.list` (Agent 04) will add lifetimes and states. |
+| Analysis holds `.lock` and the shared heavy-work gate | Delete and quota cannot remove a session being analyzed; no capture during analysis. |
+
+### Measured (Linux x64 sandbox, 2 CPUs; 30 s `SampleStorm`, 64 threads, 15.4 MB trace, 1.36 M samples)
+| What | Value | Budget |
+|---|---|---|
+| Analyze, including process start | 3.0–3.2 s | 15 s |
+| Analysis peak working set | 182–188 MB | 400 MB |
+| `cpu.hotspots` first page (aggregates all samples) / cached | 79–98 ms / 0.4 ms | 100 ms |
+| `cpu.calltree` / `flame` / `threads` / `timeline` after that | 5 / 5 / 42 / 21 ms | |
+| Host RSS after analysis (serve mode) | **81–87 MB** (was ~190 before an explicit compacting GC) | 60 MB idle: **exceeded** until the idle stop |
+| Published `win-x64` host, cross-published | 4.38 MB (1.47 MB zipped) | |
+
+### Verified / unverified
+* ✅ (sandbox) full `dotnet test tools/ProfilerHost.Tests` (117 at that point, more added later), `tsc --noEmit`,
+  `tests/profiler` + registry golden, plugin and case checks. CI result: see HANDOFF-03.
+* ⏭ Unverified on Windows/WPF: UI-thread detection against a real WPF app (only synthetic stacks), wait-table entries
+  for Windows/WPF frames (`GetMessageW` etc.), recording-to-source with drive-letter paths.
+* ⏭ Waiting/native rules are verified on the fixtures only (sleep, `Task.Wait`, lock, pool idle).
+* ⏭ The .NET 6 and 9 runtimes were not tried.
+
+### Open problems
+* Idle host stays at 81–87 MB after an analysis. Running the build in a child process (`ProfilerHost analyze`) would
+  fix that and make cancellation immediate.
+* TraceLog conversion cannot be cancelled; the background work finishes and holds the gate.
+* Analysis of one session blocks queries for other sessions (one lock).
+* Traces above ~100 MB were not measured; only the free-RAM and free-disk checks protect them. Samples cap at 8 M.
+* NuGet packages count as user code unless `userModules` is passed.

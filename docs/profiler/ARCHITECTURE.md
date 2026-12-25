@@ -28,7 +28,9 @@ tools/ProfilerHost.Core/        all logic, platform neutral                     
   Protocol/  Messages, Errors, LineReader, ProtocolServer
   HostService.cs (registers handlers)  EnvCheck.cs  Processes.cs  HostLog.cs
   Capture/  Store/                                                                        [built]
-  Analysis/  Heap/                                                                        [planned]
+  Analysis/Cpu/  TraceReader → CpuCacheBuilder → CpuData (cache) → ViewTree/CpuViews; CpuService  [built]
+  Analysis/Symbols/  SymbolResolver (portable PDB)                                        [built]
+  Heap/                                                                                   [planned]
 tools/ProfilerHost.Tests/       xUnit + golden/*.json                                    [built]
 tools/ProfilerFixtures/         apps with known answers                                  [built]
 tests/profiler/                 vitest                                                   [built]
@@ -39,7 +41,7 @@ Pure logic lives outside components (there is no browser in the relay sandbox): 
 | Package | Version | Why |
 |---|---|---|
 | `Microsoft.Diagnostics.NETCore.Client` | **0.2.756701** | Newest stable on nuget.org when pinned. Public API used: `GetPublishedProcesses`; later `StartEventPipeSession(Async)`, `ResumeRuntime`, `DiagnosticsClientConnector`. |
-| `Microsoft.Diagnostics.Tracing.TraceEvent` | **4.0.2** | Newest stable when pinned. Capture only uses `EventPipeEventSource` (lost events, live counters). Its native ETW/PDB libraries are deleted after build. |
+| `Microsoft.Diagnostics.Tracing.TraceEvent` | **4.0.2** | Newest stable when pinned. Capture uses `EventPipeEventSource` (lost events, live counters); analysis uses `TraceLog`, the only public way to EventPipe stacks (measured: [STATE](STATE.md), Agent 03). Its native ETW/PDB libraries are deleted after build. |
 | `Xunit.SkippableFact` | 1.4.13 | tests only |
 | `Microsoft.Diagnostics.Runtime` (ClrMD) | not added (Agent 05) | Stay on **4.x** (relay decision). |
 | xunit 2.9.2, runner 2.8.2, Test.Sdk 17.11.1 | tests | Same as `XamlPreviewHost.Tests`. |
