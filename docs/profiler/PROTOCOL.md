@@ -1,0 +1,165 @@
+# Profiler protocol, version 1
+
+Between `ProfilerHostClient` (TS) and `ProfilerHost` (C#). Sources: `src/features/profiler/host/protocol.ts`,
+`tools/ProfilerHost.Core/Protocol/`, shared examples `tools/ProfilerHost.Tests/golden/*.json` (tested by both sides).
+Each message type below is **[built]** or **[planned]**. Planned types answer `E_NOT_IMPLEMENTED`; the planned shapes
+are the contract to implement. Change them only together with this file, both languages and the golden files.
+
+## Framing
+* UTF-8 (no BOM), one JSON object per line ending in `\n` (`\r\n` tolerated), **≤ 1 MB per line**.
+* stdin = requests, stdout = responses and events, stderr = free-text diagnostics (never parsed).
+* Names camelCase. Enums are camelCase strings. Optional values are present and `null`. Times are `Ms` numbers relative
+  to the recording start unless the name ends in `Utc` (ISO 8601). Sizes are bytes unless the name says `MB`.
+* Paths are absolute with forward slashes.
+
+## Envelope
+```ts
+type Request  = { v: 1; id: number /* > 0, unique */; type: string; params?: object };
+type Response = { v: 1; id: number | null; ok: true;  result: object; error: null }
+              | { v: 1; id: number | null; ok: false; result: null;   error: { code: string; message: string; hint: string } };
+type Event    = { v: 1; event: string; data: object };
+```
+```csharp
+record RequestEnvelope(int V, long Id, string Type, JsonElement? Params);
+record ResponseEnvelope(int V, long? Id, bool Ok, object? Result, ErrorInfo? Error);
+record EventEnvelope(int V, string Event, object? Data);
+record ErrorInfo(string Code, string Message, string Hint);
+```
+`message` is technical and specific; `hint` is what the user should do. `id: null` = the line could not be attributed
+to a request. Responses may arrive in any order.
+
+## Versioning
+`v` is the envelope version. `hello` negotiates: the client sends `protocolMin..protocolMax`, the host picks the highest
+common version or fails with `E_PROTOCOL_VERSION`. Additive changes (new type, new optional field) keep the version and
+are announced in `capabilities`; the client must not use a feature that is not listed. Removing or renaming anything
+bumps the version. Unknown fields are ignored by receivers.
+
+## Cancellation, concurrency, back-pressure
+* `cancel {targetId}` is answered immediately with `{cancelled}`; the cancelled request then fails with `E_CANCELLED`.
+  A client that times out or aborts sends `cancel` and ignores the late answer.
+* ≤ 16 requests in flight (`E_BUSY`). Recording, analysis and snapshot are mutually exclusive.
+* `live.sample`: the host sends at most one per second and skips a tick while stdout is blocked; the client keeps only
+  the newest undelivered sample. Gaps are normal; each sample carries `tMs` and `droppedSamples`.
+
+## Built messages
+### hello  [built]
+```ts
+params: { protocolMin: number; protocolMax: number; client: { name: string; version: string } }
+result: { hostVersion: string; protocolVersion: number; runtimeVersion: string; arch: 'x64'|'x86'|'arm64'|'arm';
+          os: 'windows'|'linux'|'macos'; pid: number; capabilities: string[] }
+```
+```csharp
+record HelloParams(int ProtocolMin, int ProtocolMax, ClientInfo Client);
+record HelloResult(string HostVersion, int ProtocolVersion, string RuntimeVersion, string Arch, string Os, int Pid, string[] Capabilities);
+```
+Current capabilities: `cancel`, `env.check`, `listProcesses`, `host.log`.
+
+### env.check  [built]
+```ts
+params?: { dataDir: string | null }              // where sessions will be written
+result: { ram: { totalBytes; availableBytes; estimate: true }; disk: { path; freeBytes; totalBytes } | null;
+          runtimes: { name; version; path }[]; dotnetFound: boolean; hostArch: string;
+          warnings: ErrorInfo[] }                // E_LOW_MEMORY < 700 MB, E_LOW_DISK < 1 GB, E_UNSUPPORTED_RUNTIME
+```
+RAM comes from `GC.GetGCMemoryInfo` (rounded by the runtime). `disk: null` = unknown (e.g. UNC share).
+[planned, Agent 02] `params.target?: { pid } | { projectPath, exePath }` → `result.target: { arch, tfm,
+runtimeVersion, configuration: 'debug'|'release'|'unknown', supported: boolean }`.
+
+### listProcesses  [built]
+```ts
+result: { processes: { pid; name; commandLine: string|null; arch: string|null; runtimeVersion: string|null; isHost: boolean }[];
+          truncated: boolean }                   // ≤ 200 entries; commandLine ≤ 1000 chars
+```
+`runtimeVersion` is always `null` in host 0.1.0. The UI hides `isHost`.
+
+### host.log  [built]
+`params?: { limit: number|null }` (default 100) → `{ lines: { tMs; level: 'info'|'warn'|'error'; message }[]; dropped }`.
+Ring buffer of 500 lines.
+
+### cancel [built] · shutdown [built]
+`cancel {targetId} → {cancelled}`. `shutdown → {}` then the process exits 0. Closing stdin does the same.
+
+## Planned messages
+### Recording and sessions  [planned, Agent 02]
+```ts
+'session.start': {
+  params: { mode: 'attach'; pid: number; settings: RecordingSettings; sessionsDir: string; workspaceKey: string }
+        | { mode: 'launch'; exePath: string; args: string[]; cwd: string; env: Record<string,string>; suspendOnStartup: boolean;
+            settings: RecordingSettings; sessionsDir: string; workspaceKey: string };
+  result: { sessionId: string; pid: number } };              // answers once events are flowing
+type RecordingSettings = { durationSeconds: number; maxDurationSeconds: number; bufferMB: number; maxFileMB: number;
+  quotaMB: number; goals: ('cpu'|'memory'|'freeze'|'exceptions'|'startup')[] };
+'session.stop':   { params: { sessionId }; result: { session: Session } };
+'session.list':   { params: { sessionsDir; workspaceKey; offset; limit }; result: { total: number; sessions: Session[] } };
+'session.open':   { params: { sessionsDir; workspaceKey; sessionId }; result: { session: Session } };
+'session.delete': { params: { sessionsDir; workspaceKey; sessionId }; result: {} };
+```
+Events: `session.state { sessionId, state: 'starting'|'recording'|'stopping'|'recorded'|'failed', elapsedMs, fileBytes,
+lostEvents, reason: ErrorInfo|null }`. Duration/size limits stop the recording and report `E_LIMIT_REACHED` in `reason`;
+a target that exits reports `E_TARGET_EXITED`; the data is kept in both cases.
+
+### Live counters  [planned, Agent 02]
+`live.subscribe { pid, intervalMs ≥ 1000 } → { subscriptionId }`, `live.unsubscribe { subscriptionId } → {}`,
+event `live.sample { subscriptionId, tMs, droppedSamples, cpuPercent|null, workingSetBytes|null, gcHeapBytes|null,
+allocBytesPerSec|null, gen0, gen1, gen2, exceptionsPerSec|null, threadCount|null, threadPoolQueue|null,
+lockContentionsPerSec|null }`. `null` = not provided by the runtime; never send 0 for unknown.
+
+### Analysis  [planned, Agents 03/04]
+`analyze.start { sessionId, sessionsDir, workspaceKey } → { summary: Session }` (long; cancellable),
+event `analyze.progress { requestId, phase, percent|null, eventsRead }`, `analyze.cancel` = `cancel {targetId}`.
+`analyze.cancel` stays listed as a reserved type name; clients use `cancel`.
+
+### query  [planned]
+```ts
+params: { view: ViewName; sessionId: string; sessionsDir: string; workspaceKey: string;
+          range: { fromMs: number; toMs: number } | null;   // master-timeline brush
+          threads: number[] | null; mode: string | null; sort: { key: string; desc: boolean } | null;
+          offset: number; limit: number /* ≤ 500 */; filter: string | null; parentId: number | null };
+result: { view; total: number; offset: number; rows: object[]; series: Series[] | null;
+          timeKind: 'wall'|'cpu' | null; lostEvents: number; partial: boolean };
+```
+| view | rows (DATA_MODEL.md) | `mode` | agent |
+|---|---|---|---|
+| `cpu.hotspots` | HotSpot | `self`\|`total` | 03 |
+| `cpu.calltree` | CallTreeNode, children of `parentId` (null = roots) | `topDown`\|`bottomUp` | 03 |
+| `cpu.callers` | CallTreeNode for `filter` = methodId | `callers`\|`callees` | 03 |
+| `cpu.flame` | FlameRow (≤ 2 000 boxes, small ones merged) | — | 03 |
+| `timeline.series` | — (`series`, ≤ 2 000 points each) | — | 04 |
+| `gc.events` | GcEvent | — | 04 |
+| `exceptions.list` | ExceptionGroup | `byType`\|`bySite` | 04 |
+| `locks.list` | LockStat | — | 04 |
+| `threads.list` | ThreadInfo | — | 04 |
+| `alloc.types` | AllocStat (sampled estimate) | — | 04 |
+| `ui.freezes` | UiFreeze | — | 04 |
+| `heap.types` | TypeStat (`filter`, `mode` = snapshotId) | | 05 |
+| `heap.diff` | DiffRow (`mode` = `<before>..<after>`) | | 05 |
+| `heap.paths` | RetentionPath (`filter` = type or object id) | | 06 |
+| `heap.dominators` | DominatorNode, children of `parentId` | | 06 |
+| `insights.list` | Finding | `all`\|`problems`\|`healthy` | 10 |
+
+### Snapshots  [planned, Agent 05]
+`snapshot.take { pid, sessionId, sessionsDir, workspaceKey } → { snapshot: Snapshot }` (pauses the target; the UI says
+so first), `snapshot.list → { snapshots }`, `snapshot.delete { snapshotId } → {}`.
+
+### symbols.resolve  [planned, Agent 03]
+`{ sessionId, methodIds: number[] /* ≤ 200 */ } → { methods: Method[] }` (`file`/`line` null without a matching PDB).
+
+## Errors
+Codes and hints: `golden/errors.json` (= `Errors.cs` = `ERROR_HINTS`; tests keep them equal).
+
+| Code | Meaning |
+|---|---|
+| `E_BAD_REQUEST` `E_UNKNOWN_TYPE` `E_NOT_IMPLEMENTED` `E_PROTOCOL_VERSION` `E_TOO_LARGE` | protocol |
+| `E_BUSY` `E_CANCELLED` `E_TIMEOUT` `E_INTERNAL` | execution (`E_TIMEOUT` is raised by the client) |
+| `E_DISABLED` `E_NOT_TRUSTED` `E_HOST_MISSING` `E_HOST_EXITED` | raised by the client |
+| `E_TARGET_NOT_FOUND` `E_TARGET_EXITED` `E_NOT_DOTNET` `E_ACCESS_DENIED` `E_ARCH_MISMATCH` `E_UNSUPPORTED_RUNTIME` | target |
+| `E_LOW_MEMORY` `E_LOW_DISK` `E_LIMIT_REACHED` | resources |
+| `E_SESSION_NOT_FOUND` `E_SESSION_CORRUPT` `E_PARTIAL` | data |
+
+`E_PARTIAL` is for a request that cannot return anything useful. A usable but incomplete result is `ok: true` with
+`partial: true`.
+
+## Size limits
+Line ≤ 1 MB (an oversized request is discarded with `E_TOO_LARGE`, id null; an oversized response is replaced by
+`E_TOO_LARGE` with its id). Page ≤ 500 rows, series ≤ 2 000 points, strings ≤ 2 000 chars. Heap graphs and traces never
+cross the pipe.
