@@ -53,7 +53,8 @@ const tmp = mkdtempSync(path.join(os.tmpdir(), 'kk-prof-mem-e2e-'));
 const client = new ProfilerHostClient({ isTrusted: () => true, isEnabled: () => true, idleMinutes: () => 3 });
 client.setTransportFactory(async () => nodeTransport());
 const apps: ChildProcess[] = [];
-afterAll(async () => { apps.forEach((a) => a.kill()); await client.stop('test-end'); rmSync(tmp, { recursive: true, force: true }); });
+afterAll(async () => { apps.forEach((a) => a.kill()); await client.stop('test-end'); // Windows: the exiting host may still hold a file for a moment.
+  rmSync(tmp, { recursive: true, force: true, maxRetries: 20, retryDelay: 250 }); });
 
 describe.skipIf(!enabled)('memory page data path against the real host', () => {
   const ref = { sessionsDir: tmp.replace(/\\/g, '/'), workspaceKey: 'e2e' };

@@ -52,7 +52,7 @@ client.setTransportFactory(async () => nodeTransport());
 let app: ChildProcess | null = null;
 let recorded: Session | null = null;
 
-afterAll(async () => { app?.kill(); await client.stop('test-end'); rmSync(tmp, { recursive: true, force: true }); });
+afterAll(async () => { app?.kill(); await client.stop('test-end'); rmSync(tmp, { recursive: true, force: true, maxRetries: 20, retryDelay: 250 }); });
 
 describe.skipIf(!enabled)('profiler panel data path against the real host', () => {
   it('records the CpuRatio fixture for 5 s, saves the session and produces Overview data', async () => {
