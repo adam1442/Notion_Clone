@@ -1,0 +1,4 @@
+# usage: sheet.sh name...  -> /home/user/sandbox/.sheet.jpg
+cd /home/user/sandbox/src/assets/shots
+H='const fs=await import("node:fs");'
+curl -s -m 100 localhost:4800 --data-binary "const names='$*'.split(' ');const p2=await page.context().browser().newPage({viewport:{width:1600,height:100}});const fs=await import('node:fs');await p2.setContent('<body style=\"margin:0;display:grid;grid-template-columns:1fr 1fr;gap:6px;background:#f0f\">'+names.map(n=>'<figure style=\"margin:0;position:relative\"><img style=\"width:100%\" src=\"data:image/jpeg;base64,'+fs.readFileSync('/home/user/sandbox/src/assets/shots/'+n+'.jpg').toString('base64')+'\"><b style=\"position:absolute;right:0;bottom:0;background:yellow;font:16px sans-serif\">'+n+'</b></figure>').join('')+'</body>');await p2.screenshot({path:'/home/user/sandbox/.sheet.jpg',type:'jpeg',quality:70,fullPage:true});await p2.close();return 'sheet'"; echo
