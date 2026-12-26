@@ -16,7 +16,7 @@ public static class ProtocolInfo
     public static readonly string[] Capabilities = [
         "cancel", "env.check", "listProcesses", "host.log",
         "session.start", "session.stop", "session.list", "session.open", "session.delete", "live.subscribe", "live.unsubscribe",
-        "analyze.start", "query", "symbols.resolve",
+        "analyze.start", "query", "symbols.resolve", "insights.list",
         "snapshot.take", "snapshot.list", "snapshot.delete", "snapshot.rename",
         "heap.summary", "heap.types", "heap.instances", "heap.object", "heap.diff", "heap.trend",
     ];

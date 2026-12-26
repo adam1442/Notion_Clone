@@ -26,8 +26,17 @@ public static class HostService
         // One gate: recording, analysis and (later) snapshots never run at the same time.
         var gate = new HeavyWorkGate();
         RegisterCapture(server, new CaptureEngine(server.EmitAsync, log, gate));
-        RegisterAnalysis(server, new CpuService(gate, server.EmitAsync, log));
-        RegisterHeap(server, new SnapshotService(gate, server.EmitAsync, log));
+        var cpuService = new CpuService(gate, server.EmitAsync, log);
+        var heapService = new SnapshotService(gate, server.EmitAsync, log);
+        RegisterAnalysis(server, cpuService);
+        RegisterHeap(server, heapService);
+        server.Register("insights.list", async (p, ct) =>
+        {
+            var q = Read<Insights.InsightsParams>(p);
+            var input = await cpuService.BuildInsightInputAsync(q, ProtocolServer.CurrentRequestId, ct).ConfigureAwait(false);
+            await Insights.InsightInputBuilder.AddSnapshotAsync(input, heapService, q, ProtocolServer.CurrentRequestId, ct).ConfigureAwait(false);
+            return Insights.InsightEngine.Run(input, q.Level, q.Suppressed);
+        });
         return server;
     }
 

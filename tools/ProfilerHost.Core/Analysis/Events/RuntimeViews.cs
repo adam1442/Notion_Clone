@@ -20,6 +20,10 @@ public sealed class RuntimeViews(CpuViews cpu, EventCache events, SymbolResolver
 
     public static bool Handles(string view) => Views.Contains(view);
 
+    /// <summary>For the insight builder: the decoded events and the CPU views behind this object.</summary>
+    public EventCache EventSource => events;
+    public CpuViews CpuSource => cpu;
+
     public QueryResult Query(QueryParams q, CancellationToken ct)
     {
         var limit = q.Limit <= 0 ? 100 : Math.Min(q.Limit, 500);

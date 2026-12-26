@@ -82,6 +82,19 @@ public sealed class CpuService(HeavyWorkGate gate, Func<string, object, Task> em
         return (shares, us, samples, views.Data.Meta.LostEvents, partial);
     }
 
+    /// <summary>`insights.list`: loads (or builds) the caches of the session and reads everything the insight rules need from them.</summary>
+    public async Task<Insights.InsightInput> BuildInsightInputAsync(Insights.InsightsParams p, long requestId, CancellationToken ct)
+    {
+        await _lock.WaitAsync(ct).ConfigureAwait(false);
+        try
+        {
+            await LoadAsync(p.SessionsDir, p.WorkspaceKey, p.SessionId, requestId, ct).ConfigureAwait(false);
+            var session = SessionStore.Open(p.SessionsDir, p.WorkspaceKey, p.SessionId);
+            return Insights.InsightInputBuilder.Build(_loaded!.Value.Runtime, session, p, ct);
+        }
+        finally { _lock.Release(); }
+    }
+
     public async Task<SymbolsResult> ResolveAsync(SymbolsParams p, long requestId, CancellationToken ct)
     {
         if (p.MethodIds is not { Length: <= 200 }) throw new ProtocolException("E_BAD_REQUEST", "`methodIds` takes at most 200 ids.");
