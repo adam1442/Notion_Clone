@@ -20,7 +20,7 @@ const isFinal = (s: SessionStateEvent): boolean => s.state === 'saved' || s.stat
  * Starts a recording and keeps the host alive (no idle stop) until it ends.
  * `onState` also receives the events that arrive before `session.start` is answered.
  */
-export async function startRecording(client: ProfilerHostClient, params: SessionStartParams, onState?: (s: SessionStateEvent) => void): Promise<ActiveRecording> {
+export async function startRecording(client: Pick<ProfilerHostClient, 'request' | 'on' | 'hold'>, params: SessionStartParams, onState?: (s: SessionStateEvent) => void): Promise<ActiveRecording> {
   const release = client.hold();
   let sessionId: string | null = null;
   const early: SessionStateEvent[] = [];

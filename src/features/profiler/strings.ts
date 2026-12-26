@@ -1,5 +1,9 @@
+import { UI } from './strings.ui';
+
+export { UI };
 /** Every user-visible string of the profiler (English, short, friendly, no unexplained jargon). */
 export const STRINGS = {
+  ui: UI,
   title: 'Profiler',
   heading: 'Kekenik Profiler',
   intro: 'Find out why your app is slow, uses too much memory or freezes.',
