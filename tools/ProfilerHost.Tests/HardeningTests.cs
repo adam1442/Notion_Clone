@@ -63,6 +63,41 @@ public sealed class HardeningTests(ITestOutputHelper output) : IDisposable
     }
 
     [Fact]
+    public void The_janitor_leaves_the_users_files_in_the_output_folder()
+    {
+        // `collect --out <dir>`: the folder may be a project folder full of unrelated files.
+        string File_(params string[] parts)
+        {
+            var path = Path.Combine([_dir, .. parts]);
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            File.WriteAllText(path, "x");
+            File.SetLastWriteTimeUtc(path, DateTime.UtcNow.AddHours(-1));
+            return path;
+        }
+        var users = new[]
+        {
+            File_("notes.tmp"), File_("trace.etlx"), File_("src", "a.tmp"), File_("src", "obj", "b.etlx.new"),
+            File_("src", "data", "cache", "cpu.kca.tmp"), File_("src", "data", "capture.dmp.tmp"),
+            File_("ws", "s1", "mine.tmp"), File_("ws", "s1", "cache", "mine.etlx"),
+            File_("cli", "snapshots", "holiday", "photo.jpg"), File_("cli", "snapshots", "snap-mine", "photo.jpg"),
+            File_("cli", "snapshots", "holiday", "capture.dmp.tmp"),
+        };
+        File_("ws", "s1", "session.json");
+        var ours = new[]
+        {
+            File_("ws", "s1", "session.json.tmp"), File_("ws", "s1", "cache", "cpu.kca.tmp"), File_("ws", "s1", "cache", "cpu.kca.etlx"),
+            File_("ws", "s1", "cache", "cpu.kca.etlx.new"), File_("ws", "s1", "cache", "events.kev.tmp"),
+            File_("ws", "s1", "snapshots", "snap-a", "capture.dmp.tmp"), File_("cli", "snapshots", "snap-b", "heap.kheap.tmp"),
+        };
+
+        Assert.Equal(ours.Length, SessionStore.RemoveTempFiles(_dir, TimeSpan.FromMinutes(15)));
+        ProfilerHost.Core.Heap.SnapshotStore.RemoveLeftovers(_dir, "cli", TimeSpan.Zero);
+
+        Assert.All(ours, f => Assert.False(File.Exists(f), f));
+        Assert.All(users, f => Assert.True(File.Exists(f), f));
+    }
+
+    [Fact]
     public void The_janitor_removes_old_temporary_files_only()
     {
         var session = Directory.CreateDirectory(Path.Combine(_dir, "ws", "s1")).FullName;

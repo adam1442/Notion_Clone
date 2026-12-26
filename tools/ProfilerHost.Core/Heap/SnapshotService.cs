@@ -55,19 +55,31 @@ public static class SnapshotStore
             .Select(TryRead).OfType<SnapshotInfo>()
             .OrderByDescending(s => s.TakenUtc, StringComparer.Ordinal).Take(200).ToList();
 
+    /// <summary>Half-written files a killed host can leave in a snapshot folder.</summary>
+    public static readonly string[] TempFiles =
+        [InfoFile + ".tmp", HeapFile + ".tmp", HeapFile + ".values.tmp", "heap.kdom.tmp", "capture.dmp.tmp"];
+
+    public static bool IsSnapshotFolder(string dir) =>
+        Path.GetFileName(dir).StartsWith("snap-", StringComparison.Ordinal) || File.Exists(Path.Combine(dir, InfoFile));
+
     /// <summary>
     /// Folders without snapshot.json are what a killed host left behind; they can hold a memory dump of the app.
+    /// A folder with anything this store does not write is left alone.
     /// Only call while holding the heavy-work gate. `minAge` protects a second IDE window that is writing right now.
     /// </summary>
     public static void RemoveLeftovers(string sessionsDir, string workspaceKey, TimeSpan minAge)
     {
         foreach (var dir in Parents(sessionsDir, workspaceKey, null).Where(Directory.Exists).SelectMany(Directory.EnumerateDirectories).ToList())
         {
-            if (File.Exists(Path.Combine(dir, InfoFile))) continue;
+            if (File.Exists(Path.Combine(dir, InfoFile)) || !IsSnapshotFolder(dir)) continue;
             try
             {
-                var newest = new DirectoryInfo(dir).EnumerateFiles().Select(f => f.LastWriteTimeUtc).Append(Directory.GetLastWriteTimeUtc(dir)).Max();
-                if (DateTime.UtcNow - newest >= minAge) Directory.Delete(dir, recursive: true);
+                var entries = new DirectoryInfo(dir).GetFileSystemInfos();
+                if (!entries.All(e => e is FileInfo && (TempFiles.Contains(e.Name) || e.Name is HeapFile or "heap.kdom"))) continue;
+                var newest = entries.Select(f => f.LastWriteTimeUtc).Append(Directory.GetLastWriteTimeUtc(dir)).Max();
+                if (DateTime.UtcNow - newest < minAge) continue;
+                foreach (var e in entries) e.Delete();
+                Directory.Delete(dir); // not recursive: whatever appeared meanwhile stays
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException) { /* in use: next time */ }
         }

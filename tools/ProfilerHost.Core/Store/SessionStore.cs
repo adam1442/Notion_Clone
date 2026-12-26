@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using ProfilerHost.Core.Analysis.Cpu;
 using ProfilerHost.Core.Protocol;
 
 namespace ProfilerHost.Core.Store;
@@ -168,25 +169,52 @@ public static partial class SessionStore
         Directory.Delete(dir, recursive: true);
     }
 
+    // The only files the janitor may delete: the CLI's `--out` can be any folder, with files of the user in it.
+    private static readonly string[] CacheLeftovers =
+        [CpuService.CacheFile + ".tmp", CpuService.CacheFile + ".etlx", CpuService.CacheFile + ".etlx.new", CpuService.EventCacheFile + ".tmp"];
+    private static readonly string[] SessionLeftovers = [SessionFile + ".tmp", .. CacheLeftovers];
+
     /// <summary>
-    /// Removes what a killed host left behind: half-written files and the large `.etlx` conversion. `minAge` protects a
-    /// second IDE window that is writing right now. Only call while holding the heavy-work gate.
+    /// Removes what a killed host left behind: half-written files and the large `.etlx` conversion. Only known names,
+    /// and only in session and snapshot folders of this store. `minAge` protects a second IDE window that is writing
+    /// right now. Only call while holding the heavy-work gate.
     /// </summary>
     public static int RemoveTempFiles(string sessionsDir, TimeSpan minAge)
     {
         if (!Directory.Exists(sessionsDir)) return 0;
         var removed = 0;
-        var options = new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true, MaxRecursionDepth = 6 };
-        foreach (var file in Directory.EnumerateFiles(sessionsDir, "*", options).ToList())
+        var options = new EnumerationOptions { IgnoreInaccessible = true };
+        IEnumerable<string> Folders(string dir) => Directory.Exists(dir) ? Directory.EnumerateDirectories(dir, "*", options).ToList() : [];
+
+        void Clean(string dir, string[] names)
         {
-            if (!(file.EndsWith(".tmp", StringComparison.Ordinal) || file.EndsWith(".etlx", StringComparison.Ordinal) || file.EndsWith(".etlx.new", StringComparison.Ordinal))) continue;
-            try
+            foreach (var file in names.Select(n => Path.Combine(dir, n)))
             {
-                if (DateTime.UtcNow - File.GetLastWriteTimeUtc(file) < minAge) continue;
-                File.Delete(file);
-                removed++;
+                try
+                {
+                    if (!File.Exists(file) || DateTime.UtcNow - File.GetLastWriteTimeUtc(file) < minAge) continue;
+                    File.Delete(file);
+                    removed++;
+                }
+                catch (Exception e) when (e is IOException or UnauthorizedAccessException) { /* in use: next time */ }
             }
-            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { /* in use: next time */ }
+        }
+
+        void Snapshots(string parent)
+        {
+            foreach (var dir in Folders(parent))
+                if (Heap.SnapshotStore.IsSnapshotFolder(dir)) Clean(dir, Heap.SnapshotStore.TempFiles);
+        }
+
+        foreach (var dir in Folders(sessionsDir).SelectMany(Folders))
+        {
+            if (Path.GetFileName(dir) == Heap.SnapshotStore.Folder) Snapshots(dir); // quick snapshots
+            else if (File.Exists(Path.Combine(dir, SessionFile)) || File.Exists(Path.Combine(dir, SessionFile + ".tmp")))
+            {
+                Clean(dir, SessionLeftovers);
+                Clean(Path.Combine(dir, CpuService.CacheDir), CacheLeftovers);
+                Snapshots(Path.Combine(dir, Heap.SnapshotStore.Folder));
+            }
         }
         return removed;
     }
