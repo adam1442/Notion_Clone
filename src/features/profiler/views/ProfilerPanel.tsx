@@ -20,7 +20,7 @@ import { ensureOverlayFeed } from '../ide/overlayFeed';
 import { useLearn } from '../learn/learnStore';
 import { ShortcutsDialog } from '../onboarding/ShortcutsDialog';
 import { Tour } from '../onboarding/Tour';
-import { useTour } from '../onboarding/tour';
+import { useTour } from '../onboarding/tourStore';
 import { GUIDE } from '../strings.guide';
 import { runFix, useHostLog } from './fixActions';
 import MasterTimeline from './MasterTimeline';

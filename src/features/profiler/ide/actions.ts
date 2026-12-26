@@ -63,7 +63,7 @@ export function registerGuideActions(): void {
   registerAction({ id: 'profiler.playground', title: 'Create Profiler Playground…', category: 'Run', aliases: ['profiler sample', 'demo app'], menu: { path: MENU, order: 30, group: 'learn' }, run: async () => { const m = await import('../playground/create'); await m.createPlaygroundInteractive(); } });
   registerAction({
     id: 'profiler.tour', title: 'Profiler Tour', category: 'Help', aliases: ['profiler guide', 'onboarding'], menu: { path: ['Help'], order: 60, group: 'profiler' },
-    run: async () => { useLayout.getState().showToolWindow('profiler'); (await import('../onboarding/tour')).useTour.getState().start(); },
+    run: async () => { useLayout.getState().showToolWindow('profiler'); (await import('../onboarding/tourStore')).useTour.getState().start(); },
   });
   registerAction({
     id: 'profiler.learn', title: 'Learn Profiling', category: 'Help', aliases: ['profiler help', 'flame graph', 'memory leak help'], menu: { path: MENU, order: 31, group: 'learn' },

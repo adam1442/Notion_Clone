@@ -10,7 +10,7 @@ import { articleFor, groupFindings } from '@/features/profiler/insights/insights
 import { ARTICLES, loadArticle } from '@/features/profiler/learn/articles';
 import { pickTip, TIPS } from '@/features/profiler/onboarding/tips';
 import { Tour } from '@/features/profiler/onboarding/Tour';
-import { TOUR_KEY, TOUR_LENGTH, useTour } from '@/features/profiler/onboarding/tour';
+import { TOUR_KEY, TOUR_LENGTH, useTour } from '@/features/profiler/onboarding/tourStore';
 import { createPlayground, frameworkFor, playgroundFiles } from '@/features/profiler/playground/playground';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;

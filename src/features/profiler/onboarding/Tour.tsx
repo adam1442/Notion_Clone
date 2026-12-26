@@ -1,7 +1,7 @@
 import { executeAction } from '@/actions/registry';
 import { Button } from '@/ui/Button';
 import { GUIDE } from '../strings.guide';
-import { TOUR_LENGTH, useTour } from './tour';
+import { TOUR_LENGTH, useTour } from './tourStore';
 
 const T = GUIDE.tour;
 
