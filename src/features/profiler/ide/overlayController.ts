@@ -63,7 +63,7 @@ export function attachOverlay(ed: editor.IStandaloneCodeEditor, monaco: Mon): ID
     const edited = model.getVersionId() !== baseVersion;
     const stale = file.stale || edited;
     const plan = planDecorations(file, (n) => model.getLineContent(n), model.getLineCount());
-    const next = `${data!.sessionId}|${stale ? 1 : 0}|${plan.map((p) => `${p.startLine}-${p.endLine}:${p.bucket}:${p.method.key}`).join(',')}|${file.findings.length}`;
+    const next = `${model.id}|${data!.sessionId}|${stale ? 1 : 0}|${plan.map((p) => `${p.startLine}-${p.endLine}:${p.bucket}:${p.method.key}:${Math.round(p.method.percent * 10)}`).join(',')}|${file.findings.map((f) => f.id).join(',')}`;
     if (next === sig) return; // nothing changed: no decoration churn
     sig = next;
     const decos: editor.IModelDeltaDecoration[] = [];
@@ -97,10 +97,10 @@ export function attachOverlay(ed: editor.IStandaloneCodeEditor, monaco: Mon): ID
   };
 
   const subs: IDisposable[] = [
-    ed.onDidChangeModel(() => { sig = ''; baseVersion = -1; schedule(); }),
+    ed.onDidChangeModel(() => { baseVersion = -1; schedule(); }),
     ed.onDidChangeModelContent(() => { if (!isPowerSave()) schedule(); }),
   ];
-  const off = [useOverlay.subscribe((s, p) => { if (s.version !== p.version) { sig = ''; baseVersion = -1; schedule(); } }), onDidChange('profiler.editor.overlay', () => { sig = ''; schedule(); })];
+  const off = [useOverlay.subscribe((s, p) => { if (s.version !== p.version) { baseVersion = -1; schedule(); } }), onDidChange('profiler.editor.overlay', () => schedule())];
   schedule();
   return {
     dispose(): void {

@@ -77,10 +77,11 @@ export function matchPath(hostPath: string, index: FileIndex): Omit<Resolved, 'l
   const base = n.slice(n.lastIndexOf('/') + 1).toLowerCase();
   if (isGeneratedPath(n)) {
     const dir = n.replace(/\/obj\/.*$/i, '');
-    const cands: string[] = [];
-    for (const g of generatedSources(n)) cands.push(...(index.byBase.get(g.toLowerCase()) ?? []));
-    const hit = bestBySuffix(`${dir}/${base}`, cands.length ? cands : []);
-    if (hit) return { path: hit.path, how: 'generated', ambiguous: hit.ambiguous };
+    // Candidates are tried in priority order (code-behind before the XAML itself).
+    for (const g of generatedSources(n)) {
+      const hit = bestBySuffix(`${dir}/${base}`, index.byBase.get(g.toLowerCase()) ?? []);
+      if (hit) return { path: hit.path, how: 'generated', ambiguous: hit.ambiguous };
+    }
     if (/(^|\/)obj\//i.test(n)) return null; // a generated file with no user-editable counterpart: never guess
   }
   const rel = stripSourceLink(hostPath);
