@@ -308,11 +308,11 @@ headline cards, top-3), Sessions page with quota, snapshot button, "Mark moment"
 * Registry golden update is deliberate: `KK_WRITE_GOLDEN=1 npx vitest run tests/registries.golden.test.ts` (new switch in the test).
 
 **Verified (how)**
-* ✅ `tsc --noEmit` 0 errors; `vitest run src/features/profiler tests/profiler tests/registries.golden.test.ts` 15 files / 150 tests green
+* ✅ `tsc --noEmit` 0 errors; `vitest run src/features/profiler tests/profiler tests/registries.golden.test.ts` 16 files / 171 tests (151 profiler + registry golden + plugin readmes) green
   in the Linux sandbox (chart maths, state machine incl. failure at each step, recorder with fake host incl. cancel during preparation /
   analysis, host death, app exit, error mapping, health thresholds, overview model, quota, targets, live feed batching / ring / detach race,
   selector re-render counts, jsdom panel in 7 states, lazy-import graph).
-* ✅ CI run 51927833831 on `e5ff19d`: Linux, Windows (210 xUnit tests + the new Windows end-to-end), desktop-preview and workflow lint green.
+* ✅ CI run 51928914628 on `6e70d63`: Linux, Windows (210 xUnit tests + the new Windows end-to-end), desktop-preview and workflow lint green.
   The end-to-end (`tests/e2e/profilerPanel.e2e.ts`) ran for real on Windows: `Recorder` → real `ProfilerHost` → CpuRatio fixture (net8.0), 5 s
   recording → session saved → analyzed → Overview data with 6 cards and no failed query part; the test took 5.9 s.
 * ⏭ Not verified: anything visual (no browser), DPR crispness, light theme colours, contrast of `--prof-*` text, keyboard use in the real

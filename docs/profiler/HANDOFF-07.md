@@ -33,7 +33,7 @@ npx vitest run -c vitest.e2e.config.ts tests/e2e/profilerPanel.e2e.ts
 ```
 
 ## CI
-Run 51927833831 on `e5ff19d`: all four jobs green, including the Windows end-to-end (5.9 s).
+Run 51928914628 on `6e70d63`: all four jobs green, including the Windows end-to-end (5.9 s).
 
 ## Known bugs / limits
 See UI_SHELL.md ▸ Known limits and STATE.md ▸ Agent 07 ▸ Open problems. Nothing was seen on a real display.
