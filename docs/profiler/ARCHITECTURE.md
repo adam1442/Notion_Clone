@@ -1,6 +1,7 @@
 # Kekenik Profiler — architecture
 
-Status legend: **[built]** exists and is tested; **[planned]** design for a later agent.
+Describes the implementation as of relay agent 13. **[built]** = exists and is tested (mostly on Linux and CI; see
+[STATE.md](STATE.md) for what is unverified on a real Windows desktop).
 
 ## Process model
 ```
@@ -16,24 +17,21 @@ Status legend: **[built]** exists and is tested; **[planned]** design for a late
 
 ## Folders
 ```
-src/plugins/builtin/profiler/   thin plugin: manifest, icon, README, activate            [built]
+src/plugins/builtin/profiler/   thin plugin: manifest (0.2.0), icon, README
 src/features/profiler/
-  register.ts  settings.ts  strings.ts  targets.ts                                       [built]
-  host/        protocol.ts  client.ts  transport.ts  locate.ts                           [built]
-  store/       hostStore.ts (zustand; subscribe with selectors)                          [built]
-  views/       ProfilerPanel.tsx  model.ts  profiler.css (placeholder panel)             [built]
-  charts/  insights/  ide/                                                               [planned]
-tools/ProfilerHost/             exe: CLI, GC settings                                    [built]
-tools/ProfilerHost.Core/        all logic, platform neutral                              [built]
-  Protocol/  Messages, Errors, LineReader, ProtocolServer
-  HostService.cs (registers handlers)  EnvCheck.cs  Processes.cs  HostLog.cs
-  Capture/  Store/                                                                        [built]
-  Analysis/Cpu/  TraceReader → CpuCacheBuilder → CpuData (cache) → ViewTree/CpuViews; CpuService  [built]
-  Analysis/Symbols/  SymbolResolver (portable PDB)                                        [built]
-  Heap/      IHeapSource, ClrMdSource (only ClrMD file), SnapshotBuilder, KHeap format, HeapViews, SnapshotService   [built]
-tools/ProfilerHost.Tests/       xUnit + golden/*.json                                    [built]
-tools/ProfilerFixtures/         apps with known answers                                  [built]
-tests/profiler/                 vitest                                                   [built]
+  register.ts settings.ts strings*.ts     registration (only these and ide/{actions,status,overlayRegister} load at start)
+  host/       protocol, client, transport, locate, classify (start failures), version, typed queries
+  model/      pure logic: presets, lowMemory, targets, health, quota, recording machine
+  session/    recorder, snapshot, paths, IDE wiring     store/   zustand stores
+  views/      lazy pages: overview, live, cpu, threads, memory, gc, events, freezes, insights, sessions, settings
+  ide/        editor overlay, CodeLens, Problems, navigation, source resolution, status widget, Run banner
+  cpu/ memory/ runtime/ insights/ timeline/ ui/kit (canvas charts)   onboarding/ learn/ playground/
+tools/ProfilerHost/             exe: serve, --selftest, CLI; writes ProfilerHost.version
+tools/ProfilerHost.Core/        Protocol/ Capture/ Store/ Analysis/{Cpu,Events,Symbols} Heap/ Insights/ Lifetime.cs
+tools/ProfilerHost.Tests/       xUnit + golden/*.json + Perf metrics
+tools/ProfilerFixtures/         apps with known answers
+templates/profiler-playground/  WPF app with planted problems
+tests/profiler/  tests/e2e/     vitest; Windows end-to-end against the real host
 ```
 Pure logic lives outside components (there is no browser in the relay sandbox): e.g. `views/model.ts`.
 
@@ -43,7 +41,7 @@ Pure logic lives outside components (there is no browser in the relay sandbox): 
 | `Microsoft.Diagnostics.NETCore.Client` | **0.2.756701** | Newest stable on nuget.org when pinned. Public API used: `GetPublishedProcesses`; later `StartEventPipeSession(Async)`, `ResumeRuntime`, `DiagnosticsClientConnector`. |
 | `Microsoft.Diagnostics.Tracing.TraceEvent` | **4.0.2** | Newest stable when pinned. Capture uses `EventPipeEventSource` (lost events, live counters); analysis uses `TraceLog`, the only public way to EventPipe stacks (measured: [STATE](STATE.md), Agent 03). Its native ETW/PDB libraries are deleted after build. |
 | `Xunit.SkippableFact` | 1.4.13 | tests only |
-| `Microsoft.Diagnostics.Runtime` (ClrMD) | not added (Agent 05) | Stay on **4.x** (relay decision). |
+| `Microsoft.Diagnostics.Runtime` (ClrMD) | **4.2.751201** | Stay on **4.x** (relay decision). Used only in `Heap/ClrMdSource.cs`. |
 | xunit 2.9.2, runner 2.8.2, Test.Sdk 17.11.1 | tests | Same as `XamlPreviewHost.Tests`. |
 
 Notes on 0.2.756701: it has **no public process-info API**, so `listProcesses` reads command line and architecture from
@@ -51,7 +49,7 @@ the OS (`/proc` on Linux; `NtQueryInformationProcess` + `IsWow64Process2` on Win
 null`. `ReversedDiagnosticsServer` is **internal**.
 
 ## Host runtime settings
-`net10.0`, `RollForward=LatestMajor`, Workstation non-concurrent GC, `TieredPGO=false`, `InvariantGlobalization=true`.
+`net8.0` (host and core; runs on .NET 8 or newer), `RollForward=LatestMajor`, Workstation non-concurrent GC, `TieredPGO=false`, `InvariantGlobalization=true`.
 The IDE also sets `DOTNET_GCConserveMemory=5` when spawning.
 
 ## Threading model of the host
@@ -67,9 +65,13 @@ The IDE also sets `DOTNET_GCConserveMemory=5` when spawning.
 | Event | Behaviour |
 |---|---|
 | Start | Only on a request from the UI (lazy). Requires enabled + trusted workspace, re-checked on every request (a running host is stopped when either is lost). `hello` must answer in 20 s. [built] |
-| Locate | setting `profiler.hostPath` (`.exe`, or `.dll` run via `dotnet`) → `<exeDir>/tools/profiler-host/ProfilerHost.exe` → dev builds only: `<repo>/tools/ProfilerHost/bin/{Debug,Release}/net10.0/`. [built] |
+| Locate | setting `profiler.hostPath` (`.exe`, or `.dll` run via `dotnet`) → `<exeDir>/tools/profiler-host/ProfilerHost.exe` → dev builds only: `<repo>/tools/ProfilerHost/bin/{Debug,Release}/net8.0/`. [built] |
 | Idle | No visible profiler view, no pending request, no `hold()` for `profiler.idleStopMinutes` → `shutdown`, then kill. [built] |
 | stdin EOF | Host cancels work and exits 0 within 2 s. [built] |
+| Parent gone / forgotten | The host watches its parent process id and exits when it ends; it also exits after 65 idle minutes (`Lifetime.cs`). [built] |
+| One recording | A per-user lock file in the temp folder: a second IDE window gets `E_BUSY`. [built] |
+| Janitor | At the start of a recording: quota, old `*.tmp`/`*.etlx` files, leftover snapshot folders. Never during analysis. [built] |
+| Packaging | Portable ZIP: `tools/profiler-host/` (framework-dependent win-x64, about 9 MB, 3.3 MB zipped, no ReadyToRun: it was 8.4 MB zipped for ~0.1 s faster start). Both workflows fail without it. [built] |
 | Crash | Pending requests fail with `E_HOST_EXITED`. No background restart: the next request starts a new host. 3 crashes in 5 min → refuse until the user presses *Restart profiler*. [built] |
 | Corrupt output | A bad line is ignored; 10 in a row or a line > 1 MB kills the host. [built] |
 | Crash during a recording | The partial `trace.nettrace` stays; the session is marked `incomplete`. [built] |

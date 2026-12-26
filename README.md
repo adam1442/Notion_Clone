@@ -89,6 +89,12 @@ The application is built with a web-based UI hosted in a native Tauri desktop sh
 - Search, bookmarks, history and navigation helpers.
 - Decompiler, Entity Framework tools, hot reload and other focused productivity features.
 
+### Profiler (new in 0.2.0)
+
+- *Kekenik Profiler* for .NET 6+ and WPF apps: CPU, memory, GC, exceptions and UI freezes, explained in plain language and linked to source lines.
+- Heap snapshots with comparison and "why is this alive?". Leak and freeze results are heuristics, marked **Suspected**.
+- Release candidate: tested on Linux and CI, **not yet checked by hand on a Windows desktop**. See [known limitations](docs/profiler/KNOWN_LIMITATIONS.md).
+
 Availability and completeness vary by workflow. See the linked technical documents for implementation details and known limitations.
 
 ## Screenshots
@@ -201,6 +207,10 @@ The repository includes detailed engineering notes and implementation guides:
 | [Editor intelligence plan](docs/EDITOR_INTELLIGENCE_PLAN.md) | Editor language-intelligence design notes |
 | [UI guide](docs/UI_GUIDE.md) | Interface tokens, density and component guidelines |
 | [Windows test checklist](docs/WINDOWS_TEST_CHECKLIST.md) | Manual Windows verification checklist |
+| [Profiler user guide](docs/profiler/USER_GUIDE.md) | New in 0.2.0: finding slow code, freezes and leaks |
+| [Profiler troubleshooting](docs/profiler/TROUBLESHOOTING.md) | New in 0.2.0: host, recording and source-link problems |
+| [Profiler security](docs/profiler/SECURITY.md) | New in 0.2.0: threat model and privacy |
+| [Profiler developing](docs/profiler/DEVELOPING.md) | New in 0.2.0: rules, views, fixtures, budgets |
 
 ## Project status
 

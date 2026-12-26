@@ -109,6 +109,15 @@ engine and returns a picture plus an element map to the editor. It only runs whi
 * Rendering never runs your project's code. Loading your built assemblies (for local:/third-party controls and design-time
   DataContext) is a separate, opt-in feature and only for trusted workspaces.
 
+Profiler (new in 0.2.0)
+-----------------------
+tools\profiler-host\ProfilerHost.exe is the engine of the Kekenik Profiler (Tools > Profiler, Ctrl+Alt+Shift+O). It runs only
+while you use the profiler. ProfilerHost.version next to it holds its version (also shown in Help > About).
+* Requires the .NET runtime 8 or newer (https://dotnet.microsoft.com/download). The apps you profile must be .NET 6 or newer.
+* Self-check: in tools\profiler-host run   ProfilerHost.exe --selftest
+* Recordings are stored locally (data folder, at most 2 GB). They can contain passwords and personal data from your app:
+  think before sharing them. Nothing is uploaded.
+
 Terminal
 --------
 The terminal is a real console (ConPTY): PowerShell 7, Windows PowerShell, cmd, Git Bash and WSL are detected automatically.

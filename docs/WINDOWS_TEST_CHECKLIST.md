@@ -569,3 +569,55 @@ Run in a terminal with the packaged host (`tools\profiler-host\ProfilerHost.exe`
 - [ ] A project path with Persian characters and longer than 260 characters records normally.
 - [ ] Task Manager: `ProfilerHost` stays ≤ 250 MB during a 30 s recording of a busy app.
 - [ ] `trace.nettrace` opens in PerfView.
+
+## Kekenik Profiler — release candidate (relay agent 13) ⏭ all unverified on a real desktop
+
+Do the whole list on Windows 10; repeat 14–15 and 24–25 on a 4 GB VM. Mark ✅ or ❌.
+
+| # | Check | Expected | ✅/❌ |
+|---|---|---|---|
+| 1 | Unzip the portable package on Windows 10. | `tools\profiler-host\ProfilerHost.exe` and `ProfilerHost.version` exist. | |
+| 2 | Help ▸ About. | Shows “Profiler component (ProfilerHost) 0.2.0”. | |
+| 3 | Settings ▸ Updates ▸ check for updates. | Works as before (result or a clear message). | |
+| 4 | Open the Profiler (Ctrl+Alt+Shift+O) in a trusted folder. | Status Ready; memory, disk and .NET values are plausible. | |
+| 5 | Open it in a Restricted Mode folder. | Explains trust; no `ProfilerHost` in Task Manager. | |
+| 6 | Rename `tools\profiler-host` and reopen. | “Component was not found” card; the rest of the IDE works. | |
+| 7 | On a PC with only the .NET 8 runtime, open the Profiler. | It starts. | |
+| 8 | On a PC without .NET 8+, open the Profiler. | Readable runtime message with a download link; no modal dialog. | |
+| 9 | Block `ProfilerHost.exe` with the antivirus. | Message mentions antivirus; no crash. | |
+| 10 | Task Manager: idle working set of `ProfilerHost` before the first recording. | ≤ 60 MB. | |
+| 11 | Close the window, wait the idle time (3 min). | `ProfilerHost` disappears. | |
+| 12 | Kill `KekenikCode.exe` in Task Manager while the Profiler is open. | `ProfilerHost` disappears within a few seconds. | |
+| 13 | Create the Playground, build it. | Builds without errors. | |
+| 14 | **4 GB VM:** open the Profiler. | Low-memory note appears once, in plain language. | |
+| 15 | **4 GB VM:** record the Playground while watching Task Manager. | Default 20 s; host ≤ 250 MB; PC stays usable. | |
+| 16 | 8 GB+ PC: record the Playground for 30 s. | Host ≤ 250 MB during capture, ≤ 400 MB during analysis. | |
+| 17 | Scenario *Slow report*. | Finding `ui.blocked`; Go to code opens the right line. | |
+| 18 | Scenario *Exceptions as control flow*. | `exc.storm` on Insights and Events. | |
+| 19 | Scenario *Allocation storm*. | Allocation or LOH finding; GC page shows collections. | |
+| 20 | Scenario *Waiting on async code*. | `ui.sync-over-async`, marked Suspected. | |
+| 21 | Scenario *Leaky window*, then snapshot. | `leak.event-handler`, Suspected; “Why alive?” shows the chain. | |
+| 22 | Scenario *Timer*, then snapshot. | `leak.dispatcher-timer`, Suspected. | |
+| 23 | Scenario *Healthy baseline*. | No problem reported; healthy things are named. | |
+| 24 | Take 3 snapshots and compare the first and last. | Diff opens; low-memory PC shows type counts only. | |
+| 25 | Open every page: Overview, Live, CPU, Threads, Memory, GC, Events, Freezes, Insights, Sessions. | Each shows data or a clear empty state; no error boundary. | |
+| 26 | CPU ▸ Flame graph: zoom, export PNG and SVG. | Smooth; files open. | |
+| 27 | Object list and fields in Memory. | Text is hidden; numbers visible. Turn the setting on: text appears. | |
+| 28 | Editor after a recording. | Heat bars, CodeLens, Problems (source Profiler), Explorer badge. | |
+| 29 | Press Cancel during analysis and during a snapshot. | Stops within 1 s. | |
+| 30 | Press Stop during a recording. | Saved and analyzed. | |
+| 31 | Close the target app during a recording. | Session kept, says the app closed. | |
+| 32 | End `ProfilerHost` in Task Manager during a recording. | Clear error; after restart the session is listed as Incomplete. | |
+| 33 | Close the IDE during a recording, reopen. | Session saved or Incomplete; no orphan process. | |
+| 34 | Start a recording in two IDE windows. | The second says another window is already recording. | |
+| 35 | Record onto an almost full disk (small VHD). | Refused below 300 MB free, or stops and says the disk became full. | |
+| 36 | Run the target as administrator and attach. | Access-denied message with a hint. | |
+| 37 | Attach to an x86 app. | Architecture message. | |
+| 38 | Project in a path with Persian letters and > 260 characters. | Build, record and Go to code work. | |
+| 39 | Change the PC clock during a recording. | Duration stays correct. | |
+| 40 | Dark and light theme, 100 / 125 / 150 %. | Readable, charts sharp, no overlap. | |
+| 41 | Keyboard only: rail, tables, dialogs. | Everything reachable, focus visible. | |
+| 42 | Open/close the Profiler and switch pages for 2 minutes; watch the WebView2 processes. | Memory returns to about the earlier level (note the values: ___ → ___ MB). | |
+| 43 | After closing everything, wait 5 min. | No `ProfilerHost`; RAM returned. | |
+| 44 | Settings ▸ Tools ▸ Profiler ▸ clean up recordings. | Sessions removed, size drops. | |
+| 45 | Disable the Profiler plugin. | No profiler menu, lens, badge or process remains. | |
