@@ -47,7 +47,7 @@ export const UI = {
     qualityGood: 'Good', qualityLost: 'Some events were lost', qualityTruncated: 'Truncated', qualityUnknown: 'Not known',
     qualityGoodHint: 'No events were lost.', qualityLostHint: (n: number) => `${n} events were lost. Numbers can be slightly too low.`, qualityTruncatedHint: 'A limit ended the recording early.',
     health: 'Health', healthOf: (n: number) => `${n} / 100`, healthy: 'Healthy', attention: 'Needs attention', problemsFound: 'Problems found', noScore: 'Not enough data',
-    formulaNote: 'A first, simple score from GC time, UI freezes and exceptions. The Insights engine will replace it.',
+    formulaNote: 'A simple estimate from GC time, freezes and exceptions.',
     counts: (p: number, w: number, h: number) => `${p} ${p === 1 ? 'problem' : 'problems'} · ${w} ${w === 1 ? 'warning' : 'warnings'} · ${h} healthy`,
     cpuPeak: 'CPU peak', cpuPeakHelp: 'Highest CPU usage counter value in the recording (measured).', memPeak: 'Memory peak', memPeakHelp: 'Highest working set (memory held in RAM).',
     gcPause: 'Longest GC pause', gcPauseHelp: 'The longest time your app was stopped by the garbage collector.', gcTime: 'Time in GC', gcTimeHelp: 'Share of the recording spent collecting garbage.',
@@ -70,7 +70,7 @@ export const UI = {
   explain: {
     title: 'Explain this', what: 'What happened', why: 'Why it matters', fix: 'How to fix', nothing: 'Select a card or a finding to read a plain-language explanation here.',
     learnMore: 'Learn more', whatIsThis: 'What is this?', close: 'Close',
-    gc: { what: 'The garbage collector (GC) frees memory of objects your code no longer uses.', why: 'While it works, your app can pause. Short pauses are normal. Long or frequent ones feel like stutter.', fix: 'Create fewer short-lived objects in loops, reuse buffers, avoid big temporary lists.' },
+    gc: { what: 'The garbage collector (GC) frees memory of objects your code no longer uses.', why: 'While it works, your app can pause. Long or frequent pauses feel like stutter.', fix: 'Create fewer short-lived objects in loops, reuse buffers, avoid big temporary lists.' },
     freeze: { what: 'The window did not react because the UI thread was busy or waiting.', why: 'Users see a frozen window and may think the app crashed.', fix: 'Move slow work (files, network, heavy loops) off the UI thread with async/await or Task.Run.' },
     exceptions: { what: 'Exceptions are error objects thrown by code. Throwing is slow compared to normal code.', why: 'Hundreds per second waste time even when they are caught.', fix: 'Check conditions first (for example TryParse instead of Parse inside try/catch).' },
     cpu: { what: 'The share of the processor your app uses, measured by the .NET runtime.', why: 'A constantly high value means the app is working hard (or stuck in a loop).', fix: 'Record a CPU profile to see which methods are busy.' },

@@ -29,8 +29,9 @@ function AllGood() {
   );
 }
 
-function FindingCard({ f, tone }: { f: Finding; tone: KpTone }) {
-  const [open, setOpen] = useState(tone === 'bad');
+function FindingCard({ f, tone, first }: { f: Finding; tone: KpTone; first: boolean }) {
+  // Problems are open; so is the very first card when it is only a warning, so "Go to code" is never hidden.
+  const [open, setOpen] = useState(tone === 'bad' || (first && tone === 'warn'));
   const [noCode, setNoCode] = useState(false);
   const loc = f.locations.find((l) => l.file || l.type);
   const goToCode = async (): Promise<void> => {
@@ -113,7 +114,7 @@ export default function InsightsView() {
       {groups.problems.length === 0 && groups.warnings.length === 0 && result.meta.lostEvents === 0 && groups.healthy.length > 0 && <AllGood />}
       {sections.map(([title, list, tone]) => list.length > 0 && (
         <SectionCard key={title} title={`${title} (${list.length})`}>
-          <ul className="kp-findings">{list.map((f) => <FindingCard key={f.id} f={f} tone={tone} />)}</ul>
+          <ul className="kp-findings">{list.map((f) => <FindingCard key={f.id} f={f} tone={tone} first={f === list[0]} />)}</ul>
         </SectionCard>
       ))}
       {result.notEvaluated.length > 0 && (

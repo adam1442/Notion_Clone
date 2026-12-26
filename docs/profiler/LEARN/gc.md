@@ -10,11 +10,11 @@ The garbage collector (GC) frees objects your code no longer uses.
 
 Creating many objects means many collections. Each one can pause your app.
 
-Before:
+Before (copies the whole text every time):
 
 ```csharp
 var csv = "";
-foreach (var row in rows) csv += row + ";";   // copies the text every time
+foreach (var row in rows) csv += row + ";";
 ```
 
 After:

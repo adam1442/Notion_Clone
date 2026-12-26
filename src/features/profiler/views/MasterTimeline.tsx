@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as RKeyboardEvent, type PointerEvent as RPointerEvent } from 'react';
+import './pages.css';
 import { Button } from '@/ui/Button';
 import { profilerHost } from '../host/client';
 import { RuntimeQueries } from '../host/runtimeQueries';

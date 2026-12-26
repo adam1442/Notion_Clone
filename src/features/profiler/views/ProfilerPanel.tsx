@@ -147,7 +147,6 @@ export default function ProfilerPanel() {
   useEffect(() => { profilerHost.setVisible(true); return () => profilerHost.setVisible(false); }, []);
   useEffect(() => { loadPrefs(root); }, [root]);
   useEffect(() => { ensureOverlayFeed(); }, []);
-  useEffect(() => { useTour.getState().startIfFirstRun(); }, []);
   // Untrusted workspaces never start the host; otherwise it starts now (on demand) and idle-stops when this window is hidden.
   useEffect(() => {
     if (!trusted || enabled === false) return;
@@ -156,6 +155,9 @@ export default function ProfilerPanel() {
 
   const problem = !trusted ? hostProblem('untrusted') : hostProblem(enabled === false ? 'disabled' : hostStatus);
   const showHostMessage = problem && hostMessage && hostStatus !== 'untrusted';
+  // The tour points at controls that a "not trusted / host missing" card hides, so it waits until they exist.
+  const usable = !problem;
+  useEffect(() => { if (usable) useTour.getState().startIfFirstRun(); }, [usable]);
 
   const onKey = (e: KeyboardEvent): void => {
     const el = e.target as HTMLElement;

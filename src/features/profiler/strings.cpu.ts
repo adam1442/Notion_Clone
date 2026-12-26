@@ -85,7 +85,7 @@ export const CPU = {
   },
   threads: {
     title: 'Threads', intro: 'Every thread the profiler saw. Click one to look at only that thread in the CPU views.', kind: 'Kind', name: 'Thread', share: 'Running', wait: 'Waiting', native: 'Native / unknown', life: 'Seen', time: 'Sample time',
-    uiWhy: 'The UI thread draws the window and handles clicks. If it is busy or waiting, the window freezes. Keep its work short and move slow work to a background thread.',
+    uiWhy: 'The UI thread draws the window and handles clicks. Move slow work off it, or the window freezes.',
     uiSuspected: (c: string) => `Suspected UI thread (${c} confidence)`, selected: 'Showing only this thread', clear: 'Show all threads', none: 'No threads were recorded.',
     barLabel: (r: string, w: string, n: string) => `Running ${r}, waiting ${w}, native or unknown ${n}`,
     noSparkline: 'The recording does not keep a per-thread timeline, so the bar shows the share of running and waiting samples instead.',
@@ -100,7 +100,7 @@ export const CPU = {
     hotspots: {
       title: 'Hot spots',
       what: 'A list of methods, ranked by how long the profiler saw each one running. The top of the list is where your app spends its time.',
-      why: 'Self time is spent in the method’s own lines. Total time also counts everything it called. Fix a method with high Self first.',
+      why: 'Self is the method’s own time; Total adds its calls. Fix high Self first.',
       fix: 'Turn on “My code only”, open the top row, and read its source with Go to source.',
     },
     calltree: {
@@ -111,7 +111,7 @@ export const CPU = {
     },
     flame: {
       title: 'Flame graph',
-      what: 'Every box is a method. A box sits on the method that called it. The wider a box, the more time it takes.',
+      what: 'Each box is a method sitting on its caller. Wider boxes take more time.',
       why: 'You see the whole picture at once: wide boxes near the top of a stack are the cheapest places to speed up.',
       fix: 'Click a wide box to zoom in. Double-click it to open its source.',
     },

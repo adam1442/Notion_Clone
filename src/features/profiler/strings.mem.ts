@@ -89,7 +89,7 @@ export const MEM = {
   },
   leak: {
     title: 'Find objects that stay in memory',
-    intro: 'Four small steps. The profiler compares two photos of memory and tells you what is still there. Results are “Suspected”, never certain.',
+    intro: 'Four steps compare two memory snapshots to find what stays. Results are “Suspected”.',
     steps: ['Take snapshot A', 'Do the thing you suspect', 'Take snapshot B', 'See the results'],
     s1: 'Take a first snapshot while your app is in its normal state (for example on the main screen).',
     s2: 'Now use your app: open and close the window you suspect 5 times, or repeat the action. Then come back here.',
@@ -99,7 +99,7 @@ export const MEM = {
     analyzing: 'Comparing the snapshots…', cancelled: 'Cancelled.',
     onlyTwo: 'Based on two snapshots. Repeat the action and take a third one to be more sure.',
     third: 'Repeat the action once more, then take a third snapshot for more confidence.',
-    none: 'Nothing suspicious found', noneText: 'No type kept growing between the snapshots. Good sign. If the app still feels heavy, repeat the action more times.',
+    none: 'Nothing suspicious found', noneText: 'Good sign: no type kept growing. Still unsure? Repeat the action more times.',
     candidates: 'Types that grew', findings: 'Suspected problems', evidence: 'Evidence', what: 'What happened', whyMatters: 'Why it matters', fix: 'How to fix', example: 'Example', goto: 'Go to code', whyAlive: 'Why alive?',
     falsePos: 'When this can be wrong',
     stepOf: (n: number) => `Step ${n} of 4`, done: 'Done', current: 'Now',

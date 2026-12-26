@@ -7,15 +7,19 @@ One thread draws the window and handles clicks. While it is busy, the window is 
 Before:
 
 ```csharp
-var report = BuildReport();                 // heavy work on the UI thread
-var data = LoadAsync().Result;              // waits, can even deadlock
+// heavy work on the UI thread
+var report = BuildReport();
+// waits, and can even deadlock
+var data = LoadAsync().Result;
 ```
 
 After:
 
 ```csharp
-var report = await Task.Run(BuildReport);   // background thread
-var data = await LoadAsync();               // window stays responsive
+// runs on a background thread
+var report = await Task.Run(BuildReport);
+// the window stays responsive
+var data = await LoadAsync();
 ```
 
 Freeze findings say **Suspected** because they come from samples of the UI thread.

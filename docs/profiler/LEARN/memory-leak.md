@@ -10,10 +10,10 @@ In .NET a leak is an object you are done with that something still points to.
 4. Take a second snapshot and press **Compare**.
 5. A type that grew by ten is your suspect. Open **Why is it alive?**
 
-Before:
+Before (never removed):
 
 ```csharp
-AppEvents.SettingsChanged += OnSettingsChanged;   // never removed
+AppEvents.SettingsChanged += OnSettingsChanged;
 ```
 
 After:
