@@ -370,6 +370,8 @@ public sealed class Recording
     private async Task CopyAsync(Stream source, long capBytes, CancellationToken ct)
     {
         await using var file = OpenTrace(TracePath);
+        // Leave the caller (session.start): reads of a busy app complete synchronously and would keep it here.
+        await Task.Yield();
         var buffer = new byte[1 << 16];
         // Ask for the stop early enough to leave room for the rundown; give up only far beyond the cap.
         var soft = capBytes - capBytes / 10;
@@ -450,7 +452,7 @@ public sealed class Recording
         if (_ended is not null)
         {
             try { await _ended.WaitAsync(StopTimeout).ConfigureAwait(false); }
-            catch (Exception e) when (e is IOException or OperationCanceledException or ObjectDisposedException or TimeoutException) { _log.Warn("cleanup: " + e.Message); }
+            catch (Exception e) { _log.Warn("cleanup: " + e.Message); } // whatever it is: the session must still complete
         }
         var trace = new FileInfo(TracePath);
         _session = _session with { State = "failed", Reason = error, Partial = true, FileBytes = trace.Exists ? trace.Length : 0 };
