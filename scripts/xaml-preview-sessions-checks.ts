@@ -119,7 +119,7 @@ const mk = (name: string, extra = ''): string => `<Window xmlns="http://schemas.
 const files = { A: '/ws/A.xaml', B: '/ws/B.xaml', C: '/ws/C.xaml', D: '/ws/D.xaml' };
 const NO_DEPS = new Set(['/ws/c.xaml']);
 
-interface Rig { docs: FakeDocs; host: FakeHost; store: KvStore; mgr: SessionManager; reg: ReturnType<typeof createSessionStore>; urls: { created: number; live: Set<string> }; settings: { enabled: boolean; refresh: 'onSave' | 'onTypeDebounced' | 'manual'; powerSave: boolean; cap: number }; clock: { t: number }; builds: string[] }
+interface Rig { docs: FakeDocs; host: FakeHost; store: KvStore; mgr: SessionManager; reg: ReturnType<typeof createSessionStore>; urls: { created: number; live: Set<string> }; settings: { enabled: boolean; refresh: 'onSave' | 'onTypeDebounced' | 'manual'; powerSave: boolean; cap: number }; clock: { t: number }; builds: string[]; built(): void }
 function rig(store = new KvStore()): Rig {
   const docs = new FakeDocs();
   for (const [n, p] of Object.entries(files)) docs.set(p, mk(n));
@@ -128,18 +128,21 @@ function rig(store = new KvStore()): Rig {
   const settings = { enabled: true, refresh: 'onSave' as 'onSave' | 'onTypeDebounced' | 'manual', powerSave: false, cap: 48 };
   const clock = { t: 1000 };
   const builds: string[] = [];
+  const eBuilt = new Emitter<[]>();
   const reg = createSessionStore();
   const env: ManagerEnv = {
     docs, host, store, workspaceRoot: () => '/ws', now: () => ++clock.t, depKey: normalizeKey,
+    mtime: async (p) => docs.version(p) ?? null, // saving a file in the fake = a new mtime
+    onBuilt: (cb) => eBuilt.on(cb),
     build: async (path, text, view) => {
       builds.push(path);
-      return { req: { xamlText: text, xamlPath: path, width: view.width, height: view.height, dpi: view.dpi, background: view.background }, deps: normalizeKey(path) === normalizeKey(files.C) ? new Set() : new Set([normalizeKey(APP)]), needsBuild: false, notes: [] };
+      return { req: { xamlText: text, xamlPath: path, ...(normalizeKey(path) === normalizeKey(files.C) ? {} : { appXamlPath: APP }), width: view.width, height: view.height, dpi: view.dpi, background: view.background }, deps: normalizeKey(path) === normalizeKey(files.C) ? new Set() : new Set([normalizeKey(APP)]), needsBuild: false, notes: [] };
     },
     settings: () => ({ enabled: settings.enabled, refresh: settings.refresh, debounceMs: 30, powerSave: settings.powerSave, defaults: { presetW: 1280, presetH: 720, dpi: 100, background: 'checker', showHover: true }, liveCapMb: settings.cap }),
     readBytes: async () => new Uint8Array([1, 2, 3]),
     urlApi: { create: () => { const u = `blob:fake/${++urls.created}`; urls.live.add(u); return u; }, revoke: (u) => void urls.live.delete(u) },
   };
-  return { docs, host, store, mgr: new SessionManager(env, reg), reg, urls, settings, clock, builds };
+  return { docs, host, store, mgr: new SessionManager(env, reg), reg, urls, settings, clock, builds, built: () => eBuilt.fire() };
 }
 const settle = async (r: Rig): Promise<void> => { await r.mgr.scheduler.idle(); await sleep(2); await r.mgr.scheduler.idle(); };
 const S = (r: Rig, p: string) => getSession(normalizeKey(p), r.reg);
@@ -374,7 +377,7 @@ async function main(): Promise<void> {
     await settle(r);
     const n = r.host.renders.length;
     const count = S(r, files.A)!.renderCount;
-    r.host.delay = 150;
+    r.host.delay = 120;
     r.docs.edit(files.A, mk('k1'));
     await sleep(60); // k1 is in flight
     r.docs.edit(files.A, mk('k2'));
@@ -412,6 +415,54 @@ async function main(): Promise<void> {
     await r.mgr.reveal(files.A, 'b', 'element');
     check('NF-05: a span inside rewritten text is not used', r.docs.revealed.length === n && r.mgr.elementText(files.A, 'b') === null);
     off(); r.mgr.dispose();
+  }
+
+  // ── XP-14: an identical request is not rendered again ─────────────────────────────────
+  {
+    const r = rig();
+    r.docs.active = files.A;
+    const off = r.mgr.attach(files.A, 'split');
+    await settle(r);
+    const n = r.host.renders.length;
+    r.docs.eSaved.fire(files.A); await settle(r);
+    check('XP-14: saving without a change does not render', r.host.renders.length === n && S(r, files.A)!.status === 'ok' && !S(r, files.A)!.stale);
+    r.mgr.refresh(files.A); await settle(r);
+    check('XP-14: manual refresh always renders', r.host.renders.length === n + 1);
+    r.host.crash(); await settle(r);
+    check('XP-14: a host restart always renders', r.host.renders.length === n + 2);
+    r.mgr.setView(files.A, { dpi: 150 }); await settle(r);
+    check('XP-14: a view setting is part of the request', r.host.renders.length === n + 3);
+    r.docs.set(APP, '<Application/>'); r.docs.eSaved.fire(APP); await settle(r);
+    check('XP-14: a newer dependency renders', r.host.renders.length === n + 4);
+    r.host.failWith = { kind: 'parse', message: 'bad', line: 1, col: 2 };
+    r.docs.set(files.A, mk('broken')); r.docs.eSaved.fire(files.A); await settle(r);
+    const marks = r.docs.markers.length;
+    r.docs.eSaved.fire(files.A); await settle(r);
+    check('XP-14: an unchanged broken file is not rendered again and keeps its error', r.host.renders.length === n + 5 && S(r, files.A)!.status === 'error' && S(r, files.A)!.error?.message === 'bad' && r.docs.markers.slice(marks).every((x) => !!x.m));
+    r.host.failWith = { kind: 'internal', message: 'boom' };
+    r.docs.set(files.A, mk('flaky')); r.docs.eSaved.fire(files.A); await settle(r);
+    r.docs.eSaved.fire(files.A); await settle(r);
+    check('XP-14: a failure that may not repeat is tried again', r.host.renders.length === n + 7);
+    off(); r.mgr.dispose();
+  }
+  // ── XP-15: Manual mode renders only when asked ──────────────────────────────────────
+  {
+    const r = rig();
+    r.docs.active = files.A;
+    r.settings.refresh = 'manual';
+    const a = r.mgr.attach(files.A, 'split');
+    const b = r.mgr.attach(files.B, 'split');
+    await settle(r);
+    b();
+    const n = r.host.renders.length;
+    r.docs.set(APP, '<Application/>'); r.docs.eSaved.fire(APP); r.built(); r.host.crash(); await settle(r);
+    check('XP-15: dependency save, build and restart do not render in Manual mode', r.host.renders.length === n);
+    check('XP-15: the visible session is marked out of date', S(r, files.A)!.stale === true);
+    const b2 = r.mgr.attach(files.B, 'split'); await settle(r);
+    check('XP-15: showing a hidden stale session does not render either', r.host.renders.length === n && !!S(r, files.B)!.image && S(r, files.B)!.stale);
+    r.mgr.refresh(files.A); await settle(r);
+    check('XP-15: Refresh renders', r.host.renders.length === n + 1 && !S(r, files.A)!.stale);
+    a(); b2(); r.mgr.dispose();
   }
 
   // ── 9. dependency invalidation + crash restart ──────────────────────────────────────

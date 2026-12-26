@@ -6,6 +6,8 @@ import { createSessionStore, getSession, sessionKey } from './sessions';
 import type { RenderResult } from './protocol';
 import type { HostTransport } from './transport';
 
+let mtime = 0;
+
 vi.mock('@/features/trust/trustCore', () => ({ isTrusted: () => true }));
 
 interface Msg { id: number; type: string; options?: { timeoutMs?: number } }
@@ -73,8 +75,9 @@ describe('render timeouts', () => {
         render: async () => (renders++, timeout ? { ok: false, offline: true, error: { kind: 'timeout', message: 't' } } : { ok: false, error: { kind: 'parse', message: 'x' } }),
         hitTest: async () => null, closeSession: async () => true, cancel: async () => true, onRestarted: noop, setVisible: () => {}, hasCapability: () => true,
       },
-      build: async (path, text) => ({ req: { xamlText: text, xamlPath: path, loadAssemblies: false }, deps: new Set<string>(), needsBuild: false, notes: [] }),
+      build: async (path, text) => ({ req: { xamlText: text, xamlPath: path, appXamlPath: '/ws/App.xaml', loadAssemblies: false }, deps: new Set<string>(), needsBuild: false, notes: [] }),
       depKey: normalizeKey,
+      mtime: async () => ++mtime, // every save writes the file
       settings: () => ({ enabled: true, refresh: 'onSave', debounceMs: 10, powerSave: false, defaults: { presetW: 800, presetH: 600, dpi: 100, background: 'checker', showHover: true }, liveCapMb: 48 }),
       store: { get: async () => undefined, set: async () => {} },
       workspaceRoot: () => '/ws', now: () => 1, readBytes: async () => new Uint8Array(),

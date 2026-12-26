@@ -26,12 +26,16 @@ import { defaultView, ViewPrefs, type KV, type ViewDefaults, type ViewSettings }
  * thing runs headless against a fake host (scripts/xaml-preview-sessions-checks.ts).
  */
 export type Role = 'split' | 'tool';
-export type RefreshReason = 'manual' | 'save' | 'type' | 'open' | 'dependency' | 'restart' | 'settings';
+export type RefreshReason = 'manual' | 'save' | 'type' | 'open' | 'dependency' | 'built' | 'restart' | 'settings';
 export type RefreshMode = 'onSave' | 'onTypeDebounced' | 'manual';
 export const OWNER = 'xaml-preview';
 /** Timeouts in a row after which a session is no longer re-rendered automatically. */
 export const MAX_TIMEOUTS = 2;
 export const PAUSED_NOTICE = 'Rendering timed out twice in a row, so automatic re-rendering is paused. Press Retry, or raise “Render timeout” in Settings ▸ Editor ▸ XAML Preview.';
+/** These always reach the host, even when nothing in the request changed. */
+const FORCED: ReadonlySet<RefreshReason> = new Set(['manual', 'built', 'restart']);
+/** Outcomes that the same input reproduces; timeouts, crashes, i/o and memory errors are always tried again. */
+const REPEATABLE_ERRORS: ReadonlySet<string> = new Set(['xml', 'parse', 'type', 'resource', 'unsupported']);
 export const isXamlPath = (p: string | null | undefined): p is string => !!p && /\.xaml$/i.test(p);
 export const hostSessionId = (key: string): string => `kk:${key}`;
 
@@ -77,6 +81,8 @@ export interface ManagerEnv {
   host: HostPort;
   build(path: string, text: string, view: ViewParams, o: { askTrust: boolean }): Promise<BuiltRequest>;
   depKey(path: string): string;
+  /** Modification time of a file on disk, null when it does not exist. */
+  mtime(path: string): Promise<number | null>;
   /** A successful build finished (any origin). */
   onBuilt?(cb: () => void): Unsub;
   settings(): ManagerSettings;
@@ -91,6 +97,8 @@ export interface ManagerEnv {
   /** Shown as a one-off notification (never required). */
   info?(message: string): void;
 }
+
+interface LastRender { input: string; files: [string, number | null][]; hadImage: boolean; status: 'ok' | 'error'; notice: string | null }
 
 interface Meta {
   key: string;
@@ -108,6 +116,10 @@ interface Meta {
   /** Buffer text / version the current source map was made from, and its translation to a newer buffer. */
   shown: { text: string; version: number | undefined } | null;
   remapped: { from: PreviewIndex; text: string; to: PreviewIndex } | null;
+  /** What the last completed render was made of; an identical request is not sent again. */
+  last: LastRender | null;
+  /** A manual refresh, finished build or host restart is waiting: render even an identical request. */
+  force: boolean;
   userTouched: boolean;
   /** Render timeouts in a row. */
   timeouts: number;
@@ -203,7 +215,7 @@ export class SessionManager {
     const saved = this.prefs.isLoaded ? this.prefs.getView(path, defaults) : null;
     putSession(newSession(path, saved ?? defaults), this.reg);
     const created: Meta = {
-      key, path, refs: { split: 0, tool: 0 }, deps: new Set(), sources: new Set(), lastBuilt: null, typeTimer: null, dirty: false, reason: 'open', renderedVersion: undefined, shown: null, remapped: null, userTouched: false, timeouts: 0,
+      key, path, refs: { split: 0, tool: 0 }, deps: new Set(), sources: new Set(), lastBuilt: null, typeTimer: null, dirty: false, reason: 'open', renderedVersion: undefined, shown: null, remapped: null, last: null, force: false, userTouched: false, timeouts: 0,
       ready: Promise.resolve(),
     };
     created.ready = this.prefs.load(this.env.workspaceRoot()).then(() => {
@@ -264,10 +276,13 @@ export class SessionManager {
     const img = this.images.setVisible(key, true);
     patchSession(key, { suspended: false, ...(img ? { image: img, imageLive: true } : {}) }, this.reg);
     const version = this.env.docs.version(m.path);
-    const outdated = m.dirty || (version !== undefined && m.renderedVersion !== undefined && version !== m.renderedVersion);
-    if (outdated || !img || s.status === 'idle' || s.status === 'rendering' || s.stale) {
-      this.request(key, 'open');
-    } else if (s.error) this.env.docs.publishMarkers(m.path, { kind: s.error.kind, message: s.error.message, line: s.error.line, col: s.error.col });
+    const edited = version !== undefined && m.renderedVersion !== undefined && version !== m.renderedVersion;
+    // Manual mode: showing a tab again renders only when there is nothing to show (or a render was asked for while hidden).
+    const render = this.effectiveMode(m.path) === 'manual'
+      ? m.dirty || s.status === 'idle' || s.status === 'rendering' || (!img && !s.error)
+      : m.dirty || edited || !img || s.status === 'idle' || s.status === 'rendering' || s.stale;
+    if (render) this.request(key, 'open');
+    else if (s.error && !edited) this.env.docs.publishMarkers(m.path, { kind: s.error.kind, message: s.error.message, line: s.error.line, col: s.error.col });
   }
 
   private suspend(key: string): void {
@@ -319,6 +334,7 @@ export class SessionManager {
     m.key = b;
     m.path = newPath;
     m.renderedVersion = undefined;
+    m.last = null;
     this.meta.set(b, m);
     moveSession(a, b, newPath, this.reg);
     this.images.move(a, b);
@@ -348,6 +364,7 @@ export class SessionManager {
     if (!m) return;
     if (reason !== 'type') this.clearTypeTimer(m);
     m.reason = reason;
+    if (FORCED.has(reason)) m.force = true;
     if (reason === 'manual') m.timeouts = 0;
     else if (m.timeouts >= MAX_TIMEOUTS) return this.showPaused(key);
     if (!this.visible(m)) {
@@ -404,25 +421,31 @@ export class SessionManager {
     const dk = this.env.depKey(path);
     for (const m of this.meta.values()) {
       if (m.key === key || !(m.deps.has(dk) || m.sources.has(dk))) continue;
-      if (this.visible(m)) this.request(m.key, 'dependency');
-      else m.dirty = true;
+      this.autoRequest(m, 'dependency');
     }
+  }
+
+  /** A render nobody asked for (dependency saved, build, host restart). Manual mode only marks the picture as out of date. */
+  private autoRequest(m: Meta, reason: 'dependency' | 'built' | 'restart'): void {
+    // Set here too: hidden and Manual sessions render later with another reason.
+    if (FORCED.has(reason)) m.force = true;
+    if (this.effectiveMode(m.path) === 'manual') patchSession(m.key, { stale: true }, this.reg);
+    else if (this.visible(m)) this.request(m.key, reason);
+    else m.dirty = true;
   }
 
   /** New assemblies on disk: render again (a host that holds old ones answers with a restart hint, which re-renders once more). */
   private onBuilt(): void {
     for (const m of this.meta.values()) {
       if (!m.lastBuilt || !(m.lastBuilt.needsBuild || m.lastBuilt.req.loadAssemblies)) continue;
-      if (this.visible(m)) this.request(m.key, 'dependency');
-      else m.dirty = true;
+      this.autoRequest(m, 'built');
     }
   }
 
   private onRestart(byUser?: boolean): void {
     for (const m of this.meta.values()) {
       if (byUser) m.timeouts = 0;
-      if (this.visible(m)) this.request(m.key, 'restart');
-      else m.dirty = true;
+      this.autoRequest(m, 'restart');
     }
   }
 
@@ -466,22 +489,61 @@ export class SessionManager {
     if (token.cancelled || !this.meta.has(key)) return;
     m.deps = built.deps;
     m.lastBuilt = built;
-    patchSession(key, { buildCsproj: built.needsBuild ? (built.csproj ?? null) : null }, this.reg);
     const req: RenderRequest = {
       ...built.req, sessionId: hostSessionId(key), priority: prio,
       ...(s.flow !== 'default' ? { flowDirection: s.flow } : {}), ...(s.culture ? { language: s.culture } : {}), ...(s.theme !== 'default' ? { theme: s.theme } : {}),
     };
+    const input = JSON.stringify({ ...req, sessionId: undefined, priority: undefined });
+    const paths = [built.csproj, req.appXamlPath, ...(req.resourceDictionaries ?? []), ...(req.assemblyPaths ?? [])].filter((p): p is string => !!p);
+    const known = new Map(await this.mtimes([...paths, ...(m.last?.files.map(([p]) => p) ?? [])]));
+    if (token.cancelled || !this.meta.has(key)) return;
+    if (!m.force && m.last && this.unchanged(key, m.last, input, known)) return this.keep(key, m, m.last, { text, version });
+    patchSession(key, { buildCsproj: built.needsBuild ? (built.csproj ?? null) : null }, this.reg);
+    const forced = m.force;
+    m.force = false;
     const res = await this.env.host.render(req);
     // Counted even when the result is obsolete: a newer request does not make the timeout less real.
     if (!res.cancelled) m.timeouts = res.error?.kind === 'timeout' ? m.timeouts + 1 : 0;
-    if (res.cancelled || token.cancelled || !this.meta.has(key)) return;
+    if (res.cancelled || token.cancelled || !this.meta.has(key)) {
+      m.force ||= forced;
+      return;
+    }
+    m.last = null;
     if (!res.offline) {
       m.sources = new Set((res.sourceFiles ?? []).map((f) => this.env.depKey(f)));
       const action = placeholderAction(res.placeholders, built);
       patchSession(key, { action, ...(action?.kind === 'build' && built.csproj ? { buildCsproj: built.csproj } : {}) }, this.reg);
     }
     await this.apply(key, m, res, built, shift, isolateNote, token, { text, version });
+    const s2 = getSession(key, this.reg);
+    const repeatable = !res.offline && !res.restart && (res.ok ? s2?.status === 'ok' : REPEATABLE_ERRORS.has(res.error?.kind ?? ''));
+    if (repeatable && s2) {
+      const sources = await this.mtimes(res.sourceFiles ?? []);
+      const files = new Map([...sources, ...paths.map((p): [string, number | null] => [p, known.get(p) ?? null])]);
+      for (const [p] of sources) if (known.has(p)) files.set(p, known.get(p) ?? null);
+      m.last = { input, files: [...files], hadImage: !!s2.image, status: res.ok ? 'ok' : 'error', notice: s2.notice };
+    }
     if (m.timeouts >= MAX_TIMEOUTS && this.meta.has(key)) this.showPaused(key);
+  }
+
+  private mtimes(paths: readonly string[]): Promise<[string, number | null][]> {
+    return Promise.all([...new Set(paths)].map(async (p): Promise<[string, number | null]> => [p, await this.env.mtime(p).catch(() => null)]));
+  }
+
+  private unchanged(key: string, last: LastRender, input: string, now: ReadonlyMap<string, number | null>): boolean {
+    const s = getSession(key, this.reg);
+    return !!s && last.input === input && (!last.hadImage || !!s.image) && (last.status === 'error') === !!s.error && last.files.every(([p, t]) => now.get(p) === t);
+  }
+
+  /** Nothing changed since the last render: what is on screen (picture or error) already is the answer. */
+  private keep(key: string, m: Meta, last: LastRender, source: { text: string; version: number | undefined }): void {
+    const s = getSession(key, this.reg);
+    if (!s) return;
+    if (m.shown?.text === source.text) m.shown = source;
+    const outdated = this.outdated(m, source);
+    const e = s.error;
+    if (e && this.visible(m) && !outdated) this.env.docs.publishMarkers(m.path, { kind: e.kind, message: e.message, line: e.line, col: e.col });
+    patchSession(key, { status: last.status, stale: !!e || outdated, notice: last.notice }, this.reg);
   }
 
   private async apply(key: string, m: Meta, res: RenderResult, built: BuiltRequest, shift: IsolateShift | null, isolateNote: string | null, token: JobToken, source: { text: string; version: number | undefined }): Promise<void> {

@@ -104,6 +104,7 @@ export function createDefaultEnv(): ManagerEnv {
     readBytes: (p) => platform().fs.readBytes(p),
     urlApi: { create: (b) => URL.createObjectURL(b), revoke: (u) => URL.revokeObjectURL(u) },
     now: () => Date.now(),
+    mtime: async (path) => (await platform().fs.stat(path))?.mtimeMs ?? null,
     buildProject: async (csproj) => {
       const { BuildService } = await import('@/features/build/buildService');
       await BuildService.buildProject('build', csproj);

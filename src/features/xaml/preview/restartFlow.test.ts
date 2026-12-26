@@ -27,6 +27,7 @@ function transport(hint: () => string | undefined, started: number[]): () => Pro
     };
   };
 }
+let mtime = 0;
 const sleep = (ms = 30): Promise<void> => new Promise((r) => setTimeout(r, ms));
 
 describe('restart after a rebuild', () => {
@@ -66,6 +67,7 @@ describe('dependencies of source controls and builds', () => {
       },
       build: async (path, text) => ({ req: { xamlText: text, xamlPath: path, loadAssemblies }, deps: new Set<string>(), needsBuild: false, notes: [] }),
       depKey: normalizeKey,
+      mtime: async () => ++mtime, // every save writes the file
       onBuilt: (cb) => ((on.built = cb), () => {}),
       settings: () => ({ enabled: true, refresh: 'onSave', debounceMs: 10, powerSave: false, defaults: { presetW: 800, presetH: 600, dpi: 100, background: 'checker', showHover: true }, liveCapMb: 48 }),
       store: { get: async () => undefined, set: async () => {} },
