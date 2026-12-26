@@ -6,7 +6,7 @@ using System.Text.Json;
 /// Common protocol of every fixture:
 ///   --selfcheck      print the ground truth and exit
 ///   --gate           after READY wait for a line on stdin before doing the work (so a profiler can attach first)
-///   --hold &lt;s&gt;       after the work stay alive until a stdin line or s seconds
+///   --hold &lt;s&gt;       after the work stay alive until a stdin line (not end-of-file) or s seconds
 ///   --out &lt;dir&gt;      where expected.json is written (default: the app folder)
 /// stdout: `READY {json}` then `DONE {json}`.
 /// </summary>
@@ -40,7 +40,11 @@ public static class Fixture
 
         if (int.TryParse(Value(args, "--hold"), out var seconds) && seconds > 0)
         {
-            var line = Task.Run(Console.ReadLine);
+            // A launched app has no input (end-of-file): that is not "stop holding".
+            var line = Task.Run(() =>
+            {
+                if (Console.ReadLine() is null) Thread.Sleep(Timeout.Infinite);
+            });
             line.Wait(TimeSpan.FromSeconds(seconds));
         }
         return 0;
