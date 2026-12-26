@@ -24,12 +24,13 @@ vi.mock('@/app/services', () => ({
   platformReady: new Promise(() => undefined),
 }));
 
-const { findOutputAssembly } = await import('./requestBuilder');
+const { clearOutputCache, findOutputAssembly } = await import('./requestBuilder');
 const find = () => findOutputAssembly('/p', 'App', '/p/App.csproj');
 
 beforeEach(() => {
   files.clear();
   run.mockClear();
+  clearOutputCache();
 });
 
 describe('findOutputAssembly', () => {
@@ -68,5 +69,31 @@ describe('findOutputAssembly', () => {
     files.set('/out/App.dll', 1);
     run.mockResolvedValueOnce({ code: 0, stdout: '/out/App.dll\n', stderr: '' });
     expect(await find()).toBe('/out/App.dll');
+  });
+});
+
+describe('findOutputAssembly msbuild cache', () => {
+  it('asks once, also for "not found", until a build finishes or the csproj changes', async () => {
+    files.set('/p/App.csproj', 1);
+    expect(await find()).toBeNull();
+    expect(await find()).toBeNull();
+    expect(run).toHaveBeenCalledTimes(1);
+    files.set('/p/App.csproj', 2);
+    await find();
+    expect(run).toHaveBeenCalledTimes(2);
+    clearOutputCache();
+    await find();
+    expect(run).toHaveBeenCalledTimes(3);
+  });
+
+  it('asks again when a cached output was deleted', async () => {
+    files.set('/out/App.dll', 1);
+    run.mockResolvedValueOnce({ code: 0, stdout: '/out/App.dll\n', stderr: '' });
+    expect(await find()).toBe('/out/App.dll');
+    expect(await find()).toBe('/out/App.dll');
+    expect(run).toHaveBeenCalledTimes(1);
+    files.delete('/out/App.dll');
+    expect(await find()).toBeNull();
+    expect(run).toHaveBeenCalledTimes(2);
   });
 });

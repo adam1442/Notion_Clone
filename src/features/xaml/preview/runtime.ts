@@ -12,7 +12,7 @@ import { sharedPrefs } from './prefsShared';
 import { previewHost } from './hostClient';
 import { patchHost } from './hostStore';
 import { OWNER, SessionManager, type DocSource, type ManagerEnv, type MarkerSpec } from './manager';
-import { buildRequest } from './requestBuilder';
+import { buildRequest, clearOutputCache } from './requestBuilder';
 import { pvDebounce, pvDefaultBackground, pvDefaultDpi, pvDefaultOverlays, pvDefaultSize, pvEnabled, pvImageCapMb, pvRefresh } from './settings';
 
 /** The editor-backed document source of the real IDE (Monaco models, EditorService events, marker pipeline). */
@@ -73,7 +73,15 @@ export function createEditorDocSource(): DocSource {
   };
 }
 
-export function createDefaultEnv(): ManagerEnv {
+export /** Permanent (not tied to an open view): a build while the preview is closed must be noticed too. */
+let watchingBuilds = false;
+function forgetOutputsAfterBuilds(): void {
+  if (watchingBuilds) return;
+  watchingBuilds = true;
+  void import('@/features/build/buildService').then(({ BuildService }) => BuildService.onDidFinish(() => clearOutputCache()));
+}
+
+function createDefaultEnv(): ManagerEnv {
   return {
     docs: createEditorDocSource(),
     host: previewHost,
@@ -84,6 +92,7 @@ export function createDefaultEnv(): ManagerEnv {
     },
     depKey: fkey,
     onBuilt: (cb) => {
+      forgetOutputsAfterBuilds();
       let off: (() => void) | null = null;
       let disposed = false;
       void import('@/features/build/buildService').then(({ BuildService }) => {

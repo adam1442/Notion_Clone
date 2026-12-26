@@ -64,6 +64,27 @@ const exists = async (path: string): Promise<number | null> => {
 /** `win-x64`, `win10-arm64`, `linux-x64`, …: the extra folder a RuntimeIdentifier adds below the target framework. */
 const RID_DIR = /^(win|linux|osx)[0-9.]*(-[a-z0-9]+)+$/i;
 
+/** `dotnet msbuild` answers per csproj, "not found" included: asking takes seconds and happens for every unbuilt render. */
+const msbuildTargets = new Map<string, { mtime: number | null; path: string | null }>();
+/** A build finished (successful or not): outputs may have appeared or moved. */
+export function clearOutputCache(): void {
+  msbuildTargets.clear();
+}
+
+async function msbuildTarget(root: string, csproj: string): Promise<string | null> {
+  const mtime = await exists(csproj);
+  const hit = msbuildTargets.get(csproj);
+  if (hit && hit.mtime === mtime && (hit.path === null || (await exists(hit.path)) !== null)) return hit.path;
+  let path: string | null = null;
+  try {
+    const r = await platform().process.run({ command: 'dotnet', args: ['msbuild', csproj, '-getProperty:TargetPath', '-nologo'], cwd: root, timeoutMs: 25_000 });
+    const p = r.stdout.trim().split(/\r?\n/).pop()?.trim();
+    if (r.code === 0 && p && (await exists(p)) !== null) path = p.replace(/\\/g, '/');
+  } catch { /* dotnet not available */ }
+  msbuildTargets.set(csproj, { mtime, path });
+  return path;
+}
+
 /**
  * Newest bin/<Debug|Release>/<tfm>[/<rid>] output, else `dotnet msbuild -getProperty:TargetPath` (unless `msbuild` is false).
  * Inside one folder `<assembly>.dll` always wins: on .NET (Core) the `.exe` next to it is the native apphost (often newer
@@ -98,13 +119,7 @@ export async function findOutputAssembly(root: string, assembly: string, csproj:
   }
   const found = best as { path: string; m: number } | null;
   if (found) return found.path;
-  if (!msbuild) return null;
-  try {
-    const r = await platform().process.run({ command: 'dotnet', args: ['msbuild', csproj, '-getProperty:TargetPath', '-nologo'], cwd: root, timeoutMs: 25_000 });
-    const p = r.stdout.trim().split(/\r?\n/).pop()?.trim();
-    if (r.code === 0 && p && (await exists(p)) !== null) return p.replace(/\\/g, '/');
-  } catch { /* dotnet not available */ }
-  return null;
+  return msbuild ? msbuildTarget(root, csproj) : null;
 }
 
 /**
