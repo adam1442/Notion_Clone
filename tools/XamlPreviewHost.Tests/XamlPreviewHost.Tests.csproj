@@ -35,6 +35,8 @@
     <Compile Include="..\XamlPreviewHost\Util\ConsoleGuard.cs" Link="Linked\ConsoleGuard.cs" />
     <Compile Include="..\XamlPreviewHost\Util\MemoryGuard.cs" Link="Linked\MemoryGuard.cs" />
     <Compile Include="..\XamlPreviewHost\Rendering\UncPath.cs" Link="Linked\UncPath.cs" />
+    <Compile Include="..\XamlPreviewHost\Util\TempPngs.cs" Link="Linked\TempPngs.cs" />
+    <Compile Include="..\XamlPreviewHost\Util\Log.cs" Link="Linked\Log.cs" />
   </ItemGroup>
 
 </Project>

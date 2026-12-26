@@ -5,6 +5,7 @@ import { fkey } from '../project/resources/resourceIndex';
 import type { WpfProject } from '../project/core/project';
 import type { PreviewBackground, RenderRequest } from './protocol';
 import { collectSourceTypes, indexReferenced } from './sourceTypes';
+import { removeOldPreviewPngs } from './tempCleanup';
 import { pvLoadAssemblies, pvMaxSize, pvPromotion, pvThresholdKb } from './settings';
 import { confirmAssemblyTrust, isAssemblyTrusted } from './trust';
 
@@ -159,6 +160,7 @@ async function ensureTempDir(): Promise<string | undefined> {
     const d = join(info.appDataDir, 'xaml-preview-tmp');
     await platform().fs.mkdir(d, true);
     tempDir = d;
+    void removeOldPreviewPngs(d);
   } catch { /* inline PNGs only */ }
   return tempDir;
 }

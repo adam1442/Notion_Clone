@@ -27,7 +27,7 @@ internal sealed class Renderer : IDisposable
     private readonly TypeResolver resolver = new();
     private readonly AssemblyContext assemblies = new();
     private readonly ResourceLoader resources = new();
-    private readonly Queue<string> tempFiles = new();
+    private readonly TempPngs tempFiles = new();
 
     /// <summary>Per-session last render state (v2). The implicit v1 session has the key "". Resource caches stay global.</summary>
     private sealed class SessionState
@@ -146,7 +146,10 @@ internal sealed class Renderer : IDisposable
     {
         foreach (var s in sessions.Values) Release(s);
         sessions.Clear();
+        DeleteTempFiles();
     }
+
+    public void DeleteTempFiles() => tempFiles.DeleteAll();
 
     private void ReleaseLast() => Release(cur);
 
@@ -435,11 +438,7 @@ internal sealed class Renderer : IDisposable
             string file = Path.Combine(opt.TempDir!, "xaml-preview-" + Environment.ProcessId + "-" + req.Id + ".png");
             File.WriteAllBytes(file, png);
             resp.PngPath = file;
-            tempFiles.Enqueue(file);
-            while (tempFiles.Count > 3)
-            {
-                try { File.Delete(tempFiles.Dequeue()); } catch { /* still in use by the editor: next time */ }
-            }
+            tempFiles.Add(file);
         }
 
         // ---- maps

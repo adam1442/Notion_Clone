@@ -87,6 +87,7 @@ internal sealed class HostServer
                         Send(Hello(req));
                         break;
                     case "shutdown":
+                        renderer.DeleteTempFiles();
                         Send(new Response { Type = "shutdown", Id = req.Id, Ok = true });
                         RequestExit();
                         return;
@@ -354,6 +355,7 @@ internal sealed class HostServer
         resp.SessionId ??= req.SessionId;
         resp.SessionCount = renderer.SessionCount;
         ApplyMemoryGuard(resp, opt);
+        if (resp.Restart == true) InlinePicture(resp); // the editor stops us at once, which deletes the temp files
         if (Interlocked.Exchange(ref inflight.Answered, 1) == 0) Send(resp);
     }
 
@@ -373,6 +375,17 @@ internal sealed class HostServer
             resp.Restart = true;
             resp.Hint = hint;
         }
+    }
+
+    private static void InlinePicture(Response resp)
+    {
+        if (resp.PngPath == null) return;
+        try
+        {
+            resp.PngBase64 = Convert.ToBase64String(File.ReadAllBytes(resp.PngPath));
+            resp.PngPath = null;
+        }
+        catch (Exception e) { Log.Write("could not inline the picture: " + e.Message); }
     }
 
     private static Process Process_Current() => System.Diagnostics.Process.GetCurrentProcess();

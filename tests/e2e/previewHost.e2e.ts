@@ -246,6 +246,15 @@ describe('preview host with a real build', () => {
     expect((r.warnings ?? []).filter((w) => /network access is disabled/.test(w)).length).toBeGreaterThanOrEqual(4);
   });
 
+  it('leaves no temp picture behind when the host exits', async () => {
+    const tempDir = mkdtempSync(path.join(os.tmpdir(), 'kk-png-'));
+    const base = await request(`${appDir}/MainWindow.xaml`);
+    const r = await render({ ...base, options: { ...base.options, tempDir, pngInlineLimitKb: 0 } });
+    expect((r as Reply & { pngPath?: string }).pngPath).toBeTruthy();
+    await vi.waitFor(() => expect(readdirSync(tempDir)).toEqual([]), { timeout: 10_000 });
+    rmSync(tempDir, { recursive: true, force: true });
+  });
+
   it('stops at cycles and refuses files outside the project', async () => {
     const tmp = slash(mkdtempSync(path.join(os.tmpdir(), 'kk-cycle-')));
     try {
