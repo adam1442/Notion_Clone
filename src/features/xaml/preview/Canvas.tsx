@@ -158,7 +158,7 @@ export const PreviewCanvas = memo(function PreviewCanvas({ path }: { path: strin
       case 'Tab': {
         const p = lastPoint.current;
         if (!p) return;
-        const chain = uidAtPoint(elements, p.dx, p.dy).chain.filter((u) => index?.spans.has(u));
+        const chain = uidAtPoint(elements, p.dx, p.dy).chain.filter((u) => sessionManager.liveIndex(path)?.spans.has(u));
         const next = nextInChain(chain, getSession(key)?.selectedUid ?? null, e.shiftKey);
         if (!next) return;
         void sessionManager.reveal(path, next, 'element');
@@ -173,7 +173,7 @@ export const PreviewCanvas = memo(function PreviewCanvas({ path }: { path: strin
     if (!image) return;
     const p = toDip(e);
     const uid = uidAtPoint(elements, p.dx, p.dy).uid ?? selectedUid;
-    const span = uid ? index?.spans.get(uid) : undefined;
+    const span = uid ? sessionManager.liveIndex(path)?.spans.get(uid) : undefined;
     const items: MenuItem[] = [
       { id: 'goto', label: 'Go to XAML', disabled: !span, run: () => uid && void sessionManager.reveal(path, uid, 'element') },
       { id: 'copyxaml', label: 'Copy Element XAML', disabled: !span, run: () => { const t = uid ? sessionManager.elementText(path, uid) : null; if (t) void writeClipboard(t); } },

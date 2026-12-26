@@ -1,7 +1,8 @@
 /**
  * Render scheduler of the preview sessions (W4). The host is single threaded, so exactly ONE render is in flight:
  *  • the active editor's session goes first, visible split panes follow in FIFO order;
- *  • latest wins per session (a new request supersedes the queued one, or cancels + replays the one in flight);
+ *  • latest wins per session (a new request supersedes the queued one, or cancels + replays the one in flight — typing and
+ *    saving only queue the replay, so a slow render is never starved);
  *  • starvation-free: after `agingEvery` consecutive active picks the oldest waiting background session is served.
  * Pure TypeScript: `run` and `onCancelInFlight` are injected.
  */
@@ -24,9 +25,11 @@ export class RenderScheduler {
     private readonly agingEvery = 3,
   ) {}
 
-  request(key: string, prio: Priority): void {
+  request(key: string, prio: Priority, keepInFlight = false): void {
     if (this.current?.key === key) {
       this.replay = prio === 'active' || this.replay === 'active' ? 'active' : 'background';
+      // `keepInFlight` (typing / saving): the running render finishes and is shown, exactly one follow-up is queued.
+      if (keepInFlight) return;
       this.current.token.cancelled = true;
       this.onCancelInFlight(key);
       return;

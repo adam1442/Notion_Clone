@@ -20,7 +20,8 @@
     <InvariantGlobalization>false</InvariantGlobalization>
     <TieredPGO>false</TieredPGO>
     <ServerGarbageCollector>false</ServerGarbageCollector>
-    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
+    <!-- Needed so the occasional GC.Collect(blocking: false) really runs in the background. -->
+    <ConcurrentGarbageCollection>true</ConcurrentGarbageCollection>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>

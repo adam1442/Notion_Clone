@@ -10,7 +10,8 @@ import { RenderScheduler, type JobToken, type Priority } from './scheduler';
 import {
   getSession, moveSession, newSession, patchSession, pickView, putSession, removeSession, sessionKey, usePreviewSessions, type SessionState, type SessionStore,
 } from './sessions';
-import { buildIndex, uidAtPoint, uidAtPosition } from './store';
+import { remapIndex } from './spanRemap';
+import { buildIndex, uidAtPoint, uidAtPosition, type PreviewIndex } from './store';
 import { defaultView, ViewPrefs, type KV, type ViewDefaults, type ViewSettings } from './viewPrefs';
 
 /**
@@ -104,6 +105,9 @@ interface Meta {
   dirty: boolean;
   reason: RefreshReason;
   renderedVersion: number | undefined;
+  /** Buffer text / version the current source map was made from, and its translation to a newer buffer. */
+  shown: { text: string; version: number | undefined } | null;
+  remapped: { from: PreviewIndex; text: string; to: PreviewIndex } | null;
   userTouched: boolean;
   /** Render timeouts in a row. */
   timeouts: number;
@@ -199,7 +203,7 @@ export class SessionManager {
     const saved = this.prefs.isLoaded ? this.prefs.getView(path, defaults) : null;
     putSession(newSession(path, saved ?? defaults), this.reg);
     const created: Meta = {
-      key, path, refs: { split: 0, tool: 0 }, deps: new Set(), sources: new Set(), lastBuilt: null, typeTimer: null, dirty: false, reason: 'open', renderedVersion: undefined, userTouched: false, timeouts: 0,
+      key, path, refs: { split: 0, tool: 0 }, deps: new Set(), sources: new Set(), lastBuilt: null, typeTimer: null, dirty: false, reason: 'open', renderedVersion: undefined, shown: null, remapped: null, userTouched: false, timeouts: 0,
       ready: Promise.resolve(),
     };
     created.ready = this.prefs.load(this.env.workspaceRoot()).then(() => {
@@ -356,7 +360,7 @@ export class SessionManager {
       return;
     }
     patchSession(key, { status: 'rendering', notice: null, paused: false }, this.reg);
-    this.scheduler.request(key, this.prio(key));
+    this.scheduler.request(key, this.prio(key), reason === 'type' || reason === 'save');
   }
 
   private showPaused(key: string): void {
@@ -437,7 +441,8 @@ export class SessionManager {
     if (text === undefined || !s) return;
     if (!this.env.settings().enabled) return void patchSession(key, { status: 'offline', stale: true, notice: 'XAML preview is disabled in Settings ▸ Editor ▸ XAML Preview.' }, this.reg);
     patchSession(key, { status: 'rendering', notice: null }, this.reg);
-    m.renderedVersion = this.env.docs.version(path);
+    const version = this.env.docs.version(path);
+    m.renderedVersion = version;
     m.dirty = false;
 
     let send = text;
@@ -475,11 +480,11 @@ export class SessionManager {
       const action = placeholderAction(res.placeholders, built);
       patchSession(key, { action, ...(action?.kind === 'build' && built.csproj ? { buildCsproj: built.csproj } : {}) }, this.reg);
     }
-    await this.apply(key, m, res, built, shift, isolateNote, token);
+    await this.apply(key, m, res, built, shift, isolateNote, token, { text, version });
     if (m.timeouts >= MAX_TIMEOUTS && this.meta.has(key)) this.showPaused(key);
   }
 
-  private async apply(key: string, m: Meta, res: RenderResult, built: BuiltRequest, shift: IsolateShift | null, isolateNote: string | null, token: JobToken): Promise<void> {
+  private async apply(key: string, m: Meta, res: RenderResult, built: BuiltRequest, shift: IsolateShift | null, isolateNote: string | null, token: JobToken, source: { text: string; version: number | undefined }): Promise<void> {
     const reg = this.reg;
     const notes = [...(isolateNote ? [isolateNote] : []), ...built.notes].join(' ') || null;
     if (res.offline) {
@@ -488,7 +493,8 @@ export class SessionManager {
     const warnings = res.warnings ?? [];
     if (!res.ok) {
       const e = unshiftError(res.error ?? { kind: 'internal', message: 'Render failed.' }, shift);
-      if (this.visible(m)) this.env.docs.publishMarkers(m.path, { kind: e.kind, message: e.message, line: e.line, col: e.col });
+      // An error position of older text would underline the wrong place: the follow-up render publishes the right one.
+      if (this.visible(m) && !this.outdated(m, source)) this.env.docs.publishMarkers(m.path, { kind: e.kind, message: e.message, line: e.line, col: e.col });
       return void patchSession(key, { status: 'error', error: e, warnings, stale: true, elapsedMs: res.elapsedMs, notice: notes }, reg);
     }
     let bytes: Uint8Array | null = null;
@@ -504,20 +510,40 @@ export class SessionManager {
     const prev = getSession(key, reg);
     const index = buildIndex(res.elements ?? [], (res.sourceMap ?? []).map((sp) => unshiftSpan(sp, shift)));
     this.env.docs.publishMarkers(m.path, null);
+    m.shown = source;
+    m.remapped = null;
     patchSession(key, {
-      status: 'ok', stale: false, error: null, warnings, elapsedMs: res.elapsedMs, rootType: res.rootType ?? '', notice: notes, elements: res.elements ?? [], index, hoverUid: null,
+      status: 'ok', stale: this.outdated(m, source), error: null, warnings, elapsedMs: res.elapsedMs, rootType: res.rootType ?? '', notice: notes, elements: res.elements ?? [], index, hoverUid: null,
       selectedUid: null, image, imageLive: !!image, ...(!image && this.visible(m) ? { notice: 'Picture released to stay within the preview memory cap — press Refresh to show it again.' } : {}), imageBytes: decodedBytes(meta), imageKb: Math.round(bytes.length / 102.4) / 10, lastRenderAt: this.env.now(), renderCount: (prev?.renderCount ?? 0) + 1,
     }, reg);
   }
 
   // ── selection / caret ────────────────────────────────────────────────
 
+  /** Has the buffer changed since `source` was read from it? */
+  private outdated(m: Meta, source: { text: string; version: number | undefined }): boolean {
+    if (source.version !== undefined && this.env.docs.version(m.path) === source.version) return false;
+    const now = this.env.docs.getText(m.path);
+    return now !== undefined && now !== source.text;
+  }
+
+  /** The source map of the shown picture in CURRENT buffer positions (elements that cannot be located any more are left out). */
+  liveIndex(path: string): PreviewIndex | null {
+    const key = sessionKey(path);
+    const m = this.meta.get(key);
+    const index = getSession(key, this.reg)?.index ?? null;
+    if (!m || !index || !m.shown || !this.outdated(m, m.shown)) return index;
+    const text = this.env.docs.getText(m.path) ?? m.shown.text;
+    if (m.remapped?.from !== index || m.remapped.text !== text) m.remapped = { from: index, text, to: remapIndex(index, m.shown.text, text) };
+    return m.remapped.to;
+  }
+
   private applyCaret(path: string, line: number, col: number): void {
     if (this.env.now() < this.suppressCaretUntil) return;
     const key = sessionKey(path);
     const s = getSession(key, this.reg);
     if (!s || s.suspended) return;
-    const uid = uidAtPosition(s.index, line, col);
+    const uid = uidAtPosition(this.liveIndex(path), line, col);
     if (uid !== s.caretUid) patchSession(key, { caretUid: uid }, this.reg);
   }
 
@@ -531,7 +557,7 @@ export class SessionManager {
     for (const m of this.meta.values()) {
       const s = getSession(m.key, this.reg);
       if (!s) continue;
-      if (m.key === target && h) patchSession(m.key, { outlineUid: uidAtPosition(s.index, h.line, h.col) }, this.reg);
+      if (m.key === target && h) patchSession(m.key, { outlineUid: uidAtPosition(this.liveIndex(m.path), h.line, h.col) }, this.reg);
       else if (s.outlineUid) patchSession(m.key, { outlineUid: null }, this.reg);
     }
   }
@@ -542,9 +568,10 @@ export class SessionManager {
     const s = getSession(key, this.reg);
     if (!s?.index) return;
     const local = uidAtPoint(s.elements, xDip, yDip);
+    const index = this.liveIndex(path);
     const hit = await this.env.host.hitTest(xDip, yDip, hostSessionId(key));
-    const chain = (hit?.chain?.length ? hit.chain : local.chain).filter((u) => s.index?.spans.has(u));
-    let uid = [hit?.uid, ...chain].find((u) => !!u && s.index?.spans.has(u)) ?? null;
+    const chain = (hit?.chain?.length ? hit.chain : local.chain).filter((u) => index?.spans.has(u));
+    let uid = [hit?.uid, ...chain].find((u) => !!u && index?.spans.has(u)) ?? null;
     if (cycle && chain.length > 1) {
       const i = s.selectedUid ? chain.indexOf(s.selectedUid) : -1;
       if (i >= 0) uid = chain[(i + 1) % chain.length];
@@ -554,7 +581,7 @@ export class SessionManager {
 
   async reveal(path: string, uid: string, mode: 'element' | 'tag' | 'attribute'): Promise<void> {
     const key = sessionKey(path);
-    const span = getSession(key, this.reg)?.index?.spans.get(uid);
+    const span = this.liveIndex(path)?.spans.get(uid);
     const text = this.env.docs.getText(path);
     if (!span || text === undefined) return;
     let r: Range1 = { startLine: span.startLine, startCol: span.startCol, endLine: mode === 'element' ? span.endLine : (span.tagEndLine ?? span.endLine), endCol: mode === 'element' ? span.endCol : (span.tagEndCol ?? span.endCol) };
@@ -576,7 +603,7 @@ export class SessionManager {
 
   /** Source text of an element of the last render (context menu “Copy element XAML”). */
   elementText(path: string, uid: string): string | null {
-    const span = getSession(sessionKey(path), this.reg)?.index?.spans.get(uid);
+    const span = this.liveIndex(path)?.spans.get(uid);
     const text = this.env.docs.getText(path);
     if (!span || text === undefined) return null;
     return text.slice(offsetOf(text, span.startLine, span.startCol), offsetOf(text, span.endLine, span.endCol));

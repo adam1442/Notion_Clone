@@ -16,6 +16,9 @@ internal sealed class MemoryGuard
     private int renders;
     private long? baselineMb;
 
+    /// <summary>Collections are lazy (GcPolicy): when true, collect fully and measure again before <see cref="Check"/>.</summary>
+    public bool NeedsCollect(long workingSetMb) => baselineMb is { } b && workingSetMb - b >= GcPolicy.GrowthMb;
+
     /// <summary>Call once after every render. Returns the restart hint, or null to keep running.</summary>
     public string? Check(long workingSetMb, int? limitMb = null, int? maxRenders = null)
     {

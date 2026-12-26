@@ -365,6 +365,55 @@ async function main(): Promise<void> {
     check('prefs are workspace scoped', other.size === 0);
   }
 
+  // ── NF-05: a render slower than the typing debounce is shown, with exactly one follow-up ───────────
+  {
+    const r = rig();
+    r.docs.active = files.A;
+    r.settings.refresh = 'onTypeDebounced';
+    const off = r.mgr.attach(files.A, 'split');
+    await settle(r);
+    const n = r.host.renders.length;
+    const count = S(r, files.A)!.renderCount;
+    r.host.delay = 150;
+    r.docs.edit(files.A, mk('k1'));
+    await sleep(60); // k1 is in flight
+    r.docs.edit(files.A, mk('k2'));
+    await sleep(60);
+    r.docs.edit(files.A, mk('k3'));
+    await sleep(60); // k1 finished, the follow-up is in flight
+    check('NF-05: the running render is shown while the user keeps typing', S(r, files.A)!.renderCount === count + 1, String(S(r, files.A)!.renderCount - count));
+    check('NF-05: that picture is marked out of date', S(r, files.A)!.stale === true);
+    check('NF-05: typing does not cancel on the host', r.host.cancelled.length === 0);
+    await sleep(200); await settle(r);
+    check('NF-05: exactly one follow-up, with the latest text', r.host.renders.length === n + 2 && /k3/.test(r.host.renders.at(-1)!.text ?? ''), String(r.host.renders.length - n));
+    check('NF-05: the final picture is current', S(r, files.A)!.stale === false && S(r, files.A)!.status === 'ok');
+    r.docs.edit(files.A, mk('k4'));
+    await sleep(60);
+    r.mgr.setView(files.A, { dpi: 150 });
+    await sleep(5);
+    check('NF-05: a view-setting change still cancels', r.host.cancelled.length === 1);
+    await settle(r);
+    off(); r.mgr.dispose();
+  }
+  // ── NF-05: positions of an older text are translated or dropped, never used as they are ──────────────
+  {
+    const r = rig();
+    r.docs.active = files.A;
+    const off = r.mgr.attach(files.A, 'split');
+    await settle(r);
+    const before = r.mgr.liveIndex(files.A)!.spans.get('b')!;
+    r.docs.set(files.A, `<!-- new -->\n${mk('A')}`);
+    const after = r.mgr.liveIndex(files.A)!.spans.get('b');
+    eq('NF-05: span follows an insertion above it', [after?.startLine, after?.startCol, after?.endCol], [2, before.startCol, before.endCol]);
+    await r.mgr.reveal(files.A, 'b', 'element');
+    eq('NF-05: reveal uses the translated position', (r.docs.revealed.at(-1)!.r as { startLine: number }).startLine, 2);
+    r.docs.set(files.A, '<Window/>');
+    const n = r.docs.revealed.length;
+    await r.mgr.reveal(files.A, 'b', 'element');
+    check('NF-05: a span inside rewritten text is not used', r.docs.revealed.length === n && r.mgr.elementText(files.A, 'b') === null);
+    off(); r.mgr.dispose();
+  }
+
   // ── 9. dependency invalidation + crash restart ──────────────────────────────────────
   {
     const r = rig();

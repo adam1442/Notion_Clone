@@ -28,6 +28,7 @@ internal sealed class Renderer : IDisposable
     private readonly AssemblyContext assemblies = new();
     private readonly ResourceLoader resources = new();
     private readonly TempPngs tempFiles = new();
+    private readonly GcPolicy gc = new();
 
     /// <summary>Per-session last render state (v2). The implicit v1 session has the key "". Resource caches stay global.</summary>
     private sealed class SessionState
@@ -36,6 +37,7 @@ internal sealed class Renderer : IDisposable
         public HashSet<string> Uids = new();
         public List<ElementDto> Elements = new();
         public long Touched;
+        public bool ImageFiles;
     }
 
     private const int MaxSessions = 6; // each session keeps one rendered visual tree alive; bounded for 4 GB machines
@@ -84,6 +86,7 @@ internal sealed class Renderer : IDisposable
         var resp = new Response { Type = "render", Id = req.Id, SessionId = req.SessionId };
         cur = SessionFor(req.SessionId);
         ReleaseLast();
+        PathResolver.ImageFileUsed = false;
         try
         {
             RenderCore(req, resp, warnings, isStale);
@@ -117,6 +120,7 @@ internal sealed class Renderer : IDisposable
             };
         }
         SourceExpansion.Current = null;
+        cur.ImageFiles = PathResolver.ImageFileUsed;
         if (!resp.Ok) ReleaseLast();
         if (req.LoadAssemblies && req.Trusted) assemblies.ReportMissing(warnings);
         resp.Warnings = warnings;
@@ -153,19 +157,29 @@ internal sealed class Renderer : IDisposable
 
     private void ReleaseLast() => Release(cur);
 
-    private static void Release(SessionState s)
+    private void Release(SessionState s)
     {
         bool had = s.Last != null;
         s.Last?.Dispose();
         s.Last = null;
         s.Uids = new HashSet<string>();
         s.Elements = new List<ElementDto>();
-        if (had)
+        if (!had) return;
+        long ws = 0;
+        try
+        {
+            using var p = System.Diagnostics.Process.GetCurrentProcess();
+            ws = p.WorkingSet64 / (1024 * 1024);
+        }
+        catch { /* unknown */ }
+        var collect = gc.OnRelease(s.ImageFiles, ws);
+        s.ImageFiles = false;
+        if (collect == GcPolicy.Collect.Blocking)
         {
             GC.Collect(2, GCCollectionMode.Forced, true);
             GC.WaitForPendingFinalizers();
-            GC.Collect(2, GCCollectionMode.Forced, true);
         }
+        else if (collect == GcPolicy.Collect.Background) GC.Collect(2, GCCollectionMode.Forced, false);
     }
 
     private static bool GridPolyfillWanted(RenderOptions opt, int wpfMajor) => (opt.GridShorthand ?? "auto").ToLowerInvariant() switch

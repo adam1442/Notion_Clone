@@ -368,6 +368,18 @@ internal sealed class HostServer
             ws = p.WorkingSet64 / (1024 * 1024);
         }
         catch { /* ignore */ }
+        if (memory.NeedsCollect(ws))
+        {
+            try
+            {
+                GC.Collect();
+                GC.WaitForPendingFinalizers();
+                GC.Collect();
+                using var p = Process_Current();
+                ws = p.WorkingSet64 / (1024 * 1024);
+            }
+            catch { /* keep the first reading */ }
+        }
         resp.WorkingSetMb = ws;
 
         if (memory.Check(ws, opt.RestartWorkingSetMb, opt.RestartAfterRenders) is { } hint)

@@ -75,7 +75,15 @@ internal sealed class PathResolver
         return false;
     }
 
-    public static string ToFileUri(string path) => new Uri(path).AbsoluteUri;
+    /// <summary>Set when a picture on disk was referenced; the renderer resets it per render (see Util/GcPolicy.cs).</summary>
+    public static bool ImageFileUsed;
+
+    public static string ToFileUri(string path)
+    {
+        if (Path.GetExtension(path).ToLowerInvariant() is ".png" or ".jpg" or ".jpeg" or ".bmp" or ".gif" or ".ico" or ".tif" or ".tiff" or ".wdp" or ".jxr")
+            ImageFileUsed = true;
+        return new Uri(path).AbsoluteUri;
+    }
 
     /// <summary>True when using <paramref name="value"/> (a path, file URI or markup extension) would reach another machine.</summary>
     public bool IsBlocked(string value) => UncPath.FindIn(value).Any(u => UncPath.ShareOf(u) is not { } share || !ownShares.Contains(share));

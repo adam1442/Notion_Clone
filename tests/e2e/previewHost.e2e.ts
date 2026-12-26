@@ -3,6 +3,7 @@
  * Needs: `dotnet build tests/fixtures/WpfPreviewFixture/App` and KK_PREVIEW_HOST=<XamlPreviewHost.exe>.
  */
 import { spawn, spawnSync } from 'node:child_process';
+import { deflateSync } from 'node:zlib';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, utimesSync, readdirSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -115,6 +116,61 @@ function render(req: RenderRequest, hit?: (r: Reply) => { x: number; y: number }
     child.on('exit', (code) => reject(new Error(`host exited (${code}): ${err}`)));
     send({ type: 'render', id: 1, ...req, options: { ...req.options, timeoutMs: 60_000 } });
   });
+}
+
+/** One host that stays alive across messages (sessions, image files). */
+function openHost(): { call(message: object): Promise<Reply>; close(): void } {
+  const child = spawn(host, [], { stdio: ['pipe', 'pipe', 'ignore'] });
+  let out = Buffer.alloc(0);
+  let id = 100;
+  const waiting = new Map<number, (r: Reply) => void>();
+  child.stdout.on('data', (d: Buffer) => {
+    out = Buffer.concat([out, d]);
+    for (;;) {
+      const head = out.indexOf('\r\n\r\n');
+      if (head < 0) return;
+      const length = Number(/Content-Length: (\d+)/i.exec(out.subarray(0, head).toString())?.[1]);
+      if (out.length < head + 4 + length) return;
+      const reply = JSON.parse(out.subarray(head + 4, head + 4 + length).toString('utf8')) as Reply & { id: number };
+      out = out.subarray(head + 4 + length);
+      waiting.get(reply.id)?.(reply);
+    }
+  });
+  return {
+    call: (message) => new Promise((resolve) => {
+      const n = ++id;
+      waiting.set(n, resolve);
+      const body = Buffer.from(JSON.stringify({ ...message, id: n }));
+      child.stdin.write(`Content-Length: ${body.length}\r\n\r\n`);
+      child.stdin.write(body);
+    }),
+    close: () => void child.stdin.end(),
+  };
+}
+
+/** A solid grey PNG (no pHYs chunk = 96 DPI, so pixels are DIPs). */
+function png(w: number, h: number): Buffer {
+  const crc = (b: Buffer): number => {
+    let c = ~0;
+    for (const v of b) {
+      c ^= v;
+      for (let k = 0; k < 8; k++) c = (c >>> 1) ^ (0xedb88320 & -(c & 1));
+    }
+    return ~c >>> 0;
+  };
+  const chunk = (type: string, data: Buffer): Buffer => {
+    const body = Buffer.concat([Buffer.from(type), data]);
+    const out = Buffer.alloc(body.length + 8);
+    out.writeUInt32BE(data.length, 0);
+    body.copy(out, 4);
+    out.writeUInt32BE(crc(body), body.length + 4);
+    return out;
+  };
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(w, 0);
+  ihdr.writeUInt32BE(h, 4);
+  ihdr[8] = 8; // 8 bit greyscale
+  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ihdr), chunk('IDAT', deflateSync(Buffer.alloc((w + 1) * h))), chunk('IEND', Buffer.alloc(0))]);
 }
 
 const request = async (file: string): Promise<RenderRequest> =>
@@ -253,6 +309,28 @@ describe('preview host with a real build', () => {
     expect((r as Reply & { pngPath?: string }).pngPath).toBeTruthy();
     await vi.waitFor(() => expect(readdirSync(tempDir)).toEqual([]), { timeout: 10_000 });
     rmSync(tempDir, { recursive: true, force: true });
+  });
+
+  it('does not keep image files locked or show a stale picture between renders', async () => {
+    const tmp = slash(mkdtempSync(path.join(os.tmpdir(), 'kk-img-')));
+    const h = openHost();
+    try {
+      const file = `${tmp}/pic.png`;
+      const xaml = '<StackPanel xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"><Image Source="pic.png" Stretch="None" HorizontalAlignment="Left"/></StackPanel>';
+      const draw = () => h.call({ type: 'render', sessionId: 'img', xamlText: xaml, xamlPath: `${tmp}/V.xaml`, projectDir: tmp, loadAssemblies: false, trusted: false, width: 200, height: 200, dpi: 96, options: { timeoutMs: 60_000 } });
+      writeFileSync(file, png(8, 8));
+      expect((await draw()).elements?.find((e) => e.type === 'Image')).toMatchObject({ w: 8, h: 8 });
+      // The user replaces the picture while the preview still shows it.
+      writeFileSync(file, png(16, 24));
+      expect((await draw()).elements?.find((e) => e.type === 'Image')).toMatchObject({ w: 16, h: 24 });
+      await h.call({ type: 'closeSession', sessionId: 'img' });
+      await vi.waitFor(() => rmSync(file), { timeout: 10_000, interval: 200 });
+      // Many renders without pictures (lazy collections): the host keeps answering.
+      for (let i = 0; i < 25; i++) expect((await h.call({ type: 'render', sessionId: 't', xamlText: `<TextBlock xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" Text="${i}"/>`, loadAssemblies: false, trusted: false, width: 800, height: 600, dpi: 96 })).ok).toBe(true);
+    } finally {
+      h.close();
+      try { rmSync(tmp, { recursive: true, force: true }); } catch { /* the host is still exiting */ }
+    }
   });
 
   it('stops at cycles and refuses files outside the project', async () => {
