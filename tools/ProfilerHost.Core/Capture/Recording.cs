@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Text.Json.Serialization;
 using Microsoft.Diagnostics.NETCore.Client;
 using Microsoft.Diagnostics.Tracing;
 using ProfilerHost.Core.Protocol;
@@ -21,6 +22,9 @@ public sealed record SessionStartParams
     public bool SuspendOnStartup { get; init; } = true;
     /// <summary>Launch only: "port" (default) or "env" (DOTNET_EnableEventPipe fallback).</summary>
     public string? Method { get; init; }
+    /// <summary>Attach only: the caller has just started the app, so its runtime may not be listening yet.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool WaitForRuntime { get; init; }
     public RecordingSettings? Settings { get; init; }
     public string SessionsDir { get; init; } = "";
     public string WorkspaceKey { get; init; } = "";
@@ -32,6 +36,7 @@ public sealed record SessionStartParams
 /// </summary>
 public sealed class Recording
 {
+    private static readonly TimeSpan RuntimeStartTimeout = TimeSpan.FromSeconds(5);
     private static readonly TimeSpan StopTimeout = TimeSpan.FromSeconds(30);
     /// <summary>How long a launched app has to connect. Test seam.</summary>
     public static TimeSpan ConnectTimeout { get; set; } = TimeSpan.FromSeconds(30);
@@ -170,11 +175,36 @@ public sealed class Recording
     private async Task AttachAsync(SessionStartParams p, CancellationToken ct)
     {
         if (p.Pid is not > 0) throw new ProtocolException("E_BAD_REQUEST", "`pid` is required.");
-        var (target, process) = await TargetInspector.AttachAsync(p.Pid.Value, ct).ConfigureAwait(false);
+        var (target, process) = await FindTargetAsync(p.Pid.Value, p.WaitForRuntime, ct).ConfigureAwait(false);
         _process = process;
         _session = _session with { Target = target, Title = target.Name };
         await StartPipeAsync(new DiagnosticsClient(target.Pid), ProfileFor(TargetInspector.Major(target.RuntimeVersion) ?? 10), ct).ConfigureAwait(false);
         BeginRecording();
+    }
+
+    private static async Task<(TargetInfo, Process)> FindTargetAsync(int pid, bool waitForRuntime, CancellationToken ct)
+    {
+        var waited = Stopwatch.StartNew();
+        while (true)
+        {
+            try { return await TargetInspector.AttachAsync(pid, ct).ConfigureAwait(false); }
+            // No port yet, or a port that does not answer yet. Only worth another try while the app lives.
+            catch (ProtocolException e) when (waitForRuntime && e.Code is "E_NOT_DOTNET" or "E_TARGET_NOT_FOUND"
+                && waited.Elapsed < RuntimeStartTimeout && IsAlive(pid))
+            {
+                await Task.Delay(100, ct).ConfigureAwait(false);
+            }
+        }
+    }
+
+    private static bool IsAlive(int pid)
+    {
+        try
+        {
+            using var process = Process.GetProcessById(pid);
+            return !process.HasExited;
+        }
+        catch (Exception e) when (e is ArgumentException or InvalidOperationException or System.ComponentModel.Win32Exception) { return false; }
     }
 
     private int PrepareLaunch(SessionStartParams p)

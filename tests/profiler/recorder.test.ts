@@ -88,6 +88,19 @@ describe('Recorder', () => {
     await rec.stop();
   });
 
+  it('asks the host to wait for the runtime only for an app the IDE has just launched', async () => {
+    const seen: { waitForRuntime?: boolean }[] = [];
+    const handlers = { 'session.start': (p: never) => { seen.push(p); return { sessionId: 's1', pid: 42 }; } };
+    for (const req of [project, { ...project, target: { kind: 'process', pid: 7, label: 'App' } as const }]) {
+      useRecording.getState().dispatch({ type: 'reset' });
+      const { rec } = setup({}, handlers);
+      await rec.start({ ...req, preset: presetById('cpu') });
+      await rec.stop();
+      useRecording.setState(useRecording.getInitialState(), true);
+    }
+    expect(seen.map((p) => p.waitForRuntime)).toEqual([true, undefined]);
+  });
+
   describe('failure at each step becomes a friendly failed state', () => {
     const cases: [string, Partial<RecorderDeps>, Parameters<typeof fake>[0], string][] = [
       ['host cannot start', { client: { ...fake().client, ensureStarted: async () => { throw new ProfilerError('E_HOST_MISSING', 'missing'); } } as never }, {}, 'E_HOST_MISSING'],

@@ -85,6 +85,8 @@ Ring buffer of 500 lines.
 ### Recording and sessions  [built]
 ```ts
 'session.start':  { params: SessionStartParams; result: { sessionId: string; pid: number } };   // answers once events are flowing
+// SessionStartParams.waitForRuntime? (attach; default false): the caller has just started the app. The host retries for
+// about 5 s, while the process is alive, before it answers E_NOT_DOTNET / E_TARGET_NOT_FOUND.
 type SessionStartParams = { mode: 'attach'|'launch'; pid: number|null; exePath: string|null; args: string[]|null; cwd: string|null;
   env: Record<string,string>|null; suspendOnStartup: boolean; method: 'port'|'env'|null; settings: RecordingSettings;
   sessionsDir: string /* <data>/profiler */; workspaceKey: string };

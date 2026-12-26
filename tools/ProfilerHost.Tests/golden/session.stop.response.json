@@ -7,6 +7,7 @@
       "sessionId": "20260101-120000-a1b2c3",
       "schema": 1,
       "createdUtc": "2026-01-01T12:00:00.0000000Z",
+      "recordingStartedUtc": "2026-01-01T12:00:02.0000000Z",
       "title": "Shop",
       "state": "saved",
       "mode": "attach",

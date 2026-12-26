@@ -97,7 +97,7 @@ export class Recorder {
       } else {
         const pid = await this.deps.launchInRunWindow({ title: ctx.name, dll: ctx.dll, cwd: ctx.cwd, onExit: () => this.dispatch({ type: 'targetExited' }) });
         this.check();
-        params = { mode: 'attach', pid, exePath: null, args: null, cwd: null, env: null, suspendOnStartup: false, method: null, ...base };
+        params = { mode: 'attach', pid, exePath: null, args: null, cwd: null, env: null, suspendOnStartup: false, method: null, waitForRuntime: true, ...base };
       }
     }
 

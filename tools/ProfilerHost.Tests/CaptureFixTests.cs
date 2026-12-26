@@ -175,4 +175,34 @@ public class CaptureFixTests
         Assert.False(bench.Engine.Busy);
         Assert.Contains(bench.Events, e => e.Name == "live.ended");
     }
+
+    [SkippableFact]
+    public async Task Attaching_to_a_just_started_app_waits_for_its_runtime()
+    {
+        Skip.If(OperatingSystem.IsWindows(), "a shell `exec` gives a .NET app that starts late under a known process id");
+        await using var bench = new Bench();
+        var start = new ProcessStartInfo("/bin/sh") { RedirectStandardOutput = true };
+        foreach (var a in new[] { "-c", "sleep 1; exec \"$0\" \"$1\" --hold 30 --out \"$2\"", LaunchedTarget.DotnetPath(), Fixtures.Dll("Startup"), bench.Dir })
+            start.ArgumentList.Add(a);
+        using var app = Process.Start(start)!;
+        try
+        {
+            Assert.Equal("E_NOT_DOTNET", (await Assert.ThrowsAsync<ProtocolException>(() => bench.Engine.StartAsync(bench.Attach(app.Id), default))).Code);
+            var recording = await bench.Engine.StartAsync(bench.Attach(app.Id) with { WaitForRuntime = true }, default);
+            Assert.Equal("saved", (await bench.Engine.StopAsync(recording.SessionId, default)).State);
+        }
+        finally { app.Kill(entireProcessTree: true); }
+    }
+
+    [Fact]
+    public async Task An_app_that_has_exited_is_not_waited_for()
+    {
+        await using var bench = new Bench();
+        var app = await RunningFixture.StartAsync("Startup", "net10.0", "--hold", "30");
+        var pid = app.Process.Id;
+        await app.DisposeAsync();
+        var clock = Stopwatch.StartNew();
+        await Assert.ThrowsAsync<ProtocolException>(() => bench.Engine.StartAsync(bench.Attach(pid) with { WaitForRuntime = true }, default));
+        Assert.True(clock.Elapsed < TimeSpan.FromSeconds(3), clock.Elapsed.ToString());
+    }
 }
