@@ -54,7 +54,9 @@ describe('built-in plugin migration', () => {
   });
 
   it('all plugins enabled is identical to main (golden snapshot)', () => {
-    const diff = diffSnapshots(golden, all);
+    // Deliberate update after adding actions/menus/windows: KK_WRITE_GOLDEN=1 npx vitest run tests/registries.golden.test.ts
+    if (process.env.KK_WRITE_GOLDEN) fs.writeFileSync(path.join(__dirname, 'golden/registries.main.json'), `${JSON.stringify(all, null, 2)}\n`);
+    const diff = diffSnapshots(process.env.KK_WRITE_GOLDEN ? all : golden, all);
     expect(diff).toEqual({ added: [], removed: [], changed: [] });
     expect(all).toEqual(golden);
   });

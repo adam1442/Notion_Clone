@@ -51,8 +51,10 @@ export class LiveFeed {
   get active(): boolean { return this.subscriptionId !== null; }
 
   async attach(client: Pick<ProfilerHostClient, 'request' | 'on'>, pid: number, intervalMs: number): Promise<void> {
-    await this.detach(client);
-    const gen = ++this.generation;
+    // Synchronous teardown first: a `detach` that arrives while the subscribe request is in flight must win.
+    const previous = this.teardown();
+    const gen = this.generation;
+    if (previous) void client.request('live.unsubscribe', { subscriptionId: previous }).catch(() => undefined);
     this.tail = 0;
     liveRing.clear();
     useLive.setState({ status: 'connecting', pid, latest: null, message: null, version: useLive.getState().version + 1 });
@@ -76,13 +78,19 @@ export class LiveFeed {
   }
 
   async detach(client: Pick<ProfilerHostClient, 'request'>): Promise<void> {
+    const id = this.teardown();
+    if (useLive.getState().status !== 'off') useLive.setState({ status: 'off' });
+    if (id) { try { await client.request('live.unsubscribe', { subscriptionId: id }); } catch { /* host already gone */ } }
+  }
+
+  /** Invalidates every in-flight attach, drops listeners and pending samples; returns the subscription to close. */
+  private teardown(): string | null {
     this.generation++;
     this.dropListeners();
     this.pending = [];
     const id = this.subscriptionId;
     this.subscriptionId = null;
-    if (useLive.getState().status !== 'off') useLive.setState({ status: 'off' });
-    if (id) { try { await client.request('live.unsubscribe', { subscriptionId: id }); } catch { /* host already gone */ } }
+    return id;
   }
 
   private dropListeners(): void { this.off.forEach((f) => f()); this.off = []; }

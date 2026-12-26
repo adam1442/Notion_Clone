@@ -2418,6 +2418,34 @@
       "category": "Tool Windows"
     },
     {
+      "id": "profiler.attach",
+      "title": "Attach Profiler to Running App…",
+      "category": "Run",
+      "aliases": [
+        "profile running process"
+      ],
+      "menu": {
+        "path": [
+          "Run"
+        ],
+        "group": "profile",
+        "order": 41
+      }
+    },
+    {
+      "id": "profiler.markMoment",
+      "title": "Mark Moment",
+      "category": "Run",
+      "menu": {
+        "path": [
+          "Tools",
+          "Profiler"
+        ],
+        "order": 22,
+        "group": "control"
+      }
+    },
+    {
       "id": "profiler.open",
       "title": "Profiler",
       "category": "View",
@@ -2448,6 +2476,104 @@
         ],
         "order": 1,
         "group": "window"
+      }
+    },
+    {
+      "id": "profiler.profileCpu",
+      "title": "Profile with CPU",
+      "category": "Run",
+      "menu": {
+        "path": [
+          "Tools",
+          "Profiler"
+        ],
+        "order": 10,
+        "group": "record"
+      }
+    },
+    {
+      "id": "profiler.profileMemory",
+      "title": "Profile with Memory",
+      "category": "Run",
+      "menu": {
+        "path": [
+          "Tools",
+          "Profiler"
+        ],
+        "order": 11,
+        "group": "record"
+      }
+    },
+    {
+      "id": "profiler.profileProject",
+      "title": "Profile Project",
+      "category": "Run",
+      "icon": "history",
+      "aliases": [
+        "profile",
+        "profiler",
+        "find slow code"
+      ],
+      "keys": {
+        "rider": [
+          "Alt+F5"
+        ],
+        "vs": [
+          "Alt+F5"
+        ],
+        "vscode": [
+          "Alt+F5"
+        ]
+      },
+      "menu": {
+        "path": [
+          "Run"
+        ],
+        "group": "profile",
+        "order": 40
+      }
+    },
+    {
+      "id": "profiler.profileStartup",
+      "title": "Profile Startup",
+      "category": "Run",
+      "menu": {
+        "path": [
+          "Tools",
+          "Profiler"
+        ],
+        "order": 12,
+        "group": "record"
+      }
+    },
+    {
+      "id": "profiler.snapshot",
+      "title": "Take Heap Snapshot",
+      "category": "Run",
+      "aliases": [
+        "memory snapshot",
+        "dump"
+      ],
+      "menu": {
+        "path": [
+          "Tools",
+          "Profiler"
+        ],
+        "order": 21,
+        "group": "control"
+      }
+    },
+    {
+      "id": "profiler.stop",
+      "title": "Stop Recording",
+      "category": "Run",
+      "menu": {
+        "path": [
+          "Tools",
+          "Profiler"
+        ],
+        "order": 20,
+        "group": "control"
       }
     },
     {
@@ -4655,6 +4781,22 @@
           "label": "Add to Watches"
         },
         {
+          "id": "sep-Run-5",
+          "label": ""
+        },
+        {
+          "id": "profiler.profileProject",
+          "label": "Profile Project"
+        },
+        {
+          "id": "profiler.attach",
+          "label": "Attach Profiler to Running App…"
+        },
+        {
+          "id": "sep-Run-6",
+          "label": ""
+        },
+        {
           "id": "debug.restart",
           "label": "Restart Debugging"
         },
@@ -4695,7 +4837,7 @@
           "label": "Remove All Breakpoints…"
         },
         {
-          "id": "sep-Run-5",
+          "id": "sep-Run-7",
           "label": ""
         },
         {
@@ -4739,7 +4881,7 @@
           "label": "Continuous Testing (Run Affected Tests on Save)"
         },
         {
-          "id": "sep-Run-6",
+          "id": "sep-Run-8",
           "label": ""
         },
         {
@@ -4891,6 +5033,38 @@
             {
               "id": "profiler.open",
               "label": "Profiler"
+            },
+            {
+              "id": "sep-Tools/Profiler-0",
+              "label": ""
+            },
+            {
+              "id": "profiler.profileCpu",
+              "label": "Profile with CPU"
+            },
+            {
+              "id": "profiler.profileMemory",
+              "label": "Profile with Memory"
+            },
+            {
+              "id": "profiler.profileStartup",
+              "label": "Profile Startup"
+            },
+            {
+              "id": "sep-Tools/Profiler-1",
+              "label": ""
+            },
+            {
+              "id": "profiler.stop",
+              "label": "Stop Recording"
+            },
+            {
+              "id": "profiler.snapshot",
+              "label": "Take Heap Snapshot"
+            },
+            {
+              "id": "profiler.markMoment",
+              "label": "Mark Moment"
             }
           ]
         },
@@ -5494,6 +5668,12 @@
     {
       "id": "tests",
       "title": "Unit Tests",
+      "align": "left",
+      "priority": 40
+    },
+    {
+      "id": "profiler",
+      "title": "Profiler",
       "align": "left",
       "priority": 40
     },

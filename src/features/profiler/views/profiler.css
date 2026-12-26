@@ -1,7 +1,8 @@
 /*
  * Kekenik Profiler styles. Every class is prefixed `kp-`; colours come from `--prof-*` (Okabe–Ito based, colour-blind safe;
  * colour is never the only signal) and from the IDE tokens (docs/UI_GUIDE.md). No blur, no animation on live charts.
- * Contrast (text on --bg-raised): verified for dark/light with scripts/contrast-audit.mjs rules, see docs/profiler/UI_SHELL.md.
+ * Contrast of the --prof-* colours as TEXT is not audited yet (they are mostly used for fills, borders and icons that carry a
+ * label); see docs/profiler/UI_SHELL.md ▸ Known limits.
  */
 .kp-root {
   --prof-cpu: #56b4e9; --prof-gc: #e69f00; --prof-alloc: #2fbf9b; --prof-exc: #e8743b; --prof-lock: #d98cbd; --prof-idle: #8d949e;
