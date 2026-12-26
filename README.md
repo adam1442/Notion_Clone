@@ -91,6 +91,8 @@ The application is built with a web-based UI hosted in a native Tauri desktop sh
 
 ### Profiler (new in 0.2.0)
 
+📘 **[Profiler tutorial website (Persian) — آموزش فارسی پروفایلر](https://adam1442.github.io/Kekenik-Profiler-Tutorial/)**: a complete, illustrated course from beginner to expert ([source](https://github.com/adam1442/Kekenik-Profiler-Tutorial)).
+
 - *Kekenik Profiler* for .NET 6+ and WPF apps: CPU, memory, GC, exceptions and UI freezes, explained in plain language and linked to source lines.
 - Heap snapshots with comparison and "why is this alive?". Leak and freeze results are heuristics, marked **Suspected**.
 - Release candidate: tested on Linux and CI, **not yet checked by hand on a Windows desktop**. See [known limitations](docs/profiler/KNOWN_LIMITATIONS.md).
