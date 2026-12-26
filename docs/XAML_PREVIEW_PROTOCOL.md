@@ -85,6 +85,7 @@ smallest element rectangle containing the point (transparent panel areas are inv
 
 * One STA dispatcher renders **one request at a time**. A newer `render` cancels queued (not started) older `render`s; a newer `hitTest` cancels queued `hitTest`s.
   A running render is not interrupted but checks for a newer queued render between phases and then answers `cancelled`.
+* stdin/stdout carry frames only. After opening the raw streams the host points `Console.Out` at stderr (first 64 K characters) and `Console.In` at an empty reader, so loaded project code cannot corrupt the protocol.
 * Watchdog: each render has `timeoutMs`. On expiry the response `{error.kind:"timeout", restart:true}` is sent; if the dispatcher is still stuck 1.5 s later the process exits (code 4).
 * Memory guard: after `restartAfterRenders` renders or when the working set exceeds `restartWorkingSetMb` the response carries `restart:true`. The editor should restart the host
   *after* showing that result. The previous visual tree is released and the GC forced at the start of every render.

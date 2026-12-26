@@ -77,6 +77,8 @@ interface Reply {
   chain?: string[];
 }
 
+let stderrSeen = '';
+
 /** One host process per call: a loaded assembly cannot be unloaded, so scenarios must not share a process. */
 function render(req: RenderRequest, hit?: (r: Reply) => { x: number; y: number }): Promise<Reply> {
   return new Promise((resolve, reject) => {
@@ -90,10 +92,12 @@ function render(req: RenderRequest, hit?: (r: Reply) => { x: number; y: number }
       child.stdin.write(body);
     };
     const done = (r: Reply): void => { child.stdin.end(); resolve(r); };
-    child.stderr.on('data', (d: Buffer) => (err += d.toString()));
+    child.stderr.on('data', (d: Buffer) => { err += d.toString(); stderrSeen += d.toString(); });
     child.stdout.on('data', (d: Buffer) => {
       out = Buffer.concat([out, d]);
       for (;;) {
+        // stdout carries frames only: any stray byte of project code would make the editor drop the host.
+        if (out.length >= 15 && out.subarray(0, 15).toString() !== 'Content-Length:') return reject(new Error(`garbage on stdout: ${out.subarray(0, 120).toString()}`));
         const head = out.indexOf('\r\n\r\n');
         if (head < 0) return;
         const length = Number(/Content-Length: (\d+)/i.exec(out.subarray(0, head).toString())?.[1]);
@@ -143,6 +147,13 @@ describe('preview host with a real build', () => {
     const req = await request(`${appDir}/MainWindow.xaml`);
     expect(req.assemblyPaths).toEqual([`${output}/Fixture.App.dll`]);
     rendersControls(await render(req));
+  });
+
+  it('keeps the protocol intact when project code writes to and reads from the Console', async () => {
+    stderrSeen = '';
+    rendersControls(await render(await request(`${appDir}/MainWindow.xaml`)));
+    // stderr is a separate pipe: it may arrive after the reply.
+    await vi.waitFor(() => expect(stderrSeen).toContain('fixture: Badge loaded'));
   });
 
   it('falls back to the dll when a client sends the native apphost', async () => {

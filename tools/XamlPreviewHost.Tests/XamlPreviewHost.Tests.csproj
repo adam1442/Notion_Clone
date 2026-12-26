@@ -32,6 +32,7 @@
     <Compile Include="..\XamlPreviewHost\Rendering\AssemblyStatus.cs" Link="Linked\AssemblyStatus.cs" />
     <Compile Include="..\XamlPreviewHost\Rendering\SourceTypes.cs" Link="Linked\SourceTypes.cs" />
     <Compile Include="..\XamlPreviewHost\Rendering\ThemeRewriter.cs" Link="Linked\ThemeRewriter.cs" />
+    <Compile Include="..\XamlPreviewHost\Util\ConsoleGuard.cs" Link="Linked\ConsoleGuard.cs" />
   </ItemGroup>
 
 </Project>

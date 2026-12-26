@@ -48,7 +48,10 @@ internal static class Program
             return app.Run();
         }
 
-        var server = new HostServer(app, Console.OpenStandardInput(), Console.OpenStandardOutput());
+        // Raw protocol streams first, then take the Console away from loaded project code.
+        Stream input = Console.OpenStandardInput(), output = Console.OpenStandardOutput();
+        ConsoleGuard.Apply();
+        var server = new HostServer(app, input, output);
         server.Start();
         return app.Run();
     }
