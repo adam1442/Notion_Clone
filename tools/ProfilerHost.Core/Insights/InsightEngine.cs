@@ -101,14 +101,19 @@ public static class InsightEngine
     {
         var related = new Dictionary<string, List<string>>(StringComparer.Ordinal);
         var lead = new Dictionary<string, string>(StringComparer.Ordinal);
-        var leads = new List<Finding>();
+        var seen = new List<Finding>();
         foreach (var f in ranked)
         {
-            var home = leads.FirstOrDefault(l => SameRoot(l, f));
-            if (home is null) { leads.Add(f); continue; }
-            lead[f.Id] = home.Id;
-            if (!related.TryGetValue(home.Id, out var list)) related[home.Id] = list = [];
-            list.Add(f.Id);
+            // Compare with every earlier finding (members too) and join the group of the first match.
+            var match = seen.FirstOrDefault(g => SameRoot(g, f));
+            if (match is not null)
+            {
+                var home = lead.TryGetValue(match.Id, out var l) ? l : match.Id;
+                lead[f.Id] = home;
+                if (!related.TryGetValue(home, out var list)) related[home] = list = [];
+                list.Add(f.Id);
+            }
+            seen.Add(f);
         }
         return ranked.Select(f => lead.TryGetValue(f.Id, out var l) ? f with { GroupLeadId = l } : related.TryGetValue(f.Id, out var r) ? f with { RelatedIds = r } : f).ToList();
     }

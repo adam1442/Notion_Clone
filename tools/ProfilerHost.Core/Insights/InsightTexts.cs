@@ -15,7 +15,7 @@ public static partial class InsightTexts
     public static string? TryGet(string key) => Templates.TryGetValue(key, out var t) ? t : null;
 
     public static string Render(string key, IReadOnlyDictionary<string, string> values) =>
-        Templates.TryGetValue(key, out var t) ? Placeholder().Replace(t, m => values.TryGetValue(m.Groups[1].Value, out var v) ? v : m.Value) : "";
+        Templates.TryGetValue(key, out var t) ? Placeholder().Replace(t, m => values.TryGetValue(m.Groups[1].Value, out var v) ? v : m.Value).Trim() : "";
 
     public static readonly IReadOnlyDictionary<string, string> Templates = new Dictionary<string, string>
     {
@@ -111,32 +111,32 @@ public static partial class InsightTexts
         ["leak.wpf-other.title"] = "Suspected: a WPF feature keeps objects alive",
 
         // ---- UI thread
-        ["ui.blocked.title"] = "The window froze {count} times (longest {longest})",
-        ["ui.blocked.what"] = "The window thread was busy for more than 100 ms without answering clicks, {count} times. The longest was {longest}; together {total}. Most likely culprit: {method}.",
+        ["ui.blocked.title"] = "The window froze {times} (longest {longest})",
+        ["ui.blocked.what"] = "The window thread was busy for more than 100 ms without answering clicks, {times}. The longest was {longest}; together {total}. Most likely culprit: {method}.",
         ["ui.blocked.why"] = "While the window thread is busy the app cannot repaint or react, so users see \"Not responding\".",
         ["ui.blocked.fix"] = "Move the slow work off the window thread: run it with await Task.Run(...) and update the screen when it is done.",
         ["ui.blocked.before"] = "private void OnClick(object s, RoutedEventArgs e)\n{\n    var data = LoadHugeFile();     // blocks the window\n    Show(data);\n}",
         ["ui.blocked.after"] = "private async void OnClick(object s, RoutedEventArgs e)\n{\n    var data = await Task.Run(LoadHugeFile);   // runs in the background\n    Show(data);\n}",
         ["ui.sync-over-async.title"] = "Suspected: the window waits for async work ({longest})",
-        ["ui.sync-over-async.what"] = "{count} times the window thread waited for a Task to finish (.Result, .Wait() or GetAwaiter().GetResult()). The longest wait was {longest}. Where: {method}.",
+        ["ui.sync-over-async.what"] = "The window thread waited for a Task to finish ({times}) with .Result, .Wait() or GetAwaiter().GetResult(). The longest wait was {longest}. Where: {method}.",
         ["ui.sync-over-async.why"] = "Waiting on the window thread freezes the app, and can even deadlock when the task needs that thread to finish.",
         ["ui.sync-over-async.fix"] = "Make the method async and use await instead of .Result or .Wait().",
         ["ui.sync-over-async.before"] = "var text = client.GetStringAsync(url).Result;   // freezes the window",
         ["ui.sync-over-async.after"] = "var text = await client.GetStringAsync(url);",
         ["ui.sleep.title"] = "Thread.Sleep on the window thread ({longest})",
-        ["ui.sleep.what"] = "The window thread went to sleep with Thread.Sleep {count} times, up to {longest}. Where: {method}.",
+        ["ui.sleep.what"] = "The window thread went to sleep with Thread.Sleep ({times}), up to {longest}. Where: {method}.",
         ["ui.sleep.why"] = "A sleeping window thread cannot react to anything: the app is frozen for the whole time.",
         ["ui.sleep.fix"] = "Use await Task.Delay(...) in an async method, or a DispatcherTimer if you want something to happen later.",
         ["ui.sleep.before"] = "Thread.Sleep(2000);",
         ["ui.sleep.after"] = "await Task.Delay(2000);",
         ["ui.sync-io.title"] = "Suspected: file or network access on the window thread ({longest})",
-        ["ui.sync-io.what"] = "{count} times the window thread waited for a file, network or database call that took up to {longest}. Where: {method}.",
+        ["ui.sync-io.what"] = "The window thread waited for a file, network or database call ({times}), up to {longest}. Where: {method}.",
         ["ui.sync-io.why"] = "It feels fine on a fast disk, but freezes on slow disks, network drives or a slow connection.",
         ["ui.sync-io.fix"] = "Use the Async versions (ReadAllTextAsync, HttpClient.GetAsync, ...) with await.",
         ["ui.sync-io.before"] = "var text = File.ReadAllText(path);",
         ["ui.sync-io.after"] = "var text = await File.ReadAllTextAsync(path);",
         ["ui.layout-heavy.title"] = "Suspected: the window spends long in layout ({longest})",
-        ["ui.layout-heavy.what"] = "{count} freezes happened while WPF was measuring and arranging the controls (up to {longest}).",
+        ["ui.layout-heavy.what"] = "The window froze {times} while WPF was measuring and arranging the controls (up to {longest}).",
         ["ui.layout-heavy.why"] = "Too many controls or complicated templates make every change expensive, so the window feels sluggish.",
         ["ui.layout-heavy.fix"] = "Turn on virtualization for long lists (VirtualizingStackPanel), show fewer items at once, and simplify nested panels and templates.",
         ["healthy.ui.title"] = "The window stayed responsive",

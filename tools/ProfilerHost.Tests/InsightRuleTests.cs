@@ -145,7 +145,7 @@ public sealed class InsightRuleTests
             Assert.False(string.IsNullOrWhiteSpace(f.WhatHappened));
             Assert.False(string.IsNullOrWhiteSpace(f.WhyItMatters));
             Assert.False(string.IsNullOrWhiteSpace(f.HowToFix));
-            Assert.DoesNotContain("{", f.Title + f.WhatHappened + f.WhyItMatters + f.HowToFix + f.CodeBefore + f.CodeAfter);
+            Assert.DoesNotMatch(@"\{[A-Za-z]+\}", f.Title + f.WhatHappened + f.WhyItMatters + f.HowToFix + f.CodeBefore + f.CodeAfter);
             Assert.True(f.Title.Length <= 90, f.Title);
             Assert.NotEmpty(f.Evidence);
             Assert.NotNull(f.RelatedView);

@@ -47,7 +47,7 @@ public abstract class FreezeRule : Rule
         var range = new TimeRange(longest.StartMs, longest.StartMs + longest.DurationMs);
         var severity = longest.DurationMs >= T.UiBlockedCriticalMs ? Severity.Critical : Severity.Warning;
         return [Make(severity, Conf, Scale(longest.DurationMs, MinMs, 2000, 45, 85) + Math.Min(8, rows.Count),
-            V(("count", rows.Count), ("longest", Fmt.Ms(longest.DurationMs)), ("total", Fmt.Ms(total)), ("method", culprits.Count > 0 ? Name(culprits[0]) : "unknown code")),
+            V(("count", rows.Count), ("times", rows.Count == 1 ? "1 time" : $"{rows.Count} times"), ("longest", Fmt.Ms(longest.DurationMs)), ("total", Fmt.Ms(total)), ("method", culprits.Count > 0 ? Name(culprits[0]) : "unknown code")),
             [E("Freezes", rows.Count.ToString(), null, $">= {Fmt.Ms(MinMs)} each"), E("Longest freeze (estimate from samples)", Fmt.Num(longest.DurationMs, 0), "ms", null, range),
              E("Total frozen time", Fmt.Num(total, 0), "ms"), E("Time resolution", Fmt.Num(longest.ResolutionMs, 1), "ms", null, null, true)],
             culprits.Select(Loc), range, new RelatedView("freezes", range, longest.Id.ToString()))];
