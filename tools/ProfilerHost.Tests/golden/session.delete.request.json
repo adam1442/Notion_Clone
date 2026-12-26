@@ -1,0 +1,10 @@
+{
+  "v": 1,
+  "id": 14,
+  "type": "session.delete",
+  "params": {
+    "sessionId": "20260101-120000-a1b2c3",
+    "sessionsDir": "C:/Users/سارا/AppData/kekenik/profiler",
+    "workspaceKey": "shop-1a2b"
+  }
+}

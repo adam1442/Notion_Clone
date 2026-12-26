@@ -12,3 +12,12 @@ tools/**/bin/
 tools/**/obj/
 dist-portable/
 tools-cache/
+
+# Build output and profiler artifacts
+bin/
+obj/
+/out/
+*.nettrace
+*.etlx
+*.kheap
+*.kca

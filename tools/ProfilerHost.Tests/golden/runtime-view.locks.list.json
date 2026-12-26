@@ -1,0 +1,61 @@
+{
+  "view": "locks.list",
+  "total": 1,
+  "offset": 0,
+  "rows": [
+    {
+      "id": 1,
+      "contentions": 1,
+      "totalWaitMs": 50,
+      "maxWaitMs": 50,
+      "method": {
+        "methodId": 6,
+        "name": "Parser.Parse",
+        "typeName": "Parser",
+        "namespace": "App",
+        "module": "App",
+        "token": null,
+        "isUserCode": true,
+        "file": null,
+        "line": null,
+        "rawName": "App.Parser.Parse()",
+        "isGenerated": false,
+        "sourceHint": "Build in Debug or enable <DebugType>portable</DebugType>."
+      },
+      "file": null,
+      "line": null,
+      "ownerThreadId": 1,
+      "threads": 1
+    }
+  ],
+  "series": null,
+  "timeKind": "wall",
+  "lostEvents": 0,
+  "partial": false,
+  "summary": {
+    "samples": "all",
+    "totalMs": 0,
+    "totalSamples": 0,
+    "runningSamples": 0,
+    "waitingSamples": 0,
+    "nativeSamples": 0,
+    "idleSamplesHidden": 0,
+    "truncatedStacks": 0,
+    "medianIntervalMs": 10,
+    "durationMs": 3000,
+    "gaps": [],
+    "capped": false
+  },
+  "info": {
+    "contentions": 1,
+    "totalWaitMs": 50,
+    "threads": [
+      {
+        "threadId": 2,
+        "contentions": 1,
+        "waitMs": 50
+      }
+    ],
+    "capped": false
+  }
+}

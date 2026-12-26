@@ -1,0 +1,28 @@
+{
+  "v": 1,
+  "id": 1,
+  "ok": true,
+  "result": {
+    "hostVersion": "0.2.0",
+    "protocolVersion": 1,
+    "runtimeVersion": "10.0.1",
+    "arch": "x64",
+    "os": "windows",
+    "pid": 4242,
+    "capabilities": [
+      "cancel",
+      "env.check",
+      "listProcesses",
+      "host.log",
+      "session.start",
+      "session.stop",
+      "session.list",
+      "session.open",
+      "session.delete",
+      "live.subscribe",
+      "live.unsubscribe", "analyze.start", "query", "symbols.resolve",
+      "insights.list", "snapshot.take", "snapshot.list", "snapshot.delete", "snapshot.rename", "heap.summary", "heap.types", "heap.instances", "heap.object", "heap.diff", "heap.trend"
+    ]
+  },
+  "error": null
+}

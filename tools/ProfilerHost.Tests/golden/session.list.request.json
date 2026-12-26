@@ -1,0 +1,11 @@
+{
+  "v": 1,
+  "id": 12,
+  "type": "session.list",
+  "params": {
+    "sessionsDir": "C:/Users/سارا/AppData/kekenik/profiler",
+    "workspaceKey": "shop-1a2b",
+    "offset": 0,
+    "limit": 50
+  }
+}

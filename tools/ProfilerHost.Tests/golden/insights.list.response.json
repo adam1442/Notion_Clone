@@ -1,0 +1,352 @@
+{
+  "findings": [
+    {
+      "id": "cpu.hot-spot",
+      "ruleId": "cpu.hot-spot",
+      "category": "cpu",
+      "severity": "warning",
+      "confidence": "estimated",
+      "title": "App.Worker.Crunch uses 45 % of the busy time",
+      "whatHappened": "While your app was running code, 45 % of the samples were inside App.Worker.Crunch (about 4.5 s of wall-clock sample time).",
+      "whyItMatters": "This is the best place to make the app faster: a small improvement here is felt everywhere. Time elsewhere matters much less.",
+      "howToFix": "Open the method and look for loops inside loops, repeated work, or the same result being computed again and again. Cache results or use a Dictionary / HashSet for lookups.",
+      "codeBefore": "foreach (var a in items)\n    foreach (var b in others)      // runs items × others times\n        if (a.Id == b.Id) Use(a, b);",
+      "codeAfter": "var byId = others.ToDictionary(b => b.Id);   // build once\nforeach (var a in items)\n    if (byId.TryGetValue(a.Id, out var b)) Use(a, b);",
+      "evidence": [
+        {
+          "metric": "Share of running samples",
+          "value": "45",
+          "unit": "%",
+          "threshold": ">= 30 %",
+          "range": null,
+          "advanced": false
+        },
+        {
+          "metric": "Time in this method (wall-clock sample time)",
+          "value": "4500",
+          "unit": "ms",
+          "threshold": null,
+          "range": null,
+          "advanced": false
+        }
+      ],
+      "locations": [
+        {
+          "method": "Crunch",
+          "type": "App.Worker",
+          "file": "C:/app/App.Worker.cs",
+          "line": 15,
+          "methodId": 5
+        }
+      ],
+      "timeRange": null,
+      "learnMoreKey": "hot-path",
+      "impactScore": 50,
+      "relatedView": {
+        "view": "cpu",
+        "range": null,
+        "select": "5"
+      },
+      "groupLeadId": null,
+      "relatedIds": []
+    },
+    {
+      "id": "ui.sleep",
+      "ruleId": "ui.sleep",
+      "category": "ui",
+      "severity": "warning",
+      "confidence": "estimated",
+      "title": "Thread.Sleep on the window thread (300 ms)",
+      "whatHappened": "The window thread went to sleep with Thread.Sleep (1 time), up to 300 ms. Where: App.MainWindow.OnClick.",
+      "whyItMatters": "A sleeping window thread cannot react to anything: the app is frozen for the whole time.",
+      "howToFix": "Use await Task.Delay(...) in an async method, or a DispatcherTimer if you want something to happen later.",
+      "codeBefore": "Thread.Sleep(2000);",
+      "codeAfter": "await Task.Delay(2000);",
+      "evidence": [
+        {
+          "metric": "Freezes",
+          "value": "1",
+          "unit": null,
+          "threshold": ">= 100 ms each",
+          "range": null,
+          "advanced": false
+        },
+        {
+          "metric": "Longest freeze (estimate from samples)",
+          "value": "300",
+          "unit": "ms",
+          "threshold": null,
+          "range": {
+            "fromMs": 4000,
+            "toMs": 4300
+          },
+          "advanced": false
+        },
+        {
+          "metric": "Total frozen time",
+          "value": "300",
+          "unit": "ms",
+          "threshold": null,
+          "range": null,
+          "advanced": false
+        }
+      ],
+      "locations": [
+        {
+          "method": "OnClick",
+          "type": "App.MainWindow",
+          "file": "C:/app/App.MainWindow.cs",
+          "line": 17,
+          "methodId": 7
+        }
+      ],
+      "timeRange": {
+        "fromMs": 4000,
+        "toMs": 4300
+      },
+      "learnMoreKey": "ui-thread",
+      "impactScore": 50,
+      "relatedView": {
+        "view": "freezes",
+        "range": {
+          "fromMs": 4000,
+          "toMs": 4300
+        },
+        "select": "1"
+      },
+      "groupLeadId": null,
+      "relatedIds": []
+    },
+    {
+      "id": "gc.time-share",
+      "ruleId": "gc.time-share",
+      "category": "gc",
+      "severity": "warning",
+      "confidence": "measured",
+      "title": "15 % of the time is spent in garbage collection",
+      "whatHappened": "In total the app was paused for 60 ms of 30 s because of garbage collections (11 collections).",
+      "whyItMatters": "During that time your code does not run. A healthy app spends well under 10 % there.",
+      "howToFix": "Look at the allocation hot spots (Memory page) and cut the biggest source of temporary objects first.",
+      "codeBefore": null,
+      "codeAfter": null,
+      "evidence": [
+        {
+          "metric": "Time paused by garbage collection",
+          "value": "15",
+          "unit": "%",
+          "threshold": "> 10 %",
+          "range": null,
+          "advanced": false
+        },
+        {
+          "metric": "Collections",
+          "value": "11",
+          "unit": null,
+          "threshold": null,
+          "range": null,
+          "advanced": false
+        }
+      ],
+      "locations": [],
+      "timeRange": null,
+      "learnMoreKey": "gc",
+      "impactScore": 46,
+      "relatedView": {
+        "view": "gc",
+        "range": null,
+        "select": null
+      },
+      "groupLeadId": null,
+      "relatedIds": []
+    },
+    {
+      "id": "healthy.exceptions",
+      "ruleId": "healthy.exceptions",
+      "category": "exceptions",
+      "severity": "good",
+      "confidence": "measured",
+      "title": "Few exceptions",
+      "whatHappened": "3 exceptions in 30 s, less than one per second.",
+      "whyItMatters": "Exceptions are not a performance problem here.",
+      "howToFix": "Nothing to do.",
+      "codeBefore": null,
+      "codeAfter": null,
+      "evidence": [
+        {
+          "metric": "Exceptions",
+          "value": "3",
+          "unit": null,
+          "threshold": null,
+          "range": null,
+          "advanced": false
+        }
+      ],
+      "locations": [],
+      "timeRange": null,
+      "learnMoreKey": "exception",
+      "impactScore": 0,
+      "relatedView": {
+        "view": "events",
+        "range": null,
+        "select": null
+      },
+      "groupLeadId": null,
+      "relatedIds": []
+    },
+    {
+      "id": "healthy.locks",
+      "ruleId": "healthy.locks",
+      "category": "threads",
+      "severity": "good",
+      "confidence": "measured",
+      "title": "No lock problems",
+      "whatHappened": "Threads waited less than 1 % of the time for locks.",
+      "whyItMatters": "Threads do not block each other.",
+      "howToFix": "Nothing to do.",
+      "codeBefore": null,
+      "codeAfter": null,
+      "evidence": [
+        {
+          "metric": "Time waiting for locks",
+          "value": "0.03",
+          "unit": "%",
+          "threshold": "< 1 %",
+          "range": null,
+          "advanced": false
+        }
+      ],
+      "locations": [],
+      "timeRange": null,
+      "learnMoreKey": "contention",
+      "impactScore": 0,
+      "relatedView": {
+        "view": "threads",
+        "range": null,
+        "select": null
+      },
+      "groupLeadId": null,
+      "relatedIds": []
+    },
+    {
+      "id": "healthy.memory",
+      "ruleId": "healthy.memory",
+      "category": "memory",
+      "severity": "good",
+      "confidence": "measured",
+      "title": "Memory is stable",
+      "whatHappened": "After full garbage collections the memory in use stayed between 47.7 MB and 48.6 MB.",
+      "whyItMatters": "No sign that memory keeps growing during this recording.",
+      "howToFix": "Nothing to do. (A short recording cannot rule out slow leaks.)",
+      "codeBefore": null,
+      "codeAfter": null,
+      "evidence": [
+        {
+          "metric": "Memory in use after full collections",
+          "value": "47.7 MB – 48.6 MB",
+          "unit": null,
+          "threshold": null,
+          "range": null,
+          "advanced": false
+        }
+      ],
+      "locations": [],
+      "timeRange": null,
+      "learnMoreKey": "gc",
+      "impactScore": 0,
+      "relatedView": {
+        "view": "memory",
+        "range": null,
+        "select": null
+      },
+      "groupLeadId": null,
+      "relatedIds": []
+    }
+  ],
+  "notEvaluated": [
+    {
+      "ruleId": "leak.dispatcher-timer",
+      "category": "memory",
+      "reason": "Take a heap snapshot (Memory page) to check for leaks.",
+      "recordPreset": "memory",
+      "count": 7
+    }
+  ],
+  "health": {
+    "score": 62,
+    "label": "problems",
+    "categories": [
+      {
+        "category": "cpu",
+        "score": 87,
+        "problems": 0,
+        "warnings": 1
+      },
+      {
+        "category": "memory",
+        "score": 100,
+        "problems": 0,
+        "warnings": 0
+      },
+      {
+        "category": "gc",
+        "score": 90,
+        "problems": 0,
+        "warnings": 1
+      },
+      {
+        "category": "ui",
+        "score": 85,
+        "problems": 0,
+        "warnings": 1
+      },
+      {
+        "category": "exceptions",
+        "score": 100,
+        "problems": 0,
+        "warnings": 0
+      },
+      {
+        "category": "threads",
+        "score": 100,
+        "problems": 0,
+        "warnings": 0
+      },
+      {
+        "category": "startup",
+        "score": 100,
+        "problems": 0,
+        "warnings": 0
+      },
+      {
+        "category": "config",
+        "score": 100,
+        "problems": 0,
+        "warnings": 0
+      },
+      {
+        "category": "data",
+        "score": 100,
+        "problems": 0,
+        "warnings": 0
+      }
+    ],
+    "formula": "penalty = severity (critical 32, warning 16, info 2) x (0.6 + 0.4 x impact/100) x (0.75 if suspected) x (0.5 if repeated cause); category score = 100 - min(60, weight x penalties); overall = 100 - sum of the category penalties. Heuristic, not a measurement."
+  },
+  "meta": {
+    "sessionId": "s1",
+    "durationMs": 30000,
+    "profile": "full",
+    "configuration": "Release",
+    "runtimeVersion": "8.0.11",
+    "arch": "x64",
+    "tfm": "net8.0-windows",
+    "lostEvents": 0,
+    "partial": false,
+    "truncated": false,
+    "notes": [],
+    "rulesRun": 35,
+    "hiddenCount": 0,
+    "level": "beginner",
+    "suppressedCount": 0
+  }
+}

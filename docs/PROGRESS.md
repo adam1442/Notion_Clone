@@ -2,6 +2,25 @@
 
 > **Historical document.** Demo workspaces, simulated browser backends, `#/dev/*` pages and ad-hoc check scripts mentioned below no longer exist; see `docs/BUILD.md` and `npm run verify` for the current way to check the product.
 
+## Profiler — Agent 07: UI shell, live monitor, Profile button (2026-12-26)
+* ✅ Tool window shell, design kit (`kp-*`), recording life cycle (state machine + recorder), live monitor, Overview with placeholder health score, Sessions + quota, Profile split button / actions / status widget; 151 profiler vitest tests + `tsc` 0 errors; CI run 51928914628 green incl. a real-host Windows end-to-end (CpuRatio, 5 s recording → Overview data). Details: `docs/profiler/UI_SHELL.md`.
+* 🟡 not seen on a real display; CPU/Memory/GC/Events/Threads/Freezes/Insights views are placeholders (Agents 08–10); "Mark moment" is not stored in the session.
+
+## Kekenik Profiler — relay agent 03: CPU analysis
+* ✅ (xUnit on fixture apps, Linux + Windows CI) hot spots, call tree, callers/callees, flame data, threads, source file:line; `CpuRatio` measured 74.6–75.1 % for a known 75 %. 1.36 M samples: 3.2 s, 181 MB peak.
+* 🟡 host stays at 81–87 MB after an analysis (budget 60) until it stops itself.
+* ⏭ No UI yet; nothing tried on a real Windows desktop. Details: `docs/profiler/{CPU_ANALYSIS,STATE,HANDOFF-03}.md`.
+
+## Kekenik Profiler — relay agent 02: host capture engine
+* ✅ (xUnit on real fixture apps, Linux) attach / startup launch / env-var fallback, safety limits, lost-event count, session store with quota, live counters, `ProfilerHost collect`; 12 fixtures with known answers. Minimum target is now .NET 6.
+* ⏭ No UI yet. Not run on a real Windows desktop; CPU/heap numbers are not analysed yet (agents 03+).
+* Details: `docs/profiler/{CAPTURE,STATE,HANDOFF-02}.md`.
+
+## Kekenik Profiler — relay agent 01: foundation
+* ✅ Contracts in `docs/profiler/`; `tools/ProfilerHost` (hello, env.check, listProcesses) with xUnit on Linux + Windows CI; plugin `kekenik.profiler`, TS client, golden protocol files; host packaged in the portable ZIP.
+* ⏭ The Profiler window is a placeholder and has not been seen running on a desktop; nothing records or analyses yet. Feasibility report download failed (404), see `docs/profiler/FEASIBILITY.md`.
+* Next: `docs/profiler/HANDOFF-01.md`.
+
 ## Plugin platform — Agent 07: GLSL semantics and language service (2026-12-24)
 * ✅ engine-only (not wired into the app): built-in catalog, type checker, diagnostics, language-service logic, formatter; 3379 GLSL tests including a glslang differential oracle. Details: `docs/plugins/glsl/{SERVICE,DIAGNOSTICS,CATALOG}.md`, `docs/history/plugin-program/HANDOFF.md`.
 * 🟡 cold completion on 5 000 lines ≈ 210 ms (target 120 ms); some extension built-ins not modelled; no editor integration yet (Agent 08).
@@ -1195,3 +1214,42 @@ Khronos toolchain (provisioning, glslang validation, SPIR-V tools), Shader Tools
 ## Agent 11 (continuation) — leftovers and merge
 - ✅ Removed remaining demo/self-check references (plugin READMEs, docs, comments, CSS); PR #3 merged into `main` (`e24bb6d`), CI and portable build green.
 - 🟡 The cleaned build has not been run on Windows by an agent.
+
+## Kekenik Profiler — Agent 04 (runtime events)
+- ✅ Host queries for GC, allocations (estimates), exceptions, locks, threads/pool starvation, startup, counters, UI freezes (Suspected) and the master timeline; TypeScript wrappers. No UI yet.
+- ✅ Known-answer tests on Linux and on the Windows CI runner (real WPF freeze 805 ms for an 800 ms sleep; healthy variant: none).
+- 🟡 Idle host ~100 MB (budget 60). ⏭ Not run on a real Windows desktop. Details: `docs/profiler/HANDOFF-04.md`.
+
+## Kekenik Profiler — Agent 05 (heap snapshots)
+- ✅ Snapshots of a running .NET app (PSS on Windows, dump elsewhere), `.kheap` graph format, type table, instances, fields, type-level diff and growth trend. No UI yet.
+- ✅ Known answers on Linux and Windows CI (exactly 10 000 objects, diff +1 000; 181/181 on Windows incl. a WPF leak). Linux CI is flaky in older CPU tests.
+- 🟡 2 M objects: host peak 190 MB (Linux). ⏭ Not run on a real Windows desktop. Details: `docs/profiler/HANDOFF-05.md`.
+
+## Kekenik Profiler — Agent 06 (retention paths and leak analysis)
+- ✅ Root paths with plain-language steps, dominator tree and retained sizes, leak candidates across snapshots, 11 Suspected rules. No UI yet.
+- ✅ Known answers on Linux (.NET 8/10): exact retained size of a 10 000-item list; 2 M objects: host peak 339 MB, each query < 0.3 s.
+- ⏭ Not run on a real Windows desktop. Details: `docs/profiler/HANDOFF-06.md`.
+
+## Kekenik Profiler — Agent 08 (CPU views)
+- ✅ CPU page: Hot spots, Call tree, Flame graph (own canvas renderer), Callers & callees, Threads, one-sentence takeaway, Explain drawer, coach marks, Compare two recordings (`cpu.diff`, C# + tests).
+- ✅ Pure logic and jsdom smoke tests (50 000 rows -> only a window mounted); C# xUnit for `cpu.diff` and flame categories. Docs: `docs/profiler/UI_CPU.md`.
+- ⏭ Not seen on a real screen; PNG/SVG download untested in the WebView. Details: `docs/profiler/HANDOFF-08.md`.
+
+## Kekenik Profiler — Agent 09 (Memory, GC, Events, UI Freezes, master timeline)
+- ✅ Memory page (snapshots, types, compare, instances, retention paths, retained size, leak assistant), GC page, Events page (exceptions, locks, thread pool, startup, log), UI Freezes page, multi-lane master timeline with brush/zoom/markers.
+- ✅ 65 new unit/jsdom tests (bounded DOM for 50 000 rows, state machine, timeline maths); Windows e2e added for AllocCount + StaticEventLeak. Docs: `docs/profiler/UI_MEMORY_RUNTIME.md`.
+- ⏭ Not seen on a real screen; e2e runs first in CI. Details: `docs/profiler/HANDOFF-09.md`.
+
+## Kekenik Profiler — Agent 11 (Deep IDE integration)
+- ✅ Editor heat bars + hover card + stale note, CodeLens `profiler`, Explorer/tab badges, findings in Problems (never build errors, off the status-bar counters by default), editor actions (Ctrl+Alt+Shift+R), Run banner, status gauge, Source Resolution Service (37 cases), Settings page with clean-up. Docs: `docs/profiler/IDE_INTEGRATION.md`.
+- ✅ 359 profiler/registry tests green in the sandbox incl. decoration-churn, 100-cycle leak and plugin-disable tests; Windows e2e extended (HotA → fixture file/line) and runs first in CI.
+- ⏭ Not seen on a real screen; binding-error timeline markers and line-level heat not done. Details: `docs/profiler/HANDOFF-11.md`.
+
+## Profiler, agent 12 (polish and onboarding)
+- Insights page, first-run tour, tips, Learn drawer, shortcut list, Release helper, Welcome card.
+- Profiler Playground sample (WPF); Windows CI asserts the expected finding for each scenario.
+- Contrast audit covers `--prof-*`; details in `docs/profiler/POLISH_REPORT.md` and `HANDOFF-12.md`.
+
+## Profiler, agent 14 (final review, 0.2.0)
+- One health score (Overview = Insights engine), wording and ignore-rule fixes, flaky WPF assertion replaced, version 0.2.0, release notes.
+- Review table: `docs/profiler/FINAL_REVIEW.md`. ⏭ Nothing has been used by hand on a Windows desktop.

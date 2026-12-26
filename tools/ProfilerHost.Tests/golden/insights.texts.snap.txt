@@ -1,0 +1,68 @@
+## cpu.hot-spot [warning/estimated] impact 43
+TITLE: App.Worker.Crunch uses 35 % of the busy time
+WHAT:  While your app was running code, 35 % of the samples were inside App.Worker.Crunch (about 3.5 s of wall-clock sample time).
+WHY:   This is the best place to make the app faster: a small improvement here is felt everywhere. Time elsewhere matters much less.
+FIX:   Open the method and look for loops inside loops, repeated work, or the same result being computed again and again. Cache results or use a Dictionary / HashSet for lookups.
+BEFORE:
+foreach (var a in items)
+    foreach (var b in others)      // runs items × others times
+        if (a.Id == b.Id) Use(a, b);
+AFTER:
+var byId = others.ToDictionary(b => b.Id);   // build once
+foreach (var a in items)
+    if (byId.TryGetValue(a.Id, out var b)) Use(a, b);
+EVIDENCE: Share of running samples = 35 % (limit >= 30 %)
+EVIDENCE: Time in this method (wall-clock sample time) = 3500 ms
+EVIDENCE: Samples = 350
+
+## gc.long-pause [warning/measured] impact 42
+TITLE: A garbage collection stopped the app for 250 ms
+WHAT:  One generation 2 collection (reason: AllocSmall) paused all your code for 250 ms.
+WHY:   While the app is paused the window cannot react, so users see a stutter or a short freeze.
+FIX:   Reduce what the collector has to clean: allocate less in hot paths, and avoid holding huge amounts of objects alive (large lists, caches without a limit).
+EVIDENCE: Longest pause = 250 ms (limit >= 100 ms)
+EVIDENCE: Pauses over the limit = 1
+
+## ui.sleep [warning/estimated] impact 50
+TITLE: Thread.Sleep on the window thread (300 ms)
+WHAT:  The window thread went to sleep with Thread.Sleep (1 time), up to 300 ms. Where: App.MainWindow.OnClick.
+WHY:   A sleeping window thread cannot react to anything: the app is frozen for the whole time.
+FIX:   Use await Task.Delay(...) in an async method, or a DispatcherTimer if you want something to happen later.
+BEFORE:
+Thread.Sleep(2000);
+AFTER:
+await Task.Delay(2000);
+EVIDENCE: Freezes = 1 (limit >= 100 ms each)
+EVIDENCE: Longest freeze (estimate from samples) = 300 ms
+EVIDENCE: Total frozen time = 300 ms
+EVIDENCE: Time resolution = 1 ms
+
+## exc.storm [critical/measured] impact 61
+TITLE: Up to 80 exceptions per second
+WHAT:  For 3 s the app threw more than 50 exceptions per second (240 in total). Most common: System.FormatException.
+WHY:   Throwing an exception is slow (thousands of times slower than a normal return), so such a storm eats CPU and slows everything down.
+FIX:   Check before you act instead of catching the failure: use TryParse, TryGetValue, File.Exists or a null check, and do not use exceptions to leave loops.
+BEFORE:
+try { n = int.Parse(text); }
+catch (FormatException) { n = 0; }
+AFTER:
+if (!int.TryParse(text, out var n)) n = 0;
+EVIDENCE: Peak exceptions per second = 80 /s (limit >= 50/s for 2 s)
+EVIDENCE: Exceptions in total = 240
+
+## mem.monotonic-growth [critical/suspected] impact 60
+TITLE: Suspected: memory only grows (47.7 MB → 104.9 MB)
+WHAT:  After each of the last 4 full garbage collections the memory still in use was larger: from 47.7 MB to 104.9 MB (+120 %).
+WHY:   Memory that never shrinks after a full cleanup usually means objects are kept alive by mistake (a leak). Sooner or later the app gets slow or runs out of memory.
+FIX:   Take two snapshots (Memory page → Leak assistant), repeat the action in between, and compare them. The types that grew show what is being kept.
+EVIDENCE: Memory in use after full collections = 47.7 MB → 104.9 MB (limit >= +20 % and 8 MB)
+EVIDENCE: Full collections compared = 4
+
+## healthy.gc [good/measured] impact 0
+TITLE: Garbage collection is healthy
+WHAT:  Only 0.5 % of the time went to garbage collection and the longest pause was 20 ms.
+WHY:   Memory cleanup does not slow your app down.
+FIX:   Nothing to do.
+EVIDENCE: Time in garbage collection = 0.5 % (limit < 3 %)
+EVIDENCE: Longest pause = 20 ms (limit < 50 ms)
+

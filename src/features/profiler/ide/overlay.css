@@ -1,0 +1,18 @@
+/* Profiler lens: heat bars in the editor gutter. Tokens are defined here (not under the profiler panel) because the editor is outside it. */
+:root {
+  --prof-heat-0: #3b78a8; --prof-heat-1: #6aa3a8; --prof-heat-2: #d9c35b; --prof-heat-3: #e48b32; --prof-heat-4: #c4382b;
+}
+[data-theme='light'] {
+  --prof-heat-0: #2b6590; --prof-heat-1: #3f8a90; --prof-heat-2: #a98d00; --prof-heat-3: #b8620f; --prof-heat-4: #a8261b;
+}
+.kk-prof-bar { margin-left: 3px; width: 3px !important; border-radius: 1px; }
+.kk-prof-h0 { background: var(--prof-heat-0); opacity: 0.45; }
+.kk-prof-h1 { background: var(--prof-heat-1); opacity: 0.7; }
+.kk-prof-h2 { background: var(--prof-heat-2); }
+.kk-prof-h3 { background: var(--prof-heat-3); width: 4px !important; }
+.kk-prof-h4 { background: var(--prof-heat-4); width: 5px !important; }
+/* Stale: faded and dashed, so it is not only colour that tells the state. */
+.kk-prof-stale { opacity: 0.35 !important; background-image: repeating-linear-gradient(0deg, transparent 0 3px, var(--vscode-editor-background, #1e1e1e) 3px 5px); }
+.kk-prof-stale-note { color: var(--prof-heat-2); opacity: 0.8; font-style: italic; font-size: 0.85em; }
+.kk-prof-flash { background: color-mix(in srgb, var(--prof-heat-2) 28%, transparent); transition: background 0.6s; }
+@media (prefers-reduced-motion: reduce) { .kk-prof-flash { transition: none; } }

@@ -1,0 +1,10 @@
+{
+  "v": 1,
+  "event": "analyze.progress",
+  "data": {
+    "requestId": 21,
+    "phase": "readingSamples",
+    "percent": 42.5,
+    "eventsRead": 16384
+  }
+}

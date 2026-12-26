@@ -39,3 +39,27 @@ for (const [name, file] of Object.entries(themes)) {
   }
 }
 console.log(bad === 0 ? 'ALL PASS' : `${bad} below threshold`);
+
+// Profiler colour roles (--prof-*, views/profiler.css) on the surfaces the profiler paints on. Status roles are also used as
+// text (4.5:1); series roles are graphics (3:1) and always carry a label. A failure sets the exit code.
+const profCss = fs.readFileSync('src/features/profiler/views/profiler.css', 'utf8');
+const profBlock = (selector) => Object.fromEntries([...(profCss.split(selector)[1] ?? '').split('}')[0].matchAll(/--prof-([a-z]+):\s*(#[0-9a-fA-F]{6})/g)].map((m) => [m[1], m[2]]));
+const profTokens = { dark: profBlock('\n.kp-root {'), light: profBlock(":root[data-theme='light'] .kp-root {") };
+const textRoles = new Set(['ok', 'warn', 'bad']);
+let profBad = 0;
+for (const [name, file] of Object.entries(themes)) {
+  const theme = JSON.parse(fs.readFileSync(file, 'utf8'));
+  const tokens = profTokens[/light/.test(name) ? 'light' : 'dark'];
+  for (const surface of ['bg-raised', 'bg-tool', 'bg-menu', 'bg-input']) {
+    const background = theme.ui?.[surface];
+    if (!/^#[0-9a-fA-F]{6}$/.test(background ?? '')) continue;
+    for (const [role, color] of Object.entries(tokens)) {
+      const min = textRoles.has(role) ? 4.5 : 3;
+      const r = ratio(color, background);
+      if (r < min) profBad++;
+      console.log(`${r >= min ? 'PASS' : 'LOW '} ${name} --prof-${role} ${color} on --${surface} ${background} = ${r.toFixed(2)} (min ${min})`);
+    }
+  }
+}
+console.log(profBad === 0 && Object.keys(profTokens.light).length === 9 ? 'PROFILER ALL PASS' : `PROFILER ${profBad} below threshold`);
+if (profBad) process.exitCode = 1;

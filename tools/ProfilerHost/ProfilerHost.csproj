@@ -1,0 +1,49 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Kekenik Profiler companion process (docs/profiler/ARCHITECTURE.md). Started on demand by the IDE; speaks JSON lines
+       on stdin/stdout. Small-footprint GC settings on purpose: it runs next to the profiled app on 4 GB PCs. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <RollForward>LatestMajor</RollForward>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <AssemblyName>ProfilerHost</AssemblyName>
+    <RootNamespace>ProfilerHost</RootNamespace>
+    <Version>0.2.0</Version>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <ServerGarbageCollector>false</ServerGarbageCollector>
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
+    <TieredPGO>false</TieredPGO>
+    <Deterministic>true</Deterministic>
+    <DebugType>embedded</DebugType>
+    <NuGetAudit>false</NuGetAudit>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\ProfilerHost.Core\ProfilerHost.Core.csproj" />
+  </ItemGroup>
+
+  <!-- TraceEvent ships native ETW/PDB libraries; EventPipe traces and portable PDBs do not need them. -->
+  <Target Name="RemoveUnusedNativeFiles" AfterTargets="Build;Publish">
+    <ItemGroup>
+      <_Unused Include="$(OutDir)amd64\*.*;$(OutDir)x86\*.*;$(OutDir)arm64\*.*" />
+      <_Unused Include="$(PublishDir)amd64\*.*;$(PublishDir)x86\*.*;$(PublishDir)arm64\*.*" />
+    </ItemGroup>
+    <!-- ClrMD's symbol-server sign-in stack: unused, because the host never contacts a symbol server. -->
+    <ItemGroup>
+      <_Unused Include="$(OutDir)Azure.Identity.dll;$(OutDir)Microsoft.Identity*.dll" />
+      <_Unused Include="$(PublishDir)Azure.Identity.dll;$(PublishDir)Microsoft.Identity*.dll" />
+    </ItemGroup>
+    <Delete Files="@(_Unused)" />
+  </Target>
+
+  <!-- Read by the IDE's About box without starting the host. -->
+  <Target Name="WriteVersionFile" AfterTargets="Build;Publish">
+    <WriteLinesToFile File="$(OutDir)ProfilerHost.version" Lines="$(Version)" Overwrite="true" />
+    <WriteLinesToFile Condition="'$(PublishDir)' != ''" File="$(PublishDir)ProfilerHost.version" Lines="$(Version)" Overwrite="true" />
+  </Target>
+
+</Project>

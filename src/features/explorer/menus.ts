@@ -138,6 +138,7 @@ function buildBaseMenu(nodes: ExpNode[]): MenuItem[] {
         menuSeparator('p2'),
         { id: 'run', label: 'Run', icon: 'run', disabled: unloaded, run: () => dispatch('run.project', { projectPath: p }, 'agent 5 (Run)') },
         { id: 'debug', label: 'Debug', icon: 'bug', disabled: unloaded, run: () => dispatch('debug.project', { projectPath: p }, 'agent 5 (Debug)') },
+        { id: 'profile', label: 'Profile this project', icon: 'history', disabled: unloaded, run: () => dispatch('profiler.profileProject', { projectPath: p }, 'profiler') },
         { id: 'startup', label: 'Set as Startup Project', checked: ps.startupProject === p, disabled: unloaded, run: () => setStartupProject(p) },
         menuSeparator('p3'),
         { id: 'edit', label: `Edit ${p.slice(p.lastIndexOf('/') + 1)}`, run: () => openNode({ ...node, kind: 'file' }) },

@@ -1,0 +1,79 @@
+{
+  "view": "exceptions.group",
+  "total": 1,
+  "offset": 0,
+  "rows": [
+    {
+      "id": 1,
+      "typeName": "System.FormatException",
+      "message": "bad",
+      "count": 1,
+      "firstMs": 300,
+      "lastMs": 300,
+      "topMethod": {
+        "methodId": 6,
+        "name": "Parser.Parse",
+        "typeName": "Parser",
+        "namespace": "App",
+        "module": "App",
+        "token": null,
+        "isUserCode": true,
+        "file": null,
+        "line": null,
+        "rawName": "App.Parser.Parse()",
+        "isGenerated": false,
+        "sourceHint": "Build in Debug or enable <DebugType>portable</DebugType>."
+      },
+      "file": null,
+      "line": null
+    }
+  ],
+  "series": [
+    {
+      "id": "exceptions",
+      "unit": "count/s",
+      "label": "Exceptions thrown per second",
+      "estimate": false,
+      "t": [
+        0,
+        500,
+        1000,
+        1500,
+        2000,
+        2500
+      ],
+      "v": [
+        2,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    }
+  ],
+  "timeKind": "wall",
+  "lostEvents": 0,
+  "partial": false,
+  "summary": {
+    "samples": "all",
+    "totalMs": 0,
+    "totalSamples": 0,
+    "runningSamples": 0,
+    "waitingSamples": 0,
+    "nativeSamples": 0,
+    "idleSamplesHidden": 0,
+    "truncatedStacks": 0,
+    "medianIntervalMs": 10,
+    "durationMs": 3000,
+    "gaps": [],
+    "capped": false
+  },
+  "info": {
+    "total": 1,
+    "listed": 1,
+    "groups": 1,
+    "firstChance": true,
+    "capped": false
+  }
+}

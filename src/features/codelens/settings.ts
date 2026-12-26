@@ -13,6 +13,7 @@ export interface CodeLensSettings {
   wpfCodeBehind: boolean;
   wpfHandlers: boolean;
   wpfBindings: boolean;
+  profiler: boolean;
   showClasses: boolean;
   showInterfaces: boolean;
   showStructs: boolean;
@@ -64,6 +65,7 @@ export const CODELENS_DEFS: SettingDefinition[] = [
   mk('wpfCodeBehind', 'boolean', true, 'WPF: code-behind ↔ XAML', LENSES, '“Go to XAML · 12 named elements” on *.xaml.cs classes.', { visibleWhen: on }),
   mk('wpfHandlers', 'boolean', true, 'WPF: event handler usage', LENSES, '“Used by Button.Click in MainWindow.xaml:12”.', { visibleWhen: on }),
   mk('wpfBindings', 'boolean', false, 'WPF: bindings in XAML', LENSES, '“N bindings in XAML” on ViewModel properties. Scans the project’s XAML files (cached).', { visibleWhen: on }),
+  mk('profiler', 'boolean', true, 'Profiler results', LENSES, '“● 38 % of running time · 412 ms”, findings and “✔ healthy” from the recording open in the Profiler. Nothing is shown until you open one.', { visibleWhen: on }),
   mk('showClasses', 'boolean', true, 'Classes', TARGETS), mk('showInterfaces', 'boolean', true, 'Interfaces', TARGETS),
   mk('showStructs', 'boolean', true, 'Structs', TARGETS), mk('showRecords', 'boolean', true, 'Records', TARGETS),
   mk('showEnums', 'boolean', false, 'Enums', TARGETS), mk('showMethods', 'boolean', true, 'Methods', TARGETS),

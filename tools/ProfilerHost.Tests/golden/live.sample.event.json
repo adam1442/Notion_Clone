@@ -1,0 +1,21 @@
+{
+  "v": 1,
+  "event": "live.sample",
+  "data": {
+    "subscriptionId": "live-1",
+    "tMs": 2003,
+    "droppedSamples": 0,
+    "cpuPercent": 12.5,
+    "workingSetBytes": 81000000,
+    "gcHeapBytes": 12000000,
+    "allocBytesPerSec": 524288,
+    "gen0": 1,
+    "gen1": 0,
+    "gen2": 0,
+    "exceptionsPerSec": 0,
+    "threadCount": 6,
+    "threadPoolQueue": 0,
+    "lockContentionsPerSec": 0,
+    "timeInGcPercent": null
+  }
+}

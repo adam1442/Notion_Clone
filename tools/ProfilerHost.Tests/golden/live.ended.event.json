@@ -1,0 +1,12 @@
+{
+  "v": 1,
+  "event": "live.ended",
+  "data": {
+    "subscriptionId": "live-1",
+    "reason": {
+      "code": "E_TARGET_EXITED",
+      "message": "The app closed.",
+      "hint": "Your app closed during the recording. The data recorded before that is kept."
+    }
+  }
+}

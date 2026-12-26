@@ -2418,6 +2418,388 @@
       "category": "Tool Windows"
     },
     {
+      "id": "profiler.attach",
+      "title": "Attach Profiler to Running App…",
+      "category": "Run",
+      "aliases": [
+        "profile running process"
+      ],
+      "menu": {
+        "path": [
+          "Run"
+        ],
+        "group": "profile",
+        "order": 41
+      }
+    },
+    {
+      "id": "profiler.bookmarkFinding",
+      "title": "Profiler: Add Bookmark From Finding",
+      "category": "Profiler",
+      "aliases": [
+        "perf",
+        "performance",
+        "slow",
+        "leak",
+        "memory",
+        "freeze",
+        "cpu",
+        "gc",
+        "flame",
+        "hot"
+      ]
+    },
+    {
+      "id": "profiler.cleanup",
+      "title": "Profiler: Clean Up Recordings…",
+      "category": "Profiler",
+      "aliases": [
+        "perf",
+        "performance",
+        "slow",
+        "leak",
+        "memory",
+        "freeze",
+        "cpu",
+        "gc",
+        "flame",
+        "hot"
+      ]
+    },
+    {
+      "id": "profiler.findAllocations",
+      "title": "Profiler: Find Allocations Here",
+      "category": "Profiler",
+      "aliases": [
+        "perf",
+        "performance",
+        "slow",
+        "leak",
+        "memory",
+        "freeze",
+        "cpu",
+        "gc",
+        "flame",
+        "hot"
+      ]
+    },
+    {
+      "id": "profiler.learn",
+      "title": "Learn Profiling",
+      "category": "Help",
+      "aliases": [
+        "profiler help",
+        "flame graph",
+        "memory leak help"
+      ],
+      "menu": {
+        "path": [
+          "Tools",
+          "Profiler"
+        ],
+        "order": 31,
+        "group": "learn"
+      }
+    },
+    {
+      "id": "profiler.markMoment",
+      "title": "Mark Moment",
+      "category": "Run",
+      "menu": {
+        "path": [
+          "Tools",
+          "Profiler"
+        ],
+        "order": 22,
+        "group": "control"
+      }
+    },
+    {
+      "id": "profiler.open",
+      "title": "Profiler",
+      "category": "View",
+      "icon": "history",
+      "keys": {
+        "rider": [
+          "Ctrl+Alt+Shift+O"
+        ],
+        "vs": [
+          "Ctrl+Alt+Shift+O"
+        ],
+        "vscode": [
+          "Ctrl+Alt+Shift+O"
+        ]
+      },
+      "aliases": [
+        "profile",
+        "slow app",
+        "memory leak",
+        "freeze",
+        "trace",
+        "diagnostics"
+      ],
+      "menu": {
+        "path": [
+          "Tools",
+          "Profiler"
+        ],
+        "order": 1,
+        "group": "window"
+      }
+    },
+    {
+      "id": "profiler.openFinding",
+      "title": "Profiler: Open Finding in Profiler",
+      "category": "Profiler",
+      "aliases": [
+        "perf",
+        "performance",
+        "slow",
+        "leak",
+        "memory",
+        "freeze",
+        "cpu",
+        "gc",
+        "flame",
+        "hot"
+      ]
+    },
+    {
+      "id": "profiler.playground",
+      "title": "Create Profiler Playground…",
+      "category": "Run",
+      "aliases": [
+        "profiler sample",
+        "demo app"
+      ],
+      "menu": {
+        "path": [
+          "Tools",
+          "Profiler"
+        ],
+        "order": 30,
+        "group": "learn"
+      }
+    },
+    {
+      "id": "profiler.profileCpu",
+      "title": "Profile with CPU",
+      "category": "Run",
+      "menu": {
+        "path": [
+          "Tools",
+          "Profiler"
+        ],
+        "order": 10,
+        "group": "record"
+      }
+    },
+    {
+      "id": "profiler.profileMemory",
+      "title": "Profile with Memory",
+      "category": "Run",
+      "menu": {
+        "path": [
+          "Tools",
+          "Profiler"
+        ],
+        "order": 11,
+        "group": "record"
+      }
+    },
+    {
+      "id": "profiler.profileMethodProject",
+      "title": "Profiler: Profile This Method’s Project",
+      "category": "Profiler",
+      "aliases": [
+        "perf",
+        "performance",
+        "slow",
+        "leak",
+        "memory",
+        "freeze",
+        "cpu",
+        "gc",
+        "flame",
+        "hot"
+      ]
+    },
+    {
+      "id": "profiler.profileProject",
+      "title": "Profile Project",
+      "category": "Run",
+      "icon": "history",
+      "aliases": [
+        "profile",
+        "profiler",
+        "find slow code"
+      ],
+      "keys": {
+        "rider": [
+          "Alt+F5"
+        ],
+        "vs": [
+          "Alt+F5"
+        ],
+        "vscode": [
+          "Alt+F5"
+        ]
+      },
+      "menu": {
+        "path": [
+          "Run"
+        ],
+        "group": "profile",
+        "order": 40
+      }
+    },
+    {
+      "id": "profiler.profileStartup",
+      "title": "Profile Startup",
+      "category": "Run",
+      "menu": {
+        "path": [
+          "Tools",
+          "Profiler"
+        ],
+        "order": 12,
+        "group": "record"
+      }
+    },
+    {
+      "id": "profiler.revealInProfiler",
+      "title": "Profiler: Show This Method in Profiler",
+      "category": "Profiler",
+      "aliases": [
+        "perf",
+        "performance",
+        "slow",
+        "leak",
+        "memory",
+        "freeze",
+        "cpu",
+        "gc",
+        "flame",
+        "hot"
+      ],
+      "keys": {
+        "rider": [
+          "Ctrl+Alt+Shift+R"
+        ],
+        "vs": [
+          "Ctrl+Alt+Shift+R"
+        ],
+        "vscode": [
+          "Ctrl+Alt+Shift+R"
+        ]
+      },
+      "when": "editorFocus"
+    },
+    {
+      "id": "profiler.showCallers",
+      "title": "Profiler: Show Callers",
+      "category": "Profiler",
+      "aliases": [
+        "perf",
+        "performance",
+        "slow",
+        "leak",
+        "memory",
+        "freeze",
+        "cpu",
+        "gc",
+        "flame",
+        "hot"
+      ]
+    },
+    {
+      "id": "profiler.snapshot",
+      "title": "Take Heap Snapshot",
+      "category": "Run",
+      "aliases": [
+        "memory snapshot",
+        "dump"
+      ],
+      "menu": {
+        "path": [
+          "Tools",
+          "Profiler"
+        ],
+        "order": 21,
+        "group": "control"
+      }
+    },
+    {
+      "id": "profiler.stop",
+      "title": "Stop Recording",
+      "category": "Run",
+      "menu": {
+        "path": [
+          "Tools",
+          "Profiler"
+        ],
+        "order": 20,
+        "group": "control"
+      }
+    },
+    {
+      "id": "profiler.toggleExplorerBadges",
+      "title": "Profiler: Toggle Explorer Badges",
+      "category": "Profiler",
+      "aliases": [
+        "perf",
+        "performance",
+        "slow",
+        "leak",
+        "memory",
+        "freeze",
+        "cpu",
+        "gc",
+        "flame",
+        "hot"
+      ],
+      "menu": {
+        "path": [
+          "View"
+        ],
+        "order": 90,
+        "group": "profiler"
+      }
+    },
+    {
+      "id": "profiler.toggleOverlay",
+      "title": "Profiler: Toggle Editor Overlay",
+      "category": "Profiler",
+      "aliases": [
+        "perf",
+        "performance",
+        "slow",
+        "leak",
+        "memory",
+        "freeze",
+        "cpu",
+        "gc",
+        "flame",
+        "hot"
+      ]
+    },
+    {
+      "id": "profiler.tour",
+      "title": "Profiler Tour",
+      "category": "Help",
+      "aliases": [
+        "profiler guide",
+        "onboarding"
+      ],
+      "menu": {
+        "path": [
+          "Help"
+        ],
+        "order": 60,
+        "group": "profiler"
+      }
+    },
+    {
       "id": "project.addExisting",
       "title": "Add Existing Project…",
       "category": "Project"
@@ -4298,6 +4680,18 @@
           ]
         },
         {
+          "id": "sep-View-0",
+          "label": ""
+        },
+        {
+          "id": "profiler.toggleExplorerBadges",
+          "label": "Profiler: Toggle Explorer Badges"
+        },
+        {
+          "id": "sep-View-1",
+          "label": ""
+        },
+        {
           "id": "menu:View/Appearance",
           "label": "Appearance",
           "submenu": [
@@ -4308,7 +4702,7 @@
           ]
         },
         {
-          "id": "sep-View-0",
+          "id": "sep-View-2",
           "label": ""
         },
         {
@@ -4320,7 +4714,7 @@
           "label": "Toggle CodeLens"
         },
         {
-          "id": "sep-View-1",
+          "id": "sep-View-3",
           "label": ""
         },
         {
@@ -4622,6 +5016,22 @@
           "label": "Add to Watches"
         },
         {
+          "id": "sep-Run-5",
+          "label": ""
+        },
+        {
+          "id": "profiler.profileProject",
+          "label": "Profile Project"
+        },
+        {
+          "id": "profiler.attach",
+          "label": "Attach Profiler to Running App…"
+        },
+        {
+          "id": "sep-Run-6",
+          "label": ""
+        },
+        {
           "id": "debug.restart",
           "label": "Restart Debugging"
         },
@@ -4662,7 +5072,7 @@
           "label": "Remove All Breakpoints…"
         },
         {
-          "id": "sep-Run-5",
+          "id": "sep-Run-7",
           "label": ""
         },
         {
@@ -4706,7 +5116,7 @@
           "label": "Continuous Testing (Run Affected Tests on Save)"
         },
         {
-          "id": "sep-Run-6",
+          "id": "sep-Run-8",
           "label": ""
         },
         {
@@ -4852,6 +5262,60 @@
           ]
         },
         {
+          "id": "menu:Tools/Profiler",
+          "label": "Profiler",
+          "submenu": [
+            {
+              "id": "profiler.open",
+              "label": "Profiler"
+            },
+            {
+              "id": "sep-Tools/Profiler-0",
+              "label": ""
+            },
+            {
+              "id": "profiler.profileCpu",
+              "label": "Profile with CPU"
+            },
+            {
+              "id": "profiler.profileMemory",
+              "label": "Profile with Memory"
+            },
+            {
+              "id": "profiler.profileStartup",
+              "label": "Profile Startup"
+            },
+            {
+              "id": "sep-Tools/Profiler-1",
+              "label": ""
+            },
+            {
+              "id": "profiler.stop",
+              "label": "Stop Recording"
+            },
+            {
+              "id": "profiler.snapshot",
+              "label": "Take Heap Snapshot"
+            },
+            {
+              "id": "profiler.markMoment",
+              "label": "Mark Moment"
+            },
+            {
+              "id": "sep-Tools/Profiler-2",
+              "label": ""
+            },
+            {
+              "id": "profiler.playground",
+              "label": "Create Profiler Playground…"
+            },
+            {
+              "id": "profiler.learn",
+              "label": "Learn Profiling"
+            }
+          ]
+        },
+        {
           "id": "menu:Tools/External Tools",
           "label": "External Tools",
           "submenu": [
@@ -4975,6 +5439,14 @@
         },
         {
           "id": "sep-Help-0",
+          "label": ""
+        },
+        {
+          "id": "profiler.tour",
+          "label": "Profiler Tour"
+        },
+        {
+          "id": "sep-Help-1",
           "label": ""
         },
         {
@@ -5341,6 +5813,17 @@
       "defaultSize": 360
     },
     {
+      "id": "profiler",
+      "category": "Tools",
+      "defaultVisible": false,
+      "description": "Find why your .NET app is slow or uses too much memory.",
+      "title": "Profiler",
+      "icon": "history",
+      "anchor": "bottom",
+      "stripeGroup": "bottom",
+      "defaultSize": 360
+    },
+    {
       "id": "scratchConsole",
       "category": "Run & Debug",
       "defaultVisible": false,
@@ -5442,6 +5925,18 @@
       "title": "Unit Tests",
       "align": "left",
       "priority": 40
+    },
+    {
+      "id": "profiler",
+      "title": "Profiler",
+      "align": "left",
+      "priority": 40
+    },
+    {
+      "id": "profiler-lens",
+      "title": "Profiler lens",
+      "align": "left",
+      "priority": 41
     },
     {
       "id": "xaml.project",
@@ -6061,7 +6556,7 @@
       ],
       "scope": "app",
       "group": "Behavior",
-      "order": 34,
+      "order": 35,
       "min": 0,
       "max": 3600
     },
@@ -6077,7 +6572,7 @@
       ],
       "scope": "app",
       "group": "Appearance",
-      "order": 26
+      "order": 27
     },
     {
       "key": "codelens.compact",
@@ -6091,7 +6586,7 @@
       ],
       "scope": "app",
       "group": "Appearance",
-      "order": 30
+      "order": 31
     },
     {
       "key": "codelens.debounceMs",
@@ -6104,7 +6599,7 @@
       ],
       "scope": "app",
       "group": "Behavior",
-      "order": 32,
+      "order": 33,
       "min": 0,
       "max": 10000,
       "step": 50,
@@ -6121,7 +6616,7 @@
       ],
       "scope": "app",
       "group": "Behavior",
-      "order": 36
+      "order": 37
     },
     {
       "key": "codelens.enabled",
@@ -6149,7 +6644,7 @@
       ],
       "scope": "app",
       "group": "Appearance",
-      "order": 24
+      "order": 25
     },
     {
       "key": "codelens.fontScale",
@@ -6162,7 +6657,7 @@
       ],
       "scope": "app",
       "group": "Appearance",
-      "order": 25,
+      "order": 26,
       "min": 50,
       "max": 120,
       "step": 5,
@@ -6194,7 +6689,7 @@
       ],
       "scope": "app",
       "group": "Filters",
-      "order": 21
+      "order": 22
     },
     {
       "key": "codelens.hideTestFiles",
@@ -6208,7 +6703,7 @@
       ],
       "scope": "app",
       "group": "Filters",
-      "order": 22
+      "order": 23
     },
     {
       "key": "codelens.hideZero",
@@ -6222,7 +6717,7 @@
       ],
       "scope": "app",
       "group": "Filters",
-      "order": 20
+      "order": 21
     },
     {
       "key": "codelens.hoverColor",
@@ -6236,7 +6731,7 @@
       ],
       "scope": "app",
       "group": "Appearance",
-      "order": 27
+      "order": 28
     },
     {
       "key": "codelens.implementations",
@@ -6264,7 +6759,7 @@
       ],
       "scope": "app",
       "group": "Advanced",
-      "order": 37
+      "order": 38
     },
     {
       "key": "codelens.maxFileKb",
@@ -6277,7 +6772,7 @@
       ],
       "scope": "app",
       "group": "Behavior",
-      "order": 35,
+      "order": 36,
       "min": 0,
       "max": 100000
     },
@@ -6292,7 +6787,7 @@
       ],
       "scope": "app",
       "group": "Filters",
-      "order": 23,
+      "order": 24,
       "min": 1,
       "max": 5000
     },
@@ -6308,7 +6803,7 @@
       ],
       "scope": "app",
       "group": "Filters",
-      "order": 18,
+      "order": 19,
       "enum": [
         "public",
         "protected",
@@ -6333,11 +6828,25 @@
       ],
       "scope": "app",
       "group": "Appearance",
-      "order": 28,
+      "order": 29,
       "min": 20,
       "max": 100,
       "step": 5,
       "unit": "%"
+    },
+    {
+      "key": "codelens.profiler",
+      "type": "boolean",
+      "default": true,
+      "title": "Profiler results",
+      "description": "“● 38 % of running time · 412 ms”, findings and “✔ healthy” from the recording open in the Profiler. Nothing is shown until you open one.",
+      "category": [
+        "Editor",
+        "CodeLens"
+      ],
+      "scope": "app",
+      "group": "Lenses",
+      "order": 8
     },
     {
       "key": "codelens.references",
@@ -6364,7 +6873,7 @@
       ],
       "scope": "app",
       "group": "Behavior",
-      "order": 33,
+      "order": 34,
       "enum": [
         "edit",
         "save"
@@ -6386,7 +6895,7 @@
       ],
       "scope": "app",
       "group": "Behavior",
-      "order": 31,
+      "order": 32,
       "enum": [
         "visible",
         "hover",
@@ -6410,7 +6919,7 @@
       ],
       "scope": "app",
       "group": "Appearance",
-      "order": 29
+      "order": 30
     },
     {
       "key": "codelens.showClasses",
@@ -6423,7 +6932,7 @@
       ],
       "scope": "app",
       "group": "Show for",
-      "order": 8
+      "order": 9
     },
     {
       "key": "codelens.showConstructors",
@@ -6436,7 +6945,7 @@
       ],
       "scope": "app",
       "group": "Show for",
-      "order": 14
+      "order": 15
     },
     {
       "key": "codelens.showEnums",
@@ -6449,7 +6958,7 @@
       ],
       "scope": "app",
       "group": "Show for",
-      "order": 12
+      "order": 13
     },
     {
       "key": "codelens.showEvents",
@@ -6462,7 +6971,7 @@
       ],
       "scope": "app",
       "group": "Show for",
-      "order": 17
+      "order": 18
     },
     {
       "key": "codelens.showFields",
@@ -6475,7 +6984,7 @@
       ],
       "scope": "app",
       "group": "Show for",
-      "order": 16
+      "order": 17
     },
     {
       "key": "codelens.showInterfaces",
@@ -6488,7 +6997,7 @@
       ],
       "scope": "app",
       "group": "Show for",
-      "order": 9
+      "order": 10
     },
     {
       "key": "codelens.showMethods",
@@ -6501,7 +7010,7 @@
       ],
       "scope": "app",
       "group": "Show for",
-      "order": 13
+      "order": 14
     },
     {
       "key": "codelens.showPrivate",
@@ -6514,7 +7023,7 @@
       ],
       "scope": "app",
       "group": "Filters",
-      "order": 19
+      "order": 20
     },
     {
       "key": "codelens.showProperties",
@@ -6527,7 +7036,7 @@
       ],
       "scope": "app",
       "group": "Show for",
-      "order": 15
+      "order": 16
     },
     {
       "key": "codelens.showRecords",
@@ -6540,7 +7049,7 @@
       ],
       "scope": "app",
       "group": "Show for",
-      "order": 11
+      "order": 12
     },
     {
       "key": "codelens.showStructs",
@@ -6553,7 +7062,7 @@
       ],
       "scope": "app",
       "group": "Show for",
-      "order": 10
+      "order": 11
     },
     {
       "key": "codelens.tests",
@@ -10880,6 +11389,283 @@
       "order": 11
     },
     {
+      "key": "profiler.bufferMB",
+      "type": "number",
+      "default": 64,
+      "title": "Event buffer inside your app",
+      "category": [
+        "Tools",
+        "Profiler"
+      ],
+      "scope": "app",
+      "group": "Advanced",
+      "min": 16,
+      "max": 256,
+      "step": 16,
+      "unit": "MB",
+      "description": "Memory the .NET runtime may use in the profiled app to queue events. Smaller saves memory but can lose events."
+    },
+    {
+      "key": "profiler.defaultDurationSeconds",
+      "type": "number",
+      "default": 30,
+      "title": "Recording length",
+      "category": [
+        "Tools",
+        "Profiler"
+      ],
+      "scope": "app",
+      "group": "Basic",
+      "min": 5,
+      "max": 300,
+      "step": 5,
+      "unit": "s"
+    },
+    {
+      "key": "profiler.editor.healthyLens",
+      "type": "boolean",
+      "default": true,
+      "title": "Mark healthy methods (✔)",
+      "category": [
+        "Tools",
+        "Profiler"
+      ],
+      "scope": "app",
+      "group": "Editor",
+      "description": "Shows “✔ healthy” above methods that ran and have no finding."
+    },
+    {
+      "key": "profiler.editor.maxLenses",
+      "type": "number",
+      "default": 40,
+      "title": "Most CodeLens lines per file",
+      "category": [
+        "Tools",
+        "Profiler"
+      ],
+      "scope": "app",
+      "group": "Editor",
+      "min": 1,
+      "max": 300,
+      "step": 5
+    },
+    {
+      "key": "profiler.editor.overlay",
+      "type": "boolean",
+      "default": true,
+      "title": "Show results in the editor",
+      "category": [
+        "Tools",
+        "Profiler"
+      ],
+      "scope": "app",
+      "group": "Basic",
+      "description": "Heat bars next to methods, CodeLens and hover cards for the recording that is open in the Profiler."
+    },
+    {
+      "key": "profiler.enabled",
+      "type": "boolean",
+      "default": true,
+      "title": "Enable the profiler",
+      "category": [
+        "Tools",
+        "Profiler"
+      ],
+      "scope": "app",
+      "group": "Basic",
+      "description": "The profiler component only runs while you use it."
+    },
+    {
+      "key": "profiler.explorer.badges",
+      "type": "boolean",
+      "default": true,
+      "title": "Badges in the Explorer",
+      "category": [
+        "Tools",
+        "Profiler"
+      ],
+      "scope": "app",
+      "group": "Editor",
+      "description": "Small “hot” / finding-count marks on files and folders."
+    },
+    {
+      "key": "profiler.hostPath",
+      "type": "path",
+      "default": "",
+      "title": "Profiler component",
+      "category": [
+        "Tools",
+        "Profiler"
+      ],
+      "scope": "app",
+      "group": "Advanced",
+      "description": "Empty = <app folder>\\tools\\profiler-host\\ProfilerHost.exe. Needs the .NET 8 runtime or newer."
+    },
+    {
+      "key": "profiler.idleStopMinutes",
+      "type": "number",
+      "default": 3,
+      "title": "Stop the profiler after N idle minutes",
+      "category": [
+        "Tools",
+        "Profiler"
+      ],
+      "scope": "app",
+      "group": "Advanced",
+      "min": 1,
+      "max": 60,
+      "step": 1,
+      "unit": "min"
+    },
+    {
+      "key": "profiler.lowMemoryMode",
+      "type": "enum",
+      "default": "auto",
+      "title": "Low-memory mode",
+      "category": [
+        "Tools",
+        "Profiler"
+      ],
+      "scope": "app",
+      "group": "Basic",
+      "enum": [
+        "auto",
+        "on",
+        "off"
+      ],
+      "enumLabels": {
+        "auto": "Automatic",
+        "on": "On",
+        "off": "Off"
+      },
+      "description": "Smaller buffers, shorter recordings and type-only snapshots. Automatic: on PCs with 4 GB or less, or under 1.5 GB free."
+    },
+    {
+      "key": "profiler.maxDurationSeconds",
+      "type": "number",
+      "default": 300,
+      "title": "Longest allowed recording",
+      "category": [
+        "Tools",
+        "Profiler"
+      ],
+      "scope": "app",
+      "group": "Advanced",
+      "min": 30,
+      "max": 1800,
+      "step": 30,
+      "unit": "s"
+    },
+    {
+      "key": "profiler.memory.showStringValues",
+      "type": "boolean",
+      "default": false,
+      "title": "Show text stored in your app’s memory",
+      "category": [
+        "Tools",
+        "Profiler"
+      ],
+      "scope": "app",
+      "group": "Advanced",
+      "description": "Off: object lists and fields hide text values, which can contain passwords or personal data."
+    },
+    {
+      "key": "profiler.mode",
+      "type": "enum",
+      "default": "simple",
+      "title": "View mode",
+      "category": [
+        "Tools",
+        "Profiler"
+      ],
+      "scope": "app",
+      "group": "Basic",
+      "enum": [
+        "simple",
+        "advanced"
+      ],
+      "description": "Simple explains problems in plain language. Advanced also shows every table and option."
+    },
+    {
+      "key": "profiler.problems.countInStatusBar",
+      "type": "boolean",
+      "default": false,
+      "title": "Count findings in the status bar",
+      "category": [
+        "Tools",
+        "Profiler"
+      ],
+      "scope": "app",
+      "group": "Problems",
+      "description": "Off: the error / warning counters only count build and language-server problems."
+    },
+    {
+      "key": "profiler.problems.criticalAs",
+      "type": "enum",
+      "default": "warning",
+      "title": "Critical findings appear as",
+      "category": [
+        "Tools",
+        "Profiler"
+      ],
+      "scope": "app",
+      "group": "Problems",
+      "enum": [
+        "warning",
+        "info",
+        "error"
+      ],
+      "enumLabels": {
+        "warning": "Warning",
+        "info": "Information",
+        "error": "Error"
+      },
+      "description": "Profiler findings are advice, so “Warning” is the default."
+    },
+    {
+      "key": "profiler.problems.show",
+      "type": "boolean",
+      "default": true,
+      "title": "Show findings in Problems",
+      "category": [
+        "Tools",
+        "Profiler"
+      ],
+      "scope": "app",
+      "group": "Basic",
+      "description": "Findings of the open recording appear under the source “Profiler”. They are never build errors."
+    },
+    {
+      "key": "profiler.sessionQuotaMB",
+      "type": "number",
+      "default": 2048,
+      "title": "Disk space for saved sessions",
+      "category": [
+        "Tools",
+        "Profiler"
+      ],
+      "scope": "app",
+      "group": "Advanced",
+      "min": 256,
+      "max": 20480,
+      "step": 256,
+      "unit": "MB",
+      "description": "The oldest sessions are deleted first."
+    },
+    {
+      "key": "profiler.statusBar.gauge",
+      "type": "boolean",
+      "default": true,
+      "title": "Live CPU / memory in the status bar",
+      "category": [
+        "Tools",
+        "Profiler"
+      ],
+      "scope": "app",
+      "group": "Editor",
+      "description": "Shown only while your app runs under the profiler."
+    },
+    {
       "key": "project.confirmBeforeEdit",
       "type": "boolean",
       "default": true,
@@ -14535,6 +15321,23 @@
     {
       "path": [
         "Tools",
+        "Profiler"
+      ],
+      "title": "Profiler",
+      "keywords": [
+        "profiler",
+        "performance",
+        "memory",
+        "cpu",
+        "slow",
+        "freeze",
+        "leak",
+        "trace"
+      ]
+    },
+    {
+      "path": [
+        "Tools",
         "Scratch Files"
       ],
       "title": "Scratch Files",
@@ -14583,11 +15386,12 @@
     "externalTools",
     "generated"
   ],
-  "editorMenuContributorCount": 6,
+  "editorMenuContributorCount": 7,
   "codeLensContributors": [
     "git",
     "implementations",
     "lsp",
+    "profiler",
     "wpf-bindings",
     "wpf-codebehind",
     "wpf-handlers"

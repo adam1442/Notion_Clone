@@ -1,0 +1,60 @@
+{
+  "view": "timeline.markers",
+  "total": 5,
+  "offset": 0,
+  "rows": [
+    {
+      "kind": "gc",
+      "startMs": 100,
+      "durationMs": 8,
+      "count": 1,
+      "label": "GC gen2"
+    },
+    {
+      "kind": "exception",
+      "startMs": 300,
+      "durationMs": 0,
+      "count": 1,
+      "label": "System.FormatException"
+    },
+    {
+      "kind": "contention",
+      "startMs": 400,
+      "durationMs": 50,
+      "count": 1,
+      "label": "Lock wait"
+    },
+    {
+      "kind": "freeze",
+      "startMs": 495,
+      "durationMs": 800,
+      "count": 1,
+      "label": "sleep"
+    },
+    {
+      "kind": "bookmark",
+      "startMs": 1500,
+      "durationMs": 0,
+      "count": 1,
+      "label": "before click"
+    }
+  ],
+  "series": null,
+  "timeKind": "wall",
+  "lostEvents": 0,
+  "partial": false,
+  "summary": {
+    "samples": "all",
+    "totalMs": 0,
+    "totalSamples": 0,
+    "runningSamples": 0,
+    "waitingSamples": 0,
+    "nativeSamples": 0,
+    "idleSamplesHidden": 0,
+    "truncatedStacks": 0,
+    "medianIntervalMs": 10,
+    "durationMs": 3000,
+    "gaps": [],
+    "capped": false
+  }
+}

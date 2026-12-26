@@ -33,6 +33,7 @@ export const TOOL_WINDOW_ORDER: readonly string[] = [
   'dependencies',
   'entityFramework',
   'performance',
+  'profiler',
   'scratchConsole',
 ];
 

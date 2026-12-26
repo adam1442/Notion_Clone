@@ -1,0 +1,11 @@
+{
+  "v": 1,
+  "id": 9,
+  "ok": false,
+  "result": null,
+  "error": {
+    "code": "E_NOT_IMPLEMENTED",
+    "message": "`snapshot.take` is not implemented yet.",
+    "hint": "This feature is not available in this version yet."
+  }
+}

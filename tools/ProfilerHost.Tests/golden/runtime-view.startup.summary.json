@@ -1,0 +1,48 @@
+{
+  "view": "startup.summary",
+  "total": 1,
+  "offset": 0,
+  "rows": [
+    {
+      "name": "App.Program.Main",
+      "module": "App",
+      "startMs": 5,
+      "durationMs": 4
+    }
+  ],
+  "series": null,
+  "timeKind": "wall",
+  "lostEvents": 0,
+  "partial": false,
+  "summary": {
+    "samples": "all",
+    "totalMs": 0,
+    "totalSamples": 0,
+    "runningSamples": 0,
+    "waitingSamples": 0,
+    "nativeSamples": 0,
+    "idleSamplesHidden": 0,
+    "truncatedStacks": 0,
+    "medianIntervalMs": 10,
+    "durationMs": 3000,
+    "gaps": [],
+    "capped": false
+  },
+  "info": {
+    "timeToMainMs": 9,
+    "jittedMethods": 1,
+    "jitTotalMs": 4,
+    "timedMethods": 1,
+    "precompiledMethods": null,
+    "precompiledPercent": null,
+    "assembliesLoaded": 1,
+    "assemblyLoadTotalMs": 2,
+    "slowestAssemblies": [
+      {
+        "name": "App",
+        "startMs": 2,
+        "durationMs": 2
+      }
+    ]
+  }
+}

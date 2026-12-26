@@ -1,0 +1,42 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- dotnet test tools/ProfilerHost.Tests  (Linux and Windows). Same test package versions as XamlPreviewHost.Tests. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+    <NuGetAudit>false</NuGetAudit>
+    <LangVersion>latest</LangVersion>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
+    <PackageReference Include="xunit" Version="2.9.2" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" />
+    <PackageReference Include="Xunit.SkippableFact" Version="1.4.13" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\ProfilerHost.Core\ProfilerHost.Core.csproj" />
+    <!-- copies ProfilerHost.dll next to the tests so they can spawn the real host -->
+    <ProjectReference Include="..\ProfilerHost\ProfilerHost.csproj" />
+  </ItemGroup>
+
+  <!-- The fixtures are built with the tests (every target framework); WPF ones only on Windows. -->
+  <ItemGroup>
+    <ProjectReference Include="..\ProfilerFixtures\*\*.csproj" Exclude="..\ProfilerFixtures\UiFreeze\*.csproj;..\ProfilerFixtures\StaticEventLeakWpf\*.csproj"
+                      ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" UndefineProperties="TargetFramework" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(OS)' == 'Windows_NT'">
+    <ProjectReference Include="..\ProfilerFixtures\UiFreeze\UiFreeze.csproj;..\ProfilerFixtures\StaticEventLeakWpf\StaticEventLeakWpf.csproj"
+                      ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" UndefineProperties="TargetFramework" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="xunit.runner.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="golden\*.json" LinkBase="golden" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

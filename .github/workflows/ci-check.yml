@@ -81,9 +81,17 @@ jobs:
         with:
           node-version: 20
           cache: npm
+      # 8 for XamlPreviewHost.Tests, 10 for the profiler host.
       - uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: 8.0.x
+          dotnet-version: |
+            8.0.x
+            10.0.x
+      - uses: actions/cache@v4
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('tools/**/*.csproj') }}
+          restore-keys: nuget-${{ runner.os }}-
       - run: npm ci --no-audit --no-fund
       - name: Stamp build (branch + commit)
         run: node scripts/stamp-build.mjs
@@ -100,6 +108,80 @@ jobs:
         run: npm run verify:ci
       - name: XamlPreviewHost xUnit (WPF-free logic)
         run: dotnet test tools/XamlPreviewHost.Tests -c Release
+      # Includes end-to-end tests that spawn the real host over stdio (tools/** path filter covers the profiler folders).
+      - name: ProfilerHost xUnit (protocol, golden files, stdio end-to-end)
+        env:
+          KK_PERF_OUT: ${{ github.workspace }}/perf.jsonl
+        run: dotnet test tools/ProfilerHost.Tests -c Release
+      - name: Profiler budgets (table in the job summary)
+        run: node scripts/profiler-budgets.mjs perf.jsonl --out profiler-budgets.md
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: profiler-budgets-linux
+          path: |
+            perf.jsonl
+            profiler-budgets.md
+
+  # The same known-answer fixtures on each runtime the profiler claims to support. Event payloads differ between runtimes;
+  # The .NET 11 leg may fail (newest runtime), but the failures are listed in the job summary.
+  runtimes:
+    name: fixture accuracy (.NET ${{ matrix.dotnet }})
+    needs: lint-workflows
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    continue-on-error: ${{ matrix.preview }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - dotnet: '10.0.x'
+            quality: 'ga'
+            preview: false
+          # Newest runtime; fixtures are rolled forward onto it. Allowed to fail, but listed in the summary.
+          - dotnet: '11.0.x'
+            quality: 'ga'
+            preview: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            8.0.x
+            10.0.x
+      - uses: actions/setup-dotnet@v4
+        if: matrix.preview
+        with:
+          dotnet-version: ${{ matrix.dotnet }}
+          dotnet-quality: ${{ matrix.quality }}
+      - uses: actions/cache@v4
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('tools/**/*.csproj') }}
+          restore-keys: nuget-${{ runner.os }}-
+      - name: Build tests and fixtures
+        run: dotnet build tools/ProfilerHost.Tests -c Release
+      - name: Fixture accuracy tests
+        shell: bash
+        run: |
+          set -o pipefail
+          if [ "${{ matrix.preview }}" = "true" ]; then
+            export DOTNET_ROLL_FORWARD=LatestMajor DOTNET_ROLL_FORWARD_TO_PRERELEASE=1
+          fi
+          dotnet test tools/ProfilerHost.Tests -c Release --no-build \
+            --filter "FullyQualifiedName~CpuAccuracy|FullyQualifiedName~RuntimeAccuracy|FullyQualifiedName~HeapSnapshot|FullyQualifiedName~LeakAnalysis" \
+            --logger "console;verbosity=normal" 2>&1 | tee accuracy.log
+      - name: Summarise
+        if: always()
+        shell: bash
+        run: |
+          {
+            echo "### Fixture accuracy, .NET ${{ matrix.dotnet }}"
+            echo '```'
+            dotnet --list-runtimes | grep NETCore || true
+            grep -E "^(Passed!|Failed!)|Total tests|Passed:|Failed:|^  Failed " accuracy.log | head -60 || echo "no test output (build or setup failed)"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
 
   windows:
     needs: lint-workflows
@@ -114,6 +196,24 @@ jobs:
           dotnet-version: |
             8.0.x
             10.0.x
+      - uses: actions/cache@v4
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('tools/**/*.csproj') }}
+          restore-keys: nuget-${{ runner.os }}-
+      - name: Profiler host build, self-test and tests
+        shell: pwsh
+        env:
+          KK_PERF_OUT: ${{ github.workspace }}/out/perf.jsonl
+        run: |
+          dotnet build tools/ProfilerHost -c Release -o out/profiler-host
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          out/profiler-host/ProfilerHost.exe --selftest
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          dotnet test tools/ProfilerHost.Tests -c Release
+      - name: Publish the profiler host as the portable ZIP does
+        shell: pwsh
+        run: ./scripts/publish-profiler-host.ps1 -Out out/profiler-host-publish
       - name: Build the WPF host
         run: dotnet build tools/XamlPreviewHost -c Release -o out/host
       - name: Self-test (render + Grid polyfill + font probe) and diagnostics
@@ -138,6 +238,41 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $env:KK_PREVIEW_HOST = (Resolve-Path out/host/XamlPreviewHost.exe).Path
           npx vitest run -c vitest.e2e.config.ts --maxWorkers=1
+      # The profiler panel's data path (Recorder -> real host -> session -> Overview model) against the CpuRatio fixture.
+      - name: Profiler panel end-to-end (real host, CpuRatio fixture)
+        shell: pwsh
+        run: |
+          dotnet build tools/ProfilerFixtures/CpuRatio/CpuRatio.csproj -c Release -f net8.0
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $env:KK_PROFILER_HOST = (Resolve-Path out/profiler-host/ProfilerHost.exe).Path
+          $env:KK_FIXTURE_CPURATIO = (Resolve-Path tools/ProfilerFixtures/CpuRatio/bin/Release/net8.0/CpuRatio.dll).Path
+          npx vitest run -c vitest.e2e.config.ts --maxWorkers=1 tests/e2e/profilerPanel.e2e.ts
+      # The Memory page's data path (snapshot -> types table, "Why alive?") against AllocCount and StaticEventLeak.
+      - name: Profiler memory end-to-end (real host, AllocCount + StaticEventLeak fixtures)
+        shell: pwsh
+        run: |
+          dotnet build tools/ProfilerFixtures/AllocCount/AllocCount.csproj -c Release -f net8.0
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          dotnet build tools/ProfilerFixtures/StaticEventLeak/StaticEventLeak.csproj -c Release -f net8.0
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $env:KK_PROFILER_HOST = (Resolve-Path out/profiler-host/ProfilerHost.exe).Path
+          $env:KK_FIXTURE_ALLOCCOUNT = (Resolve-Path tools/ProfilerFixtures/AllocCount/bin/Release/net8.0/AllocCount.dll).Path
+          $env:KK_FIXTURE_STATICEVENTLEAK = (Resolve-Path tools/ProfilerFixtures/StaticEventLeak/bin/Release/net8.0/StaticEventLeak.dll).Path
+          npx vitest run -c vitest.e2e.config.ts --maxWorkers=1 tests/e2e/profilerMemory.e2e.ts
+      # The Playground sample app: it must build for net8 and net10, and every planted problem must be reported.
+      - name: Profiler Playground acceptance (real WPF app, one finding per scenario)
+        shell: pwsh
+        run: |
+          Copy-Item -Recurse templates/profiler-playground out/playground10
+          (Get-Content out/playground10/ProfilerPlayground.csproj) -replace 'net8.0-windows','net10.0-windows' | Set-Content out/playground10/ProfilerPlayground.csproj
+          dotnet build out/playground10/ProfilerPlayground.slnx -c Release
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          dotnet build templates/profiler-playground/ProfilerPlayground.csproj -c Release -o out/playground
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $env:KK_PLAYGROUND_DLL = (Resolve-Path out/playground/ProfilerPlayground.dll).Path
+          dotnet test tools/ProfilerHost.Tests -c Release --filter PlaygroundAcceptance --logger "console;verbosity=detailed"
+      - name: Profiler budgets on Windows (table in the job summary)
+        run: node scripts/profiler-budgets.mjs out/perf.jsonl --out out/selftest/profiler-budgets-windows.md
       - uses: actions/upload-artifact@v4
         if: always()
         with:

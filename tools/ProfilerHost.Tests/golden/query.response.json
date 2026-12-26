@@ -1,0 +1,58 @@
+{
+  "v": 1,
+  "id": 20,
+  "ok": true,
+  "result": {
+    "view": "cpu.hotspots",
+    "total": 224,
+    "offset": 0,
+    "rows": [
+      {
+        "id": 212,
+        "methodId": 212,
+        "method": {
+          "methodId": 212,
+          "name": "Work.HotA",
+          "typeName": "Work",
+          "namespace": "",
+          "module": "CpuRatio",
+          "token": 100663335,
+          "isUserCode": true,
+          "file": "C:/src/CpuRatio/Program.cs",
+          "line": null,
+          "rawName": "Work.HotA(int32)",
+          "isGenerated": false,
+          "sourceHint": "The assembly was rebuilt after the recording. Record again."
+        },
+        "inclusiveSamples": 17213,
+        "exclusiveSamples": 17213,
+        "inclusiveMs": 22262.279,
+        "exclusiveMs": 22262.279,
+        "timeKind": "wall",
+        "waitSamples": 0,
+        "nativeSamples": 0,
+        "percentOfTotal": 73.86,
+        "percentSelf": 73.86
+      }
+    ],
+    "series": null,
+    "timeKind": "wall",
+    "lostEvents": 0,
+    "partial": false,
+    "summary": {
+      "samples": "all",
+      "totalMs": 30140.224,
+      "totalSamples": 23315,
+      "runningSamples": 23240,
+      "waitingSamples": 0,
+      "nativeSamples": 75,
+      "idleSamplesHidden": 23268,
+      "truncatedStacks": 0,
+      "medianIntervalMs": 1.275,
+      "durationMs": 30210.3939,
+      "gaps": [],
+      "capped": false
+    }
+  },
+  "error": null
+}

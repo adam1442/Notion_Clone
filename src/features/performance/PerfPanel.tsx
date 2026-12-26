@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { executeAction } from '@/actions/registry';
 import { Button } from '@/ui/Button';
 import { IconButton } from '@/ui/IconButton';
 import { Input } from '@/ui/Input';
@@ -14,6 +15,7 @@ import { LineChart } from './LineChart';
 import { clearHistory, csv, getRing, markEnded, pauseForHidden, setPaused, startSampling, usePerf } from './sampler';
 import { useManualPid, usePerfTargets } from './targets';
 import '../dotnet/tools.css';
+import { pickAppProcess } from '../profiler/targets';
 import './perf.css';
 
 const C = ['#4fa3ff', '#ff9f4a', '#6bd16b', '#d86bff'];
@@ -21,12 +23,7 @@ const idx = (k: string): number => COUNTER_SERIES.indexOf(k as never);
 const mb = (v: number): string => (!Number.isFinite(v) ? 'n/a' : v >= 1024 ? `${(v / 1024).toFixed(2)} GB` : `${v.toFixed(1)} MB`);
 const num = (v: number | undefined, d = 1): string => (v === undefined || !Number.isFinite(v) ? 'n/a' : v.toFixed(d));
 
-/** The .NET process of a tree: skip the `dotnet run` host and console helpers; prefer the largest remaining process. */
-export function pickAppProcess(procs: ProcessStat[]): ProcessStat | undefined {
-  const hasKids = (p: ProcessStat): boolean => procs.some((q) => q.parent === p.pid);
-  const ok = procs.filter((p) => !/^(conhost|msbuild|vbcscompiler|dotnet-counters|dotnet-ef)/i.test(p.name) && !(/^dotnet(\.exe)?/i.test(p.name) && hasKids(p)));
-  return (ok.length ? ok : procs).slice().sort((a, b) => b.workingSet - a.workingSet)[0];
-}
+export { pickAppProcess };
 
 export default function PerfPanel() {
   const targets = usePerfTargets();
@@ -80,6 +77,7 @@ export default function PerfPanel() {
         <Select value={sel} onChange={(v) => { setSel(v); setProcOverride('auto'); }} options={[{ value: '', label: targets.length ? '(select a session)' : '(no running session)' }, ...targets.map((t) => ({ value: t.key, label: t.label }))]} aria-label="Process to monitor" />
         <Input style={{ width: 90 }} inputMode="numeric" placeholder="PID…" value={pidText} onChange={(e) => setPidText(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') attach(); }} aria-label="Attach to process id" />
         <Button onClick={attach}>Monitor</Button>
+        <Button onClick={() => void executeAction('profiler.attach', undefined, 'toolbar')} data-tooltip="Record this app with the Profiler">Open in Profiler</Button>
         <span className="kc-sep" />
         <IconButton icon={perf.status === 'paused' ? 'run' : 'stop'} size="sm" title={perf.status === 'paused' ? 'Resume sampling' : 'Pause sampling'} disabled={perf.status !== 'sampling' && perf.status !== 'paused'} onClick={() => setPaused(perf.status !== 'paused')} />
         <IconButton icon="trash" size="sm" title="Clear history" onClick={clearHistory} />

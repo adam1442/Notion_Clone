@@ -1,0 +1,13 @@
+{
+  "v": 1,
+  "id": 1,
+  "type": "hello",
+  "params": {
+    "protocolMin": 1,
+    "protocolMax": 1,
+    "client": {
+      "name": "kekenik",
+      "version": "0.2.0"
+    }
+  }
+}

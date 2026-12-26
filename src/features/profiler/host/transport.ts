@@ -1,0 +1,103 @@
+import { platform } from '@/app/services';
+import { dirname } from '@/platform/path';
+import type { ProcessHandle } from '@/platform/types';
+import { MAX_LINE_BYTES } from './protocol';
+import type { HostCommand } from './locate';
+
+/** One bidirectional JSON-lines pipe to a profiler host (real process or a test fake). */
+export interface HostTransport {
+  readonly pid: number | undefined;
+  send(json: string): void;
+  onMessage(cb: (line: string) => void): void;
+  onStderr(cb: (text: string) => void): void;
+  onExit(cb: (code: number | null, reason?: string) => void): void;
+  kill(): Promise<void>;
+}
+
+/** Splits stdout bytes on '\n'. Works on bytes so a multi-byte character may be split across chunks. */
+export class LineDecoder {
+  private parts: Uint8Array[] = [];
+  private size = 0;
+  private readonly utf8 = new TextDecoder('utf-8');
+
+  constructor(private readonly maxBytes = MAX_LINE_BYTES) {}
+
+  push(chunk: Uint8Array): string[] {
+    const out: string[] = [];
+    let start = 0;
+    for (;;) {
+      const nl = chunk.indexOf(10, start);
+      const piece = chunk.subarray(start, nl < 0 ? chunk.length : nl);
+      if (this.size + piece.length > this.maxBytes) {
+        this.reset();
+        throw new Error(`The profiler sent a line longer than ${this.maxBytes} bytes.`);
+      }
+      if (nl < 0) {
+        if (piece.length) { this.parts.push(piece.slice()); this.size += piece.length; }
+        return out;
+      }
+      const line = new Uint8Array(this.size + piece.length);
+      let at = 0;
+      for (const p of this.parts) { line.set(p, at); at += p.length; }
+      line.set(piece, at);
+      this.parts = [];
+      this.size = 0;
+      const text = this.utf8.decode(line).replace(/\r$/, '');
+      if (text) out.push(text);
+      start = nl + 1;
+    }
+  }
+
+  reset(): void { this.parts = []; this.size = 0; }
+}
+
+class ProcessTransport implements HostTransport {
+  private readonly decoder = new LineDecoder();
+  private readonly text = new TextDecoder('utf-8');
+  private msg: (l: string) => void = () => undefined;
+  private err: (t: string) => void = () => undefined;
+  private exit: (c: number | null, r?: string) => void = () => undefined;
+  private tail: Promise<unknown> = Promise.resolve();
+  private done = false;
+
+  constructor(private readonly h: ProcessHandle) {
+    h.onStdout((chunk) => {
+      try {
+        for (const line of this.decoder.push(chunk)) this.msg(line);
+      } catch (e) {
+        this.finish(null, e instanceof Error ? e.message : String(e));
+        void this.kill();
+      }
+    });
+    h.onStderr((chunk) => this.err(this.text.decode(chunk, { stream: true })));
+    h.onExit((code) => this.finish(code));
+  }
+
+  get pid(): number | undefined { return this.h.pid; }
+
+  private finish(code: number | null, reason?: string): void {
+    if (this.done) return;
+    this.done = true;
+    this.exit(code, reason);
+  }
+
+  send(json: string): void {
+    this.tail = this.tail.then(() => this.h.write(`${json}\n`)).catch(() => undefined);
+  }
+
+  onMessage(cb: (l: string) => void): void { this.msg = cb; }
+  onStderr(cb: (t: string) => void): void { this.err = cb; }
+  onExit(cb: (c: number | null, r?: string) => void): void { this.exit = cb; }
+
+  async kill(): Promise<void> {
+    try { await this.h.kill(true); } catch { /* already gone */ }
+  }
+}
+
+/** `DOTNET_DISABLE_GUI_ERRORS` keeps the apphost from showing a modal “.NET required” dialog. */
+export const SPAWN_ENV: Record<string, string> = { DOTNET_DISABLE_GUI_ERRORS: '1', DOTNET_CLI_TELEMETRY_OPTOUT: '1', DOTNET_NOLOGO: '1', DOTNET_ROLL_FORWARD: 'LatestMajor', DOTNET_GCConserveMemory: '5' };
+
+export async function spawnTransport(cmd: HostCommand): Promise<HostTransport> {
+  const h = await platform().process.spawn({ command: cmd.command, args: cmd.args, cwd: dirname(cmd.path), killTreeOnExit: true, env: SPAWN_ENV });
+  return new ProcessTransport(h);
+}

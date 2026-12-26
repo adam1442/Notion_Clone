@@ -1,0 +1,10 @@
+{
+  "v": 1,
+  "event": "session.progress",
+  "data": {
+    "sessionId": "20260101-120000-a1b2c3",
+    "elapsedMs": 2000,
+    "fileBytes": 131072,
+    "lostEvents": null
+  }
+}

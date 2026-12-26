@@ -1,0 +1,15 @@
+{
+  "v": 1,
+  "id": 22,
+  "type": "symbols.resolve",
+  "params": {
+    "sessionId": "20260101-120000-ab12cd",
+    "sessionsDir": "C:/Users/me/AppData/Roaming/kekenik/profiler",
+    "workspaceKey": "ws",
+    "methodIds": [
+      212
+    ],
+    "outputDirs": null,
+    "userModules": null
+  }
+}

@@ -42,6 +42,22 @@ export function RunWidget() {
       </button>
       <IconButton icon="run" title={current ? `Run '${current.name}'` : 'Run'} shortcut={shortcutOf('run.run')} filled className="ibtn-run" disabled={!current} onClick={() => void executeAction('run.run', undefined, 'toolbar')} />
       <IconButton icon="bug" title="Debug" shortcut={shortcutOf('debug.start')} disabled={!current && debugStatus === 'idle'} onClick={() => void executeAction('debug.start', undefined, 'toolbar')} />
+      <IconButton icon="history" title="Profile" shortcut={shortcutOf('profiler.profileProject')} disabled={!current} onClick={() => void executeAction('profiler.profileProject', undefined, 'toolbar')} />
+      <IconButton
+        icon="chevron-down"
+        size="sm"
+        title="Profile options"
+        onClick={(e) =>
+          showMenuBelow(e.currentTarget, [
+            { id: 'p-find', label: 'Profile (find problems)', disabled: !current, run: () => void executeAction('profiler.profileProject', undefined, 'toolbar') },
+            { id: 'p-cpu', label: 'Profile with CPU', disabled: !current, run: () => void executeAction('profiler.profileCpu', undefined, 'toolbar') },
+            { id: 'p-mem', label: 'Profile with Memory', disabled: !current, run: () => void executeAction('profiler.profileMemory', undefined, 'toolbar') },
+            { id: 'p-start', label: 'Profile Startup', disabled: !current, run: () => void executeAction('profiler.profileStartup', undefined, 'toolbar') },
+            menuSeparator('p-sep'),
+            { id: 'p-attach', label: 'Attach to running…', run: () => void executeAction('profiler.attach', undefined, 'toolbar') },
+          ])
+        }
+      />
       <IconButton icon="stop" title="Stop" shortcut={shortcutOf('run.stop')} filled className="ibtn-stop" disabled={liveCurrent.length === 0 && live.length === 0 && debugStatus === 'idle'} onClick={() => void executeAction('run.stop', undefined, 'toolbar')} />
       <IconButton
         icon="more-v"

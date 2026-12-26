@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from 'react';
-import { executeAction } from '@/actions/registry';
+import { executeAction, getAction } from '@/actions/registry';
 import { KEYMAP_SCHEMES } from '@/actions/types';
 import { SCHEME_TITLES, useKeymap } from '@/actions/keymap/keymap';
 import { APP_NAME } from '@/app/brand';
@@ -67,6 +67,13 @@ function Projects() {
         <Button onClick={() => void executeAction('plugins.manage')}>Plugins</Button>
         <input className="input wl-search" type="search" aria-label="Search projects" placeholder="Search projects" value={q} onChange={(e) => setQ(e.target.value)} />
       </div>
+      {getAction('profiler.open') && (
+        <section className="wl-card" aria-label="Find performance problems">
+          <div className="wl-card-text"><b>Find performance problems</b><span>See why a .NET app is slow, freezes or uses too much memory.</span></div>
+          <Button onClick={() => void executeAction('profiler.open')}>Open Profiler</Button>
+          <Button onClick={() => void executeAction('profiler.playground')}>Try the Playground</Button>
+        </section>
+      )}
       {rows.length === 0 ? (
         <div className="wl-empty">
           <div className="wl-empty-title">{items.length ? 'No matching projects' : `Welcome to ${APP_NAME}`}</div>

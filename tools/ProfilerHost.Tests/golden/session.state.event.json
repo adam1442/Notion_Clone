@@ -1,0 +1,16 @@
+{
+  "v": 1,
+  "event": "session.state",
+  "data": {
+    "sessionId": "20260101-120000-a1b2c3",
+    "state": "saved",
+    "elapsedMs": 30004,
+    "fileBytes": 2621440,
+    "lostEvents": 0,
+    "reason": {
+      "code": "E_TARGET_EXITED",
+      "message": "The app closed during the recording.",
+      "hint": "Your app closed during the recording. The data recorded before that is kept."
+    }
+  }
+}

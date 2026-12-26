@@ -1,0 +1,1 @@
+{"address":"0x10040","typeId":1,"type":"App.Item","size":32,"generation":2,"garbage":false,"finalizable":false,"length":null,"text":null,"fields":[{"name":"id","type":"System.Int32","value":"-1","address":null},{"name":"next","type":"App.Item","value":"App.Item","address":"0x10040"}],"fieldsTruncated":false,"referenceCount":1,"roots":[]}

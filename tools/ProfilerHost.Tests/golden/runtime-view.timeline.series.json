@@ -1,0 +1,307 @@
+{
+  "view": "timeline.series",
+  "total": 0,
+  "offset": 0,
+  "rows": [],
+  "series": [
+    {
+      "id": "cpu.ui",
+      "unit": "count/s",
+      "label": "UI thread: running samples per second",
+      "estimate": true,
+      "t": [
+        0,
+        500,
+        1000,
+        1500,
+        2000,
+        2500
+      ],
+      "v": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "cpu.pool",
+      "unit": "count/s",
+      "label": "Thread pool: running samples per second",
+      "estimate": true,
+      "t": [
+        0,
+        500,
+        1000,
+        1500,
+        2000,
+        2500
+      ],
+      "v": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "cpu.other",
+      "unit": "count/s",
+      "label": "Other threads: running samples per second",
+      "estimate": true,
+      "t": [
+        0,
+        500,
+        1000,
+        1500,
+        2000,
+        2500
+      ],
+      "v": [
+        100,
+        100,
+        100,
+        100,
+        100,
+        100
+      ]
+    },
+    {
+      "id": "cpu",
+      "unit": "%",
+      "label": "CPU usage",
+      "estimate": false,
+      "t": [
+        0,
+        500,
+        1000,
+        1500,
+        2000,
+        2500
+      ],
+      "v": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "min": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "id": "workingSet",
+      "unit": "bytes",
+      "label": "Working set (memory in RAM)",
+      "estimate": false,
+      "t": [
+        0,
+        500,
+        1000,
+        1500,
+        2000,
+        2500
+      ],
+      "v": [
+        10000000,
+        10000000,
+        20000000,
+        20000000,
+        null,
+        null
+      ],
+      "min": [
+        10000000,
+        10000000,
+        20000000,
+        20000000,
+        null,
+        null
+      ]
+    },
+    {
+      "id": "gcHeap",
+      "unit": "bytes",
+      "label": "Managed heap size",
+      "estimate": false,
+      "t": [
+        0,
+        500,
+        1000,
+        1500,
+        2000,
+        2500
+      ],
+      "v": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "min": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "id": "gcCommitted",
+      "unit": "bytes",
+      "label": "Memory committed by the GC",
+      "estimate": false,
+      "t": [
+        0,
+        500,
+        1000,
+        1500,
+        2000,
+        2500
+      ],
+      "v": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "min": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "id": "threads",
+      "unit": "count",
+      "label": "Thread pool threads",
+      "estimate": false,
+      "t": [
+        0,
+        500,
+        1000,
+        1500,
+        2000,
+        2500
+      ],
+      "v": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "min": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "id": "allocRate",
+      "unit": "bytes/s",
+      "label": "Estimated allocation rate",
+      "estimate": true,
+      "t": [
+        0,
+        500,
+        1000,
+        1500,
+        2000,
+        2500
+      ],
+      "v": [
+        204800,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "exceptions",
+      "unit": "count/s",
+      "label": "Exceptions per second",
+      "estimate": false,
+      "t": [
+        0,
+        500,
+        1000,
+        1500,
+        2000,
+        2500
+      ],
+      "v": [
+        2,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "contentions",
+      "unit": "count/s",
+      "label": "Lock waits per second",
+      "estimate": false,
+      "t": [
+        0,
+        500,
+        1000,
+        1500,
+        2000,
+        2500
+      ],
+      "v": [
+        2,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    }
+  ],
+  "timeKind": "wall",
+  "lostEvents": 0,
+  "partial": false,
+  "summary": {
+    "samples": "all",
+    "totalMs": 0,
+    "totalSamples": 0,
+    "runningSamples": 0,
+    "waitingSamples": 0,
+    "nativeSamples": 0,
+    "idleSamplesHidden": 0,
+    "truncatedStacks": 0,
+    "medianIntervalMs": 10,
+    "durationMs": 3000,
+    "gaps": [],
+    "capped": false
+  }
+}

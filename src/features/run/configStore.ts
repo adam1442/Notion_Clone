@@ -27,6 +27,8 @@ export interface RunConfig {
   urls?: string;
   /** dotnet-exe: executable to start. */
   exePath?: string;
+  /** Profiler preset last used (or chosen) for this configuration; additive, optional. */
+  profilePreset?: string;
   /** compound: ids of configurations to start together. */
   children?: string[];
   /** Bring up the Run window when this configuration starts. Default on. */

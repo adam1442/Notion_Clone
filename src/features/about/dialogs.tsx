@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { listActions } from '@/actions/registry';
 import { bindingsOf } from '@/actions/keymap/keymap';
 import { formatKeybinding } from '@/actions/keys';
@@ -14,12 +14,19 @@ import { startupRows, STARTUP_BUDGETS } from '@/features/resources/perf';
 
 function AboutDialog({ close }: { close(): void }) {
   const channel = useSetting<string>('updates.channel');
+  const [profiler, setProfiler] = useState<string | null>(null);
+  useEffect(() => {
+    let live = true;
+    void import('@/features/profiler/host/version').then((m) => m.installedHostVersion()).then((v) => { if (live) setProfiler(v); });
+    return () => { live = false; };
+  }, []);
   return (
     <Dialog open title={`About ${APP_NAME}`} width={560} onClose={close} buttons={[{ id: 'ok', label: 'Close', primary: true, onClick: close }]}>
       <div style={{ display: 'grid', gap: 6 }}>
         <div style={{ fontSize: 18, fontWeight: 600 }}>{APP_NAME}</div>
         <div className="st-note">Version {APP_VERSION} · built {BUILD_INFO.buildDate} · update channel: {channel}</div>
         <div className="st-note">Build: {BUILD_STAMP.branch} @ {BUILD_STAMP.commit}</div>
+        {profiler && <div className="st-note">Profiler component (ProfilerHost) {profiler}</div>}
         <div>A lightweight C# / .NET editor with Persian and RTL support, built for modest hardware.</div>
         <div className="st-title" style={{ marginTop: 8 }}>Open-source components</div>
         <div className="st-list" style={{ maxHeight: 220 }}>

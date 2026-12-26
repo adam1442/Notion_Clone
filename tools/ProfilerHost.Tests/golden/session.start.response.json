@@ -1,0 +1,10 @@
+{
+  "v": 1,
+  "id": 10,
+  "ok": true,
+  "result": {
+    "sessionId": "20260101-120000-a1b2c3",
+    "pid": 5150
+  },
+  "error": null
+}
