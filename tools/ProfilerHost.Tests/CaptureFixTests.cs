@@ -113,4 +113,23 @@ public class CaptureFixTests
         }
         finally { Recording.ConnectTimeout = before; }
     }
+
+    [Fact]
+    public async Task The_events_of_a_launched_app_are_read_from_before_it_runs()
+    {
+        await using var bench = new Bench();
+        var before = Recording.OpenTrace;
+        var states = new List<int>();
+        // The trace file is opened by the reader: that must happen before session.start goes on to announce anything.
+        Recording.OpenTrace = path => { states.Add(bench.States.Length); return before(path); };
+        try
+        {
+            var recording = await bench.Engine.StartAsync(bench.Launch(Fixtures.Dll("Startup")), default);
+            Assert.Equal([1], states); // only "starting" so far
+            var s = await recording.Completion.WaitAsync(TimeSpan.FromSeconds(60));
+            Assert.Equal("saved", s.State);
+            Assert.NotNull(s.RecordingStartedUtc);
+        }
+        finally { Recording.OpenTrace = before; }
+    }
 }
