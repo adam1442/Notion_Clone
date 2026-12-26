@@ -6,10 +6,15 @@ import { editorPath, friendlyName } from './names';
 
 /** Opens the method's file at its first line. Without a PDB it explains why, in plain words. Returns true when the editor was asked. */
 export async function goToSource(m: Method): Promise<boolean> {
-  if (m.file && m.line) {
-    const { EditorService } = await import('@/features/editor/service/EditorService');
-    await EditorService.openFile(editorPath(m.file), { line: m.line, column: 1 });
-    return true;
+  // Source Resolution Service: handles moved files, other drives, generated files, SourceLink paths, and finds user types without a PDB.
+  if ((m.file && m.line) || (m.isUserCode && m.typeName)) {
+    const nav = await import('../ide/navigate');
+    if (await nav.openSource({ file: m.file, line: m.line, type: m.isUserCode ? m.typeName : null, member: m.name })) return true;
+    if (m.file && m.line) {
+      const { EditorService } = await import('@/features/editor/service/EditorService');
+      await EditorService.openFile(editorPath(m.file), { line: m.line, column: 1 });
+      return true;
+    }
   }
   const why = m.isGenerated ? CPU.noSource.generated : `${CPU.noSource.text}${m.sourceHint ? ` ${m.sourceHint}` : ''}`;
   notify({ kind: 'info', title: CPU.noSource.title, message: why, timeoutMs: 6000 });

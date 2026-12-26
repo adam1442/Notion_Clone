@@ -1,3 +1,4 @@
+import type { InsightsParams, InsightsResult } from './insightsQueries';
 /**
  * Wire contract of docs/profiler/PROTOCOL.md (protocol version 1). The C# mirror is
  * tools/ProfilerHost.Core/Protocol. Both sides are tested against tools/ProfilerHost.Tests/golden/*.json.
@@ -227,6 +228,7 @@ export interface Requests {
   'analyze.start': { params: SessionRefParams; result: AnalyzeResult };
   query: { params: QueryParams; result: QueryResult };
   'symbols.resolve': { params: SymbolsParams; result: SymbolsResult };
+  'insights.list': { params: InsightsParams; result: InsightsResult };
   'snapshot.take': { params: SnapshotTakeParams; result: SnapshotResult };
   'snapshot.list': { params: HeapRef; result: SnapshotListResult };
   'snapshot.delete': { params: HeapParams; result: EmptyResult };

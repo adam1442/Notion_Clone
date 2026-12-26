@@ -16,6 +16,7 @@ import { STRINGS } from '../strings';
 import { UI } from '../strings.ui';
 import { InlineAlert, KpIcon, Segmented, Skeleton, type KpIconName } from '../ui/kit/kit';
 import { Illustration } from '../ui/kit/illustrations';
+import { ensureOverlayFeed } from '../ide/overlayFeed';
 import { runFix, useHostLog } from './fixActions';
 import MasterTimeline from './MasterTimeline';
 import { TargetPicker, useTargets } from './TargetPicker';
@@ -134,6 +135,7 @@ export default function ProfilerPanel() {
 
   useEffect(() => { profilerHost.setVisible(true); return () => profilerHost.setVisible(false); }, []);
   useEffect(() => { loadPrefs(root); }, [root]);
+  useEffect(() => { ensureOverlayFeed(); }, []);
   // Untrusted workspaces never start the host; otherwise it starts now (on demand) and idle-stops when this window is hidden.
   useEffect(() => {
     if (!trusted || enabled === false) return;

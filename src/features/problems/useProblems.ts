@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { useBuild } from '../build/buildStore';
 import { useDiagnostics } from '../lsp/stores/diagnosticsStore';
 import { problemsFiles, useDiagView } from '../diagnostics/view';
+import { useSetting } from '../settings/api';
 import { flattenExtraProblems, useExtraProblems } from './extra';
 import { countProblems, mergeProblems, type Problem } from './model';
 
@@ -17,5 +18,7 @@ export function useProblems(): Problem[] {
 
 export function useProblemCounts(): { errors: number; warnings: number; infos: number } {
   const list = useProblems();
-  return useMemo(() => countProblems(list), [list]);
+  // Profiler findings are advice: they only count in the status bar when the user opted in.
+  const withProfiler = useSetting<boolean>('profiler.problems.countInStatusBar') === true;
+  return useMemo(() => countProblems(withProfiler ? list : list.filter((p) => p.source !== 'profiler')), [list, withProfiler]);
 }

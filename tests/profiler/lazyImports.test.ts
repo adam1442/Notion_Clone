@@ -12,6 +12,7 @@ const ENTRY = path.join(SRC, 'features/profiler/register.ts');
 const ALLOWED = new Set([
   'features/profiler/register.ts', 'features/profiler/settings.ts', 'features/profiler/strings.ts', 'features/profiler/strings.ui.ts',
   'features/profiler/ide/actions.ts', 'features/profiler/ide/StatusWidget.tsx', 'features/profiler/ide/statusStore.ts',
+  'features/profiler/ide/overlayRegister.ts', 'features/profiler/ide/overlayStore.ts', 'features/profiler/ide/pathKey.ts', 'features/profiler/ide/RunBanner.tsx',
   'features/profiler/model/presets.ts', // type-only import in actions.ts; erased at build, listed for clarity
 ]);
 

@@ -7,6 +7,7 @@ import { UiIcon } from '@/ui/icons/UiIcon';
 import { dirname } from '@/platform/path';
 import { ConsoleView } from './ConsoleView';
 import { HotReloadChip } from '../hotreload/widget';
+import { ProfilerRunBanner } from '../profiler/ide/RunBanner';
 import { configById } from './configStore';
 import { getRunRing, isActiveStatus, RunService, useRuns, type RunSessionMeta } from './runService';
 import '../dotnet/tools.css';
@@ -92,6 +93,7 @@ export default function RunPanel() {
         )}
         <Input className="kc-filter" placeholder="Filter output" value={ui.filter} onChange={(e) => setUi({ filter: e.target.value })} aria-label="Filter output" />
       </div>
+      <ProfilerRunBanner />
       <ConsoleView
         source={getRunRing(active.id)}
         version={active.version}
