@@ -80,6 +80,17 @@ public class CaptureFixTests
         var onDisk = SessionStore.Open(bench.Dir, "ws", recording.SessionId);
         Assert.Equal("saved", onDisk.State);
         Assert.Equal([snapshot.SnapshotId], onDisk.SnapshotIds);
+        Assert.NotNull(onDisk.RecordingStartedUtc);
         gate.Enter("analysis").Dispose();
+    }
+
+    [Fact]
+    public void A_snapshot_marker_counts_from_the_start_of_the_trace()
+    {
+        var created = new DateTime(2026, 1, 1, 12, 0, 0, DateTimeKind.Utc);
+        var session = new SessionInfo { CreatedUtc = created.ToString("O"), RecordingStartedUtc = created.AddSeconds(8).ToString("O") };
+        Assert.Equal(2000, SnapshotService.AtMs(session, created.AddSeconds(10)));
+        Assert.Equal(10_000, SnapshotService.AtMs(session with { RecordingStartedUtc = null }, created.AddSeconds(10))); // older sessions
+        Assert.Null(SnapshotService.AtMs(null, created));
     }
 }

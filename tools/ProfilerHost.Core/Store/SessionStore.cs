@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 using ProfilerHost.Core.Analysis.Cpu;
 using ProfilerHost.Core.Protocol;
@@ -33,6 +34,9 @@ public sealed record SessionInfo
     public string SessionId { get; init; } = "";
     public int Schema { get; init; } = 1;
     public string CreatedUtc { get; init; } = "";
+    /// <summary>When the trace started; `atMs` of snapshots counts from here. Null in sessions of older versions.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? RecordingStartedUtc { get; init; }
     public string Title { get; init; } = "";
     /// <summary>recording | saved | analyzed | incomplete | failed</summary>
     public string State { get; init; } = "recording";

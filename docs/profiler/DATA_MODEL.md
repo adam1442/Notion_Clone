@@ -9,7 +9,7 @@ type TimeKind = 'wall' | 'cpu';           // v1 EventPipe sampling yields 'wall'
 type Range = { fromMs: number; toMs: number };
 
 type Session = {                        // BUILT (Store/SessionStore.cs; TS: host/protocol.ts)
-  sessionId: string; schema: 1; createdUtc: string; title: string;
+  sessionId: string; schema: 1; createdUtc: string; recordingStartedUtc?: string|null /* trace start; atMs counts from it (older: createdUtc) */; title: string;
   state: 'recording' | 'saved' | 'analyzed' | 'incomplete' | 'failed';
   mode: 'attach' | 'launch'; profile: 'quick'|'cpu'|'memory'|'startup'|'full';
   target: { pid: number; name: string; commandLine: string|null; exePath: string|null; arch: string|null;

@@ -44,6 +44,8 @@ export interface TargetInfo { pid: number; name: string; commandLine: string | n
 export type SessionState = 'recording' | 'saved' | 'analyzed' | 'incomplete' | 'failed';
 /** session.json. `null` = unknown, never 0. */
 export interface Session {
+  /** When the trace started; missing or null in sessions of older versions. */
+  recordingStartedUtc?: string | null;
   sessionId: string; schema: number; createdUtc: string; title: string; state: SessionState; mode: 'attach' | 'launch'; profile: CaptureProfileId;
   target: TargetInfo; settings: RecordingSettings; providers: string[]; durationMs: number; fileBytes: number;
   sampleCount: number | null; sampleIntervalMsMedian: number | null; lostEvents: number | null; partial: boolean; truncated: boolean;

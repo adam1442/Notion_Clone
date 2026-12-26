@@ -323,8 +323,9 @@ public sealed class SnapshotService(HeavyWorkGate gate, Func<string, object, Tas
         catch (Exception e) when (e is System.ComponentModel.Win32Exception or InvalidOperationException) { return false; }
     }
 
-    private static long? AtMs(SessionInfo? session, DateTime taken) =>
-        session is not null && DateTime.TryParse(session.CreatedUtc, null, System.Globalization.DateTimeStyles.RoundtripKind, out var start)
+    /// <summary>Position on the recording's timeline. Older sessions only know when they were created.</summary>
+    public static long? AtMs(SessionInfo? session, DateTime taken) =>
+        session is not null && DateTime.TryParse(session.RecordingStartedUtc ?? session.CreatedUtc, null, System.Globalization.DateTimeStyles.RoundtripKind, out var start)
             ? (long)Math.Max(0, (taken - start).TotalMilliseconds) : null;
 
     private void AddMarker(string sessionDir, SnapshotInfo info)

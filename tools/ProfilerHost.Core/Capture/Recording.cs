@@ -240,6 +240,7 @@ public sealed class Recording
     private async Task RunAsync(SessionStartParams p, long fileCapBytes)
     {
         _clock.Start();
+        SaveStartTime();
         string? limit = null;
         ErrorInfo? reason = null;
         var aborted = false;
@@ -420,6 +421,12 @@ public sealed class Recording
         try { await EmitStateAsync(_session.State, _session.Reason).ConfigureAwait(false); }
         catch (IOException e) { _log.Warn(e.Message); }
         _done.TrySetResult(_session);
+    }
+
+    private void SaveStartTime()
+    {
+        _session = _session with { RecordingStartedUtc = DateTime.UtcNow.ToString("O") };
+        SessionStore.Write(_dir, _session);
     }
 
     /// <summary>`SnapshotIds` belong to the snapshot service: what is on disk wins over our copy.</summary>
