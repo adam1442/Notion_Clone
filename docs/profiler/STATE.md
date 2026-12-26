@@ -411,3 +411,37 @@ Open: see HANDOFF-12.
 Final CI: run 51953573389 on 9ecfb47, all four jobs green; 14/14 Playground tests (7 planted, 6 fixed, 1 README check).
 Bundle (`report-size`): base 3 072 963 B gzip → 3 087 226 B (+14 263 B, ≈ +14 KB); raw +54 641 B.
 Re-run existing host tests in that CI (Linux): 2 M-object heap query peak 341 MB; dump of 515 k objects peak 189 MB.
+
+## Agent 13 — Hardening and packaging (branch `agent/profiler-13-hardening-packaging`)
+### Done
+* Packaging: both portable workflows publish the host, run `--selftest` and fail without it in the ZIP; `ProfilerHost.version`;
+  host targets net8.0.
+* Limits under stress: host watchdog, per-user recording lock, janitor, disk-full report, low-memory mode, start diagnosis,
+  heap text hidden by default, leak tests, CI budget table (`budgets.json`) on Linux and Windows, .NET 10 and 11 fixture legs.
+* Docs: user guide, troubleshooting, security, limitations, developing, architecture, Windows checklist.
+* Finishing pass: the .NET 11 GC-poll helper (`Thread.PollGC`) is folded into its caller (it showed as a hot spot of its
+  own and made the recursion test fail once: 59.85 % instead of ≥ 80 %); SPEC budget status; HANDOFF-13.
+
+### Deliverables against the task
+The original Agent 13 task text was **not available** to the finishing session. This list is derived from SPEC.md
+("Packaging, limits under stress, docs, Windows checklist"), HANDOFF-12 and the branch commits.
+
+| Criterion | State |
+|---|---|
+| Portable ZIP contains the host, build fails otherwise | ✅ run 51964877262 (`3a4ba01`); ZIP inspected: 35 host files, 9.2 MB, 3.5 MB zipped |
+| Release workflow with the same steps | ⏭ not run (running it publishes a release) |
+| Memory budgets measured and enforced | ✅ run 51964854279, all within product budget on Windows and Linux |
+| UI long tasks ≤ 50 ms | ❌ not measured (no browser) |
+| Stress / failure handling | ✅ host tests on Linux and Windows CI |
+| Docs | ✅ |
+| Windows checklist written | ✅ — executing it on a real desktop: ❌ nobody has |
+| CI green | ✅ run 51964854279, all six jobs |
+
+### Verified
+* Sandbox (Linux): host tests 327 passed, 21 skipped; fixture accuracy subset on .NET 11.0.0-rc.3: 42 passed, 6 skipped.
+* The intermittent 59.85 % failure itself was not reproduced locally. What was reproduced: 11–13 % of samples in `PollGC`
+  called from the loop around the recursion.
+
+### Open
+* HANDOFF-12 TODO 1–5 (Windows run through the IDE, screenshot review, Overview score vs `insights.list` health, copy pass /
+  `strings.fa.ts`, `codeNav.ts` → `resolveSource`, timeline bookmarks) were not done.

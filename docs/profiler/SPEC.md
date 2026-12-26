@@ -56,15 +56,15 @@ later); .NET Framework profiling; remote machines; telemetry or uploading anythi
 ## Weak-PC budgets (testable)
 | Budget | Limit | How to measure | Status |
 |---|---|---|---|
-| Host idle working set | ≤ 60 MB | RSS 5 s after `env.check` + `listProcesses` | 46 MB on Linux x64; Windows unmeasured |
-| Host during a 30 s recording | ≤ 250 MB | peak working set | Agent 02 |
-| Analysis of a 30 s trace | ≤ 400 MB | peak working set | Agents 03/04 |
-| Heap analysis, 2 M objects | ≤ 450 MB; larger → labelled partial result, never OOM | peak working set | Agent 05 |
+| Host idle working set | ≤ 60 MB | RSS 5 s after `env.check` + `listProcesses` | Windows CI 30 MB, Linux CI 41 MB. After an analysis it can stay above 60 MB until the idle stop (Agent 03: 81–87 MB) |
+| Host during a 30 s recording | ≤ 250 MB | peak working set | Windows CI 58 MB, Linux CI 87 MB |
+| Analysis of a 30 s trace | ≤ 400 MB | peak working set | Windows CI 128 MB, Linux CI 188 MB |
+| Heap analysis, 2 M objects | ≤ 450 MB; larger → labelled partial result, never OOM | peak working set | Windows CI 330 MB, Linux CI 342 MB (retention and dominators) |
 | In-process EventPipe buffer | 64 MB default | session configuration test | Agent 02 |
 | Recording | 30 s default, 300 s default cap, hard file-size cap 1 GB | unit tests | Agent 02 |
 | Chart series sent to the UI | ≤ 2 000 points | protocol test | Agent 04 |
 | Response line | ≤ 1 MB | protocol test | done |
-| UI long tasks | none > 50 ms | dev performance trace | Agents 07–09 |
+| UI long tasks | none > 50 ms | dev performance trace | **not measured** (needs a real browser/WebView2) |
 | Session disk quota | 2 048 MB default, oldest deleted first | unit test | Agent 02 |
 
 Also: the host starts on demand and stops when idle; never records and analyses at the same time; checks free RAM and
