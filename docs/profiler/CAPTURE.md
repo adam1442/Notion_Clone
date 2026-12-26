@@ -29,10 +29,10 @@ everything on the stacks, written when the session stops) and stacks.
 
 | Profile | Sample profiler | Runtime provider level | Runtime keywords |
 |---|---|---|---|
-| `quick` | yes | Informational | GC, Exception, Stack |
+| `quick` | yes | Informational | GC, Exception, Stack, Contention |
 | `cpu` | yes | Informational | quick + Loader, Jit, NGen, JittedMethodILToNativeMap, Contention, Threading |
 | `memory` | no | .NET 10+: Informational; older: **Verbose** | GC, Exception, Stack, GCHandle, Type; .NET 10+: AllocationSampling |
-| `startup` | yes | Verbose | GC, Exception, Stack, Loader, Jit, NGen, ILToNativeMap, AssemblyLoader, Compilation |
+| `startup` | yes | Verbose | GC, Exception, Stack, Contention, Loader, Jit, NGen, ILToNativeMap, AssemblyLoader, Compilation |
 | `full` | yes | Verbose | union of the above; .NET 9+: WaitHandle |
 
 Providers:

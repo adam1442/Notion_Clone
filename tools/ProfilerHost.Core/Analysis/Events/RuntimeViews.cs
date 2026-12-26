@@ -119,15 +119,17 @@ public sealed class RuntimeViews(CpuViews cpu, EventCache events, SymbolResolver
                 var sites = all.GroupBy(c => Site(q, c.Node)).OrderByDescending(g => g.Sum(c => c.DurationMs)).ToList();
                 info = new LockInfo(all.Count, R(all.Sum(c => c.DurationMs)), all.GroupBy(c => c.ThreadId)
                     .Select(g => new LockThread(g.Key, g.Count(), R(g.Sum(c => c.DurationMs)))).OrderByDescending(t => t.WaitMs).Take(100).ToList(), H.Capped);
-                rows = Page(sites, (g, i) =>
+                var measured = sites.Select(g =>
                 {
                     var first = g.First();
                     var method = Method(q, g.Key);
                     var (file, line) = Source(method, g.Key, first.Node, first.SiteIl);
                     var owner = g.Where(c => c.OwnerThreadId != 0).GroupBy(c => c.OwnerThreadId).MaxBy(o => o.Count())?.Key;
-                    return new LockRow(i + 1, g.Count(), R(g.Sum(c => c.DurationMs)), R(g.Max(c => c.DurationMs)), method, file, line, owner,
+                    return new LockRow(0, g.Count(), R(g.Sum(c => c.DurationMs)), R(g.Max(c => c.DurationMs)), method, file, line, owner,
                         g.Select(c => c.ThreadId).Distinct().Count());
                 });
+                var lockRows = measured.Concat(SampledLockWaits(q, from, to, ct)).ToList();
+                rows = Page(lockRows, (r, i) => r with { Id = i + 1 });
                 break;
             }
             case "threads.list":
@@ -494,6 +496,23 @@ public sealed class RuntimeViews(CpuViews cpu, EventCache events, SymbolResolver
         }
         return ([.. found.OrderBy(f => f.Item1.StartMs)], startup, watched.Select(i => meta[i].ThreadId).ToArray());
     }
+
+    /// <summary>
+    /// SemaphoreSlim, ReaderWriterLockSlim, Mutex, wait handles and others raise no contention event, so the freeze
+    /// detector finds them from stacks only. They are listed here too, marked as estimates, so both pages agree.
+    /// </summary>
+    private IEnumerable<LockRow> SampledLockWaits(QueryParams q, double from, double to, CancellationToken ct) =>
+        Freezes(q, FreezeDetector.DefaultThresholdMs, ct).Found
+            .Where(x => x.Freeze.Kind == "lock" && x.Freeze.LockWaitMs < x.Freeze.DurationMs / 2
+                && x.Freeze.StartMs + x.Freeze.DurationMs >= from && x.Freeze.StartMs <= to && Wanted(q, x.ThreadId))
+            .GroupBy(x => x.Freeze.CulpritMethod ?? x.Freeze.LeafMethod)
+            .Select(g =>
+            {
+                var method = Method(q, g.Key);
+                return new LockRow(0, g.Count(), R(g.Sum(x => x.Freeze.DurationMs)), R(g.Max(x => x.Freeze.DurationMs)), method,
+                    method?.File, method?.Line, null, g.Select(x => x.ThreadId).Distinct().Count(), Estimated: true);
+            })
+            .OrderByDescending(r => r.TotalWaitMs);
 
     // ---- GC
 

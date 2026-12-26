@@ -75,7 +75,7 @@ public static class TraceReader
             ct.ThrowIfCancellationRequested();
             Report("writing", null, true);
             using var process = Process.GetCurrentProcess();
-            events.Build(clock.Elapsed.TotalMilliseconds).Write(eventCache);
+            events.Build(clock.Elapsed.TotalMilliseconds, log.EventsLost == 0 ? log.SessionDuration.TotalMilliseconds : null).Write(eventCache);
             builder.Write(cache, log.SessionDuration.TotalMilliseconds, log.EventsLost, clock.Elapsed.TotalMilliseconds, process.PeakWorkingSet64);
 
             (StackRef Stack, int Il) Intern(TraceEvent e, CallStackIndex index)

@@ -167,6 +167,35 @@ public sealed class RuntimeUnitTests
     }
 
     [Fact]
+    public void Modal_dialogs_are_not_freezes_and_waits_without_events_are_locks()
+    {
+        static Frame F(string key) => new(1, key, false);
+        Assert.True(FreezeDetector.IsModalWait([F("MS.Win32.UnsafeNativeMethods.MessageBox")], false));
+        Assert.False(FreezeDetector.IsModalWait([new(2, "App.Main.Work", true), F("System.Windows.MessageBox.ShowCore")], false));
+        Assert.Equal("lock", FreezeDetector.Classify([F("System.Threading.WaitHandle.WaitOne")], false));
+        Assert.Equal("syncOverAsync", FreezeDetector.Classify([F("System.Threading.ManualResetEventSlim.Wait"), F("System.Threading.Tasks.Task.Wait")], false));
+    }
+
+    [Fact]
+    public void A_hole_in_the_samples_does_not_join_two_stretches_into_one_freeze()
+    {
+        var samples = Enumerable.Range(0, 60).Select(i => new FreezeSample(i * 10 + (i < 30 ? 0 : 20_000), i < 5 ? 0 : 1, false, false)).ToList();
+        var found = FreezeDetector.Detect(samples, n => Stacks[n], 10, [], [], true, 30_000).Freezes;
+        Assert.All(found, f => Assert.True(f.DurationMs < 1000));
+        var paused = FreezeDetector.Detect(samples, n => Stacks[n], 10, [new(300, 20_000)], [], true, 30_000).Freezes;
+        Assert.Contains(paused, f => f.DurationMs > 20_000);
+    }
+
+    [Fact]
+    public void A_contention_that_never_ends_is_counted_to_the_end_of_the_trace()
+    {
+        var builder = new EventsBuilder();
+        builder.Runtime(ClrEventIds.ContentionStart, 100, 7, _ => null, EventStack.None);
+        var wait = Assert.Single(builder.Build(0, 600).Contentions);
+        Assert.Equal((500.0, 7), (wait.DurationMs, wait.ThreadId));
+    }
+
+    [Fact]
     public void A_hang_that_lasts_until_the_end_is_ongoing()
     {
         var samples = Enumerable.Range(0, 30).Select(i => new FreezeSample(i * 10, i < 5 ? 0 : 1, false, false)).ToList();

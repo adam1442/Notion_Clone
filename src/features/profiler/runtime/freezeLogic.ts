@@ -42,7 +42,7 @@ export const FIX: Record<FreezeKind, FixAdvice> = {
   },
   unknown: {
     title: 'Check drawing and layout cost',
-    text: 'The time was spent outside your code (drawing, layout or native work). In WPF this is often a list with thousands of items. Turn on virtualization so only visible rows are created.',
+    text: 'The thread was outside managed code and the cause could not be identified: drawing, layout, a native call or a window being moved. In WPF this is often a list with thousands of items. Turn on virtualization so only visible rows are created.',
     before: '<ItemsControl ItemsSource="{Binding Items}">\n  <!-- creates every item, even the invisible ones -->\n</ItemsControl>',
     after: '<ListBox ItemsSource="{Binding Items}"\n         VirtualizingPanel.IsVirtualizing="True"\n         VirtualizingPanel.VirtualizationMode="Recycling" />',
   },

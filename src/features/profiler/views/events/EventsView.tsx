@@ -94,12 +94,13 @@ function Locks() {
   return (
     <div className="kp-scroll">
       <p className="kp-sub">{L.help} <ExplainPopover text={L.totalTip} /></p>
-      {info && <dl className="kp-stats"><Stat label={L.waits} value={spaced(info.contentions)} /><Stat label={L.total} value={formatMs(info.totalWaitMs)} hint={L.totalTip} /></dl>}
+      {q.data.rows.some((r) => r.estimated) && <InlineAlert tone="info">{L.estimatedHelp}</InlineAlert>}
+      {info && info.contentions > 0 && <dl className="kp-stats"><Stat label={L.waits} value={spaced(info.contentions)} /><Stat label={L.total} value={formatMs(info.totalWaitMs)} hint={L.totalTip} /></dl>}
       <SectionCard title={L.site}>
         <table className="kp-simple-table"><caption className="kp-sr">{L.aria}</caption>
           <thead><tr><th scope="col">{L.site}</th><th scope="col" className="kp-num">{L.waits}</th><th scope="col" className="kp-num" title={L.totalTip}>{L.total}</th><th scope="col" className="kp-num">{L.max}</th><th scope="col" className="kp-num">{L.threads}</th></tr></thead>
           <tbody>{q.data.rows.map((r) => (
-            <tr key={r.id}><td dir="auto">{r.method ? <button type="button" className="kp-link" onClick={() => void goToSource({ ...r.method!, file: r.file ?? r.method!.file, line: r.line ?? r.method!.line })} title={L.goto}>{where(r.method, r.file, r.line)}</button> : <span className="kp-muted">{L.unknownSite}</span>}</td>
+            <tr key={r.id}><td dir="auto">{r.method ? <button type="button" className="kp-link" onClick={() => void goToSource({ ...r.method!, file: r.file ?? r.method!.file, line: r.line ?? r.method!.line })} title={L.goto}>{where(r.method, r.file, r.line)}</button> : <span className="kp-muted">{L.unknownSite}</span>}{r.estimated && <> <Badge kind="suspected">{L.estimated}</Badge></>}</td>
               <td className="kp-num">{spaced(r.contentions)}</td><td className="kp-num">{formatMs(r.totalWaitMs)}</td><td className="kp-num">{formatMs(r.maxWaitMs)}</td><td className="kp-num">{r.threads}</td></tr>
           ))}</tbody></table>
       </SectionCard>

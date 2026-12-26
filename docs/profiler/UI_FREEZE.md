@@ -56,3 +56,10 @@ actually on top. `stack` = the most frequent stack (leaf first, ≤ 20).
 * Many short operations with a return to the loop between them are not a freeze, even if the app feels sluggish.
 * A modal dialog opened inside a handler pumps messages, so it is correctly not a freeze.
 * Render-thread and layout cost outside managed code on the UI thread shows as `unknown`.
+
+## Modal loops, sample gaps and waits without events
+
+- Message boxes, file dialogs, drag-and-drop and `Window.DragMove` run their own message loop and are not reported.
+- A gap of more than 1 s between samples that a GC pause does not explain ends the stretch: missing data is not a freeze.
+- Waits that raise no contention event appear in **Lock waits** as *Estimated* rows.
+- Limit: dragging a window by its title bar stays in native code and can still be reported as `unknown`.

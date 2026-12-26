@@ -22,7 +22,7 @@ public sealed record ExceptionRow(int Id, double TimeMs, int ThreadId, string Ty
 public sealed record ExceptionInfo(long Total, int Listed, int Groups, bool FirstChance, bool Capped);
 
 public sealed record LockRow(
-    int Id, long Contentions, double TotalWaitMs, double MaxWaitMs, MethodDto? Method, string? File, int? Line, int? OwnerThreadId, int Threads);
+    int Id, long Contentions, double TotalWaitMs, double MaxWaitMs, MethodDto? Method, string? File, int? Line, int? OwnerThreadId, int Threads, bool Estimated = false);
 public sealed record LockThread(int ThreadId, long Contentions, double WaitMs);
 public sealed record LockInfo(long Contentions, double TotalWaitMs, IReadOnlyList<LockThread> Threads, bool Capped);
 

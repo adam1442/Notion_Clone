@@ -131,7 +131,7 @@ export interface AllocInfo { source: 'allocationSampled' | 'allocationTick' | 'n
 export interface ExceptionGroupRow { id: number; typeName: string; message: string; count: number; firstMs: number; lastMs: number; topMethod: Method | null; file: string | null; line: number | null }
 export interface ExceptionRow { id: number; timeMs: number; threadId: number; typeName: string; message: string; method: Method | null; file: string | null; line: number | null }
 export interface ExceptionInfo { total: number; listed: number; groups: number; firstChance: boolean; capped: boolean }
-export interface LockRow { id: number; contentions: number; totalWaitMs: number; maxWaitMs: number; method: Method | null; file: string | null; line: number | null; ownerThreadId: number | null; threads: number }
+export interface LockRow { id: number; contentions: number; totalWaitMs: number; maxWaitMs: number; method: Method | null; file: string | null; line: number | null; ownerThreadId: number | null; threads: number; estimated: boolean }
 export interface LockInfo { contentions: number; totalWaitMs: number; threads: { threadId: number; contentions: number; waitMs: number }[]; capped: boolean }
 export interface ThreadListRow { threadId: number; name: string | null; role: string; isUi: boolean; isThreadPool: boolean; startMs: number; endMs: number; samples: number; runningPercent: number; waitingPercent: number; nativePercent: number; lockWaitMs: number; exceptions: number }
 export interface Starvation { suspected: boolean; starvationAdjustments: number; blockingAdjustments: number; maxWorkerThreads: number | null; maxQueueLength: number | null; firstMs: number | null; reason: string }
@@ -289,7 +289,7 @@ export const PROTOCOL_KEYS = {
   exceptionGroupRow: keys<ExceptionGroupRow>()({ id: 1, typeName: 1, message: 1, count: 1, firstMs: 1, lastMs: 1, topMethod: 1, file: 1, line: 1 }),
   exceptionRow: keys<ExceptionRow>()({ id: 1, timeMs: 1, threadId: 1, typeName: 1, message: 1, method: 1, file: 1, line: 1 }),
   exceptionInfo: keys<ExceptionInfo>()({ total: 1, listed: 1, groups: 1, firstChance: 1, capped: 1 }),
-  lockRow: keys<LockRow>()({ id: 1, contentions: 1, totalWaitMs: 1, maxWaitMs: 1, method: 1, file: 1, line: 1, ownerThreadId: 1, threads: 1 }),
+  lockRow: keys<LockRow>()({ id: 1, contentions: 1, totalWaitMs: 1, maxWaitMs: 1, method: 1, file: 1, line: 1, ownerThreadId: 1, threads: 1, estimated: 1 }),
   lockInfo: keys<LockInfo>()({ contentions: 1, totalWaitMs: 1, threads: 1, capped: 1 }),
   threadListRow: keys<ThreadListRow>()({ threadId: 1, name: 1, role: 1, isUi: 1, isThreadPool: 1, startMs: 1, endMs: 1, samples: 1, runningPercent: 1, waitingPercent: 1, nativePercent: 1, lockWaitMs: 1, exceptions: 1 }),
   poolInfo: keys<PoolInfo>()({ starvation: 1, threads: 1 }),

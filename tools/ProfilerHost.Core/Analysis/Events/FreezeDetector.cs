@@ -39,6 +39,30 @@ public static class FreezeDetector
             || !running && leafFirst[0].Key.EndsWith("RunMessageLoop", StringComparison.Ordinal));
     }
 
+    /// <summary>A sample gap longer than this (and not explained by a GC pause) is missing data, not one long freeze.</summary>
+    public const double MaxGapMs = 1000;
+
+    private static readonly string[] ModalCalls =
+    [
+        ".UnsafeNativeMethods.MessageBox", ".MessageBoxW", ".MessageBox.ShowCore", ".IFileDialog.Show", ".IFileOpenDialog.Show",
+        ".IFileSaveDialog.Show", ".GetOpenFileName", ".GetSaveFileName", ".CommonItemDialog.RunDialog", ".FileDialog.RunDialog",
+        ".OleDoDragDrop", ".Window.DragMove",
+    ];
+
+    /// <summary>
+    /// A message box, file dialog or drag operation runs its own native message loop: the thread is outside managed code
+    /// for as long as the user keeps it open, but the window still answers. Only framework frames above the first user
+    /// frame count, so work that user code does inside such a loop is still reported.
+    /// </summary>
+    public static bool IsModalWait(IReadOnlyList<Frame> leafFirst, bool running)
+    {
+        if (running) return false;
+        for (var i = 0; i < Math.Min(4, leafFirst.Count) && !leafFirst[i].IsUser; i++)
+            foreach (var call in ModalCalls)
+                if (leafFirst[i].Key.EndsWith(call, StringComparison.Ordinal)) return true;
+        return false;
+    }
+
     private static readonly (string Kind, string[] Patterns)[] Rules =
     [
         ("sleep", ["System.Threading.Thread.Sleep"]),
@@ -46,10 +70,12 @@ public static class FreezeDetector
             "System.Threading.Tasks.Task`1.get_Result", "System.Threading.Tasks.Task<", "System.Runtime.CompilerServices.TaskAwaiter"]),
         ("lock", ["System.Threading.Monitor.Enter", "System.Threading.Monitor.ReliableEnter", "System.Threading.Monitor.TryEnter",
             "System.Threading.Lock.Enter", "System.Threading.Lock.TryEnter", "System.Threading.SemaphoreSlim.Wait",
-            "System.Threading.ReaderWriterLockSlim.", "System.Threading.Mutex."]),
+            "System.Threading.ReaderWriterLockSlim.", "System.Threading.Mutex.", "System.Threading.Monitor.Wait",
+            "System.Threading.Monitor.ObjWait", "System.Threading.WaitHandle.Wait", "System.Threading.ManualResetEventSlim.Wait",
+            "System.Threading.CountdownEvent.Wait", "System.Threading.Barrier.SignalAndWait", "System.Threading.Thread.Join"]),
         ("syncIo", ["System.IO.RandomAccess.", "System.IO.File.Read", "System.IO.File.Write", "System.IO.File.Open", "System.IO.File.Append",
             "System.IO.File.Copy", "System.IO.FileStream.", "System.IO.Strategies.", "System.IO.StreamReader.Read", "System.IO.StreamWriter.",
-            "System.IO.Directory.", "System.Net.Sockets.Socket.Receive", "System.Net.Sockets.Socket.Send", "System.Net.Sockets.Socket.Connect",
+            "System.IO.Directory.", "System.Diagnostics.Process.WaitForExit", "System.Net.Sockets.Socket.Receive", "System.Net.Sockets.Socket.Send", "System.Net.Sockets.Socket.Connect",
             "System.Net.Sockets.NetworkStream.Read", "System.Net.Http.HttpClient.Send", "System.Net.Dns.GetHost", "Microsoft.Data.SqlClient.", "System.Data.SqlClient."]),
     ];
 
@@ -79,16 +105,18 @@ public static class FreezeDetector
         bool Idle(FreezeSample s)
         {
             if (!isUi) return s.Idle;
-            if (!idleCache.TryGetValue((s.Node, s.Running), out var idle)) idleCache[(s.Node, s.Running)] = idle = IsPumpIdle(frames(s.Node), s.Running);
+            if (!idleCache.TryGetValue((s.Node, s.Running), out var idle)) idleCache[(s.Node, s.Running)] = idle = IsPumpIdle(frames(s.Node), s.Running) || IsModalWait(frames(s.Node), s.Running);
             return idle;
         }
+
+        bool IsHole(double a, double b) => b - a > Math.Max(MaxGapMs, 20 * intervalMs) && Overlap(gcPauses, a, b) < (b - a) / 2;
 
         var i = 0;
         while (i < samples.Count)
         {
             if (Idle(samples[i])) { i++; continue; }
             var j = i;
-            while (j + 1 < samples.Count && !Idle(samples[j + 1])) j++;
+            while (j + 1 < samples.Count && !Idle(samples[j + 1]) && !IsHole(samples[j].TMs, samples[j + 1].TMs)) j++;
             var from = Math.Max(0, samples[i].TMs - intervalMs / 2);
             var to = samples[j].TMs + intervalMs / 2;
             var duration = to - from;

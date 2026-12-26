@@ -25,7 +25,8 @@
       "file": null,
       "line": null,
       "ownerThreadId": 1,
-      "threads": 1
+      "threads": 1,
+      "estimated": false
     }
   ],
   "series": null,

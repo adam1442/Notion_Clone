@@ -70,7 +70,9 @@ public static class CaptureProfiles
         // .NET 10+ has randomized allocation sampling (Informational); older runtimes only have AllocationTick (GC keyword, Verbose).
         var newAllocations = options.RuntimeMajor >= 10;
         var waitHandle = options.RuntimeMajor >= 9 ? RuntimeKeywords.WaitHandle : 0;
-        const long Basic = RuntimeKeywords.GC | RuntimeKeywords.Exception | RuntimeKeywords.Stack;
+        const long Basic = RuntimeKeywords.GC | RuntimeKeywords.Exception | RuntimeKeywords.Stack
+            // Cheap, and without it the Lock waits page stays empty while freezes report a lock.
+            | RuntimeKeywords.Contention;
         const long Symbols = RuntimeKeywords.Loader | RuntimeKeywords.Jit | RuntimeKeywords.NGen | RuntimeKeywords.JittedMethodILToNativeMap;
         const long Waits = RuntimeKeywords.Contention | RuntimeKeywords.Threading;
         var survival = options.GcSurvival ? RuntimeKeywords.GCHeapSurvivalAndMovement : 0;
