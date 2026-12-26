@@ -92,6 +92,7 @@ function Problems({ path }: { path: string | null }) {
   const csproj = useSession(path, (s) => s.buildCsproj);
   const status = useSession(path, (s) => s.status);
   const action = useSession(path, (s) => s.action);
+  const paused = useSession(path, (s) => s.paused);
   const showError = error && status !== 'ok';
   if (!showError && !warnings.length && !notice && !action) return null;
   const go = (line?: number, col?: number): void => {
@@ -132,6 +133,7 @@ function Problems({ path }: { path: string | null }) {
       {(notice || csproj) && (
         <div className="xp-item" data-k="warn" style={{ cursor: 'default' }}>
           <span className="msg">{notice}</span>
+          {paused && path && <button className="btn" onClick={() => sessionManager.refresh(path, 'manual')}>Retry</button>}
           {csproj && path && action?.kind !== 'build' && <button className="btn" onClick={() => void sessionManager.buildThenPreview(path)}>Build then preview</button>}
         </div>
       )}

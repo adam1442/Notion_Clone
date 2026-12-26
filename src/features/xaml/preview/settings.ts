@@ -12,6 +12,7 @@ export const PREVIEW_DEFINITIONS: SettingDefinition[] = [
   d('xaml.preview.enabled', 'boolean', true, 'Enable XAML preview', 'General', { description: 'Renders the active XAML file with the companion host (XamlPreviewHost.exe, WPF). The host only runs while a preview is visible.' }),
   d('xaml.preview.hostPath', 'path', '', 'Host executable', 'General', { description: 'Empty = <app folder>\\tools\\xaml-preview\\XamlPreviewHost.exe. Needs the .NET 8+ Desktop Runtime.' }),
   d('xaml.preview.autoOpen', 'boolean', false, 'Open the preview when a XAML file is opened', 'General'),
+  d('xaml.preview.timeoutSeconds', 'number', 20, 'Render timeout', 'General', { min: 5, max: 120, step: 5, unit: 's', description: 'How long one render may take. The first render after the host starts always gets at least 60 s.' }),
   d('xaml.preview.idleStopMinutes', 'number', 5, 'Stop the host after N minutes without a visible preview', 'General', { min: 1, max: 120, step: 1, unit: 'min' }),
   d('xaml.preview.refresh', 'enum', 'onSave', 'Refresh mode', 'Refresh', { enum: ['onSave', 'onTypeDebounced', 'manual'], enumLabels: { onSave: 'On save', onTypeDebounced: 'While typing (debounced)', manual: 'Manual' }, description: 'Typing mode is treated as “On save” in Power Save Mode and for large files.' }),
   d('xaml.preview.debounceMs', 'number', 800, 'Typing debounce', 'Refresh', { min: 200, max: 5000, step: 100, unit: 'ms', visibleWhen: (g) => g('xaml.preview.refresh') === 'onTypeDebounced' }),
@@ -40,6 +41,7 @@ export const pvHostPath = (): string => read('xaml.preview.hostPath', '').trim()
 export const pvRefresh = (): RefreshMode => read<RefreshMode>('xaml.preview.refresh', 'onSave');
 export const pvDebounce = (): number => read('xaml.preview.debounceMs', 800);
 export const pvIdleMinutes = (): number => read('xaml.preview.idleStopMinutes', 5);
+export const pvTimeoutSeconds = (): number => Math.min(120, Math.max(5, Number(read('xaml.preview.timeoutSeconds', 20)) || 20));
 export const pvAutoOpen = (): boolean => read('xaml.preview.autoOpen', false);
 export const pvLoadAssemblies = (): boolean => read('xaml.preview.loadAssemblies', false);
 export const pvPromotion = (): boolean => read('xaml.preview.designPromotion', true);

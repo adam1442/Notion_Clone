@@ -14441,6 +14441,23 @@
       "description": "Typing mode is treated as “On save” in Power Save Mode and for large files."
     },
     {
+      "key": "xaml.preview.timeoutSeconds",
+      "type": "number",
+      "default": 20,
+      "title": "Render timeout",
+      "category": [
+        "Editor",
+        "XAML Preview"
+      ],
+      "scope": "app",
+      "group": "General",
+      "min": 5,
+      "max": 120,
+      "step": 5,
+      "unit": "s",
+      "description": "How long one render may take. The first render after the host starts always gets at least 60 s."
+    },
+    {
       "key": "xaml.project.bindingDiagnostics",
       "type": "enum",
       "default": "hint",

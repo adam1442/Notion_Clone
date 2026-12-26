@@ -5,11 +5,13 @@ import { join } from '@/platform/path';
 import { patchHost, usePreviewHost } from './hostStore';
 import { runtimeHelp, runtimeMessage, wpfMajorOfHello } from './runtimeCheck';
 import { CANCELLED, MIN_PROTOCOL_VERSION, PROTOCOL_VERSION, type DiagnosticsResult, type HelloInfo, type HitTestResult, type ListFontsResult, type RenderRequest, type RenderResult } from './protocol';
-import { pvEnabled, pvHostPath, pvIdleMinutes } from './settings';
+import { pvEnabled, pvHostPath, pvIdleMinutes, pvTimeoutSeconds } from './settings';
 import { spawnTransport, type HostTransport } from './transport';
 
 const log = createLogger('xaml.preview');
-const HELLO_TIMEOUT_MS = 20_000;
+export const HELLO_TIMEOUT_MS = 40_000;
+/** The first render of a host process (JIT, WPF themes, fonts) is very slow on weak PCs. */
+export const COLD_RENDER_TIMEOUT_MS = 60_000;
 const MAX_RETRIES = 3;
 const STDERR_KEEP = 4096;
 
@@ -58,6 +60,8 @@ export class PreviewHostClient {
   private hello: HelloInfo | null = null;
   private stderr = '';
   private stopping = false;
+  /** This process has answered a render (later renders get the normal timeout). */
+  private warm = false;
   private visible = false;
   private idleTimer: ReturnType<typeof setTimeout> | null = null;
   private retryTimer: ReturnType<typeof setTimeout> | null = null;
@@ -65,7 +69,7 @@ export class PreviewHostClient {
   private readonly sessions = new Set<string>();
   private pumping = false;
   private consecutiveFailures = 0;
-  private readonly restartedCbs = new Set<() => void>();
+  private readonly restartedCbs = new Set<(byUser?: boolean) => void>();
   private factory: (() => Promise<HostTransport>) | null = null;
 
   constructor(factory?: () => Promise<HostTransport>) {
@@ -78,7 +82,7 @@ export class PreviewHostClient {
   }
 
   /** Fired after an automatic restart finished (the controller re-renders). */
-  onRestarted(cb: () => void): () => void {
+  onRestarted(cb: (byUser?: boolean) => void): () => void {
     this.restartedCbs.add(cb);
     return () => void this.restartedCbs.delete(cb);
   }
@@ -134,6 +138,7 @@ export class PreviewHostClient {
       throw new PreviewError('start', msg);
     }
     this.t = transport;
+    this.warm = false;
     this.stderr = '';
     transport.onMessage((j) => this.onMessage(j));
     transport.onStderr((s) => {
@@ -278,11 +283,12 @@ export class PreviewHostClient {
   private async renderNow(req: RenderRequest): Promise<RenderResult> {
     try {
       await this.ensureStarted();
-      const timeoutMs = (req.options?.timeoutMs ?? 10_000) + 5_000;
-      const { sessionId, priority, ...v1 } = req;
-      void sessionId;
-      void priority;
-      const r = await this.request<RenderResult>({ type: 'render', ...(this.v2 ? req : v1) }, timeoutMs);
+      const normal = pvTimeoutSeconds() * 1000;
+      const timeoutMs = req.options?.timeoutMs ?? (this.warm ? normal : Math.max(COLD_RENDER_TIMEOUT_MS, normal));
+      const { sessionId, priority, ...v1 } = { ...req, options: { ...req.options, timeoutMs } };
+      // The host runs its own watchdog with `timeoutMs`; the extra 5 s lets its answer arrive first.
+      const r = await this.request<RenderResult>({ type: 'render', ...(this.v2 ? { ...v1, sessionId, priority } : v1) }, timeoutMs + 5_000);
+      if (!r.cancelled) this.warm = true;
       this.consecutiveFailures = 0;
       patchHost({ renders: usePreviewHost.getState().renders + 1, lastMs: r.elapsedMs, retries: 0 });
       if (r.restart) {
@@ -295,8 +301,9 @@ export class PreviewHostClient {
       return r;
     } catch (e) {
       const err = e instanceof Error ? e : new Error(String(e));
+      const timedOut = /timed out/i.test(err.message) || (err instanceof PreviewError && err.kind === 'timeout');
       if (/timed out/i.test(err.message)) void this.kill('timeout'); // stuck host: next render starts a fresh one
-      return { ok: false, offline: true, error: { kind: 'offline', message: err.message } };
+      return { ok: false, offline: true, error: { kind: timedOut ? 'timeout' : 'offline', message: err.message } };
     }
   }
 
@@ -394,7 +401,7 @@ export class PreviewHostClient {
     this.consecutiveFailures = 0;
     try {
       await this.ensureStarted();
-      this.restartedCbs.forEach((cb) => cb());
+      this.restartedCbs.forEach((cb) => cb(true));
     } catch { /* state/message already published */ }
   }
 

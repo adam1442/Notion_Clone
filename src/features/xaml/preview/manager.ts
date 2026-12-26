@@ -28,6 +28,9 @@ export type Role = 'split' | 'tool';
 export type RefreshReason = 'manual' | 'save' | 'type' | 'open' | 'dependency' | 'restart' | 'settings';
 export type RefreshMode = 'onSave' | 'onTypeDebounced' | 'manual';
 export const OWNER = 'xaml-preview';
+/** Timeouts in a row after which a session is no longer re-rendered automatically. */
+export const MAX_TIMEOUTS = 2;
+export const PAUSED_NOTICE = 'Rendering timed out twice in a row, so automatic re-rendering is paused. Press Retry, or raise “Render timeout” in Settings ▸ Editor ▸ XAML Preview.';
 export const isXamlPath = (p: string | null | undefined): p is string => !!p && /\.xaml$/i.test(p);
 export const hostSessionId = (key: string): string => `kk:${key}`;
 
@@ -61,7 +64,7 @@ export interface HostPort {
   hitTest(x: number, y: number, sessionId?: string): Promise<HitTestResult | null>;
   closeSession(id: string): Promise<boolean>;
   cancel(t: { targetId?: number; sessionId?: string }): Promise<boolean>;
-  onRestarted(cb: () => void): Unsub;
+  onRestarted(cb: (byUser?: boolean) => void): Unsub;
   setVisible(v: boolean): void;
   hasCapability(c: string): boolean;
 }
@@ -102,6 +105,8 @@ interface Meta {
   reason: RefreshReason;
   renderedVersion: number | undefined;
   userTouched: boolean;
+  /** Render timeouts in a row. */
+  timeouts: number;
   ready: Promise<void>;
 }
 
@@ -194,7 +199,7 @@ export class SessionManager {
     const saved = this.prefs.isLoaded ? this.prefs.getView(path, defaults) : null;
     putSession(newSession(path, saved ?? defaults), this.reg);
     const created: Meta = {
-      key, path, refs: { split: 0, tool: 0 }, deps: new Set(), sources: new Set(), lastBuilt: null, typeTimer: null, dirty: false, reason: 'open', renderedVersion: undefined, userTouched: false,
+      key, path, refs: { split: 0, tool: 0 }, deps: new Set(), sources: new Set(), lastBuilt: null, typeTimer: null, dirty: false, reason: 'open', renderedVersion: undefined, userTouched: false, timeouts: 0,
       ready: Promise.resolve(),
     };
     created.ready = this.prefs.load(this.env.workspaceRoot()).then(() => {
@@ -231,7 +236,7 @@ export class SessionManager {
     this.globalOffs = [
       d.onActive(() => this.onActive()),
       d.onContent((p) => this.onContent(p)),
-      this.env.host.onRestarted(() => this.onRestart()),
+      this.env.host.onRestarted((byUser) => this.onRestart(byUser)),
       ...(this.env.onBuilt ? [this.env.onBuilt(() => this.onBuilt())] : []),
       d.onStructureHover((h) => this.onStructureHover(h)),
       d.watchCaret((p, l, c) => this.caretSync(p, l, c)),
@@ -339,6 +344,8 @@ export class SessionManager {
     if (!m) return;
     if (reason !== 'type') this.clearTypeTimer(m);
     m.reason = reason;
+    if (reason === 'manual') m.timeouts = 0;
+    else if (m.timeouts >= MAX_TIMEOUTS) return this.showPaused(key);
     if (!this.visible(m)) {
       m.dirty = true;
       patchSession(key, { stale: true }, this.reg);
@@ -348,8 +355,13 @@ export class SessionManager {
       patchSession(key, { status: 'offline', stale: true, notice: 'XAML preview is disabled in Settings ▸ Editor ▸ XAML Preview.' }, this.reg);
       return;
     }
-    patchSession(key, { status: 'rendering', notice: null }, this.reg);
+    patchSession(key, { status: 'rendering', notice: null, paused: false }, this.reg);
     this.scheduler.request(key, this.prio(key));
+  }
+
+  private showPaused(key: string): void {
+    const s = getSession(key, this.reg);
+    if (s) patchSession(key, { paused: true, stale: true, notice: PAUSED_NOTICE, ...(s.status === 'rendering' || s.status === 'idle' ? { status: 'offline' } : {}) }, this.reg);
   }
 
   refresh(path: string, reason: RefreshReason = 'manual'): void {
@@ -402,8 +414,9 @@ export class SessionManager {
     }
   }
 
-  private onRestart(): void {
+  private onRestart(byUser?: boolean): void {
     for (const m of this.meta.values()) {
+      if (byUser) m.timeouts = 0;
       if (this.visible(m)) this.request(m.key, 'restart');
       else m.dirty = true;
     }
@@ -416,6 +429,8 @@ export class SessionManager {
     if (!m) return;
     await m.ready;
     if (token.cancelled || !this.meta.has(key)) return;
+    // A replay queued while the render that just timed out was in flight.
+    if (m.timeouts >= MAX_TIMEOUTS) return this.showPaused(key);
     const path = m.path;
     const text = this.env.docs.getText(path);
     const s = getSession(key, this.reg);
@@ -452,6 +467,8 @@ export class SessionManager {
       ...(s.flow !== 'default' ? { flowDirection: s.flow } : {}), ...(s.culture ? { language: s.culture } : {}), ...(s.theme !== 'default' ? { theme: s.theme } : {}),
     };
     const res = await this.env.host.render(req);
+    // Counted even when the result is obsolete: a newer request does not make the timeout less real.
+    if (!res.cancelled) m.timeouts = res.error?.kind === 'timeout' ? m.timeouts + 1 : 0;
     if (res.cancelled || token.cancelled || !this.meta.has(key)) return;
     if (!res.offline) {
       m.sources = new Set((res.sourceFiles ?? []).map((f) => this.env.depKey(f)));
@@ -459,6 +476,7 @@ export class SessionManager {
       patchSession(key, { action, ...(action?.kind === 'build' && built.csproj ? { buildCsproj: built.csproj } : {}) }, this.reg);
     }
     await this.apply(key, m, res, built, shift, isolateNote, token);
+    if (m.timeouts >= MAX_TIMEOUTS && this.meta.has(key)) this.showPaused(key);
   }
 
   private async apply(key: string, m: Meta, res: RenderResult, built: BuiltRequest, shift: IsolateShift | null, isolateNote: string | null, token: JobToken): Promise<void> {
