@@ -120,6 +120,8 @@ interface Meta {
   last: LastRender | null;
   /** A manual refresh, finished build or host restart is waiting: render even an identical request. */
   force: boolean;
+  /** A render was sent, so the host holds (or is building) a visual tree for this session. */
+  hosted: boolean;
   userTouched: boolean;
   /** Render timeouts in a row. */
   timeouts: number;
@@ -175,6 +177,8 @@ export class SessionManager {
   readonly scheduler: RenderScheduler;
   private readonly meta = new Map<string, Meta>();
   private total = 0;
+  /** The one hidden session whose tree the host may keep (quick tab switching); older ones are closed. */
+  private parked: string | null = null;
   private globalOffs: Unsub[] = [];
   private lifeOffs: Unsub[] = [];
   private suppressCaretUntil = 0;
@@ -215,7 +219,7 @@ export class SessionManager {
     const saved = this.prefs.isLoaded ? this.prefs.getView(path, defaults) : null;
     putSession(newSession(path, saved ?? defaults), this.reg);
     const created: Meta = {
-      key, path, refs: { split: 0, tool: 0 }, deps: new Set(), sources: new Set(), lastBuilt: null, typeTimer: null, dirty: false, reason: 'open', renderedVersion: undefined, shown: null, remapped: null, last: null, force: false, userTouched: false, timeouts: 0,
+      key, path, refs: { split: 0, tool: 0 }, deps: new Set(), sources: new Set(), lastBuilt: null, typeTimer: null, dirty: false, reason: 'open', renderedVersion: undefined, shown: null, remapped: null, last: null, force: false, hosted: false, userTouched: false, timeouts: 0,
       ready: Promise.resolve(),
     };
     created.ready = this.prefs.load(this.env.workspaceRoot()).then(() => {
@@ -273,6 +277,7 @@ export class SessionManager {
     const m = this.meta.get(key);
     const s = getSession(key, this.reg);
     if (!m || !s) return;
+    if (this.parked === key) this.parked = null;
     const img = this.images.setVisible(key, true);
     patchSession(key, { suspended: false, ...(img ? { image: img, imageLive: true } : {}) }, this.reg);
     const version = this.env.docs.version(m.path);
@@ -294,6 +299,17 @@ export class SessionManager {
     const s = getSession(key, this.reg);
     patchSession(key, { suspended: true, image: null, imageLive: false, hoverUid: null, outlineUid: null, status: s?.error ? 'error' : s?.status === 'rendering' ? 'idle' : (s?.status ?? 'idle') }, this.reg);
     this.env.docs.publishMarkers(m.path, null);
+    if (m.hosted) this.park(key);
+  }
+
+  /** The newest hidden tree stays; the one before it is freed. A later click uses the editor's own hit test. */
+  private park(key: string): void {
+    const old = this.parked;
+    this.parked = key;
+    if (!old || old === key) return;
+    const m = this.meta.get(old);
+    if (m) m.hosted = false;
+    void this.env.host.closeSession(hostSessionId(old));
   }
 
   private clearTypeTimer(m: Meta): void {
@@ -309,6 +325,7 @@ export class SessionManager {
     this.clearTypeTimer(m);
     this.scheduler.cancel(key);
     this.images.drop(key);
+    if (this.parked === key) this.parked = null;
     this.env.docs.publishMarkers(m.path, null);
     removeSession(key, this.reg);
     this.meta.delete(key);
@@ -335,6 +352,8 @@ export class SessionManager {
     m.path = newPath;
     m.renderedVersion = undefined;
     m.last = null;
+    m.hosted = false;
+    if (this.parked === a) this.parked = null;
     this.meta.set(b, m);
     moveSession(a, b, newPath, this.reg);
     this.images.move(a, b);
@@ -445,6 +464,8 @@ export class SessionManager {
   private onRestart(byUser?: boolean): void {
     for (const m of this.meta.values()) {
       if (byUser) m.timeouts = 0;
+      m.hosted = false; // the new process holds no trees
+      if (this.parked === m.key) this.parked = null;
       this.autoRequest(m, 'restart');
     }
   }
@@ -501,6 +522,7 @@ export class SessionManager {
     patchSession(key, { buildCsproj: built.needsBuild ? (built.csproj ?? null) : null }, this.reg);
     const forced = m.force;
     m.force = false;
+    m.hosted = true;
     const res = await this.env.host.render(req);
     // Counted even when the result is obsolete: a newer request does not make the timeout less real.
     if (!res.cancelled) m.timeouts = res.error?.kind === 'timeout' ? m.timeouts + 1 : 0;

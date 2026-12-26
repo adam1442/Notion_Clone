@@ -465,6 +465,25 @@ async function main(): Promise<void> {
     a(); b2(); r.mgr.dispose();
   }
 
+  // ── NF-07: at most one hidden visual tree stays in the host ─────────────────────────────
+  {
+    const r = rig();
+    const off: Record<string, () => void> = {};
+    for (const n of ['A', 'B', 'C'] as const) { r.docs.active = files[n]; off[n] = r.mgr.attach(files[n], 'split'); await settle(r); }
+    const id = (p: string): string => hostSessionId(normalizeKey(p));
+    off.A();
+    eq('NF-07: the first hidden tree may stay', r.host.closed, []);
+    off.B(); off.C();
+    eq('NF-07: older hidden trees are closed', r.host.closed, [id(files.A), id(files.B)]);
+    const n = r.host.renders.length;
+    r.docs.active = files.A;
+    const again = r.mgr.attach(files.A, 'split');
+    await settle(r);
+    await r.mgr.clickAt(files.A, 20, 20, 'element'); // the fake host answers no hit test, like a closed session
+    check('NF-07: clicking after resume works through the local hit test', r.host.renders.length === n && r.docs.revealed.length === 1 && S(r, files.A)!.selectedUid === 'b');
+    again(); r.mgr.dispose();
+  }
+
   // ── 9. dependency invalidation + crash restart ──────────────────────────────────────
   {
     const r = rig();
