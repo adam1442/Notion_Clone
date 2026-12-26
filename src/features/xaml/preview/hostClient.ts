@@ -97,9 +97,19 @@ export class PreviewHostClient {
   /** The preview window became visible / hidden. Hidden for N minutes ⇒ the host is stopped (no permanent RAM cost). */
   setVisible(v: boolean): void {
     this.visible = v;
+    this.armIdleTimer();
+  }
+
+  private clearIdleTimer(): void {
     if (this.idleTimer) clearTimeout(this.idleTimer);
     this.idleTimer = null;
-    if (!v && this.t) this.idleTimer = setTimeout(() => void this.stop('idle'), Math.max(1, pvIdleMinutes()) * 60_000);
+  }
+
+  /** (Re)starts the countdown while nobody looks at a preview; a host started or used while hidden must not live forever. */
+  private armIdleTimer(): void {
+    this.clearIdleTimer();
+    if (this.visible || !this.t || this.stopping || this.pending.size > 0) return;
+    this.idleTimer = setTimeout(() => void this.stop('idle'), Math.max(1, pvIdleMinutes()) * 60_000);
   }
 
   ensureStarted(): Promise<HelloInfo> {
@@ -154,6 +164,7 @@ export class PreviewHostClient {
       this.hello = h;
       this.consecutiveFailures = 0;
       patchHost({ state: 'ready', pid: h.pid || transport.pid, version: h.version, runtime: h.runtime, wpf: h.wpfVersion, protocol: h.protocol, capabilities: h.capabilities ?? [], wpfMajor: wpfMajorOfHello(h), message: undefined, help: undefined, startedAt: Date.now() });
+      this.armIdleTimer();
       log.info(`preview host ready: ${h.version} on ${h.runtime} (pid ${h.pid})`);
       return h;
     } catch (e) {
@@ -179,6 +190,7 @@ export class PreviewHostClient {
     this.pending.delete(m.id);
     clearTimeout(p.timer);
     p.resolve(m);
+    this.armIdleTimer();
   }
 
   private onExit(t: HostTransport, code: number | null, reason?: string): void {
@@ -186,6 +198,7 @@ export class PreviewHostClient {
     this.t = null;
     const wasReady = this.hello !== null;
     this.hello = null;
+    this.clearIdleTimer();
     this.releaseRenderSlot();
     patchHost({ pid: undefined });
     const err = reason ? new PreviewError('exited', `Preview host protocol error: ${reason}`) : wasReady || this.stopping ? new PreviewError('exited', 'The preview host exited.') : classify(code, this.stderr);
@@ -225,7 +238,9 @@ export class PreviewHostClient {
       const timer = setTimeout(() => {
         this.pending.delete(id);
         reject(new Error(`${msg.type} timed out after ${timeoutMs} ms`));
+        this.armIdleTimer();
       }, timeoutMs);
+      this.clearIdleTimer();
       this.pending.set(id, { resolve: resolve as (v: unknown) => void, reject, timer, type: msg.type });
       t.send(JSON.stringify({ ...msg, id }));
     });
@@ -421,6 +436,7 @@ export class PreviewHostClient {
     this.stopping = true;
     this.t = null;
     this.hello = null;
+    this.clearIdleTimer();
     this.releaseRenderSlot();
     this.failPending(new PreviewError('exited', `The preview host was stopped (${reason}).`));
     if (t) await t.kill();
