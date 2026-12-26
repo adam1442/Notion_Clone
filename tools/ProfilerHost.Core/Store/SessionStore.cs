@@ -107,8 +107,28 @@ public static partial class SessionStore
         catch (UnauthorizedAccessException) { return true; }
     }
 
+    // Recording, snapshot and analysis write session.json from different threads.
+    private static readonly object WriteLock = new();
+
+    /// <summary>Re-reads and rewrites in one step. Null (and nothing written) when there is no readable session.</summary>
+    public static SessionInfo? Update(string dir, Func<SessionInfo, SessionInfo> change)
+    {
+        lock (WriteLock)
+        {
+            if (TryRead(dir) is not { } current) return null;
+            var changed = change(current);
+            Write(dir, changed);
+            return changed;
+        }
+    }
+
     /// <summary>Atomic: a crash leaves either the old or the new file.</summary>
     public static void Write(string dir, SessionInfo session)
+    {
+        lock (WriteLock) Replace(dir, session);
+    }
+
+    private static void Replace(string dir, SessionInfo session)
     {
         var temp = Path.Combine(dir, SessionFile + ".tmp");
         using (var file = new FileStream(temp, FileMode.Create, FileAccess.Write))

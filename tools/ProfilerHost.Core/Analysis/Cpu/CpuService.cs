@@ -163,12 +163,13 @@ public sealed class CpuService(HeavyWorkGate gate, Func<string, object, Task> em
             throw new ProtocolException("E_SESSION_CORRUPT", "The trace could not be read: " + e.Message);
         }
         var data = CpuData.TryLoad(cache) ?? throw new ProtocolException("E_SESSION_CORRUPT", "The analysis cache could not be read back.");
-        SessionStore.Write(dir, session with
+        // Re-read: deleting a snapshot is not gated and may have changed `snapshotIds` during the analysis.
+        SessionStore.Update(dir, current => current with
         {
-            State = session.State == "saved" ? "analyzed" : session.State,
+            State = current.State == "saved" ? "analyzed" : current.State,
             SampleCount = data.Meta.SampleCount,
             SampleIntervalMsMedian = data.Meta.MedianIntervalMs,
-            LostEvents = Math.Max(session.LostEvents ?? 0, data.Meta.LostEvents),
+            LostEvents = Math.Max(current.LostEvents ?? 0, data.Meta.LostEvents),
         });
     }
 

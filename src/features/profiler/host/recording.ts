@@ -2,9 +2,12 @@ import { useProfilerHost } from '../store/hostStore';
 import { ProfilerError, type ProfilerHostClient } from './client';
 import type { Session, SessionStartParams, SessionStateEvent } from './protocol';
 
-/** Starting can build a suspended process; stopping waits for the runtime to write its method names. */
+/**
+ * Starting can build a suspended process; stopping waits for the runtime to write its method names, and for a heap
+ * snapshot of the recorded app that is still running (which may itself take 5 minutes).
+ */
 const START_TIMEOUT_MS = 60_000;
-const STOP_TIMEOUT_MS = 120_000;
+const STOP_TIMEOUT_MS = 7 * 60_000;
 
 export interface ActiveRecording {
   readonly sessionId: string;

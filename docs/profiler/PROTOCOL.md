@@ -37,7 +37,9 @@ bumps the version. Unknown fields are ignored by receivers.
 ## Cancellation, concurrency, back-pressure
 * `cancel {targetId}` is answered immediately with `{cancelled}`; the cancelled request then fails with `E_CANCELLED`.
   A client that times out or aborts sends `cancel` and ignores the late answer.
-* ≤ 16 requests in flight (`E_BUSY`). Recording, analysis and snapshot are mutually exclusive.
+* ≤ 16 requests in flight (`E_BUSY`). Recording, analysis and snapshot are mutually exclusive, except
+  `snapshot.take` for the process that is being recorded. A recording that ends during such a snapshot is saved at once,
+  but `saved` (and the answer to `session.stop`) comes after the snapshot.
 * `live.sample`: the host sends at most one per second and skips a tick while stdout is blocked; the client keeps only
   the newest undelivered sample. Gaps are normal; each sample carries `tMs` and `droppedSamples`.
 

@@ -206,7 +206,8 @@ public sealed class SnapshotService(HeavyWorkGate gate, Func<string, object, Tas
         var session = string.IsNullOrEmpty(p.SessionId) ? null : SessionStore.Open(p.SessionsDir, p.WorkspaceKey, p.SessionId);
         var parent = SnapshotStore.Parent(p.SessionsDir, p.WorkspaceKey, p.SessionId);
 
-        using var heavy = gate.Enter("heap snapshot");
+        // Without a session id it is a quick snapshot, which is still fine next to the recording of the same process.
+        using var heavy = gate.EnterSnapshot(p.Pid);
         var (target, process) = await TargetInspector.AttachAsync(p.Pid, ct).ConfigureAwait(false);
         using var owned = process;
         SnapshotStore.RemoveLeftovers(p.SessionsDir, p.WorkspaceKey, TimeSpan.FromMinutes(15));
@@ -282,7 +283,8 @@ public sealed class SnapshotService(HeavyWorkGate gate, Func<string, object, Tas
             {
                 var sessionDir = SessionStore.SessionDir(p.SessionsDir, p.WorkspaceKey, session.SessionId);
                 AddMarker(sessionDir, info);
-                SessionStore.Write(sessionDir, session with { SnapshotIds = [.. session.SnapshotIds, id] });
+                // Not `session`: it was read before the capture, and the recording may have ended since.
+                SessionStore.Update(sessionDir, s => s with { SnapshotIds = [.. s.SnapshotIds, id] });
             }
             ApplyQuota(p, new HashSet<string> { id, session?.SessionId ?? id });
             await emit("snapshot.saved", new SnapshotResult(info)).ConfigureAwait(false);
@@ -355,9 +357,9 @@ public sealed class SnapshotService(HeavyWorkGate gate, Func<string, object, Tas
             Directory.Delete(dir, recursive: true);
             if (info.SessionId is { } owner)
             {
-                var session = SessionStore.Open(p.SessionsDir, p.WorkspaceKey, owner);
-                SessionStore.Write(SessionStore.SessionDir(p.SessionsDir, p.WorkspaceKey, owner),
-                    session with { SnapshotIds = [.. session.SnapshotIds.Where(s => s != info.SnapshotId)] });
+                _ = SessionStore.Open(p.SessionsDir, p.WorkspaceKey, owner); // fails for a missing session
+                SessionStore.Update(SessionStore.SessionDir(p.SessionsDir, p.WorkspaceKey, owner),
+                    s => s with { SnapshotIds = [.. s.SnapshotIds.Where(x => x != info.SnapshotId)] });
             }
             return new();
         }

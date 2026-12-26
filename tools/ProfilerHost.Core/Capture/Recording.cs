@@ -41,6 +41,7 @@ public sealed class Recording
     private readonly Stopwatch _clock = new();
     private long _bytes;
     private Action<SessionInfo>? _completed;
+    private HeavyWorkGate.Slot? _slot;
 
     private readonly string _dir;
     private SessionInfo _session;
@@ -63,7 +64,8 @@ public sealed class Recording
     private string TracePath => Path.Combine(_dir, SessionStore.TraceFile);
 
     /// <param name="completed">Runs once, before the final state is announced: whoever hears "saved" may start again.</param>
-    public static async Task<Recording> StartAsync(SessionStartParams p, Func<string, object, Task> emit, HostLog log, Action<SessionInfo> completed, CancellationToken ct)
+    public static async Task<Recording> StartAsync(SessionStartParams p, Func<string, object, Task> emit, HostLog log, Action<SessionInfo> completed, CancellationToken ct,
+        HeavyWorkGate.Slot? slot = null)
     {
         ct.ThrowIfCancellationRequested();
         var settings = (p.Settings ?? RecordingSettings.Default).Normalize();
@@ -88,6 +90,7 @@ public sealed class Recording
             Settings = settings, Warnings = warnings, Goals = settings.Goals ?? [],
         }, emit, log);
         recording._completed = completed;
+        recording._slot = slot;
         recording._lock = SessionStore.Lock(dir);
         try
         {
@@ -105,6 +108,7 @@ public sealed class Recording
             if (e is OperationCanceledException && ct.IsCancellationRequested) throw;
             throw new ProtocolException(error.Code, error.Message);
         }
+        slot?.AllowSnapshotOf(recording.Pid); // before anyone hears "recording"
         await recording.EmitStateAsync("recording", null).ConfigureAwait(false);
         _ = Task.Run(() => recording.RunAsync(p, fileCapBytes), CancellationToken.None);
         return recording;
@@ -402,14 +406,37 @@ public sealed class Recording
         }
         catch (Exception e) { _log.Warn("cleanup: " + e.Message); }
         _launched?.CloseLog();
-        try { SessionStore.Write(_dir, _session); }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { _log.Error("could not write session.json: " + e.Message); }
+        SaveSession();
+        // A snapshot of the app may still be running: keep the session and the gate until it is done, so that no
+        // analysis starts next to it and "saved" lists its id. The recording itself is already on disk.
+        if (_slot?.CloseToSnapshotsAsync() is { IsCompleted: false } snapshot)
+        {
+            await snapshot.ConfigureAwait(false);
+            SaveSession();
+        }
         _lock?.Dispose();
         _lock = null;
         _completed?.Invoke(_session);
         try { await EmitStateAsync(_session.State, _session.Reason).ConfigureAwait(false); }
         catch (IOException e) { _log.Warn(e.Message); }
         _done.TrySetResult(_session);
+    }
+
+    /// <summary>`SnapshotIds` belong to the snapshot service: what is on disk wins over our copy.</summary>
+    private void SaveSession()
+    {
+        try
+        {
+            _session = SessionStore.Update(_dir, disk => _session with { SnapshotIds = disk.SnapshotIds })
+                ?? Written(_session); // nothing readable on disk yet (the start failed)
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { _log.Error("could not write session.json: " + e.Message); }
+
+        SessionInfo Written(SessionInfo session)
+        {
+            SessionStore.Write(_dir, session);
+            return session;
+        }
     }
 
     private Task EmitStateAsync(string state, ErrorInfo? reason) => _emit("session.state",
