@@ -152,6 +152,15 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $env:KK_PREVIEW_HOST = (Resolve-Path out/host/XamlPreviewHost.exe).Path
           npx vitest run -c vitest.e2e.config.ts --maxWorkers=1
+      # The profiler panel's data path (Recorder -> real host -> session -> Overview model) against the CpuRatio fixture.
+      - name: Profiler panel end-to-end (real host, CpuRatio fixture)
+        shell: pwsh
+        run: |
+          dotnet build tools/ProfilerFixtures/CpuRatio/CpuRatio.csproj -c Release -f net8.0
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $env:KK_PROFILER_HOST = (Resolve-Path out/profiler-host/ProfilerHost.exe).Path
+          $env:KK_FIXTURE_CPURATIO = (Resolve-Path tools/ProfilerFixtures/CpuRatio/bin/Release/net8.0/CpuRatio.dll).Path
+          npx vitest run -c vitest.e2e.config.ts --maxWorkers=1 tests/e2e/profilerPanel.e2e.ts
       - uses: actions/upload-artifact@v4
         if: always()
         with:
