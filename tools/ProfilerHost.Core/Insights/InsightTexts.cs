@@ -34,7 +34,7 @@ public static partial class InsightTexts
         ["wait.mostly.what"] = "{percent} of the main thread's samples were spent waiting (for files, the network, a lock or another thread), not running code.",
         ["wait.mostly.why"] = "A faster processor will not help. The time goes into waiting, so the way to speed up is to wait less or wait in parallel.",
         ["wait.mostly.fix"] = "Check what it waits for in the Call tree (wait frames are marked). Start independent waits together with Task.WhenAll, or load data in the background.",
-        ["healthy.cpu.title"] = "CPU time is spread out",
+        ["healthy.cpu.title"] = "Sample time is spread out",
         ["healthy.cpu.what"] = "No single method dominated the busy time (the biggest one had {percent}).",
         ["healthy.cpu.why"] = "There is no obvious hot spot to fix.",
         ["healthy.cpu.fix"] = "Nothing to do.",

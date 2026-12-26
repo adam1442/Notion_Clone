@@ -26,7 +26,7 @@ export function ProfilerStatusWidget() {
   const warn = lost !== null && lost > 0 && (phase === 'recording' || phase === 'stopping');
   return (
     <button type="button" className="widget" data-tooltip="Open the Profiler" aria-label={`${text}${warn ? `. ${lost} events lost` : ''}. Open the Profiler`} onClick={() => useLayout.getState().showToolWindow('profiler')} style={{ gap: 6 }}>
-      <span aria-hidden="true" style={{ width: 8, height: 8, borderRadius: '50%', background: phase === 'recording' ? '#f47c71' : 'currentColor', display: 'inline-block', opacity: phase === 'analyzing' ? 0.6 : 1 }} />
+      <span aria-hidden="true" style={{ width: 8, height: 8, borderRadius: '50%', background: phase === 'recording' ? 'var(--error)' : 'currentColor', display: 'inline-block', opacity: phase === 'analyzing' ? 0.6 : 1 }} />
       <span className="widget-label" style={{ fontVariantNumeric: 'tabular-nums' }}>{text}</span>
       {warn && <span role="img" aria-label={`${lost} events lost`} title={`${lost} events lost`}>⚠</span>}
     </button>

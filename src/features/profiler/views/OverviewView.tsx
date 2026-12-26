@@ -5,6 +5,7 @@ import { profilerHost } from '../host/client';
 import type { Series, Session } from '../host/protocol';
 import { describeError, type FriendlyError } from '../model/errors';
 import { loadOverviewData, buildOverview, type OverviewData } from '../model/overview';
+import { useOverlay } from '../ide/overlayStore';
 import { LIMITS, PRESETS, type PresetId } from '../model/presets';
 import { TOPICS } from '../model/topics';
 import { sessionDate } from '../model/quota';
@@ -129,6 +130,8 @@ function SessionOverview({ session }: { session: Session }) {
   const [attempt, setAttempt] = useState(0);
   const setView = useProfilerUi((s) => s.setView);
   const showExplain = useProfilerUi((s) => s.showExplain);
+  const mode = useMode();
+  const ignored = useOverlay((s) => s.ignored);
   const select = useSessions((s) => s.select);
 
   useEffect(() => {
@@ -138,7 +141,7 @@ function SessionOverview({ session }: { session: Session }) {
       try {
         const ctx = useRecording.getState().context;
         const ref = { sessionId: session.sessionId, ...(await getPaths()) };
-        const d = await loadOverviewData(profilerHost, session, ref, { userModules: ctx?.userModules ?? null, outputDirs: ctx?.outputDirs ?? null });
+        const d = await loadOverviewData(profilerHost, session, ref, { userModules: ctx?.userModules ?? null, outputDirs: ctx?.outputDirs ?? null, level: mode === 'advanced' ? 'advanced' : 'beginner', suppressed: ignored });
         if (dead) return;
         setData(d);
         useTimeline.getState().set(session.sessionId, d.series, d.markers, session.durationMs);
@@ -147,7 +150,7 @@ function SessionOverview({ session }: { session: Session }) {
       }
     })();
     return () => { dead = true; };
-  }, [session, attempt]);
+  }, [session, attempt, mode, ignored]);
 
   const model = useMemo(() => (data ? buildOverview(data) : null), [data]);
   const sources = useMemo(() => {

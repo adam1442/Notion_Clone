@@ -4,6 +4,8 @@ import { RuntimeQueries } from '../host/runtimeQueries';
 import type { AllocInfo, AllocTypeRow, ExceptionInfo, FreezeInfo, FreezeRow, GcInfo, HotSpotRow, MarkerRow, Series, Session } from '../host/protocol';
 import { UI } from '../strings.ui';
 import { formatMB, formatMs, formatPercent, formatCount } from '../ui/kit/chartMath';
+import { loadInsights, type InsightsResult } from '../host/insightsQueries';
+import { groupFindings } from '../insights/insightsModel';
 import { healthSummarizer, type HealthSummary, type Tone } from './health';
 
 /** Everything the Overview shows, read from the session's queries. A failed query leaves its part `undefined`. */
@@ -16,6 +18,7 @@ export interface OverviewData {
   hot?: HotSpotRow[];
   series?: Series[];
   markers?: MarkerRow[];
+  insights?: InsightsResult;
   failed: string[];
 }
 
@@ -61,13 +64,21 @@ export function dataQuality(s: Session): DataQuality {
   return { kind: 'good', label: o.qualityGood, hint: o.qualityGoodHint };
 }
 
+/** The host's health summary in the Overview's shape. */
+function insightsHealth(r: InsightsResult, estimate: HealthSummary): HealthSummary {
+  const g = groupFindings(r.findings);
+  const score = r.health.score;
+  const label: HealthSummary['label'] = score === null ? 'unknown' : r.health.label === 'healthy' || r.health.label === 'attention' ? r.health.label : 'problems';
+  return { score, label, problems: g.problems.length, warnings: g.warnings.length, healthy: g.healthy.length, items: estimate.items, formula: r.health.formula };
+}
+
 /** Pure: turns query answers into cards, health and the "top things to look at". */
 export function buildOverview(d: OverviewData): OverviewModel {
   const o = UI.overview;
   const dur = d.session.durationMs;
   const fr = d.freezes?.info;
   const longestFreeze = d.freezes?.rows.reduce((m, r) => Math.max(m, r.durationMs), 0) ?? 0;
-  const health = healthSummarizer.current({
+  const estimate = healthSummarizer.current({
     durationMs: dur,
     timeInGcPercent: d.gc ? d.gc.timeInGcPercent : null,
     maxGcPauseMs: d.gc ? d.gc.maxPauseMs : null,
@@ -75,6 +86,8 @@ export function buildOverview(d: OverviewData): OverviewModel {
     exceptionsTotal: d.exceptions ? d.exceptions.total : null,
     lostEvents: d.session.lostEvents,
   });
+  // Card tones use the local thresholds; the score and counts are the Insights engine's, when it answered.
+  const health = d.insights ? insightsHealth(d.insights, estimate) : estimate;
   const tone = (id: string): Tone | 'idle' => health.items.find((i) => i.id === id)?.tone ?? 'idle';
 
   const cpu = peak(seriesById(d.series, 'cpu'));
@@ -110,7 +123,7 @@ export function buildOverview(d: OverviewData): OverviewModel {
 }
 
 /** Reads the answers the Overview needs. Each part fails on its own (E_CANCELLED aborts everything). */
-export async function loadOverviewData(client: Pick<ProfilerHostClient, 'request' | 'on'>, session: Session, ref: SessionRef, filter: { userModules: string[] | null; outputDirs: string[] | null }): Promise<OverviewData> {
+export async function loadOverviewData(client: Pick<ProfilerHostClient, 'request' | 'on'>, session: Session, ref: SessionRef, filter: { userModules: string[] | null; outputDirs: string[] | null; level?: 'beginner' | 'advanced'; suppressed?: string[] }): Promise<OverviewData> {
   const rt = new RuntimeQueries(client, ref, filter);
   const cpu = new CpuQueries(client, ref, filter);
   const out: OverviewData = { session, failed: [] };
@@ -127,5 +140,6 @@ export async function loadOverviewData(client: Pick<ProfilerHostClient, 'request
     part('markers', rt.markers({ limit: 300 }), (r) => { out.markers = r.rows; }),
     part('cpu', cpu.hotSpots({ limit: 3, myCodeOnly: true }), (r) => { out.hot = r.rows; }),
   ]);
+  await part('insights', loadInsights(client, ref, { level: filter.level ?? 'beginner', suppressed: filter.suppressed ?? [], userModules: filter.userModules ?? undefined, outputDirs: filter.outputDirs ?? undefined }), (r) => { out.insights = r.result; });
   return out;
 }

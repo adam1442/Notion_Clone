@@ -33,7 +33,6 @@ const OverviewView = lazy(() => import('./OverviewView'));
 const LiveView = lazy(() => import('./LiveView'));
 const SessionsView = lazy(() => import('./SessionsView'));
 const RecordingView = lazy(() => import('./RecordingView'));
-const PlaceholderView = lazy(() => import('./PlaceholderView'));
 const CpuView = lazy(() => import('./cpu/CpuView'));
 const ThreadsView = lazy(() => import('./cpu/ThreadsView'));
 const MemoryView = lazy(() => import('./memory/MemoryView'));
@@ -224,8 +223,7 @@ export default function ProfilerPanel() {
                   : current === 'gc' ? <GcView />
                   : current === 'events' ? <EventsView />
                   : current === 'freezes' ? <FreezesView />
-                  : current === 'insights' ? <InsightsView />
-                  : <PlaceholderView id={current} />}
+                  : <InsightsView />}
               </Suspense>
             </>
           )}

@@ -47,7 +47,7 @@ export const UI = {
     qualityGood: 'Good', qualityLost: 'Some events were lost', qualityTruncated: 'Truncated', qualityUnknown: 'Not known',
     qualityGoodHint: 'No events were lost.', qualityLostHint: (n: number) => `${n} events were lost. Numbers can be slightly too low.`, qualityTruncatedHint: 'A limit ended the recording early.',
     health: 'Health', healthOf: (n: number) => `${n} / 100`, healthy: 'Healthy', attention: 'Needs attention', problemsFound: 'Problems found', noScore: 'Not enough data',
-    formulaNote: 'A simple estimate from GC time, freezes and exceptions.',
+    formulaNote: 'The score and counts come from the same checks as the Insights page.',
     counts: (p: number, w: number, h: number) => `${p} ${p === 1 ? 'problem' : 'problems'} · ${w} ${w === 1 ? 'warning' : 'warnings'} · ${h} healthy`,
     cpuPeak: 'CPU peak', cpuPeakHelp: 'Highest CPU usage counter value in the recording (measured).', memPeak: 'Memory peak', memPeakHelp: 'Highest working set (memory held in RAM).',
     gcPause: 'Longest GC pause', gcPauseHelp: 'The longest time your app was stopped by the garbage collector.', gcTime: 'Time in GC', gcTimeHelp: 'Share of the recording spent collecting garbage.',
@@ -88,6 +88,5 @@ export const UI = {
   },
   status: { recording: (clock: string) => `Recording ${clock}`, lostWarn: (n: number) => `${n} events lost`, analyzing: 'Analyzing…', open: 'Open the Profiler', tip: 'Profiler' },
   notify: { doneTitle: 'Recording finished', doneMessage: (title: string) => `${title} is ready to look at.`, open: 'Open results', failedTitle: 'Recording failed', snapshotTitle: 'Heap snapshot saved', snapshotMessage: 'Open Memory to see what is using space.' },
-  placeholder: { title: (name: string) => name, text: 'This view arrives in the next update. Your recording is saved and the Overview already shows what it found.', goOverview: 'Back to Overview' },
   steps: { noWorkspace: 'Open a folder first.', noOutput: 'The built app was not found.', noPid: 'The app did not start in time.', buildFailed: 'The project did not build.', needPid: 'Enter the number of a running .NET process.' },
 } as const;

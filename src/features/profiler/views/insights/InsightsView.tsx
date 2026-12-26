@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Button } from '@/ui/Button';
 import { profilerHost } from '../../host/client';
-import { HeapQueries } from '../../host/heapQueries';
+import { loadInsights } from '../../host/insightsQueries';
 import type { Finding, InsightsResult } from '../../host/insightsQueries';
 import { useOverlay } from '../../ide/overlayStore';
 import { openSource, showFinding } from '../../ide/navigate';
@@ -85,13 +85,10 @@ export default function InsightsView() {
     void (async () => {
       try {
         const ref = { sessionId: session.sessionId, ...(await getPaths()) };
-        // Leak rules need a heap analysis: use the newest snapshot of this session when there is one.
-        const snaps = await new HeapQueries(profilerHost, ref).list().catch(() => []);
-        const snapshotId = snaps.filter((s) => s.sessionId === session.sessionId).sort((a, b) => b.takenUtc.localeCompare(a.takenUtc))[0]?.snapshotId;
         const ctx = useRecording.getState().context;
-        const r = await profilerHost.request('insights.list', { ...ref, level: mode === 'advanced' ? 'advanced' : 'beginner', suppressed: ignored, snapshotId, userModules: ctx?.userModules, outputDirs: ctx?.outputDirs }, { timeoutMs: 120_000 });
+        const { result: r, hasSnapshot: withSnapshot } = await loadInsights(profilerHost, ref, { level: mode === 'advanced' ? 'advanced' : 'beginner', suppressed: ignored, userModules: ctx?.userModules, outputDirs: ctx?.outputDirs });
         if (dead) return;
-        setHasSnapshot(!!snapshotId);
+        setHasSnapshot(withSnapshot);
         setResult(r);
       } catch (e) {
         if (!dead && (e as { code?: string }).code !== 'E_CANCELLED') setError(describeError(e));
