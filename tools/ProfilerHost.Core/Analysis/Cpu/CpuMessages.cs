@@ -35,6 +35,8 @@ public sealed record QueryParams
     public int? Points { get; init; }
     /// <summary>`ui.freezes`: shortest stretch to report, default 100 ms.</summary>
     public double? ThresholdMs { get; init; }
+    /// <summary>`cpu.diff` only: the recording to compare with (the "before"). `SessionId` is the open recording ("now").</summary>
+    public string? CompareSessionId { get; init; }
 }
 
 public sealed record Series(string Id, string Unit, string Label, bool Estimate, double[] T, double?[] V)

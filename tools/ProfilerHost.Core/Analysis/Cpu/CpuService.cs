@@ -34,12 +34,52 @@ public sealed class CpuService(HeavyWorkGate gate, Func<string, object, Task> em
         await _lock.WaitAsync(ct).ConfigureAwait(false);
         try
         {
+            if (q.View == "cpu.diff") return await DiffAsync(q, requestId, ct).ConfigureAwait(false);
             var views = await LoadAsync(q.SessionsDir, q.WorkspaceKey, q.SessionId, requestId, ct).ConfigureAwait(false);
             var result = RuntimeViews.Handles(q.View) ? _loaded!.Value.Runtime.Query(q, ct) : views.Query(q, ct);
             // A recording that was cut off is incomplete even when nothing was counted as lost.
             return SessionStore.Open(q.SessionsDir, q.WorkspaceKey, q.SessionId).Partial ? result with { Partial = true } : result;
         }
         finally { _lock.Release(); }
+    }
+
+    /// <summary>
+    /// `cpu.diff`: per-method change between the baseline (`compareSessionId`) and the open recording. Only one cache is in memory at a
+    /// time: the baseline is reduced to a small per-method table first, then the open recording is loaded (and stays loaded).
+    /// Call with the service lock held.
+    /// </summary>
+    private async Task<QueryResult> DiffAsync(QueryParams q, long requestId, CancellationToken ct)
+    {
+        if (string.IsNullOrEmpty(q.CompareSessionId)) throw new ProtocolException("E_BAD_REQUEST", "`compareSessionId` is required for cpu.diff.");
+        if (q.CompareSessionId == q.SessionId) throw new ProtocolException("E_BAD_REQUEST", "Pick a different recording to compare with.");
+        var limit = q.Limit <= 0 ? 100 : Math.Min(q.Limit, 500);
+        var offset = Math.Max(0, q.Offset);
+
+        var baseline = await ReduceAsync(q, q.CompareSessionId, requestId, ct).ConfigureAwait(false);
+        var nowViews = await LoadAsync(q.SessionsDir, q.WorkspaceKey, q.SessionId, requestId, ct).ConfigureAwait(false);
+        var (now, nowUs, nowSamples) = nowViews.Shares(q, ct);
+        var all = CpuDiff.Compute(baseline.Shares, baseline.TotalUs, now, nowUs);
+        if (q.Filter is { Length: > 0 }) all = all.Where(r => r.Key.Contains(q.Filter, StringComparison.OrdinalIgnoreCase)).ToList();
+
+        var page = all.Skip(offset).Take(limit)
+            .Select(object (r) => r.Status == "onlyBefore" ? r : r with { Method = nowViews.Method(r.Method.MethodId, q) })
+            .ToList();
+        var summary = nowViews.SummaryOf(q, ct);
+        var session = SessionStore.Open(q.SessionsDir, q.WorkspaceKey, q.SessionId);
+        var lost = Math.Max(nowViews.Data.Meta.LostEvents, baseline.LostEvents);
+        return new QueryResult("cpu.diff", all.Count, offset, page, null, "wall", lost, lost > 0 || baseline.Partial || session.Partial || nowViews.Data.Meta.Capped, summary)
+        {
+            Info = new DiffInfo(q.CompareSessionId, Math.Round(baseline.TotalUs / 1000.0, 3), baseline.TotalSamples, summary.TotalMs, nowSamples),
+        };
+    }
+
+    private async Task<(Dictionary<string, MethodShare> Shares, long TotalUs, long TotalSamples, long LostEvents, bool Partial)> ReduceAsync(
+        QueryParams q, string sessionId, long requestId, CancellationToken ct)
+    {
+        var views = await LoadAsync(q.SessionsDir, q.WorkspaceKey, sessionId, requestId, ct).ConfigureAwait(false);
+        var (shares, us, samples) = views.Shares(q, ct);
+        var partial = SessionStore.Open(q.SessionsDir, q.WorkspaceKey, sessionId).Partial || views.Data.Meta.Capped;
+        return (shares, us, samples, views.Data.Meta.LostEvents, partial);
     }
 
     public async Task<SymbolsResult> ResolveAsync(SymbolsParams p, long requestId, CancellationToken ct)

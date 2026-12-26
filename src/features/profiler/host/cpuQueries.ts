@@ -1,5 +1,5 @@
 import { ProfilerError, type ProfilerHostClient } from './client';
-import type { AnalyzeProgressEvent, CallTreeRow, CpuView, FlameRow, HotSpotRow, LineRow, Method, QueryParams, QueryResult, SampleFilter, Session, ThreadRow, TimeRange } from './protocol';
+import type { AnalyzeProgressEvent, CallTreeRow, CpuView, DiffInfo, DiffRow, FlameRow, HotSpotRow, LineRow, Method, QueryParams, QueryResult, SampleFilter, Session, ThreadRow, TimeRange } from './protocol';
 
 /** The first query of a session analyses the whole trace. */
 const ANALYSIS_TIMEOUT_MS = 10 * 60_000;
@@ -70,7 +70,7 @@ export class CpuQueries {
   private query<Row>(view: CpuView, o: Options = {}): Promise<QueryResult<Row>> {
     const params: QueryParams = {
       view, ...this.ref, ...this.filter, mode: null, sort: null, offset: 0, limit: 0, filter: null, parentId: null,
-      myCodeOnly: false, module: null, namespacePrefix: null, points: null, thresholdMs: null, ...o,
+      myCodeOnly: false, module: null, namespacePrefix: null, points: null, thresholdMs: null, compareSessionId: null, ...o,
     };
     return this.share(JSON.stringify(params), (signal) => this.client.request('query', params, { signal, timeoutMs: ANALYSIS_TIMEOUT_MS }) as Promise<QueryResult<Row>>);
   }
@@ -86,6 +86,10 @@ export class CpuQueries {
   }
 
   hotSpots(o: Page & Pick<Options, 'sort' | 'filter' | 'myCodeOnly' | 'module' | 'namespacePrefix'> = {}): Promise<QueryResult<HotSpotRow>> { return this.query('cpu.hotspots', o); }
+  /** Change per method against another recording (`baselineId` = the "before"). The open session is "now". */
+  async diff(baselineId: string, o: Page & Pick<Options, 'filter'> = {}): Promise<QueryResult<DiffRow> & { info: DiffInfo }> {
+    return (await this.query<DiffRow>('cpu.diff', { ...o, compareSessionId: baselineId })) as unknown as QueryResult<DiffRow> & { info: DiffInfo };
+  }
   callTree(parentId: number | null = null, page: Page = {}): Promise<QueryResult<CallTreeRow>> { return this.query('cpu.calltree', { ...page, parentId }); }
   bottomUp(parentId: number | null = null, page: Page = {}): Promise<QueryResult<CallTreeRow>> { return this.query('cpu.calltree', { ...page, parentId, mode: 'bottomUp' }); }
   hotPath(parentId: number | null = null): Promise<QueryResult<CallTreeRow>> { return this.query('cpu.calltree', { parentId, mode: 'hotPath' }); }

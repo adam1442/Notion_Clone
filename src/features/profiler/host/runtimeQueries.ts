@@ -53,7 +53,7 @@ export class RuntimeQueries {
     const params: QueryParams = {
       view, ...this.ref, ...this.filter, mode: null, sort: null, offset: 0, limit: 0, filter: null, parentId: null,
       samples: null, includeIdle: false, myCodeOnly: false, collapseExternal: false, module: null, namespacePrefix: null,
-      points: null, thresholdMs: null, ...options,
+      points: null, thresholdMs: null, compareSessionId: null, ...options,
     };
     const key = JSON.stringify(params);
     const running = this.inFlight.get(key) as Promise<RuntimeResult<Row, Info>> | undefined;

@@ -36,6 +36,7 @@
     "module": null,
     "namespacePrefix": null,
     "points": null,
-    "thresholdMs": null
+    "thresholdMs": null,
+    "compareSessionId": null
   }
 }

@@ -163,6 +163,44 @@ public sealed class CpuViews(CpuData data, SymbolResolver symbols)
             inclusive[id].Wait, inclusive[id].Native, Percent(inclusive[id].Us, tree.Total.Us), Percent(self[id].Us, tree.Total.Us))).ToList();
     }
 
+    /// <summary>
+    /// Per-method self and total time of this recording for `cpu.diff`, keyed by <see cref="CpuDiff.KeyOf"/>. Methods are named without
+    /// source lookup (cheap); the caller resolves the page it returns. Methods that share a key (overloads, generics) add up their
+    /// self time; their total time takes the larger value so nothing exceeds the recording's total.
+    /// </summary>
+    public (Dictionary<string, MethodShare> Shares, long TotalUs, long TotalSamples) Shares(QueryParams q, CancellationToken ct)
+    {
+        var (_, tree, _) = Tree(q, ct);
+        var self = new Stat[data.Methods.Length];
+        var inclusive = new Stat[data.Methods.Length];
+        for (var i = 0; i < tree.Method.Length; i++)
+        {
+            self[tree.Method[i]].Add(tree.Self[i]);
+            if (!tree.Repeat[i]) inclusive[tree.Method[i]].Add(tree.Inclusive[i]);
+        }
+
+        var map = new Dictionary<string, MethodShare>(StringComparer.Ordinal);
+        for (var id = 0; id < data.Methods.Length; id++)
+        {
+            if (inclusive[id].Count == 0 || id <= CpuData.TruncatedMethod) continue;
+            var user = IsUser(id, q);
+            if (q.MyCodeOnly && !user) continue;
+            var key = CpuDiff.KeyOf(data.Methods[id]);
+            if (map.TryGetValue(key, out var e))
+                map[key] = e with { SelfUs = e.SelfUs + self[id].Us, InclusiveUs = Math.Max(e.InclusiveUs, inclusive[id].Us), SelfSamples = e.SelfSamples + self[id].Count };
+            else
+            {
+                var m = data.Methods[id];
+                var dto = new MethodDto(id, Cut(m.Name), Cut(m.TypeName), m.Namespace, m.Module, m.Token == 0 ? null : m.Token, user, null, null, Cut(m.RawName), false, null);
+                map[key] = new MethodShare(id, dto, self[id].Us, inclusive[id].Us, self[id].Count);
+            }
+        }
+        return (map, tree.Total.Us, tree.Total.Count);
+    }
+
+    /// <summary>The summary block of this view's current filter (what every CPU answer carries).</summary>
+    public CpuSummary SummaryOf(QueryParams q, CancellationToken ct) => Query(q with { View = "cpu.hotspots", Limit = 1, Offset = 0 }, ct).Summary;
+
     private CallTreeRow Row(QueryParams q, ViewTree tree, int node) => new(
         node + 1, tree.Parent[node] < 0 ? null : tree.Parent[node] + 1, tree.Method[node], Method(tree.Method[node], q),
         tree.Inclusive[node].Count, tree.Self[node].Count, Ms(tree.Inclusive[node].Us), Ms(tree.Self[node].Us), Wall,
