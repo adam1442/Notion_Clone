@@ -156,7 +156,11 @@ result: { view; total; offset; rows: object[]; series: Series[]|null; timeKind: 
 `parentId` of a top-down row is stable for the same filter. Ids of bottom-up, callers and callees trees live only while
 the host keeps that tree (4 kept): an unknown id is `E_BAD_REQUEST`, expand from the root again.
 
-Still **[planned]** (other agents): `insights.list`; they answer `E_NOT_IMPLEMENTED`.
+### Insights  [built, Agent 10]
+`insights.list { sessionId, sessionsDir, workspaceKey, level?: 'beginner'|'advanced', snapshotId?, userModules?, outputDirs?,
+suppressed?: ruleId[] }` → `{ findings, notEvaluated, health: { score, label, categories, formula }, meta }`
+(golden: `golden/insights.list.response.json`). The leak rules run only when `snapshotId` is given. The Insights page and
+the Overview score both use this call (`host/insightsQueries.ts` ▸ `loadInsights`). Rules: [INSIGHTS.md](INSIGHTS.md).
 
 ### Runtime views  [built, Agent 04]
 Same `query` message. `result.info` is the view's summary (absent for CPU views); `result.summary` carries only
