@@ -229,13 +229,22 @@ More in `HEAP_SNAPSHOT.md` §7.
 
 ### Verified / unverified
 * ✅ CI run 51907330621 (commit `3153e27`): Windows 179/179 (PSS and dump), Linux, lint and desktop preview green.
+* ✅ CI run 51908210847 (commit `d1c5ae6`, the last code change), Windows: 181/181 including the real WPF leak (20
+  `LeakyWindow`, root `Theme.Changed`; pause `pss` 3.75 ms, `dump` 4.8 s). Its Linux job failed on a CPU test (below);
+  all heap tests passed there.
 * ✅ Sandbox: published host takes a snapshot; `tsc --noEmit`, profiler vitest, registry golden, repo checks.
 * ⏭ Unverified: a real Windows desktop; 4 GB RAM PC; x86 and Arm64 targets; .NET 6, 9, 11; Server GC; single-file
   apps (expected to fail: no DAC beside them); targets running elevated; non-ASCII data paths with `createdump`.
 
 ### Open problems and ideas
-* `CpuAccuracyTests.Attach_resolves_methods_compiled_before_and_during_the_recording` failed once on Linux CI
-  (run 51906082692, an unresolved method in the top 10) and passed on the next run with no related change: flaky.
+* **Linux CI is intermittently red because of timing-sensitive CPU tests that predate this branch.** Control: run
+  51909724861 on the unchanged `agent/profiler-04-runtime-events` failed `Attach_resolves_methods_compiled_before_and_
+  during_the_recording` and `CpuRatio_splits_75_25_…(net8.0)`. On this branch: the Attach test failed in runs
+  51906082692 and 51909004248, `Recursion_inclusive_time_never_exceeds_the_total` (73 % vs ≥ 80 %) in 51908210847;
+  run 51907330621 was fully green. 8 local repeats (with and without the heap tests) passed. Likely cause for Attach
+  (from the CI log, not proven): a `?!<unknown method>` row with very few samples reaches the top 10 below `HotA`/`HotB`
+  (`System.Text.Json` generates methods when the fixture prints its result). Suggested fix: assert only on rows above a
+  minimum sample share. Not changed here.
 * No snapshot *during* a recording (heavy-work gate). If the UI needs "snapshot now" while recording, that rule has to
   be relaxed deliberately, because the forced GC and the pause would appear in the trace.
 * Value previews: nested structs show as `{struct}`; decimals/DateTime/Guid are therefore not readable yet.

@@ -1218,5 +1218,5 @@ Khronos toolchain (provisioning, glslang validation, SPIR-V tools), Shader Tools
 
 ## Kekenik Profiler — Agent 05 (heap snapshots)
 - ✅ Snapshots of a running .NET app (PSS on Windows, dump elsewhere), `.kheap` graph format, type table, instances, fields, type-level diff and growth trend. No UI yet.
-- ✅ Known answers on Linux and Windows CI (exactly 10 000 objects, diff +1 000; 179/179 on Windows).
+- ✅ Known answers on Linux and Windows CI (exactly 10 000 objects, diff +1 000; 181/181 on Windows incl. a WPF leak). Linux CI is flaky in older CPU tests.
 - 🟡 2 M objects: host peak 190 MB (Linux). ⏭ Not run on a real Windows desktop. Details: `docs/profiler/HANDOFF-05.md`.

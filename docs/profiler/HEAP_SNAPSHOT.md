@@ -147,5 +147,6 @@ Peaks are the host process only; `createdump` runs inside the target and is not 
 
 ✅ Known answers on Linux (.NET 8 and 10 targets): exactly 10 000 `LeakItem` of 32 bytes; diff +1 000 = +32 000 bytes;
 1 000 unreachable `DeadItem` flagged without collecting and gone after it; static root `Keep.Items`.
-⏭ Unverified on Windows/WPF until the CI Windows job says otherwise (see STATE.md): the `pss` source. Not tested at
-all: a real Windows desktop, WPF targets, x86 targets, .NET 6/9/11, Server GC, single-file apps.
+✅ CI Windows job (run 51908210847): the same known answers with `pss` and `dump`; a real WPF leak (20 `LeakyWindow`,
+root `Theme.Changed`). Pause on that runner: `pss` 1.8–5.9 ms, `dump` 0.9–4.8 s; `pss` host peak 99 MB at 511 k objects.
+⏭ Not tested at all: a real Windows desktop, x86 targets, .NET 6/9/11, Server GC, single-file apps.

@@ -42,7 +42,8 @@ npx vitest run src/features/profiler tests/profiler tests/registries.golden.test
 
 ## Known bugs and limits
 `STATE.md` ▸ Agent 05. Most important: not tried on a real Windows desktop; single-file apps very likely unsupported;
-no snapshot while recording; one flaky CPU test on Linux CI.
+no snapshot while recording; **Linux CI is intermittently red from older CPU tests** (also on the unchanged Agent 04
+branch: run 51909724861) — rerun with `node scripts/gh-ci.mjs dispatch ci-check.yml <branch>`, or harden them first.
 
 ## TODO for Agent 06, in order
 1. `heap.paths { snapshotId, address }`: multi-source BFS over predecessors, roots ordered static > thread static >
