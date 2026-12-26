@@ -1,4 +1,5 @@
 using ProfilerHost.Core.Capture;
+using Xunit;
 
 namespace ProfilerHost.Tests;
 
