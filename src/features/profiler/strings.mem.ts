@@ -175,6 +175,7 @@ export const EVT = {
     aria: 'Lock wait sites', site: 'Where', waits: 'Waits', total: 'Total wait', max: 'Longest', threads: 'Threads', perThread: 'Waiting by thread', none: 'No lock waits were recorded', noneText: 'Threads never had to wait for a lock. 🎉',
     totalTip: 'Time threads spent waiting for a lock that another thread held (measured).', thread: (id: number) => `Thread ${id}`,
     help: 'When two threads want the same lock, one has to wait. Long or frequent waits slow your app down.', unknownSite: 'Unknown place', goto: 'Go to code',
+    estimated: 'Estimated', estimatedHelp: 'Rows marked Estimated are UI-thread waits found in the stack samples (for example SemaphoreSlim or WaitOne). The runtime sends no event for them, so their times are approximate.',
   },
   pool: {
     threads: 'Thread-pool threads', queue: 'Waiting work items', active: 'Busy threads', summary: 'Chart: thread-pool threads, busy threads and queued work items over time.',

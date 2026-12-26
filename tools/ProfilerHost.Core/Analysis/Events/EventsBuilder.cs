@@ -343,8 +343,27 @@ public sealed class EventsBuilder
         if (series.Points.Count < 4000) series.Points.Add(new(t, value, seconds > 0 ? seconds : 1));
     }
 
-    public EventCache Build(double buildMs)
+    /// <summary>A wait that never ended (deadlock, or recording stopped during it) is counted up to the end of the trace.</summary>
+    private void CloseOpenContentions(double endMs)
     {
+        foreach (var (thread, start) in _contending)
+        {
+            if (endMs <= start.Start) continue;
+            _h.ContentionTotal++;
+            if (_contentions.Count >= MaxContentions) { _h.Capped = true; break; }
+            _contentions.Add(new()
+            {
+                StartMs = start.Start, DurationMs = endMs - start.Start, ThreadId = thread,
+                OwnerThreadId = (int)Math.Clamp(start.Owner, 0, int.MaxValue), Node = start.Stack.Node, SiteIl = start.Stack.SiteIl,
+            });
+        }
+        _contending.Clear();
+    }
+
+    /// <param name="endMs">Length of the trace; null when events were lost (a missing stop event would look like an endless wait).</param>
+    public EventCache Build(double buildMs, double? endMs = null)
+    {
+        if (endMs is { } end) CloseOpenContentions(end);
         ResolveModules();
         var sampled = _sampled.Count > 0;
         _h.AllocationSource = sampled ? "allocationSampled" : _ticks.Count > 0 ? "allocationTick" : "none";
