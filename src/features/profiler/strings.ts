@@ -53,6 +53,13 @@ export const STRINGS = {
     crashLoop: 'The profiler stopped several times in a row. Press “Restart profiler” to try again.',
     stopped: 'The profiler was stopped.',
     cancelled: 'Cancelled.',
+    runtimeMissing: 'The profiler needs the .NET 8 runtime (or newer), and it was not found.',
+    runtimeHint: 'Install the .NET runtime, then press “Restart profiler”:',
+    blockedHint: 'Antivirus software may be blocking ProfilerHost.exe. Check its history and allow the Kekenik Code folder.',
+  },
+  lowMemory: {
+    explain: 'This PC is low on memory, so the profiler is being gentle: a smaller event buffer, a shorter recording (20 s) and snapshots that only count objects by type. Change this in Settings ▸ Tools ▸ Profiler ▸ Low-memory mode.',
+    active: 'Low-memory mode is on.',
   },
   env: {
     title: 'Is this PC ready?',

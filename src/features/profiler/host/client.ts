@@ -5,7 +5,9 @@ import { getSetting } from '@/features/settings/api';
 import { isTrusted } from '@/features/trust/trustCore';
 import { patchHostState, useProfilerHost, type HostStatus } from '../store/hostStore';
 import { STRINGS } from '../strings';
+import { classifyStartFailure } from './classify';
 import { locateHost } from './locate';
+import { noteRam } from '../model/lowMemory';
 import { ERROR_HINTS, MAX_LINE_BYTES, MIN_PROTOCOL_VERSION, parseHostLine, PROTOCOL_VERSION, type EnvCheckResult, type HelloResult, type RequestType, type Requests } from './protocol';
 import { spawnTransport, type HostTransport } from './transport';
 
@@ -39,7 +41,8 @@ const defaultDeps: ClientDeps = {
   isTrusted: () => isTrusted(),
   isEnabled: () => getSetting<boolean>('profiler.enabled') !== false,
   idleMinutes: () => getSetting<number>('profiler.idleStopMinutes') || 3,
-  now: () => Date.now(),
+  // Monotonic: a clock change must not freeze the crash-loop window.
+  now: () => performance.now(),
 };
 
 interface Pending { resolve(v: unknown): void; reject(e: Error): void; cleanup(): void }
@@ -60,6 +63,7 @@ export class ProfilerHostClient {
   private readonly crashes: number[] = [];
   private badLines = 0;
   private stderr = '';
+  private exitCode: number | null = null;
   private visible = false;
   private holds = 0;
   private idleTimer: ReturnType<typeof setTimeout> | null = null;
@@ -124,7 +128,8 @@ export class ProfilerHostClient {
       }
     } catch (e) {
       if (e instanceof ProfilerError) throw this.fail(e);
-      throw this.fail(new ProfilerError('E_HOST_EXITED', `${STRINGS.host.startFailed} ${e instanceof Error ? e.message : String(e)}`));
+      const why = classifyStartFailure(null, '', e instanceof Error ? e.message : String(e));
+      throw this.fail(new ProfilerError(why.code, `${why.message} ${e instanceof Error ? e.message : String(e)}`, why.hint));
     }
     if (generation !== this.generation) {
       void transport.kill();
@@ -132,6 +137,7 @@ export class ProfilerHostClient {
     }
     this.t = transport;
     this.stderr = '';
+    this.exitCode = null;
     this.badLines = 0;
     transport.onMessage((l) => this.onLine(transport, l));
     transport.onStderr((s) => { this.stderr = (this.stderr + s).slice(-STDERR_KEEP); });
@@ -152,7 +158,10 @@ export class ProfilerHostClient {
       // An intentional stop during the handshake is not a failure.
       if (generation !== this.generation) throw new ProfilerError('E_CANCELLED', STRINGS.host.stopped);
       const tail = this.stderr.trim().slice(-600);
-      throw this.fail(tail ? new ProfilerError(error.code, `${error.message}\n${tail}`, error.hint) : error);
+      // Protocol errors already say what is wrong; a host that died while starting needs a diagnosis.
+      const why = error.code === 'E_HOST_EXITED' ? classifyStartFailure(this.exitCode, this.stderr, error.message) : null;
+      const message = why ? `${why.message} ${error.message}` : error.message;
+      throw this.fail(new ProfilerError(why?.code ?? error.code, tail ? `${message}\n${tail}` : message, why?.hint || error.hint));
     }
   }
 
@@ -175,7 +184,12 @@ export class ProfilerHostClient {
     if (!p) return; // timed out or cancelled
     this.pending.delete(m.id);
     p.cleanup();
-    if (m.ok) p.resolve(m.result);
+    if (m.ok) {
+      // Every `env.check` answer feeds low-memory mode.
+      const ram = (m.result as Partial<EnvCheckResult> | null)?.ram;
+      if (ram) noteRam(ram);
+      p.resolve(m.result);
+    }
     else p.reject(new ProfilerError(m.error.code, m.error.message, m.error.hint));
     this.armIdle();
   }
@@ -183,6 +197,7 @@ export class ProfilerHostClient {
   private onExit(from: HostTransport, code: number | null, reason?: string): void {
     if (from !== this.t) return; // an intentional stop already detached it
     this.crashes.push(this.deps.now());
+    this.exitCode = code;
     const message = `${STRINGS.host.crashed} (${reason ?? `exit code ${code ?? 'unknown'}`})`;
     log.warn(`${message} ${this.stderr.trim().slice(-600)}`);
     this.drop();

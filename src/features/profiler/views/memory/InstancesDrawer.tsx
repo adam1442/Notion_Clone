@@ -5,6 +5,7 @@ import type { HeapInstanceRow } from '../../host/protocol';
 import { useHeapCtx } from '../../memory/HeapProvider';
 import { formatBytes, GEN_NAMES, spaced, splitType } from '../../memory/memLogic';
 import { useMem, type TypeTarget } from '../../memory/memStore';
+import { hideText, HIDDEN_TEXT, useShowStrings } from '../../memory/redact';
 import { MEM } from '../../strings.mem';
 import { useMode } from '../useMode';
 import { EmptyState, InlineAlert, KpIcon, SectionCard } from '../../ui/kit/kit';
@@ -14,10 +15,12 @@ import { ErrorBlock, RowSkeleton, usePagedRows } from './memParts';
 const I = MEM.instances;
 
 const InstanceRow = memo(function InstanceRow({ row, index, advanced, onWhy, selected }: { row: HeapInstanceRow; index: number; advanced: boolean; onWhy(address: string): void; selected: boolean }) {
+  const show = useShowStrings();
+  const preview = row.preview == null || show ? row.preview : hideText(row.preview);
   return (
     <div className="kp-inst" data-selected={selected || undefined}>
       <span className="kp-muted">{I.index(index + 1)}</span>
-      <span className="kp-inst-prev" dir="auto" title={row.preview ?? undefined}>{row.preview ?? '—'}{row.garbage && <span className="kp-muted"> · {I.garbage}</span>}</span>
+      <span className="kp-inst-prev" dir="auto" title={preview === HIDDEN_TEXT ? MEM.instances.hiddenHelp : preview ?? undefined}>{preview ?? '—'}{row.garbage && <span className="kp-muted"> · {I.garbage}</span>}</span>
       <span className="kp-num">{formatBytes(row.size)}</span>
       <span className="kp-muted">{GEN_NAMES[row.generation] ?? '—'}</span>
       {advanced && <code className="kp-code">{row.address}</code>}
@@ -28,6 +31,7 @@ const InstanceRow = memo(function InstanceRow({ row, index, advanced, onWhy, sel
 
 function ObjectCard({ snapshotId, address }: { snapshotId: string; address: string }) {
   const { heap, rev } = useHeapCtx();
+  const show = useShowStrings();
   const q = useQuery(heap, rev, (h) => h.object(snapshotId, address), [snapshotId, address]);
   if (q.error) return <ErrorBlock error={q.error} reload={q.reload} />;
   const o = q.data;
@@ -37,7 +41,7 @@ function ObjectCard({ snapshotId, address }: { snapshotId: string; address: stri
       <dl className="kp-kv"><dt>{MEM.path.address}</dt><dd><code className="kp-code">{o.address}</code></dd><dt>Size</dt><dd>{formatBytes(o.size)}</dd></dl>
       {o.fields.length > 0 && (
         <table className="kp-fields"><caption className="kp-sr">{I.fields}</caption><tbody>
-          {o.fields.slice(0, 30).map((f) => <tr key={f.name}><th scope="row">{f.name}</th><td className="kp-muted">{splitType(f.type).name}</td><td dir="auto">{f.value}</td></tr>)}
+          {o.fields.slice(0, 30).map((f) => <tr key={f.name}><th scope="row">{f.name}</th><td className="kp-muted">{splitType(f.type).name}</td><td dir="auto">{show ? f.value : hideText(f.value)}</td></tr>)}
         </tbody></table>
       )}
       {o.roots.length > 0 && <p className="kp-muted">{I.roots}: {o.roots.map((r) => r.description || r.kind).join(', ')}</p>}

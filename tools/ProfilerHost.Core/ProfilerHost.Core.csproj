@@ -3,7 +3,7 @@
   <!-- All logic of the Kekenik Profiler host. Platform neutral: built and tested on Linux CI as well as Windows.
        See docs/profiler/ARCHITECTURE.md (including why the package versions are pinned). -->
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
+    <TargetFramework>net8.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <LangVersion>latest</LangVersion>

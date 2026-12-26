@@ -3,9 +3,9 @@
   "id": "kekenik.profiler",
   "name": "profiler",
   "displayName": "Kekenik Profiler",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "publisher": "Kekenik",
-  "description": "Find why a .NET or WPF app is slow, freezes or uses too much memory.",
+  "description": "Find why a .NET or WPF app is slow, freezes or uses too much memory, explained in plain language with the line of code.",
   "kind": "builtin",
   "engines": {
     "kekenik": ">=0.0.1",
@@ -14,7 +14,8 @@
   "icon": "icon.svg",
   "readme": "README.md",
   "categories": [
-    "Debuggers"
+    "Debuggers",
+    "Visualization"
   ],
   "keywords": [
     "profiler",
@@ -22,7 +23,9 @@
     "memory",
     "cpu",
     "wpf",
-    "trace"
+    "trace",
+    "leak",
+    "freeze"
   ],
   "activationEvents": [
     "onStartup"

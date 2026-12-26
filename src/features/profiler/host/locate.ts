@@ -23,7 +23,7 @@ export async function findHost(o: LocateOptions): Promise<HostCommand | null> {
     candidates.push(join(o.exeDir, 'tools', 'profiler-host', 'ProfilerHost.exe'));
     if (o.dev) {
       const repo = dirname(dirname(dirname(o.exeDir))); // <repo>/src-tauri/target/<profile>
-      for (const cfg of ['Debug', 'Release']) candidates.push(join(repo, 'tools', 'ProfilerHost', 'bin', cfg, 'net10.0', 'ProfilerHost.exe'));
+      for (const cfg of ['Debug', 'Release']) candidates.push(join(repo, 'tools', 'ProfilerHost', 'bin', cfg, 'net8.0', 'ProfilerHost.exe'));
     }
   }
   for (const c of candidates) if (await o.exists(c)) return commandFor(c);

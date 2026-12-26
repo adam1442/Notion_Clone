@@ -10,7 +10,7 @@ public static class ProtocolInfo
     public const int Version = 1;
     public const int MinVersion = 1;
     public const int MaxLineBytes = 1024 * 1024;
-    public const string HostVersion = "0.1.0";
+    public const string HostVersion = "0.2.0";
 
     /// <summary>Implemented features only: the client must not call anything that is not listed here.</summary>
     public static readonly string[] Capabilities = [

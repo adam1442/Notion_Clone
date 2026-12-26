@@ -3,6 +3,8 @@ import { startRecording, type ActiveRecording } from '../host/recording';
 import type { AnalyzeProgressEvent, Session, SessionProgressEvent, SessionStartParams, SessionStateEvent } from '../host/protocol';
 import { toFailure } from '../model/errors';
 import { canStart, isBusy } from '../model/recordingMachine';
+import { isLowMemory, lowMemorySettings, shouldExplain, type LowMemorySetting } from '../model/lowMemory';
+import { STRINGS } from '../strings';
 import { buildSettings, type Preset, type RecordingOptions } from '../model/presets';
 import { targetTitle, type ProfileContext, type ProfileTarget } from '../model/targets';
 import { useRecording, recordingState } from '../store/recordingStore';
@@ -21,6 +23,8 @@ export interface RecorderDeps {
   /** Starts the built app in the Run window and resolves with its process id. `onExit` fires when it ends. */
   launchInRunWindow(p: { title: string; dll: string; cwd: string; onExit(): void }): Promise<number>;
   now(): number;
+  /** Setting `profiler.lowMemoryMode`; default `auto`. */
+  lowMemoryMode?(): LowMemorySetting;
   /** The recording has been analyzed (refresh lists, notify…). */
   onReady?(session: Session): void;
 }
@@ -67,9 +71,13 @@ export class Recorder {
     const attachPid = req.target.kind === 'process' ? req.target.pid : null;
     const env = await client.request('env.check', { dataDir: paths.sessionsDir, ...(attachPid ? { pid: attachPid } : {}) });
     this.check();
-    store.patch({ notes: env.warnings.map((w) => `${w.message} ${w.hint}`.trim()) });
+    const low = isLowMemory(this.deps.lowMemoryMode?.() ?? 'auto', env.ram);
+    const notes = env.warnings.map((w) => `${w.message} ${w.hint}`.trim());
+    if (low) notes.push(shouldExplain() ? STRINGS.lowMemory.explain : STRINGS.lowMemory.active);
+    store.patch({ notes });
 
-    const settings = buildSettings(req.preset, req.options);
+    const built = buildSettings(req.preset, req.options);
+    const settings = low ? lowMemorySettings(built) : built;
     const base = { sessionsDir: paths.sessionsDir, workspaceKey: paths.workspaceKey, settings };
     let params: SessionStartParams;
 

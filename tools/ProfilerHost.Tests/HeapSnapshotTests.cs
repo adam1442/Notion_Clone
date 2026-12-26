@@ -19,7 +19,7 @@ internal sealed class HostProcess : IAsyncDisposable
 
     public static HostProcess Start()
     {
-        var dll = Path.Combine(Fixtures.Tools, "ProfilerHost", "bin", Fixtures.Config, "net10.0", "ProfilerHost.dll");
+        var dll = Path.Combine(Fixtures.Tools, "ProfilerHost", "bin", Fixtures.Config, "net8.0", "ProfilerHost.dll");
         var info = new ProcessStartInfo(LaunchedTarget.DotnetPath())
         {
             RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false,

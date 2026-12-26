@@ -9,6 +9,7 @@ import { useLayout } from '@/state/layout.store';
 import { getSetting } from '@/features/settings/api';
 import { profilerHost, ProfilerError } from '../host/client';
 import type { Session } from '../host/protocol';
+import type { LowMemorySetting } from '../model/lowMemory';
 import { DEFAULT_OPTIONS, presetById, type PresetId, type RecordingOptions } from '../model/presets';
 import { outputDllPath, pickFramework, userAssemblies, type ProfileTarget } from '../model/targets';
 import { useProfilerUi } from '../store/uiStore';
@@ -45,6 +46,7 @@ const deps: RecorderDeps = {
   client: profilerHost,
   paths: getPaths,
   now: () => Date.now(),
+  lowMemoryMode: () => getSetting<LowMemorySetting>('profiler.lowMemoryMode') || 'auto',
   onReady: showReady,
 
   async resolveProject(t, configuration) {

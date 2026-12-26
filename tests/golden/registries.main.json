@@ -11499,7 +11499,7 @@
       ],
       "scope": "app",
       "group": "Advanced",
-      "description": "Empty = <app folder>\\tools\\profiler-host\\ProfilerHost.exe. Needs the .NET 10 runtime or newer."
+      "description": "Empty = <app folder>\\tools\\profiler-host\\ProfilerHost.exe. Needs the .NET 8 runtime or newer."
     },
     {
       "key": "profiler.idleStopMinutes",
@@ -11518,6 +11518,29 @@
       "unit": "min"
     },
     {
+      "key": "profiler.lowMemoryMode",
+      "type": "enum",
+      "default": "auto",
+      "title": "Low-memory mode",
+      "category": [
+        "Tools",
+        "Profiler"
+      ],
+      "scope": "app",
+      "group": "Basic",
+      "enum": [
+        "auto",
+        "on",
+        "off"
+      ],
+      "enumLabels": {
+        "auto": "Automatic",
+        "on": "On",
+        "off": "Off"
+      },
+      "description": "Smaller buffers, shorter recordings and type-only snapshots. Automatic: on PCs with 4 GB or less, or under 1.5 GB free."
+    },
+    {
       "key": "profiler.maxDurationSeconds",
       "type": "number",
       "default": 300,
@@ -11532,6 +11555,19 @@
       "max": 1800,
       "step": 30,
       "unit": "s"
+    },
+    {
+      "key": "profiler.memory.showStringValues",
+      "type": "boolean",
+      "default": false,
+      "title": "Show text stored in your app’s memory",
+      "category": [
+        "Tools",
+        "Profiler"
+      ],
+      "scope": "app",
+      "group": "Advanced",
+      "description": "Off: object lists and fields hide text values, which can contain passwords or personal data."
     },
     {
       "key": "profiler.mode",

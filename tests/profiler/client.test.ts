@@ -215,7 +215,7 @@ describe('LineDecoder', () => {
 describe('findHost', () => {
   const find = (settingPath: string, present: string[], dev = false) => findHost({ settingPath, exeDir: 'C:/repo/src-tauri/target/debug', dev, exists: async (p) => present.includes(p) });
   const bundled = 'C:/repo/src-tauri/target/debug/tools/profiler-host/ProfilerHost.exe';
-  const built = 'C:/repo/tools/ProfilerHost/bin/Debug/net10.0/ProfilerHost.exe';
+  const built = 'C:/repo/tools/ProfilerHost/bin/Debug/net8.0/ProfilerHost.exe';
 
   it('prefers the setting, then the bundled host, then (dev only) the repository build', async () => {
     expect((await find('D:\\x\\ProfilerHost.dll', ['D:/x/ProfilerHost.dll', bundled]))).toMatchObject({ command: 'dotnet', args: ['D:/x/ProfilerHost.dll', 'serve'] });

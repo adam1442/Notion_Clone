@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import type { ProfilerHostClient } from '../host/client';
 import type { SnapshotInfo, SnapshotProgressEvent } from '../host/protocol';
 import { describeError } from '../model/errors';
+import { snapshotModeParams } from '../model/snapshotMode';
 import { UI } from '../strings.ui';
 import type { Paths } from './recorder';
 
@@ -17,7 +18,7 @@ export async function takeHeapSnapshot(client: Pick<ProfilerHostClient, 'request
   const off = client.on('snapshot.progress', (d) => { const e = d as SnapshotProgressEvent; useSnapshot.setState({ phase: e.phase, percent: e.percent }); });
   const release = client.hold();
   try {
-    const r = await client.request('snapshot.take', { pid, ...paths, sessionId, collectFirst: true }, { timeoutMs: SNAPSHOT_TIMEOUT_MS });
+    const r = await client.request('snapshot.take', { pid, ...paths, sessionId, collectFirst: true, ...snapshotModeParams() }, { timeoutMs: SNAPSHOT_TIMEOUT_MS });
     useSnapshot.setState({ last: r.snapshot });
     return r.snapshot;
   } catch (e) {

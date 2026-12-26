@@ -63,6 +63,7 @@ export const MEM = {
     caution: 'Growth alone does not prove a leak: caches and buffers also grow. Look at whether your own types keep growing after you repeat the action.',
   },
   instances: {
+    hiddenHelp: 'Text from your app is hidden. Turn on “Show text stored in your app’s memory” in Settings ▸ Tools ▸ Profiler to see it.',
     title: 'Objects', aria: 'Sample objects', close: 'Close', sample: (shown: string, total: string) => `Showing ${shown} of ${total} objects`,
     garbage: 'unused (not collected yet)', whyThis: 'Why alive?', fields: 'Fields', roots: 'Held by', empty: 'No objects of this type in this snapshot.', preview: 'Preview', index: (n: number) => `#${n}`,
   },
