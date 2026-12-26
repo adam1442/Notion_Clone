@@ -1,0 +1,85 @@
+using ProfilerHost.Core;
+using ProfilerHost.Core.Capture;
+using ProfilerHost.Core.Heap;
+using ProfilerHost.Core.Protocol;
+using ProfilerHost.Core.Store;
+using Xunit;
+
+namespace ProfilerHost.Tests;
+
+/// <summary>Regressions of the capture fixes (docs/profiler/fixes/STAGE-02.md).</summary>
+public class CaptureFixTests
+{
+    private static string Code(Action action) => Assert.Throws<ProtocolException>(action).Code;
+
+    [Fact]
+    public async Task The_gate_lets_only_a_snapshot_of_the_recorded_process_in()
+    {
+        var gate = new HeavyWorkGate();
+        var recording = gate.Enter("recording");
+        Assert.Equal("E_BUSY", Code(() => gate.EnterSnapshot(7))); // the recorded process is not known yet
+        recording.AllowSnapshotOf(7);
+        Assert.Equal("E_BUSY", Code(() => gate.EnterSnapshot(8)));
+        Assert.Equal("E_BUSY", Code(() => gate.Enter("heap analysis")));
+
+        var snapshot = gate.EnterSnapshot(7);
+        Assert.Equal("E_BUSY", Code(() => gate.EnterSnapshot(7))); // one at a time
+        var closing = recording.CloseToSnapshotsAsync();
+        Assert.False(closing.IsCompleted);
+        recording.Dispose();
+        Assert.Equal("E_BUSY", Code(() => gate.Enter("analysis"))); // the snapshot still holds the gate
+        snapshot.Dispose();
+        await closing.WaitAsync(TimeSpan.FromSeconds(5));
+        gate.Enter("analysis").Dispose();
+    }
+
+    /// <summary>The real dump source, but it waits until the test lets it capture.</summary>
+    private sealed class HeldSource(Task go, TaskCompletionSource entered) : IHeapSource
+    {
+        private readonly IHeapSource _inner = SnapshotService.Source(null);
+        public string Kind => _inner.Kind;
+
+        public async Task<IHeapCapture> CaptureAsync(int pid, string workDir, CancellationToken ct)
+        {
+            entered.TrySetResult();
+            await go.WaitAsync(ct);
+            return await _inner.CaptureAsync(pid, workDir, ct);
+        }
+    }
+
+    [Fact]
+    public async Task A_snapshot_during_a_recording_is_kept_when_the_recording_ends_first()
+    {
+        await using var bench = new Bench(); // only its folder is used: the engine needs the shared gate
+        await using var app = await RunningFixture.StartAsync("SleepWait", "net10.0", "--ms", "1", "--hold", "90");
+        var gate = new HeavyWorkGate();
+        await using var engine = new CaptureEngine((_, _) => Task.CompletedTask, new HostLog(), gate);
+        var go = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var service = new SnapshotService(gate, (_, _) => Task.CompletedTask, new HostLog()) { SourceFactory = _ => new HeldSource(go.Task, entered) };
+
+        var recording = await engine.StartAsync(bench.Attach(app.Process.Id), default);
+        var taking = service.TakeAsync(new SnapshotTakeParams
+        {
+            Pid = app.Process.Id, SessionsDir = bench.Dir, WorkspaceKey = "ws", SessionId = recording.SessionId, CollectFirst = false, Force = true,
+        }, 1, default);
+        await Task.WhenAny(entered.Task, taking).WaitAsync(TimeSpan.FromSeconds(30));
+        if (taking.IsCompleted) await taking; // shows why it did not start
+
+        var stopping = engine.StopAsync(recording.SessionId, default);
+        for (var i = 0; i < 600 && SessionStore.Open(bench.Dir, "ws", recording.SessionId).State == "recording"; i++) await Task.Delay(50);
+        Assert.Equal("saved", SessionStore.Open(bench.Dir, "ws", recording.SessionId).State); // on disk at once
+        Assert.False(stopping.IsCompleted); // but not announced, and no analysis may start
+        Assert.Equal("E_BUSY", Code(() => gate.Enter("analysis")));
+
+        go.SetResult();
+        var snapshot = (await taking.WaitAsync(TimeSpan.FromSeconds(60))).Snapshot;
+        var session = await stopping.WaitAsync(TimeSpan.FromSeconds(30));
+        Assert.Equal("saved", session.State);
+        Assert.Equal([snapshot.SnapshotId], session.SnapshotIds);
+        var onDisk = SessionStore.Open(bench.Dir, "ws", recording.SessionId);
+        Assert.Equal("saved", onDisk.State);
+        Assert.Equal([snapshot.SnapshotId], onDisk.SnapshotIds);
+        gate.Enter("analysis").Dispose();
+    }
+}
