@@ -1,3 +1,6 @@
+using System.Diagnostics;
+using System.Reflection;
+using System.Reflection.Emit;
 using ProfilerHost.Core;
 using ProfilerHost.Core.Capture;
 using ProfilerHost.Core.Heap;
@@ -131,5 +134,23 @@ public class CaptureFixTests
             Assert.NotNull(s.RecordingStartedUtc);
         }
         finally { Recording.OpenTrace = before; }
+    }
+
+    [Theory]
+    [InlineData(true, false, "release")]
+    [InlineData(false, true, "debug")]
+    [InlineData(true, true, "debug")]
+    public void Only_the_disabled_optimizer_makes_a_debug_build(bool tracking, bool disableOptimizer, string expected)
+    {
+        var assembly = new PersistedAssemblyBuilder(new AssemblyName("Flags"), typeof(object).Assembly);
+        assembly.SetCustomAttribute(new CustomAttributeBuilder(typeof(DebuggableAttribute).GetConstructor([typeof(bool), typeof(bool)])!, [tracking, disableOptimizer]));
+        assembly.DefineDynamicModule("Flags");
+        var path = Path.Combine(Path.GetTempPath(), "kk-flags-" + Guid.NewGuid().ToString("n")[..8] + ".dll");
+        try
+        {
+            assembly.Save(path);
+            Assert.Equal(expected, TargetInspector.Inspect(path).Configuration);
+        }
+        finally { File.Delete(path); }
     }
 }

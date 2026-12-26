@@ -168,7 +168,13 @@ public static class TargetInspector
                         else if (name == "DebuggableAttribute")
                         {
                             // (DebuggingModes) has 8 bytes in total; (bool tracking, bool disableOptimizer) has 6.
-                            var disabled = blob.Length >= 8 ? (blob.ReadInt32() & 0x100) != 0 : blob.ReadBoolean() | blob.ReadBoolean() && blob.Offset == 4;
+                            bool disabled;
+                            if (blob.Length >= 8) disabled = (blob.ReadInt32() & 0x100) != 0;
+                            else
+                            {
+                                blob.ReadBoolean(); // JIT tracking says nothing about optimisation
+                                disabled = blob.ReadBoolean();
+                            }
                             if (disabled) configuration = "debug";
                         }
                     }
