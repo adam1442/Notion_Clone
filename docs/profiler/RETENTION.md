@@ -89,6 +89,10 @@ Each uses only snapshot facts, is **Suspected**, and samples at most 200 instanc
 | `dotnet.finalizer-backlog` | ≥ 100 objects in the finalizer queue | a burst being processed | |
 | `dotnet.disposables` | ≥ 5 `HttpClient`, ≥ 20 SQL connections, ≥ 100 `FileStream`, ≥ 50 `Bitmap` alive | pools, busy servers | other disposable types |
 
+## Verified on real WPF (Windows CI runner, .NET 10)
+`StaticEventLeakWpf`, 20 windows shown and closed: `wpf.event-handler` high ×20 and `wpf.windows-not-released` high ×20.
+Control run (`--unsubscribe`): **no findings at all**. One small fixture only; not a real application.
+
 ## Measured (sandbox, Linux x64, 2 CPUs, .NET 10, Release)
 | What | Result |
 |---|---|

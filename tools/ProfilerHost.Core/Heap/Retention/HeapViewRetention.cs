@@ -1,5 +1,6 @@
 using System.Globalization;
 using ProfilerHost.Core.Heap.Retention;
+using ProfilerHost.Core.Protocol;
 
 namespace ProfilerHost.Core.Heap;
 
@@ -63,6 +64,8 @@ public sealed partial class HeapView
     {
         if (Dominators() is not { } tree) return new(0, [], 0, true, Unavailable);
         var parent = p.Parent ?? (string.IsNullOrEmpty(p.Address) ? DominatorTree.SuperRoot : Find(p.Address));
+        if (p.Parent is null && !string.IsNullOrEmpty(p.Address) && Find(p.Address) < 0) throw new ProtocolException("E_BAD_REQUEST", "Unknown `address`.");
+        if (parent < DominatorTree.SuperRoot || parent >= Objects) throw new ProtocolException("E_BAD_REQUEST", "Unknown `parent` object.");
         var total = ReachableBytes(tree, _sizes);
         var children = new List<int>();
         var hasChildren = new HashSet<int>();

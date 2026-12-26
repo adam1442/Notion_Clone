@@ -2,6 +2,7 @@ using System.Diagnostics;
 using ProfilerHost.Core.Heap;
 using ProfilerHost.Core.Heap.Paths;
 using ProfilerHost.Core.Heap.Retention;
+using ProfilerHost.Core.Protocol;
 using Xunit;
 using Xunit.Abstractions;
 
@@ -104,6 +105,29 @@ public sealed class RetentionTests(ITestOutputHelper output) : IDisposable
         cancelled.Cancel();
         Assert.ThrowsAny<OperationCanceledException>(() => DominatorTree.Compute(first, edges, sizes, [0], ct: cancelled.Token));
         Assert.ThrowsAny<OperationCanceledException>(() => RootSearch.Run(n, first, edges, [new KRoot { Object = 0, Kind = 1 }], cancelled.Token));
+    }
+
+    [Fact]
+    public void Very_deep_paths_keep_the_start_and_the_end()
+    {
+        const int n = 30_000;
+        var first = Enumerable.Range(0, n + 1).Select(i => (uint)Math.Min(i, n - 1)).ToArray();
+        var edges = Enumerable.Range(1, n - 1).Select(i => (uint)i).ToArray();
+        var search = RootSearch.Run(n, first, edges, [new KRoot { Object = 0, Kind = 1 }]);
+        var path = search.PathTo(n - 1);
+        Assert.Equal((n - 1, RootSearch.Head + RootSearch.Tail), (search.DepthOf(n - 1), path.Count));
+        Assert.Equal(Enumerable.Range(0, RootSearch.Head).Concat(Enumerable.Range(n - RootSearch.Tail, RootSearch.Tail)), path);
+        // Just under the limit nothing is left out.
+        var whole = RootSearch.Head + RootSearch.Tail - 1;
+        Assert.Equal(Enumerable.Range(0, whole + 1), search.PathTo(whole));
+    }
+
+    [Fact]
+    public void Unknown_parents_are_refused()
+    {
+        using var view = FakeHeap.StaticEvent(2).Open(_dir);
+        Assert.Throws<ProtocolException>(() => view.DominatorRows(new HeapParams { Address = "0x1" }));
+        Assert.Throws<ProtocolException>(() => view.DominatorRows(new HeapParams { Parent = 1_000_000 }));
     }
 
     [Fact]

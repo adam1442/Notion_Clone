@@ -42,7 +42,8 @@ public sealed class RuleContext
     public IReadOnlyList<string> Path(List<int> path) => View.Group(path, 1, 32).FriendlySteps;
 
     public FindingEvidence Evidence(int type, long count, List<int>? path, string? detail = null) =>
-        new(Name(type), count, Bytes(Instances[type]), Retained(type), path is null ? [] : Path(path), detail);
+        new(Name(type), count, Bytes(Instances[type]), Retained(type), path is null ? [] : Path(path),
+            count == Instances[type].Count ? detail : $"{(detail is null ? "" : detail + ". ")}Sizes are for all {Instances[type].Count} objects of this type");
 
     /// <summary>For a Window type: how many instances were closed (`Window._disposed`); null when not recorded.</summary>
     public (int Closed, int Known) Closed(int type)
