@@ -162,4 +162,17 @@ public class CaptureFixTests
         var s = await bench.RunAsync(bench.Launch(Fixtures.Dll("Startup"), Bench.Settings("startup", 20), null, "--gate"));
         Assert.Equal("targetExited", s.LimitHit);
     }
+
+    [Fact]
+    public async Task A_live_subscription_of_a_closed_app_no_longer_keeps_the_host_busy()
+    {
+        await using var bench = new Bench();
+        await using var app = await RunningFixture.StartAsync("SleepWait", "net10.0", "--ms", "1", "--hold", "60");
+        await bench.Engine.SubscribeAsync(new LiveSubscribeParams(app.Process.Id, 1000), default);
+        Assert.True(bench.Engine.Busy);
+        app.Process.Kill(entireProcessTree: true);
+        for (var i = 0; i < 300 && bench.Engine.Busy; i++) await Task.Delay(100);
+        Assert.False(bench.Engine.Busy);
+        Assert.Contains(bench.Events, e => e.Name == "live.ended");
+    }
 }

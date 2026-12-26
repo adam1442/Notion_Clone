@@ -184,7 +184,8 @@ public sealed class CaptureEngine(Func<string, object, Task> emit, HostLog log, 
             // One subscription: a new one replaces the old one.
             if (_live is not null) await _live.DisposeAsync().ConfigureAwait(false);
             _live = null;
-            _live = await LiveMonitor.StartAsync(p.Pid, p.IntervalMs, emit, ct).ConfigureAwait(false);
+            // Not awaited on the reader's thread: disposing waits for that thread. The lock orders it after this method.
+            _live = await LiveMonitor.StartAsync(p.Pid, p.IntervalMs, emit, ct, id => _ = Task.Run(() => UnsubscribeAsync(id))).ConfigureAwait(false);
             return _live.Id;
         }
         finally { _liveLock.Release(); }

@@ -39,6 +39,7 @@ public sealed class LiveMonitor : IAsyncDisposable
     private readonly Stopwatch _clock = Stopwatch.StartNew();
     private readonly Func<string, object, Task> _emit;
     private readonly EventPipeSession _session;
+    private Action<string>? _ended;
     private Task _sending = Task.CompletedTask;
     private Task _reading = Task.CompletedTask;
     private long _dropped;
@@ -48,14 +49,16 @@ public sealed class LiveMonitor : IAsyncDisposable
 
     private LiveMonitor(EventPipeSession session, Func<string, object, Task> emit) => (_session, _emit) = (session, emit);
 
-    public static async Task<LiveMonitor> StartAsync(int pid, int intervalMs, Func<string, object, Task> emit, CancellationToken ct)
+    /// <param name="ended">Called with the id when the stream ends by itself, so that the owner can dispose the monitor.</param>
+    public static async Task<LiveMonitor> StartAsync(int pid, int intervalMs, Func<string, object, Task> emit, CancellationToken ct,
+        Action<string>? ended = null)
     {
         var (_, process) = await TargetInspector.AttachAsync(pid, ct).ConfigureAwait(false);
         process.Dispose();
         var provider = CaptureProfiles.CounterProvider(Math.Max(1, (int)Math.Ceiling(intervalMs / 1000.0))).ToEventPipe();
         var session = await new DiagnosticsClient(pid)
             .StartEventPipeSessionAsync([provider], requestRundown: false, circularBufferMB: 4, ct).ConfigureAwait(false);
-        var monitor = new LiveMonitor(session, emit);
+        var monitor = new LiveMonitor(session, emit) { _ended = ended };
         monitor._reading = Task.Factory.StartNew(monitor.Read, CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
         return monitor;
     }
@@ -75,6 +78,7 @@ public sealed class LiveMonitor : IAsyncDisposable
         }
         if (_stopping) return;
         _ = _emit("live.ended", new LiveEnded(Id, reason ?? ErrorCatalog.Create("E_TARGET_EXITED", "The app closed.")));
+        _ended?.Invoke(Id);
     }
 
     private void OnEvent(TraceEvent data)
