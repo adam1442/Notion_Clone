@@ -1234,3 +1234,8 @@ Khronos toolchain (provisioning, glslang validation, SPIR-V tools), Shader Tools
 - ✅ CPU page: Hot spots, Call tree, Flame graph (own canvas renderer), Callers & callees, Threads, one-sentence takeaway, Explain drawer, coach marks, Compare two recordings (`cpu.diff`, C# + tests).
 - ✅ Pure logic and jsdom smoke tests (50 000 rows -> only a window mounted); C# xUnit for `cpu.diff` and flame categories. Docs: `docs/profiler/UI_CPU.md`.
 - ⏭ Not seen on a real screen; PNG/SVG download untested in the WebView. Details: `docs/profiler/HANDOFF-08.md`.
+
+## Kekenik Profiler — Agent 09 (Memory, GC, Events, UI Freezes, master timeline)
+- ✅ Memory page (snapshots, types, compare, instances, retention paths, retained size, leak assistant), GC page, Events page (exceptions, locks, thread pool, startup, log), UI Freezes page, multi-lane master timeline with brush/zoom/markers.
+- ✅ 65 new unit/jsdom tests (bounded DOM for 50 000 rows, state machine, timeline maths); Windows e2e added for AllocCount + StaticEventLeak. Docs: `docs/profiler/UI_MEMORY_RUNTIME.md`.
+- ⏭ Not seen on a real screen; e2e runs first in CI. Details: `docs/profiler/HANDOFF-09.md`.

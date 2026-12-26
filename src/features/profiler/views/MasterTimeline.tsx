@@ -291,7 +291,7 @@ export default function MasterTimeline() {
     else if (e.key === 'ArrowRight') { e.preventDefault(); setRange(moveRange(cur, step, L.full)); }
     else if (e.key === '+' || e.key === '=') { e.preventDefault(); setRange(zoomRange(cur, 0.5, L.full)); }
     else if (e.key === '-') { e.preventDefault(); setRange(L.range ? clampRange(zoomRange(cur, 2, L.full), L.full) : null); }
-    else if (e.key === '0') { e.preventDefault(); reset(); }
+    else if (e.key === '0') { e.preventDefault(); e.stopPropagation(); reset(); }
     else if (e.key === 'z' || e.key === 'Z') { e.preventDefault(); setViewport((v) => (L.range ? { from: Math.max(L.full.from, L.range.fromMs), to: Math.min(L.full.to, L.range.toMs) } : v)); }
     else if (e.key === '.' || e.key === ',') {
       e.preventDefault();

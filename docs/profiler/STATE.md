@@ -347,3 +347,22 @@ headline cards, top-3), Sessions page with quota, snapshot button, "Mark moment"
 
 **Open problems / ideas**
 * See HANDOFF-08.md ▸ Known bugs / limits. Idea: golden file for `cpu.diff` rows read by both C# and vitest.
+
+## Agent 09 — Memory, GC, Events, UI Freezes pages + master timeline
+**Done**: all four pages and the multi-lane master timeline (`docs/profiler/UI_MEMORY_RUNTIME.md`), leak assistant, retention viewer, lazy dominator tree with progress/cancel,
+snapshot toolbar with A/B, GC status chips with documented thresholds, freeze details with how-to-fix texts, e2e test for AllocCount / StaticEventLeak (+ CI step), `TimeChart.readout`.
+
+**Decisions and why**
+* GC events, exception groups and the event log are fetched once with hard caps (2 000 / 300 / 2 000) and filtered in the page: filters (generation, blocking, my code) are not host parameters. Types / diff / instances / dominators are host-paged.
+* The event log is built from `timeline.markers` (the only index with GC, exceptions, lock waits, freezes and snapshots together) - not a raw trace view.
+* Master timeline = one canvas + one on-demand rAF (no loop). The Overview and the strip share `useTimeline`; the strip loads its own data if the Overview has not.
+* The heap tab list works without an open recording (quick snapshots), the other three pages need a recording.
+* `0` on the timeline stops propagation: otherwise the panel's number shortcut would switch to Sessions.
+* Type → code is a regex text search (no LSP): robust, but it opens the first declaration it finds.
+
+**Measured / verified**
+* ✅ Linux sandbox: `tsc --noEmit` 0 errors; `vitest run tests/profiler` 21 files / 240 tests green (65 new: timelineMath 10, memLogic 23, leakAssistant 6, memoryViews 26).
+* ✅ jsdom: 50 000 types / 3 000 GC events / 2 000 log rows mount < 80 rows; Leak assistant round trip (A → act → B → results) with fake host; cancel of the dominator build.
+* ⏭ Not verified: anything visual (no browser), DPR/theme colours, wheel zoom feel, the e2e test against the real host (CI Windows job is the first run), `npm run build` (sandbox RAM), WPF.
+
+**Open problems / ideas**: see HANDOFF-09.md.

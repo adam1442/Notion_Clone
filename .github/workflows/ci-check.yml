@@ -161,6 +161,18 @@ jobs:
           $env:KK_PROFILER_HOST = (Resolve-Path out/profiler-host/ProfilerHost.exe).Path
           $env:KK_FIXTURE_CPURATIO = (Resolve-Path tools/ProfilerFixtures/CpuRatio/bin/Release/net8.0/CpuRatio.dll).Path
           npx vitest run -c vitest.e2e.config.ts --maxWorkers=1 tests/e2e/profilerPanel.e2e.ts
+      # The Memory page's data path (snapshot -> types table, "Why alive?") against AllocCount and StaticEventLeak.
+      - name: Profiler memory end-to-end (real host, AllocCount + StaticEventLeak fixtures)
+        shell: pwsh
+        run: |
+          dotnet build tools/ProfilerFixtures/AllocCount/AllocCount.csproj -c Release -f net8.0
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          dotnet build tools/ProfilerFixtures/StaticEventLeak/StaticEventLeak.csproj -c Release -f net8.0
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $env:KK_PROFILER_HOST = (Resolve-Path out/profiler-host/ProfilerHost.exe).Path
+          $env:KK_FIXTURE_ALLOCCOUNT = (Resolve-Path tools/ProfilerFixtures/AllocCount/bin/Release/net8.0/AllocCount.dll).Path
+          $env:KK_FIXTURE_STATICEVENTLEAK = (Resolve-Path tools/ProfilerFixtures/StaticEventLeak/bin/Release/net8.0/StaticEventLeak.dll).Path
+          npx vitest run -c vitest.e2e.config.ts --maxWorkers=1 tests/e2e/profilerMemory.e2e.ts
       - uses: actions/upload-artifact@v4
         if: always()
         with:
