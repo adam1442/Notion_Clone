@@ -235,7 +235,7 @@ public sealed class CpuAccuracyTests(ITestOutputHelper output, Measurements meas
 
         // In a process of its own, so the peak is the analysis and not the test runner.
         var info = new ProcessStartInfo(LaunchedTarget.DotnetPath()) { RedirectStandardOutput = true, UseShellExecute = false };
-        foreach (var a in new[] { Path.Combine(AppContext.BaseDirectory, "ProfilerHost.dll"), "analyze", "--session", session.SessionId, "--out", _bench.Dir, "--workspace", "ws" })
+        foreach (var a in new[] { Fixtures.HostDll, "analyze", "--session", session.SessionId, "--out", _bench.Dir, "--workspace", "ws" })
             info.ArgumentList.Add(a);
         var clock = Stopwatch.StartNew();
         using var host = Process.Start(info)!;

@@ -245,7 +245,7 @@ public class CaptureTests(ITestOutputHelper output)
     {
         var dir = Path.Combine(Path.GetTempPath(), "kk-budget-" + Guid.NewGuid().ToString("n")[..8]);
         var info = new ProcessStartInfo(LaunchedTarget.DotnetPath()) { RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false };
-        foreach (var a in new[] { Path.Combine(AppContext.BaseDirectory, "ProfilerHost.dll"), "collect", "--launch", Fixtures.Dll("CpuRatio"), "--profile", "full", "--seconds", "30", "--out", dir, "--", "--seconds", "32", "--out", dir })
+        foreach (var a in new[] { Fixtures.HostDll, "collect", "--launch", Fixtures.Dll("CpuRatio"), "--profile", "full", "--seconds", "30", "--out", dir, "--", "--seconds", "32", "--out", dir })
             info.ArgumentList.Add(a);
         using var host = Process.Start(info)!;
         var errors = host.StandardError.ReadToEndAsync();

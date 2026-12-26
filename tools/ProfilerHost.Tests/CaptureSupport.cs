@@ -20,6 +20,9 @@ internal static class Fixtures
     public static readonly string Config = Out.Parent!.Name;
     public static readonly string Tools = Out.Parent!.Parent!.Parent!.Parent!.FullName;
 
+    /// <summary>The host in its OWN output folder (what ships, with its app-local dependencies).</summary>
+    public static string HostDll => Path.Combine(Tools, "ProfilerHost", "bin", Config, "net8.0", "ProfilerHost.dll");
+
     public static string Dll(string name, string tfm = "net10.0") => Path.Combine(Tools, "ProfilerFixtures", name, "bin", Config, tfm, name + ".dll");
 
     public static bool HasRuntime(int major) =>

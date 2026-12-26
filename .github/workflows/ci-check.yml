@@ -87,6 +87,11 @@ jobs:
           dotnet-version: |
             8.0.x
             10.0.x
+      - uses: actions/cache@v4
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('tools/**/*.csproj') }}
+          restore-keys: nuget-${{ runner.os }}-
       - run: npm ci --no-audit --no-fund
       - name: Stamp build (branch + commit)
         run: node scripts/stamp-build.mjs
@@ -105,7 +110,77 @@ jobs:
         run: dotnet test tools/XamlPreviewHost.Tests -c Release
       # Includes end-to-end tests that spawn the real host over stdio (tools/** path filter covers the profiler folders).
       - name: ProfilerHost xUnit (protocol, golden files, stdio end-to-end)
+        env:
+          KK_PERF_OUT: ${{ github.workspace }}/perf.jsonl
         run: dotnet test tools/ProfilerHost.Tests -c Release
+      - name: Profiler budgets (table in the job summary)
+        run: node scripts/profiler-budgets.mjs perf.jsonl --out profiler-budgets.md
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: profiler-budgets-linux
+          path: |
+            perf.jsonl
+            profiler-budgets.md
+
+  # The same known-answer fixtures on each runtime the profiler claims to support. Event payloads differ between runtimes;
+  # .NET 11 is a preview, so its leg may fail, but the failures are listed in the job summary.
+  runtimes:
+    name: fixture accuracy (.NET ${{ matrix.dotnet }})
+    needs: lint-workflows
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    continue-on-error: ${{ matrix.preview }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - dotnet: '10.0.x'
+            quality: 'ga'
+            preview: false
+          - dotnet: '11.0.x'
+            quality: 'preview'
+            preview: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            8.0.x
+            10.0.x
+      - uses: actions/setup-dotnet@v4
+        if: matrix.preview
+        with:
+          dotnet-version: ${{ matrix.dotnet }}
+          dotnet-quality: ${{ matrix.quality }}
+      - uses: actions/cache@v4
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('tools/**/*.csproj') }}
+          restore-keys: nuget-${{ runner.os }}-
+      - name: Build tests and fixtures
+        run: dotnet build tools/ProfilerHost.Tests -c Release
+      - name: Fixture accuracy tests
+        shell: bash
+        run: |
+          set -o pipefail
+          if [ "${{ matrix.preview }}" = "true" ]; then
+            export DOTNET_ROLL_FORWARD=LatestMajor DOTNET_ROLL_FORWARD_TO_PRERELEASE=1
+          fi
+          dotnet test tools/ProfilerHost.Tests -c Release --no-build \
+            --filter "FullyQualifiedName~CpuAccuracy|FullyQualifiedName~RuntimeAccuracy|FullyQualifiedName~HeapSnapshot|FullyQualifiedName~LeakAnalysis" \
+            --logger "console;verbosity=normal" 2>&1 | tee accuracy.log
+      - name: Summarise
+        if: always()
+        shell: bash
+        run: |
+          {
+            echo "### Fixture accuracy, .NET ${{ matrix.dotnet }}"
+            echo '```'
+            dotnet --list-runtimes | grep NETCore || true
+            grep -E "^(Passed!|Failed!)|Total tests|Passed:|Failed:|^  Failed " accuracy.log | head -60 || echo "no test output (build or setup failed)"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
 
   windows:
     needs: lint-workflows
@@ -120,14 +195,24 @@ jobs:
           dotnet-version: |
             8.0.x
             10.0.x
+      - uses: actions/cache@v4
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('tools/**/*.csproj') }}
+          restore-keys: nuget-${{ runner.os }}-
       - name: Profiler host build, self-test and tests
         shell: pwsh
+        env:
+          KK_PERF_OUT: ${{ github.workspace }}/out/perf.jsonl
         run: |
           dotnet build tools/ProfilerHost -c Release -o out/profiler-host
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           out/profiler-host/ProfilerHost.exe --selftest
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           dotnet test tools/ProfilerHost.Tests -c Release
+      - name: Publish the profiler host as the portable ZIP does
+        shell: pwsh
+        run: ./scripts/publish-profiler-host.ps1 -Out out/profiler-host-publish
       - name: Build the WPF host
         run: dotnet build tools/XamlPreviewHost -c Release -o out/host
       - name: Self-test (render + Grid polyfill + font probe) and diagnostics
@@ -185,6 +270,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $env:KK_PLAYGROUND_DLL = (Resolve-Path out/playground/ProfilerPlayground.dll).Path
           dotnet test tools/ProfilerHost.Tests -c Release --filter PlaygroundAcceptance --logger "console;verbosity=detailed"
+      - name: Profiler budgets on Windows (table in the job summary)
+        run: node scripts/profiler-budgets.mjs out/perf.jsonl --out out/selftest/profiler-budgets-windows.md
       - uses: actions/upload-artifact@v4
         if: always()
         with:

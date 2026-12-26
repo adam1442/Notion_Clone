@@ -23,7 +23,7 @@ public sealed class HardeningTests(ITestOutputHelper output) : IDisposable
 
     private static Process Host(params (string Key, string Value)[] environment)
     {
-        var dll = Path.Combine(Fixtures.Tools, "ProfilerHost", "bin", Fixtures.Config, "net8.0", "ProfilerHost.dll");
+        var dll = Fixtures.HostDll;
         var info = new ProcessStartInfo(LaunchedTarget.DotnetPath()) { RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false };
         info.ArgumentList.Add(dll);
         info.ArgumentList.Add("serve");

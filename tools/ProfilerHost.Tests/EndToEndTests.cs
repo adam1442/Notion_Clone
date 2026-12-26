@@ -20,7 +20,7 @@ public class EndToEndTests
             StandardInputEncoding = new UTF8Encoding(false),
             StandardOutputEncoding = Encoding.UTF8,
         };
-        info.ArgumentList.Add(Path.Combine(AppContext.BaseDirectory, "ProfilerHost.dll"));
+        info.ArgumentList.Add(Fixtures.HostDll);
         info.ArgumentList.Add(argument);
         return Process.Start(info)!;
     }
@@ -121,7 +121,7 @@ public class EndToEndTests
     }
 
     [Theory]
-    [InlineData("--version", "ProfilerHost 0.1.0")]
+    [InlineData("--version", "ProfilerHost 0.2.0")]
     [InlineData("--selftest", "selftest: OK")]
     public async Task Command_line(string argument, string expected)
     {

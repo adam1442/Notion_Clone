@@ -159,7 +159,9 @@ public sealed class RuntimeAccuracyTests(Measurements measured) : IAsyncLifetime
         measured.Add($"{tfm}: LeakItem estimate {item.EstimatedBytes} B vs {truth} B ({error:F1} %, {item.Samples} samples, {info.Source}, lost {result.LostEvents})");
         Assert.InRange(error, -20, 20);
         Assert.StartsWith("Program.", item.TopMethod!.Name);
-        Assert.Equal(tfm == "net10.0" ? "allocationSampled" : "allocationTick", info.Source);
+        // The .NET 11 CI leg rolls every fixture forward, so a net8.0 build then runs on a modern runtime.
+        var modern = tfm == "net10.0" || Environment.GetEnvironmentVariable("DOTNET_ROLL_FORWARD") == "LatestMajor";
+        Assert.Equal(modern ? "allocationSampled" : "allocationTick", info.Source);
         var sites = (await Query(session, "alloc.callsites")).Rows.Cast<AllocSiteRow>().ToArray();
         Assert.NotEmpty(sites[0].Stack);
     }
@@ -211,7 +213,7 @@ public sealed class RuntimeAccuracyTests(Measurements measured) : IAsyncLifetime
         var session = await _bench.RunAsync(_bench.Launch(Fixtures.Dll("Exceptions"), Bench.Settings("memory", 60), args: ["--storm", "120000"]));
         Assert.Equal("saved", session.State);
         var info = new ProcessStartInfo(LaunchedTarget.DotnetPath()) { RedirectStandardOutput = true, UseShellExecute = false };
-        foreach (var a in new[] { Path.Combine(AppContext.BaseDirectory, "ProfilerHost.dll"), "analyze", "--session", session.SessionId, "--out", _bench.Dir, "--workspace", "ws" })
+        foreach (var a in new[] { Fixtures.HostDll, "analyze", "--session", session.SessionId, "--out", _bench.Dir, "--workspace", "ws" })
             info.ArgumentList.Add(a);
         var clock = Stopwatch.StartNew();
         using var analysis = Process.Start(info)!;
