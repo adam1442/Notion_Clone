@@ -393,3 +393,18 @@ snapshot toolbar with A/B, GC status chips with documented thresholds, freeze de
 * `RunConfig.profilePreset` is declared (additive) but only the localStorage memory is read/written today.
 * The Problems "Ignore" ignores the whole rule (by rule id), not one location.
 * Idea: bookmark button inside the hover card (needs a trusted command link); right now `Profiler: Add Bookmark From Finding` is an action.
+
+## Agent 12: polish, onboarding, Playground
+Done: Insights page (Agent 10 had delivered only the host side); first-run tour (4 steps, Help ▸ Profiler Tour); 24 tips; goal
+cards; Release helper; Learn drawer (7 articles, inline SVG files, lazy); shortcut dialog; Welcome card; Profiler Playground
+(`templates/profiler-playground`, action *Create Profiler Playground…*); polish CSS; contrast audit; visual harness.
+Decisions:
+* The IDE's New Project dialog runs `dotnet new`, which cannot host an offline sample, so the Playground is bundled as raw files
+  and created by an action (Tools ▸ Profiler, Welcome, Profiler start screen, tour, Learn). It is not listed in that dialog.
+* `tests/templates.test.ts` covers plugin templates only; the Playground is covered by `tests/profiler/guide.test.ts` and
+  `PlaygroundAcceptanceTests.cs`.
+* The Overview score (TS heuristic) and `insights.list` health (host) are still two different things. Insights shows no score.
+Verified: ✅ Windows CI (run 51951412653): Playground builds (net8 and net10) and all 7 scenarios give the expected finding
+(net8 build). ✅ UI seen in headless Chromium on Linux. ⏭ Nothing seen on a Windows screen.
+Measured: flame layout ≈ 0.1 ms, down-sampling ≈ 0.4 ms. Host memory budgets (§ weak PC) were **not measured** by this agent.
+Open: see HANDOFF-12.

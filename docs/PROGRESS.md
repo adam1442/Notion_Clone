@@ -1244,3 +1244,8 @@ Khronos toolchain (provisioning, glslang validation, SPIR-V tools), Shader Tools
 - ✅ Editor heat bars + hover card + stale note, CodeLens `profiler`, Explorer/tab badges, findings in Problems (never build errors, off the status-bar counters by default), editor actions (Ctrl+Alt+Shift+R), Run banner, status gauge, Source Resolution Service (37 cases), Settings page with clean-up. Docs: `docs/profiler/IDE_INTEGRATION.md`.
 - ✅ 359 profiler/registry tests green in the sandbox incl. decoration-churn, 100-cycle leak and plugin-disable tests; Windows e2e extended (HotA → fixture file/line) and runs first in CI.
 - ⏭ Not seen on a real screen; binding-error timeline markers and line-level heat not done. Details: `docs/profiler/HANDOFF-11.md`.
+
+## Profiler, agent 12 (polish and onboarding)
+- Insights page, first-run tour, tips, Learn drawer, shortcut list, Release helper, Welcome card.
+- Profiler Playground sample (WPF); Windows CI asserts the expected finding for each scenario.
+- Contrast audit covers `--prof-*`; details in `docs/profiler/POLISH_REPORT.md` and `HANDOFF-12.md`.
