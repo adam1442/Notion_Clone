@@ -11,7 +11,11 @@ export interface HostTransport {
   onMessage(cb: (line: string) => void): void;
   onStderr(cb: (text: string) => void): void;
   onExit(cb: (code: number | null, reason?: string) => void): void;
-  kill(): Promise<void>;
+  /**
+   * Ends the host process only, never its children: an app it launched belongs to the user.
+   * `graceMs` lets a host that is shutting down exit by itself first (it may still be saving a recording).
+   */
+  kill(graceMs?: number): Promise<void>;
 }
 
 /** Splits stdout bytes on '\n'. Works on bytes so a multi-byte character may be split across chunks. */
@@ -51,7 +55,7 @@ export class LineDecoder {
   reset(): void { this.parts = []; this.size = 0; }
 }
 
-class ProcessTransport implements HostTransport {
+export class ProcessTransport implements HostTransport {
   private readonly decoder = new LineDecoder();
   private readonly text = new TextDecoder('utf-8');
   private msg: (l: string) => void = () => undefined;
@@ -59,6 +63,8 @@ class ProcessTransport implements HostTransport {
   private exit: (c: number | null, r?: string) => void = () => undefined;
   private tail: Promise<unknown> = Promise.resolve();
   private done = false;
+  private gone: () => void = () => undefined;
+  private readonly exited = new Promise<void>((resolve) => { this.gone = resolve; });
 
   constructor(private readonly h: ProcessHandle) {
     h.onStdout((chunk) => {
@@ -70,7 +76,7 @@ class ProcessTransport implements HostTransport {
       }
     });
     h.onStderr((chunk) => this.err(this.text.decode(chunk, { stream: true })));
-    h.onExit((code) => this.finish(code));
+    h.onExit((code) => { this.gone(); this.finish(code); });
   }
 
   get pid(): number | undefined { return this.h.pid; }
@@ -89,8 +95,18 @@ class ProcessTransport implements HostTransport {
   onStderr(cb: (t: string) => void): void { this.err = cb; }
   onExit(cb: (c: number | null, r?: string) => void): void { this.exit = cb; }
 
-  async kill(): Promise<void> {
-    try { await this.h.kill(true); } catch { /* already gone */ }
+  async kill(graceMs = 0): Promise<void> {
+    if (graceMs > 0) {
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const exitedInTime = await Promise.race([
+        this.exited.then(() => true),
+        new Promise<boolean>((resolve) => { timer = setTimeout(() => resolve(false), graceMs); }),
+      ]);
+      clearTimeout(timer);
+      if (exitedInTime) return;
+    }
+    // `false`: a tree kill (taskkill /T) would also close the app the user launched through the profiler.
+    try { await this.h.kill(false); } catch { /* already gone */ }
   }
 }
 
@@ -101,6 +117,6 @@ class ProcessTransport implements HostTransport {
 export const SPAWN_ENV: Record<string, string> = { DOTNET_DISABLE_GUI_ERRORS: '1', DOTNET_CLI_TELEMETRY_OPTOUT: '1', DOTNET_NOLOGO: '1', DOTNET_GCConserveMemory: '5' };
 
 export async function spawnTransport(cmd: HostCommand): Promise<HostTransport> {
-  const h = await platform().process.spawn({ command: cmd.command, args: cmd.args, cwd: dirname(cmd.path), killTreeOnExit: true, env: SPAWN_ENV });
+  const h = await platform().process.spawn({ command: cmd.command, args: cmd.args, cwd: dirname(cmd.path), killTreeOnExit: false, env: SPAWN_ENV });
   return new ProcessTransport(h);
 }

@@ -17,6 +17,8 @@ const DEFAULT_TIMEOUT_MS = 15_000;
 const CRASH_WINDOW_MS = 5 * 60_000;
 const MAX_CRASHES = 3;
 const MAX_BAD_LINES = 10;
+/** How long a host that accepted `shutdown` may take to exit before it is killed. */
+const EXIT_GRACE_MS = 10_000;
 const STDERR_KEEP = 4096;
 
 export class ProfilerError extends Error {
@@ -317,22 +319,24 @@ export class ProfilerHostClient {
     }
   }
 
-  /** Graceful stop: `shutdown`, then kill. */
+  /** Graceful stop: `shutdown`, wait for the host to exit, kill only the host if it does not. */
   async stop(reason = 'stop'): Promise<void> {
     this.generation++;
     this.starting = null;
     const t = this.t;
+    let acknowledged = false;
     if (t) {
       log.info(`stopping the profiler host (${reason})`);
       if (this.hello) {
-        try { await this.send('shutdown', undefined, { timeoutMs: 800 }); } catch { /* killed below */ }
+        try { await this.send('shutdown', undefined, { timeoutMs: 800 }); acknowledged = true; } catch { /* killed below */ }
       }
       if (this.t === t) this.drop();
       this.failPending(new ProfilerError('E_HOST_EXITED', STRINGS.host.stopped));
-      await t.kill();
     }
+    // Before waiting for the old process: a request made meanwhile starts a new host with its own status.
     const status = useProfilerHost.getState().status;
     if (status === 'ready' || status === 'starting') patchHostState({ status: 'stopped', hello: undefined });
+    await t?.kill(acknowledged ? EXIT_GRACE_MS : 0);
   }
 
   /** User-triggered: forgets earlier crashes and starts a fresh host. */
