@@ -100,6 +100,20 @@ public class CaptureTests(ITestOutputHelper output)
     }
 
     [Fact]
+    public async Task Shutting_the_host_down_leaves_the_launched_app_running()
+    {
+        await using var bench = new Bench();
+        var recording = await bench.Engine.StartAsync(bench.Launch(Fixtures.Dll("GcPressure"), null, null, "--hold", "30"), CancellationToken.None);
+        using var app = Process.GetProcessById(recording.Pid);
+        try
+        {
+            await bench.Engine.DisposeAsync(); // what `shutdown` runs
+            Assert.False(app.WaitForExit(1000), "the app was closed with the host");
+        }
+        finally { app.Kill(entireProcessTree: true); }
+    }
+
+    [Fact]
     public async Task The_size_cap_stops_and_marks_the_trace_truncated()
     {
         await using var bench = new Bench();
