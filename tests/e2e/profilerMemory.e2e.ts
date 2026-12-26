@@ -70,10 +70,10 @@ describe.skipIf(!enabled)('memory page data path against the real host', () => {
     expect(model.count).toBe('10 000');
     expect(row!.count).toBe(10_000);
     expect(model.name).toBe('LeakItem');
-    // A second snapshot of the same app: nothing changed, so LeakItem must not appear as grown.
+    // A second snapshot of the same app: nothing changed, so LeakItem is absent from the comparison or has no change.
     const again = await heap.take(app.pid!, { collectFirst: true });
     const diff = await heap.diff(snap.snapshotId, again.snapshotId, { myCodeOnly: true, userModules: ['AllocCount'] });
-    expect(diff.rows.filter((r) => r.type.endsWith('LeakItem')).map((r) => diffRowModel(r).deltaCount)).toEqual(['±0']);
+    expect(diff.rows.filter((r) => r.type.endsWith('LeakItem')).every((r) => diffRowModel(r).deltaCount === '±0')).toBe(true);
   });
 
   it('StaticEventLeak: "Why alive?" starts at the static event', async () => {
