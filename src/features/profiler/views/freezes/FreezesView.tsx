@@ -101,6 +101,8 @@ function Details({ f, gcMarkers, onShowGc }: { f: FreezeRow; gcMarkers: readonly
   );
 }
 
+export function FreezesShell() { return <Shell />; }
+
 function Shell() {
   const { queries, session, rev } = useRuntimeCtx();
   const setView = useProfilerUi((s) => s.setView);

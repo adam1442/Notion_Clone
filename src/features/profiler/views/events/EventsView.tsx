@@ -236,6 +236,8 @@ function EventLog() {
   );
 }
 
+export function EventsShell() { return <Shell />; }
+
 function Shell() {
   const [tab, setTab] = useState<Tab>('exceptions');
   const nonce = useFocus((s) => s.nonce);

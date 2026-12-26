@@ -120,6 +120,9 @@ function Explainer() {
   );
 }
 
+export function GcShell() { return <GcTab />; }
+export function AllocShell() { return <AllocTab />; }
+
 function GcTab() {
   const { queries, session, rev } = useRuntimeCtx();
   const range = useTimeRange((s) => s.range);
