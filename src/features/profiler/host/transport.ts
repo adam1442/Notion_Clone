@@ -94,8 +94,11 @@ class ProcessTransport implements HostTransport {
   }
 }
 
-/** `DOTNET_DISABLE_GUI_ERRORS` keeps the apphost from showing a modal “.NET required” dialog. */
-export const SPAWN_ENV: Record<string, string> = { DOTNET_DISABLE_GUI_ERRORS: '1', DOTNET_CLI_TELEMETRY_OPTOUT: '1', DOTNET_NOLOGO: '1', DOTNET_ROLL_FORWARD: 'LatestMajor', DOTNET_GCConserveMemory: '5' };
+/**
+ * `DOTNET_DISABLE_GUI_ERRORS` keeps the apphost from showing a modal “.NET required” dialog. No roll-forward here
+ * (ProfilerHost.csproj has `RollForward`): a launched app would inherit it. See `LaunchedTarget.ApplyEnvironment`.
+ */
+export const SPAWN_ENV: Record<string, string> = { DOTNET_DISABLE_GUI_ERRORS: '1', DOTNET_CLI_TELEMETRY_OPTOUT: '1', DOTNET_NOLOGO: '1', DOTNET_GCConserveMemory: '5' };
 
 export async function spawnTransport(cmd: HostCommand): Promise<HostTransport> {
   const h = await platform().process.spawn({ command: cmd.command, args: cmd.args, cwd: dirname(cmd.path), killTreeOnExit: true, env: SPAWN_ENV });
