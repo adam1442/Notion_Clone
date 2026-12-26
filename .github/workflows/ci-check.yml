@@ -173,6 +173,18 @@ jobs:
           $env:KK_FIXTURE_ALLOCCOUNT = (Resolve-Path tools/ProfilerFixtures/AllocCount/bin/Release/net8.0/AllocCount.dll).Path
           $env:KK_FIXTURE_STATICEVENTLEAK = (Resolve-Path tools/ProfilerFixtures/StaticEventLeak/bin/Release/net8.0/StaticEventLeak.dll).Path
           npx vitest run -c vitest.e2e.config.ts --maxWorkers=1 tests/e2e/profilerMemory.e2e.ts
+      # The Playground sample app: it must build for net8 and net10, and every planted problem must be reported.
+      - name: Profiler Playground acceptance (real WPF app, one finding per scenario)
+        shell: pwsh
+        run: |
+          Copy-Item -Recurse templates/profiler-playground out/playground10
+          (Get-Content out/playground10/ProfilerPlayground.csproj) -replace 'net8.0-windows','net10.0-windows' | Set-Content out/playground10/ProfilerPlayground.csproj
+          dotnet build out/playground10/ProfilerPlayground.slnx -c Release
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          dotnet build templates/profiler-playground/ProfilerPlayground.csproj -c Release -o out/playground
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $env:KK_PLAYGROUND_DLL = (Resolve-Path out/playground/ProfilerPlayground.dll).Path
+          dotnet test tools/ProfilerHost.Tests -c Release --filter PlaygroundAcceptance --logger "console;verbosity=detailed"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
