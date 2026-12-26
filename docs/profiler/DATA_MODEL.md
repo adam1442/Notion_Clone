@@ -65,6 +65,7 @@ type Finding = { id: string; ruleId: string /* INSIGHTS.md */; severity: 'proble
   evidence: { label: string; value: string }[]; range: Range|null; method: Method|null;
   view: string|null /* query view that proves it */; learnMoreUrl: string|null };
 
+// Built shape: SnapshotInfo and the Heap*Row types in host/protocol.ts (HEAP_SNAPSHOT.md). The sketch below is history.
 type Snapshot = { snapshotId: string; sessionId: string; takenUtc: string; atMs: number|null; pid: number;
   objectCount: number; totalBytes: number; reachableBytes: number|null; partial: boolean; partialReason: string|null;
   pauseMs: number; fileBytes: number };

@@ -155,7 +155,7 @@ result: { view; total; offset; rows: object[]; series: Series[]|null; timeKind: 
 `parentId` of a top-down row is stable for the same filter. Ids of bottom-up, callers and callees trees live only while
 the host keeps that tree (4 kept): an unknown id is `E_BAD_REQUEST`, expand from the root again.
 
-Still **[planned]** (other agents): `heap.*`, `insights.list`; they answer `E_NOT_IMPLEMENTED`.
+Still **[planned]** (other agents): `insights.list`; they answer `E_NOT_IMPLEMENTED`.
 
 ### Runtime views  [built, Agent 04]
 Same `query` message. `result.info` is the view's summary (absent for CPU views); `result.summary` carries only
@@ -189,9 +189,24 @@ All series of one answer share `t` (bucket start, ms). `v` is the largest value 
 `{ sessionId, sessionsDir, workspaceKey, methodIds /* ≤ 200 */, outputDirs|null, userModules|null } → { methods: Method[] }`
 (`file`/`line` null without a matching PDB, `sourceHint` says why).
 
-### Snapshots  [planned, Agent 05]
-`snapshot.take { pid, sessionId, sessionsDir, workspaceKey } → { snapshot: Snapshot }` (pauses the target; the UI says
-so first), `snapshot.list → { snapshots }`, `snapshot.delete { snapshotId } → {}`.
+### Snapshots and heap queries  [built, Agent 05]
+Details, limits and file format: `HEAP_SNAPSHOT.md`. Snapshot ids are unique per workspace; `sessionId` is optional and
+only narrows the search. Refs below mean `{ sessionsDir, workspaceKey, sessionId? }`.
+
+| Type | Params (besides refs) | Result |
+|---|---|---|
+| `snapshot.take` | `pid`, `name?`, `collectFirst?` (true), `mode?` full\|types, `source?` auto\|pss\|dump, `force?`, `maxObjects?`, `maxFileMB?`, `quotaMB?`; `sessionId` attaches it to that session | `{ snapshot: SnapshotInfo }` |
+| `snapshot.list` / `delete` / `rename` | — / `snapshotId` / `snapshotId, name` | `{ snapshots }` / `{}` / `{ snapshot }` |
+| `heap.summary` | `snapshotId`, filters | snapshot, generations, root counts, string stats + top duplicates, top types |
+| `heap.types` | `snapshotId`, `sort` bytes\|count\|name, `filter`, `namespacePrefix`, `myCodeOnly`, `userModules`, `minCount`, `includeGarbage`, page | `{ total, rows, totalCount, totalBytes, partial }` |
+| `heap.instances` | `snapshotId`, `typeId`, page | `{ total, rows: { address, size, generation, garbage, preview } }` |
+| `heap.object` | `snapshotId`, `address` (hex) | fields (first 64; arrays: first 16 elements), `text`, `length`, roots, reference count |
+| `heap.diff` | `a` (older), `b`, `sort` deltaBytes\|deltaCount\|name, filters, page | rows per type, changed types only |
+| `heap.trend` | `ids` (3–20, oldest first), filters, page | types whose count grows in every step |
+
+Events: `snapshot.progress { requestId, phase, percent, objects }`, `snapshot.saved { snapshot }`. Page ≤ 500 rows.
+`env.check { pid }` adds the snapshot pre-flight warnings. New errors: `E_SNAPSHOT_FAILED`, `E_SNAPSHOT_NOT_FOUND`,
+`E_SNAPSHOT_CORRUPT`; also `E_LOW_MEMORY`, `E_LOW_DISK`, `E_TARGET_EXITED`, `E_ARCH_MISMATCH`, `E_BUSY`.
 
 ## Errors
 Codes and hints: `golden/errors.json` (= `Errors.cs` = `ERROR_HINTS`; tests keep them equal).

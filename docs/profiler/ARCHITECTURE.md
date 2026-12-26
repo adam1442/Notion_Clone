@@ -30,7 +30,7 @@ tools/ProfilerHost.Core/        all logic, platform neutral                     
   Capture/  Store/                                                                        [built]
   Analysis/Cpu/  TraceReader → CpuCacheBuilder → CpuData (cache) → ViewTree/CpuViews; CpuService  [built]
   Analysis/Symbols/  SymbolResolver (portable PDB)                                        [built]
-  Heap/                                                                                   [planned]
+  Heap/      IHeapSource, ClrMdSource (only ClrMD file), SnapshotBuilder, KHeap format, HeapViews, SnapshotService   [built]
 tools/ProfilerHost.Tests/       xUnit + golden/*.json                                    [built]
 tools/ProfilerFixtures/         apps with known answers                                  [built]
 tests/profiler/                 vitest                                                   [built]
