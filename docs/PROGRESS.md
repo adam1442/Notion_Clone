@@ -2,6 +2,10 @@
 
 > **Historical document.** Demo workspaces, simulated browser backends, `#/dev/*` pages and ad-hoc check scripts mentioned below no longer exist; see `docs/BUILD.md` and `npm run verify` for the current way to check the product.
 
+## Profiler — Agent 07: UI shell, live monitor, Profile button (2026-12-26)
+* ✅ Tool window shell, design kit (`kp-*`), recording life cycle (state machine + recorder), live monitor, Overview with placeholder health score, Sessions + quota, Profile split button / actions / status widget; 150 vitest tests + `tsc` 0 errors; CI run 51927833831 green incl. a real-host Windows end-to-end (CpuRatio, 5 s recording → Overview data). Details: `docs/profiler/UI_SHELL.md`.
+* 🟡 not seen on a real display; CPU/Memory/GC/Events/Threads/Freezes/Insights views are placeholders (Agents 08–10); "Mark moment" is not stored in the session.
+
 ## Kekenik Profiler — relay agent 03: CPU analysis
 * ✅ (xUnit on fixture apps, Linux + Windows CI) hot spots, call tree, callers/callees, flame data, threads, source file:line; `CpuRatio` measured 74.6–75.1 % for a known 75 %. 1.36 M samples: 3.2 s, 181 MB peak.
 * 🟡 host stays at 81–87 MB after an analysis (budget 60) until it stops itself.

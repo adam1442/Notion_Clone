@@ -284,3 +284,44 @@ unchanged by Agent 06, and each job also passed on the same code.
 
 On commit `fc823bc`: Linux passed in run 51921043678 (all my non-WPF tests), Windows passed 210/210 in 51921788710.
 **Recommendation:** harden these tests before adding more to the suite.
+
+## Agent 07 — UI shell, live monitor, Profile button (branch `agent/profiler-07-ui-shell-live`)
+**Done.** Design kit (`ui/kit`: ScoreRing, MetricCard, Sparkline, TimeChart, Segmented, Badge, EmptyState, Skeleton, ExplainPopover, Kbd,
+Stat, SectionCard, InlineAlert), the tool-window shell (target picker, Record/Stop, Simple/Advanced, rail, master timeline, Explain drawer,
+trust and host-missing cards), the recording life cycle (pure state machine + injectable `Recorder`), live monitor (single subscription,
+5-minute typed-array ring, unsubscribe when hidden, Power-Save rate), Overview (health ring behind `HealthSummary`, data-quality badge,
+headline cards, top-3), Sessions page with quota, snapshot button, "Mark moment", IDE hooks (Profile split button in the Run widget,
+`profiler.*` actions in Run and Tools ▸ Profiler menus, Explorer "Profile this project", `Alt+F5`, status-bar widget, notification,
+"Open in Profiler" in the Performance Monitor). Details: [UI_SHELL.md](UI_SHELL.md).
+
+**Decisions and why**
+* Built app runs in the Run window as `dotnet <dll>` and the host *attaches*; only Startup uses the host's suspended `launch` (the Run
+  window cannot own a process that the host must start suspended on its own diagnostic port).
+* Projects are always built in the chosen configuration (default **Release**): Debug numbers mislead, and a build is cheaper than an
+  explanation. Attached Debug apps get a warning only.
+* "Find problems" uses the `full` capture profile (one recording must show CPU, GC, exceptions, allocations, freezes). It is the heaviest
+  preset; Advanced users can pick `cpu`/`memory`.
+* Only a 25-line status store lives in the main bundle (so the red dot works without loading profiler code); a static-import-graph test
+  guards "profiler code is lazy" because the production build is a single file.
+* Recording progress comes from host events (1/s), not from a UI timer. No timers run while hidden.
+* Health score is a documented placeholder (`placeholder-v1`) behind `HealthSummarizer`; "unknown" gives no score rather than 100.
+* Registry golden update is deliberate: `KK_WRITE_GOLDEN=1 npx vitest run tests/registries.golden.test.ts` (new switch in the test).
+
+**Verified (how)**
+* ✅ `tsc --noEmit` 0 errors; `vitest run src/features/profiler tests/profiler tests/registries.golden.test.ts` 15 files / 150 tests green
+  in the Linux sandbox (chart maths, state machine incl. failure at each step, recorder with fake host incl. cancel during preparation /
+  analysis, host death, app exit, error mapping, health thresholds, overview model, quota, targets, live feed batching / ring / detach race,
+  selector re-render counts, jsdom panel in 7 states, lazy-import graph).
+* ✅ CI run 51927833831 on `e5ff19d`: Linux, Windows (210 xUnit tests + the new Windows end-to-end), desktop-preview and workflow lint green.
+  The end-to-end (`tests/e2e/profilerPanel.e2e.ts`) ran for real on Windows: `Recorder` → real `ProfilerHost` → CpuRatio fixture (net8.0), 5 s
+  recording → session saved → analyzed → Overview data with 6 cards and no failed query part; the test took 5.9 s.
+* ⏭ Not verified: anything visual (no browser), DPR crispness, light theme colours, contrast of `--prof-*` text, keyboard use in the real
+  WebView, the real Run-window attach flow and the Release build step on a desktop, host memory during the recording (not measured),
+  `npm run build` in the sandbox (the single-file build is killed by the 2 GB RAM limit, exit 137; CI `linux` runs `verify:ci`).
+
+**Open problems / ideas**
+* "Mark moment" bookmarks are not stored in the session (needs a protocol request; `timeline.markers` already has the `bookmark` kind).
+* Run-configuration arguments / environment are not forwarded to the profiled app.
+* Targets: framework-dependent output only (`bin/<cfg>/<tfm>/<Assembly>.dll`); custom `OutputPath` / `ArtifactsPath` are not resolved.
+* Live monitor reads `live.sample` while a recording runs, i.e. a second small EventPipe session in the app (host design: one per host).
+* A Debug build of an attached app is only warned about. A "profile again in Release" button on that warning would be easy.

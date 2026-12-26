@@ -125,3 +125,9 @@ Own code: warm hues (amber → orange) by name hash; framework: desaturated blue
 Full keyboard use; visible focus; `role="tree"`/`grid` on lists; canvas charts have a text summary and a table
 alternative; state changes announced with `role="status"`. Animations only via `--motion-*`, none for
 `data-animations="reduced|none"`, Power Save or `prefers-reduced-motion`. No animation on live charts.
+
+## Implementation notes (Agent 07)
+Where the first UI differs from this spec, and why, is listed in [UI_SHELL.md](UI_SHELL.md) ▸ Deviations (start screen shows presets,
+Advanced options on the start screen, rail keys `1`–`9`/`0`, no separate timeline inside the Overview, Explain drawer is text only).
+The `--prof-*` tokens are now defined for dark and light in `views/profiler.css` (slightly lighter ok/warn/bad in dark); the contrast
+audit of these colours as text is still open.
