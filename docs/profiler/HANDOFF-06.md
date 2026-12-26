@@ -32,6 +32,10 @@ Changed: `SnapshotService` (routes, gate, `LeakCandidates`), `HostService`, `Hea
   `mayBeConservative`, and must not add up `retainedByType` rows.
 * Goldens: `KK_WRITE_GOLDEN=1 dotnet test tools/ProfilerHost.Tests --filter LeakGoldenTests`.
 
+## CI
+Code commit `fc823bc`: run 51921788710 green (Linux, Windows with real WPF, desktop build, workflow lint). The Linux job
+needed one rerun because of an intermittent CPU test. Later commits on this branch change docs only.
+
 ## Run tests
 ```bash
 export DOTNET_ROOT=$HOME/.dotnet PATH=$HOME/.dotnet:$PATH
@@ -45,7 +49,7 @@ npx vitest run src/features/profiler tests/profiler tests/registries.golden.test
 Linux CI was already intermittently red in older CPU tests (see handoff 05).
 
 ## TODO for the next agent, in order
-1. Check the CI result of this branch (recorded in the final commit message / chat) before building on it.
+1. Harden the intermittent `CpuAccuracyTests` (table in `STATE.md`); they make CI red at random.
 2. Views: snapshot list → "Why is it alive?" (path steps), dominator tree with `VirtualTree`, leak candidates,
    findings with the A/B wizard from `LEAK_WORKFLOW.md` (candidates work with 2 snapshots, better with 3).
 3. Feed `heap.findings` into the Insights engine (`INSIGHTS.md`) and map `sourceHint` to source files.

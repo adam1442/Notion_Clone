@@ -23,3 +23,7 @@ Strings-ready English for Agents 08/10. Short sentences, no jargon.
 `snapshot.take` (collectFirst) → action × 3 → `snapshot.take` → `heap.diff {a, b, myCodeOnly, userModules}` →
 `diffHeadlines(rows)` (`insights/heapHeadlines.ts`). Third snapshot → `heap.trend {ids: [a, b, c]}` (types whose count
 grows strictly every time). A multiple of 3 in `deltaCount` is a hint for Agent 10, not a proof.
+
+## Since Agent 06
+After snapshot B call `heap.leakCandidates { ids: [A, B] }` and `heap.findings { snapshotId: B, a: A }`. Offer "repeat
+and take a third snapshot": only three or more snapshots can give `high` confidence to a growth candidate.
