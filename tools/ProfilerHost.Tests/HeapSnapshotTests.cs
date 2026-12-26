@@ -198,6 +198,38 @@ public sealed class HeapSnapshotTests(Measurements measured) : IDisposable, ICla
         Assert.True(peak < 450L << 20, $"host peak {peak >> 20} MB");
     }
 
+    /// <summary>The classic leak (console, and real WPF windows on Windows): every leaked object and the field holding them.</summary>
+    [SkippableTheory]
+    [InlineData("StaticEventLeak", "net10.0", "Subscriber", 500, "Publisher.Changed")]
+    [InlineData("StaticEventLeakWpf", "net10.0-windows", "LeakyWindow", 20, "Theme.Changed")]
+    public async Task Static_event_leaks_are_counted_and_their_root_is_named(string name, string tfm, string type, int leaked, string root)
+    {
+        Skip.If(tfm.EndsWith("-windows", StringComparison.Ordinal) && !OperatingSystem.IsWindows(), "WPF needs Windows");
+        await using var fixture = await RunningFixture.StartAsync(name, tfm, "--hold", "120");
+        await fixture.WaitForLineAsync("DONE ");
+        foreach (var source in OperatingSystem.IsWindows() ? new[] { "dump", "pss" } : ["dump"])
+        {
+            using var service = Service();
+            var s = (await service.TakeAsync(Take(fixture.Process.Id, source), 1, default)).Snapshot;
+            var row = (await Query<HeapTypesResult>(service, "heap.types", About(s.SnapshotId) with { Filter = type, Limit = 100 }))
+                .Rows.Single(r => r.Type == type);
+            Assert.Equal(leaked, row.Count);
+
+            // static field → delegate; the delegate's invocation list holds every subscriber.
+            var delegates = (await Query<HeapTypesResult>(service, "heap.types", About(s.SnapshotId) with { Filter = "System.EventHandler", Limit = 100 }))
+                .Rows.Single(r => r.Type == "System.EventHandler");
+            var rooted = false;
+            for (var offset = 0; offset < delegates.Count && !rooted; offset += 500)
+                foreach (var d in (await Query<HeapInstancesResult>(service, "heap.instances", About(s.SnapshotId) with { TypeId = delegates.TypeId, Offset = offset, Limit = 500 })).Rows)
+                {
+                    var o = await Query<HeapObjectResult>(service, "heap.object", About(s.SnapshotId) with { Address = d.Address });
+                    if (rooted = o.Roots.Any(r => r.Kind == "static" && r.Description == root)) break;
+                }
+            Assert.True(rooted, $"{source}: no static root {root}");
+            measured.Add($"{source} {name}: {leaked} {type}, root {root}, pause {s.PauseMs} ms");
+        }
+    }
+
     private sealed class Fake : IHeapSource
     {
         public string Kind => "dump";
