@@ -7,7 +7,7 @@ namespace ProfilerHost.Core.Capture;
 
 /// <summary>
 /// An app started by the profiler. Its output must never reach our stdout (that is the protocol), so it is captured into
-/// `app-output.log` (first 1 MB, while the recording runs). The app belongs to the user: it is not killed when a recording ends.
+/// `app-output.log` (first 1 MB, while the recording runs). Its input is at end-of-file. The app belongs to the user: it is not killed when a recording ends.
 /// </summary>
 public sealed class LaunchedTarget
 {
@@ -94,6 +94,9 @@ public sealed class LaunchedTarget
         var target = new LaunchedTarget(process, logPath);
         process.OutputDataReceived += (_, e) => target.Add(e.Data);
         process.ErrorDataReceived += (_, e) => target.Add(e.Data);
+        // Nobody can type into it: end the input, so that ReadLine returns null instead of waiting forever.
+        try { process.StandardInput.Close(); }
+        catch (IOException) { /* the app is already gone */ }
         process.BeginOutputReadLine();
         process.BeginErrorReadLine();
         return target;

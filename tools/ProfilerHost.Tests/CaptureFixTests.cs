@@ -153,4 +153,13 @@ public class CaptureFixTests
         }
         finally { File.Delete(path); }
     }
+
+    [Fact]
+    public async Task A_launched_app_that_reads_its_input_does_not_hang()
+    {
+        await using var bench = new Bench();
+        // `--gate` makes the fixture wait in Console.ReadLine() before it does anything.
+        var s = await bench.RunAsync(bench.Launch(Fixtures.Dll("Startup"), Bench.Settings("startup", 20), null, "--gate"));
+        Assert.Equal("targetExited", s.LimitHit);
+    }
 }
