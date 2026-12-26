@@ -177,3 +177,39 @@ describe('environment rows (kept from the first shell)', () => {
     expect(rows.map((r) => [r.id, r.tone])).toEqual([['host', 'ok'], ['runtime', 'ok'], ['memory', 'warn'], ['disk', 'ok']]);
   });
 });
+
+describe('keyboard and names (Agent 12)', () => {
+  beforeEach(() => { localStorage.clear(); localStorage.setItem('kekenik.profiler.tour.v1', 'seen'); });
+  const key = (target: Element, k: string) => act(async () => { target.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true })); });
+
+  it('the page list is one tab stop and arrows move inside it', async () => {
+    readyHost();
+    await render();
+    const rail = () => [...el.querySelectorAll<HTMLButtonElement>('.kp-rail-btn')];
+    expect(rail().filter((b) => b.tabIndex === 0)).toHaveLength(1);
+    await key(rail()[0], 'ArrowDown');
+    expect(useProfilerUi.getState().view).toBe('live');
+    expect(document.activeElement).toBe(rail()[1]);
+    await key(rail()[1], 'ArrowUp');
+    expect(useProfilerUi.getState().view).toBe('overview');
+  });
+
+  it('every button has a name; ? opens the shortcut list; Learn is a toggle', async () => {
+    readyHost();
+    await render();
+    for (const b of el.querySelectorAll('button')) expect(b.getAttribute('aria-label') || b.textContent?.trim() || b.title, b.outerHTML).toBeTruthy();
+    expect([...el.querySelectorAll('button')].some((b) => b.textContent === 'Learn' && b.getAttribute('aria-pressed') === 'false')).toBe(true);
+    await key(el.querySelector('.kp-rail-btn')!, '?');
+    expect(document.body.textContent).toContain('Keyboard shortcuts');
+  });
+
+  it('a Debug configuration offers one click back to Release', async () => {
+    readyHost();
+    await render();
+    await act(async () => { useProfilerUi.setState({ configuration: 'Debug' }); });
+    await until('Release build recommended');
+    const use = [...el.querySelectorAll('button')].find((b) => b.textContent === 'Use Release')!;
+    await act(async () => use.click());
+    expect(useProfilerUi.getState().configuration).toBe('Release');
+  });
+});

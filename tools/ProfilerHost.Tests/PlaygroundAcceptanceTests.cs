@@ -24,14 +24,16 @@ public sealed class PlaygroundAcceptanceTests(ITestOutputHelper output)
                 Regex.Matches(m.Groups[2].Value, "`([^`]+)`").Select(x => x.Groups[1].Value).ToArray(),
                 m.Groups[3].Value.Contains("snapshot")))];
 
-    public static IEnumerable<object[]> Ids() => Table().Select(r => new object[] { r.Id });
+    /// <summary>Every scenario as planted, and every planted one again with its Fix switched on.</summary>
+    public static IEnumerable<object[]> Cases() =>
+        Table().SelectMany(r => r.Rules.Length == 0 ? [new object[] { r.Id, false }] : new[] { new object[] { r.Id, false }, [r.Id, true] });
 
     [Fact]
     public void The_readme_lists_every_scenario() => Assert.Equal(7, Table().Count);
 
     [SkippableTheory]
-    [MemberData(nameof(Ids))]
-    public async Task Scenario_produces_its_expected_finding(string id)
+    [MemberData(nameof(Cases))]
+    public async Task Scenario_produces_its_expected_finding(string id, bool fix)
     {
         var dll = Environment.GetEnvironmentVariable("KK_PLAYGROUND_DLL");
         Skip.If(string.IsNullOrEmpty(dll), "Set KK_PLAYGROUND_DLL to a built ProfilerPlayground.dll (Windows).");
@@ -39,6 +41,7 @@ public sealed class PlaygroundAcceptanceTests(ITestOutputHelper output)
 
         var info = new ProcessStartInfo(LaunchedTarget.DotnetPath()) { UseShellExecute = false, RedirectStandardOutput = true };
         foreach (var a in new[] { dll!, "--auto", id, "--delay", "4", "--hold", "90" }) info.ArgumentList.Add(a);
+        if (fix) info.ArgumentList.Add("--fix");
         using var app = Process.Start(info)!;
         try
         {
@@ -68,9 +71,11 @@ public sealed class PlaygroundAcceptanceTests(ITestOutputHelper output)
             await InsightInputBuilder.AddSnapshotAsync(input, heap, query, 0, CancellationToken.None);
             var result = InsightEngine.Run(input, query.Level, query.Suppressed);
             var found = result.Findings.Select(f => $"{f.RuleId} [{f.Severity}]").ToArray();
-            output.WriteLine($"{id}: {string.Join(", ", found)}");
+            output.WriteLine($"{id}{(fix ? " (fixed)" : "")}: {string.Join(", ", found)}");
 
-            if (rules.Length == 0)
+            if (fix)
+                Assert.False(result.Findings.Any(f => rules.Contains(f.RuleId)), $"{id} (fixed) still reports: {string.Join(", ", found)}");
+            else if (rules.Length == 0)
                 Assert.DoesNotContain(result.Findings, f => f.Severity == Severity.Critical);
             else
                 Assert.True(result.Findings.Any(f => rules.Contains(f.RuleId)),
