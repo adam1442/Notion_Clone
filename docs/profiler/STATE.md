@@ -270,3 +270,17 @@ vitest, tsc. Numbers: `RETENTION.md` ▸ Measured.
 **Unverified:** anything on a real Windows desktop; rules on a real WPF application (only fixtures and fake heaps).
 **Open:** `wpf.*` heuristics have thresholds chosen by judgement, not tuned on real apps; base names of generic types
 are matched by string; no `objectIndex` in `heap.instances` rows (use `address`).
+
+### Agent 06 — CI evidence: older CPU accuracy tests are intermittent
+One different `CpuAccuracyTests` case failed in several runs of this branch; the CPU capture and analysis code is
+unchanged by Agent 06, and each job also passed on the same code.
+
+| Test | Job | Run |
+|---|---|---|
+| `Recursion_inclusive_time_never_exceeds_the_total` (59 %, expects ≥ 80) | Linux | 51918874260 |
+| `CpuRatio_splits_75_25_and_points_at_the_source(net8.0)` (runtime start-up frames) | Windows | 51919622241 |
+| `Attach_resolves_methods_compiled_before_and_during_the_recording` | Windows, Linux | 51921043678, 51921788710 |
+| `A_cancelled_analysis_leaves_no_cache_and_can_be_repeated` | sandbox (passes alone) | — |
+
+On commit `fc823bc`: Linux passed in run 51921043678 (all my non-WPF tests), Windows passed 210/210 in 51921788710.
+**Recommendation:** harden these tests before adding more to the suite.
