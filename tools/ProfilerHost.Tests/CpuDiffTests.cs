@@ -90,4 +90,19 @@ public sealed class CpuDiffTests : IDisposable
         var rows = Diff(views, views, new() { MyCodeOnly = true });
         Assert.Equal(["P.Main"], rows.Select(r => r.Method.Name));
     }
+
+    [Fact]
+    public void Flame_frames_carry_a_colour_category_and_self_time()
+    {
+        var path = Path.Combine(Path.GetTempPath(), "kk-diff-" + Guid.NewGuid().ToString("n") + ".kca");
+        _files.Add(path);
+        var b = new CpuCacheBuilder();
+        var stack = b.Stack(new[] { b.Method(new RawMethod("System.Linq.Enumerable.Sum()", "System.Linq")), b.Method(new RawMethod("App.P.Main()", "App")) });
+        for (var i = 0; i < 10; i++) b.Add(1, i, false, stack);
+        b.Write(path, 1000, 0, 0, 0);
+        var views = new CpuViews(CpuData.TryLoad(path)!, _symbols);
+        var rows = views.Query(new QueryParams { View = "cpu.flame" }, default).Rows.Cast<FlameRow>().OrderBy(r => r.Depth).ToArray();
+        Assert.Equal(["user", "framework"], rows.Select(r => r.Category));
+        Assert.Equal((0.0, 10.0), (rows[0].SelfMs, rows[1].SelfMs));
+    }
 }

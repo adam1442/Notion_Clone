@@ -12,7 +12,9 @@
       "name": "1 small frames",
       "samples": 1,
       "ms": 1.275,
-      "merged": 1
+      "merged": 1,
+      "category": "other",
+      "selfMs": 0
     }
   ],
   "series": null,

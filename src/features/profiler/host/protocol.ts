@@ -90,7 +90,9 @@ export interface QueryParams {
 export interface Method { methodId: number; name: string; typeName: string; namespace: string; module: string; token: number | null; isUserCode: boolean; file: string | null; line: number | null; rawName: string; isGenerated: boolean; sourceHint: string | null }
 export interface HotSpotRow { id: number; methodId: number; method: Method; inclusiveSamples: number; exclusiveSamples: number; inclusiveMs: number; exclusiveMs: number; timeKind: TimeKind; waitSamples: number; nativeSamples: number; percentOfTotal: number; percentSelf: number }
 export interface CallTreeRow extends HotSpotRow { parentId: number | null; childCount: number; recursive: boolean }
-export interface FlameRow { id: number; depth: number; startFraction: number; widthFraction: number; methodId: number | null; name: string; samples: number; ms: number; merged: number }
+/** How a flame frame is coloured: your code, framework code, waiting/native, garbage collector, or merged small frames. */
+export type FlameCategory = 'user' | 'framework' | 'wait' | 'gc' | 'other';
+export interface FlameRow { id: number; depth: number; startFraction: number; widthFraction: number; methodId: number | null; name: string; samples: number; ms: number; merged: number; category: FlameCategory; selfMs: number }
 export interface ThreadRow { threadId: number; role: string; isUi: boolean; uiConfidence: 'high' | 'medium' | null; isThreadPool: boolean; isMain: boolean; startMs: number; endMs: number; samples: number; waitSamples: number; nativeSamples: number; idleSamples: number; ms: number; runningMs: number }
 /** `cpu.diff`: change = Now − Before, in percentage points of each recording's own total. */
 export interface DiffRow {
@@ -301,7 +303,7 @@ export const PROTOCOL_KEYS = {
   method: keys<Method>()({ methodId: 1, name: 1, typeName: 1, namespace: 1, module: 1, token: 1, isUserCode: 1, file: 1, line: 1, rawName: 1, isGenerated: 1, sourceHint: 1 }),
   hotSpotRow: keys<HotSpotRow>()({ id: 1, methodId: 1, method: 1, inclusiveSamples: 1, exclusiveSamples: 1, inclusiveMs: 1, exclusiveMs: 1, timeKind: 1, waitSamples: 1, nativeSamples: 1, percentOfTotal: 1, percentSelf: 1 }),
   callTreeRow: keys<CallTreeRow>()({ id: 1, parentId: 1, methodId: 1, method: 1, inclusiveSamples: 1, exclusiveSamples: 1, inclusiveMs: 1, exclusiveMs: 1, timeKind: 1, waitSamples: 1, nativeSamples: 1, percentOfTotal: 1, percentSelf: 1, childCount: 1, recursive: 1 }),
-  flameRow: keys<FlameRow>()({ id: 1, depth: 1, startFraction: 1, widthFraction: 1, methodId: 1, name: 1, samples: 1, ms: 1, merged: 1 }),
+  flameRow: keys<FlameRow>()({ id: 1, depth: 1, startFraction: 1, widthFraction: 1, methodId: 1, name: 1, samples: 1, ms: 1, merged: 1, category: 1, selfMs: 1 }),
   threadRow: keys<ThreadRow>()({ threadId: 1, role: 1, isUi: 1, uiConfidence: 1, isThreadPool: 1, isMain: 1, startMs: 1, endMs: 1, samples: 1, waitSamples: 1, nativeSamples: 1, idleSamples: 1, ms: 1, runningMs: 1 }),
   lineRow: keys<LineRow>()({ file: 1, line: 1, samples: 1, ms: 1, percentOfMethod: 1 }),
   series: keys<Series>()({ id: 1, unit: 1, label: 1, estimate: 1, t: 1, v: 1 }),

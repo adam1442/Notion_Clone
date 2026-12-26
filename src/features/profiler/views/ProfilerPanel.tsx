@@ -15,6 +15,7 @@ import { loadPrefs, railFor, useProfilerUi, useTimeRange, type ViewId } from '..
 import { STRINGS } from '../strings';
 import { UI } from '../strings.ui';
 import { InlineAlert, KpIcon, Segmented, Skeleton, type KpIconName } from '../ui/kit/kit';
+import { Illustration } from '../ui/kit/illustrations';
 import { runFix, useHostLog } from './fixActions';
 import MasterTimeline from './MasterTimeline';
 import { TargetPicker, useTargets } from './TargetPicker';
@@ -26,6 +27,8 @@ const LiveView = lazy(() => import('./LiveView'));
 const SessionsView = lazy(() => import('./SessionsView'));
 const RecordingView = lazy(() => import('./RecordingView'));
 const PlaceholderView = lazy(() => import('./PlaceholderView'));
+const CpuView = lazy(() => import('./cpu/CpuView'));
+const ThreadsView = lazy(() => import('./cpu/ThreadsView'));
 
 const RAIL_ICON: Record<ViewId, KpIconName> = { overview: 'overview', live: 'live', cpu: 'cpu', memory: 'memory', gc: 'gc', events: 'events', threads: 'threads', freezes: 'freezes', insights: 'insights', sessions: 'sessions' };
 
@@ -57,6 +60,7 @@ function ExplainDrawer() {
       {!topic ? <p className="kp-muted">{UI.explain.nothing}</p> : (
         <>
           <p><strong>{topic.title}</strong></p>
+          {topic.illustration && <Illustration id={topic.illustration} />}
           <div><h4>{UI.explain.what}</h4><p>{topic.what}</p></div>
           {topic.why && <div><h4>{UI.explain.why}</h4><p>{topic.why}</p></div>}
           {topic.fix && <div><h4>{UI.explain.fix}</h4><p>{topic.fix}</p></div>}
@@ -181,6 +185,8 @@ export default function ProfilerPanel() {
                   : current === 'overview' ? <OverviewView />
                   : current === 'live' ? <LiveView />
                   : current === 'sessions' ? <SessionsView />
+                  : current === 'cpu' ? <CpuView />
+                  : current === 'threads' ? <ThreadsView />
                   : <PlaceholderView id={current} />}
               </Suspense>
             </>

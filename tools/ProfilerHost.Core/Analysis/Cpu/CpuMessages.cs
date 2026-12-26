@@ -72,7 +72,13 @@ public sealed record CallTreeRow(
     double ExclusiveMs, string TimeKind, long WaitSamples, long NativeSamples, double PercentOfTotal, double PercentSelf,
     int ChildCount, bool Recursive);
 
-public sealed record FlameRow(int Id, int Depth, double StartFraction, double WidthFraction, int? MethodId, string Name, long Samples, double Ms, int Merged);
+public sealed record FlameRow(int Id, int Depth, double StartFraction, double WidthFraction, int? MethodId, string Name, long Samples, double Ms, int Merged, string Category, double SelfMs);
+
+/// <summary>`FlameRow.Category`: how a frame is coloured. `wait` = the frame's own samples are mostly waiting/native, `other` = merged small frames.</summary>
+public static class FlameCategory
+{
+    public const string User = "user", Framework = "framework", Wait = "wait", Gc = "gc", Other = "other";
+}
 
 public sealed record ThreadRow(
     int ThreadId, string Role, bool IsUi, string? UiConfidence, bool IsThreadPool, bool IsMain, double StartMs, double EndMs,

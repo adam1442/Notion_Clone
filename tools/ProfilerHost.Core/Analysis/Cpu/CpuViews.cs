@@ -289,7 +289,7 @@ public sealed class CpuViews(CpuData data, SymbolResolver symbols)
                     start += s.Us;
                 }
                 if (mergedCount > 0)
-                    Box(new(0, depth, (double)start / whole, (double)merged.Us / whole, null, $"{mergedCount} small frames", merged.Count, Ms(merged.Us), mergedCount));
+                    Box(new(0, depth, (double)start / whole, (double)merged.Us / whole, null, $"{mergedCount} small frames", merged.Count, Ms(merged.Us), mergedCount, FlameCategory.Other, 0));
             }
 
             if (root < 0) AddChildren(-1, 0, 0);
@@ -300,11 +300,20 @@ public sealed class CpuViews(CpuData data, SymbolResolver symbols)
                 var m = tree.Method[item.Node];
                 var name = data.Methods[m].Name;
                 Box(new(item.Node + 1, item.Depth, (double)item.Start / whole, (double)s.Us / whole, m,
-                    name.Length <= 200 ? name : name[..199] + "…", s.Count, Ms(s.Us), 0));
+                    name.Length <= 200 ? name : name[..199] + "…", s.Count, Ms(s.Us), 0, CategoryOf(tree, item.Node, m, q), Ms(tree.Self[item.Node].Us)));
                 AddChildren(item.Node, item.Depth + 1, item.Start);
             }
             if (rows.Count <= max && bytes <= MaxFlameBytes || minWidth > 1) return rows;
         }
+    }
+
+    private string CategoryOf(ViewTree tree, int node, int method, QueryParams q)
+    {
+        if (IsUser(method, q)) return FlameCategory.User;
+        var self = tree.Self[node];
+        if (self.Count > 0 && (self.Wait + self.Native) * 2 >= self.Count) return FlameCategory.Wait;
+        var raw = data.Methods[method].RawName;
+        return raw.StartsWith("System.GC.", StringComparison.Ordinal) || raw.Contains("GCHeap", StringComparison.Ordinal) ? FlameCategory.Gc : FlameCategory.Framework;
     }
 
     private List<object> Threads(QueryParams q, CancellationToken ct)

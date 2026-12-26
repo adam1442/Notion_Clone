@@ -19,7 +19,7 @@ export interface CpuFilter {
 
 export const DEFAULT_CPU_FILTER: CpuFilter = { range: null, threads: null, samples: 'all', includeIdle: false, collapseExternal: false, userModules: null, outputDirs: null };
 
-type Options = Partial<Pick<QueryParams, 'mode' | 'sort' | 'offset' | 'limit' | 'filter' | 'parentId' | 'myCodeOnly' | 'module' | 'namespacePrefix'>>;
+type Options = Partial<Pick<QueryParams, 'mode' | 'sort' | 'offset' | 'limit' | 'filter' | 'parentId' | 'myCodeOnly' | 'module' | 'namespacePrefix' | 'compareSessionId'>>;
 export interface Page { offset?: number; limit?: number }
 
 /**

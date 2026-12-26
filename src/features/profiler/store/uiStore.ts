@@ -14,7 +14,7 @@ export const RAIL: readonly { id: ViewId; simple: boolean; key: string }[] = [
 ];
 export const railFor = (mode: Mode): typeof RAIL => (mode === 'advanced' ? RAIL : RAIL.filter((r) => r.simple));
 
-export interface ExplainTopic { id: string; title: string; what: string; why?: string; fix?: string }
+export interface ExplainTopic { id: string; title: string; what: string; why?: string; fix?: string; /** Selects a tiny inline sketch in the drawer. */ illustration?: 'hotspots' | 'calltree' | 'flame' }
 
 export interface UiState {
   view: ViewId;
