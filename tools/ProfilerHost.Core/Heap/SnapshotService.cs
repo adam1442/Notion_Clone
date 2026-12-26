@@ -54,6 +54,24 @@ public static class SnapshotStore
             .Select(TryRead).OfType<SnapshotInfo>()
             .OrderByDescending(s => s.TakenUtc, StringComparer.Ordinal).Take(200).ToList();
 
+    /// <summary>
+    /// Folders without snapshot.json are what a killed host left behind; they can hold a memory dump of the app.
+    /// Only call while holding the heavy-work gate. `minAge` protects a second IDE window that is writing right now.
+    /// </summary>
+    public static void RemoveLeftovers(string sessionsDir, string workspaceKey, TimeSpan minAge)
+    {
+        foreach (var dir in Parents(sessionsDir, workspaceKey, null).Where(Directory.Exists).SelectMany(Directory.EnumerateDirectories).ToList())
+        {
+            if (File.Exists(Path.Combine(dir, InfoFile))) continue;
+            try
+            {
+                var newest = new DirectoryInfo(dir).EnumerateFiles().Select(f => f.LastWriteTimeUtc).Append(Directory.GetLastWriteTimeUtc(dir)).Max();
+                if (DateTime.UtcNow - newest >= minAge) Directory.Delete(dir, recursive: true);
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { /* in use: next time */ }
+        }
+    }
+
     public static (string Dir, SnapshotInfo Info) Find(string sessionsDir, string workspaceKey, string? sessionId, string snapshotId)
     {
         // The id becomes a folder name: the same rule as session ids.
@@ -178,6 +196,7 @@ public sealed class SnapshotService(HeavyWorkGate gate, Func<string, object, Tas
         using var heavy = gate.Enter("heap snapshot");
         var (target, process) = await TargetInspector.AttachAsync(p.Pid, ct).ConfigureAwait(false);
         using var owned = process;
+        SnapshotStore.RemoveLeftovers(p.SessionsDir, p.WorkspaceKey, TimeSpan.FromMinutes(15));
 
         if (!p.Force)
         {

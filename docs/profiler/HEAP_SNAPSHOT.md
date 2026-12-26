@@ -70,8 +70,9 @@ heavy-work gate, so a snapshot *during* a recording answers `E_BUSY`.
     heap.kheap
 ```
 The quota (default 2 GB) covers both; oldest first. A dump exists only as `capture.dmp.tmp` while reading (it holds the
-whole memory of the app) and is deleted on success, failure and cancel. ⏭ A killed host can leave it behind until the
-snapshot folder is evicted: cleaning it at host start is an open item. `.kheap` holds string previews (≤ 200 chars) and
+whole memory of the app) and is deleted on success, failure and cancel. A killed host can leave it behind: the next
+`snapshot.take` in the workspace removes folders without `snapshot.json` that are older than 15 minutes (not earlier,
+so it can stay on disk until then). `.kheap` holds string previews (≤ 200 chars) and
 primitive field values: it is user data and never leaves the PC.
 
 ## 5. `.kheap` format, version 1

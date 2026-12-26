@@ -4,11 +4,10 @@ using ProfilerHost.Core.Heap;
 using ProfilerHost.Core.Protocol;
 using ProfilerHost.Core.Store;
 using Xunit;
-using Xunit.Abstractions;
 
 namespace ProfilerHost.Tests;
 
-public sealed class HeapFormatTests(ITestOutputHelper output) : IDisposable
+public sealed class HeapFormatTests(Measurements measured) : IDisposable, IClassFixture<Measurements>
 {
     private readonly string _dir = Directory.CreateTempSubdirectory("kk-heap-").FullName;
 
@@ -169,6 +168,18 @@ public sealed class HeapFormatTests(ITestOutputHelper output) : IDisposable
         Assert.Equal("E_BAD_REQUEST", Assert.Throws<ProtocolException>(() => SnapshotStore.Find(_dir, "ws", null, "../x")).Code);
     }
 
+    [Fact]
+    public void A_dump_left_by_a_killed_host_is_removed()
+    {
+        var dir = Path.Combine(SnapshotStore.Parent(_dir, "ws", null), "snap-dead");
+        Directory.CreateDirectory(dir);
+        File.WriteAllText(Path.Combine(dir, "capture.dmp.tmp"), "memory");
+        SnapshotStore.RemoveLeftovers(_dir, "ws", TimeSpan.FromHours(1));
+        Assert.True(Directory.Exists(dir)); // could still be in the making
+        SnapshotStore.RemoveLeftovers(_dir, "ws", TimeSpan.Zero);
+        Assert.False(Directory.Exists(dir));
+    }
+
     /// <summary>Budget: heap analysis of 2 M objects ≤ 450 MB (SPEC.md).</summary>
     [Fact]
     public async Task Two_million_objects_stay_within_the_memory_budget()
@@ -213,7 +224,7 @@ public sealed class HeapFormatTests(ITestOutputHelper output) : IDisposable
         var common = new { sessionsDir = sessions, workspaceKey = "ws", snapshotId = "snap-a", a = "snap-a", b = "snap-b" };
         foreach (var type in new[] { "heap.summary", "heap.types", "heap.diff" }) await host.RequestAsync(type, common);
         var hostPeak = host.PeakWorkingSet;
-        output.WriteLine($"2M objects, {result.Edges} edges: file {result.FileBytes >> 20} MB, build {buildMs} ms, "
+        measured.Add($"2M objects, {result.Edges} edges: file {result.FileBytes >> 20} MB, build {buildMs} ms, "
             + $"build peak +{(peak - before) >> 20} MB (test process), query host peak {hostPeak >> 20} MB");
         Assert.True(peak - before < 450L << 20, $"build used {(peak - before) >> 20} MB");
         Assert.True(hostPeak < 450L << 20, $"host used {hostPeak >> 20} MB");

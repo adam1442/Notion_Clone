@@ -6,7 +6,6 @@ using ProfilerHost.Core.Heap;
 using ProfilerHost.Core.Protocol;
 using ProfilerHost.Core.Store;
 using Xunit;
-using Xunit.Abstractions;
 
 namespace ProfilerHost.Tests;
 
@@ -68,7 +67,7 @@ internal sealed class HostProcess : IAsyncDisposable
 }
 
 /// <summary>Known answers on a live fixture. Linux runs the dump source; Windows also runs the PSS source.</summary>
-public sealed class HeapSnapshotTests(ITestOutputHelper output) : IDisposable
+public sealed class HeapSnapshotTests(Measurements measured) : IDisposable, IClassFixture<Measurements>
 {
     private readonly string _dir = Directory.CreateTempSubdirectory("kk-snap-").FullName;
     private readonly List<string> _phases = [];
@@ -116,7 +115,7 @@ public sealed class HeapSnapshotTests(ITestOutputHelper output) : IDisposable
         await fixture.GoAsync();
         await fixture.WaitForLineAsync("DONE ");
         var b = (await service.TakeAsync(Take(fixture.Process.Id, source), 2, default)).Snapshot;
-        output.WriteLine($"{source}: {a.ObjectCount} objects, {a.EdgeCount} edges, pause {a.PauseMs} ms, collect {a.CollectMs} ms, file {a.FileBytes} B");
+        measured.Add($"{source} {tfm}: {a.ObjectCount} objects, {a.EdgeCount} edges, pause {a.PauseMs} ms, collect {a.CollectMs} ms, file {a.FileBytes} B");
 
         Assert.Equal((source, false, true), (a.Source, a.Partial, a.Collected));
         Assert.True(a.PauseMs > 0);
@@ -183,7 +182,7 @@ public sealed class HeapSnapshotTests(ITestOutputHelper output) : IDisposable
     [Fact]
     public async Task Half_a_million_objects_through_the_real_host()
     {
-        await using var fixture = await RunningFixture.StartAsync("AllocCount", "net10.0", "--bulk", "470000", "--hold", "120");
+        await using var fixture = await RunningFixture.StartAsync("AllocCount", "net10.0", "--bulk", "485000", "--hold", "120");
         await fixture.WaitForLineAsync("DONE ");
         await using var host = HostProcess.Start();
         var clock = Stopwatch.StartNew();
@@ -192,7 +191,7 @@ public sealed class HeapSnapshotTests(ITestOutputHelper output) : IDisposable
         var snapshot = taken.GetProperty("snapshot");
         await host.RequestAsync("heap.summary", new { sessionsDir = _dir, workspaceKey = "ws", snapshotId = snapshot.GetProperty("snapshotId").GetString() });
         var peak = host.PeakWorkingSet;
-        output.WriteLine($"{snapshot.GetProperty("objectCount")} objects, {snapshot.GetProperty("source")}: {ms} ms total, "
+        measured.Add($"{snapshot.GetProperty("objectCount")} objects, {snapshot.GetProperty("source")}: {ms} ms total, "
             + $"pause {snapshot.GetProperty("pauseMs")} ms, collect {snapshot.GetProperty("collectMs")} ms, "
             + $"file {snapshot.GetProperty("fileBytes").GetInt64() >> 10} KB, host peak {peak >> 20} MB");
         Assert.True(snapshot.GetProperty("objectCount").GetInt64() > 500_000);
