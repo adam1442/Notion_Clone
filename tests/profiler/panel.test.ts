@@ -144,6 +144,23 @@ describe('profiler panel states', () => {
     expect([...el.querySelectorAll('button')].some((b) => b.textContent === 'Show build output')).toBe(true);
   });
 
+  it('the Live page subscribes while it is shown and unsubscribes when left', async () => {
+    readyHost();
+    const calls: [string, unknown][] = [];
+    vi.spyOn(profilerHost, 'request').mockImplementation((async (type: string, params: unknown) => { calls.push([type, params]); return type === 'session.list' ? { total: 0, sessions: [] } : type === 'live.subscribe' ? { subscriptionId: 'sub-1' } : {}; }) as never);
+    useProfilerUi.setState({ manualPid: 99 });
+    await render();
+    await act(async () => { useProfilerUi.setState({ targetKey: 'pid:99' }); }); // after loadPrefs() has run
+    const rail = (name: string) => [...el.querySelectorAll('nav button')].find((b) => b.textContent?.includes(name)) as HTMLButtonElement;
+    await act(async () => { rail('Live').click(); });
+    await until('Live monitor');
+    await act(async () => { await new Promise((r) => setTimeout(r, 50)); });
+    expect(calls.filter(([t]) => t === 'live.subscribe')).toEqual([['live.subscribe', { pid: 99, intervalMs: 1000 }]]);
+    await act(async () => { rail('Overview').click(); });
+    await act(async () => { await new Promise((r) => setTimeout(r, 50)); });
+    expect(calls.some(([t, p]) => t === 'live.unsubscribe' && (p as { subscriptionId: string }).subscriptionId === 'sub-1')).toBe(true);
+  });
+
   it('rail buttons switch views and expose aria-current', async () => {
     readyHost();
     await render();

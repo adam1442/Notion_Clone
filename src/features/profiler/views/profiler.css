@@ -44,8 +44,9 @@
 .kp-drawer h3 { margin: 0; font-size: var(--fs-h3); }
 .kp-drawer h4 { margin: var(--space-2) 0 2px; font-size: var(--fs-small); text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-2); }
 .kp-drawer p { margin: 0; color: var(--text); line-height: 1.45; }
+  .kp-body[data-explain='off'] { grid-template-columns: 140px minmax(0, 1fr); }
 @container kp (max-width: 800px) { .kp-body { grid-template-columns: 140px minmax(0, 1fr); } .kp-drawer { display: none; } }
-@container kp (max-width: 640px) { .kp-body { grid-template-columns: 44px minmax(0, 1fr); } .kp-rail-label { display: none; } .kp-rail-btn { justify-content: center; padding: 0; } }
+@container kp (max-width: 640px) { .kp-body, .kp-body[data-explain='off'] { grid-template-columns: 44px minmax(0, 1fr); } .kp-rail-label { display: none; } .kp-rail-btn { justify-content: center; padding: 0; } }
 
 /* ---------- cards ---------- */
 .kp-card { border: 1px solid var(--border-subtle); border-radius: var(--r-island); background: var(--bg-raised); padding: var(--space-3) var(--space-4); }

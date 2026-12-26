@@ -4,7 +4,7 @@ import { useSetting } from '@/features/settings/api';
 import { useTrust } from '@/features/trust/trustCore';
 import { useWorkspace } from '@/state/workspace.store';
 import { profilerHost } from '../host/client';
-import { ACTION_LABEL, hostProblem, type FixAction } from '../model/errors';
+import { ACTION_LABEL, describeError, hostProblem, type FixAction } from '../model/errors';
 import { canStart, isBusy } from '../model/recordingMachine';
 import { getPaths } from '../session/paths';
 import { profileTarget, recorder } from '../session/service';
@@ -102,7 +102,6 @@ function Failure() {
   );
 }
 
-import { describeError } from '../model/errors';
 const failureActions = (code: string): FixAction[] => describeError({ code }).actions;
 
 export default function ProfilerPanel() {
@@ -161,7 +160,7 @@ export default function ProfilerPanel() {
         <Button size="sm" variant="ghost" onClick={toggleExplain} aria-pressed={explainOpen} aria-label={explainOpen ? UI.header.hideExplain : UI.header.explain} data-tooltip={explainOpen ? UI.header.hideExplain : UI.header.explain}><KpIcon name="panel" size={14} /></Button>
       </header>
       <Failure />
-      <div className="kp-body" style={explainOpen ? undefined : { gridTemplateColumns: undefined }}>
+      <div className="kp-body" data-explain={explainOpen ? 'on' : 'off'}>
         <nav className="kp-rail" aria-label={STRINGS.title}>
           {rail.map((r) => (
             <button key={r.id} type="button" className="kp-rail-btn" aria-current={r.id === current ? 'page' : undefined} onClick={() => setView(r.id)} title={`${UI.rail[r.id]} (${r.key})`}>

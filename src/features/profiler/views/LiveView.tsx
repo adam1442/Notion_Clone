@@ -13,6 +13,7 @@ import { useProfilerUi } from '../store/uiStore';
 import { UI } from '../strings.ui';
 import { TOPICS } from '../model/topics';
 import { useTargets } from './TargetPicker';
+import { useLiveFeed } from './useLiveFeed';
 
 const S = (id: LiveSeriesId, label: string, color: string, unit: string, fill = false): ChartSeries => ({ index: liveIndex(id), label, color, unit, fill });
 const CPU_CHART = [S('cpu', 'CPU usage', '--prof-cpu', '%', true), S('gcTime', 'Time in GC', '--prof-gc', '%')];
@@ -61,8 +62,12 @@ export default function LiveView({ compact = false }: { compact?: boolean }) {
   const runs = useRunTargets();
   const setTarget = useProfilerUi((s) => s.setTarget);
   const pid = useLive((s) => s.pid);
+  const { target } = useTargets();
+  const wantPid = target?.kind === 'process' ? target.pid : null;
+  // Subscribes while this page is mounted and visible; unmounting (or hiding the window) unsubscribes.
+  useLiveFeed(wantPid, !compact);
 
-  if (!pid && !recording) {
+  if (!wantPid && !pid && !recording) {
     return (
       <div className="kp-scroll">
         <EmptyState icon="live" title={UI.live.title} text={UI.live.noTarget} action={
