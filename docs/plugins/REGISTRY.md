@@ -1,6 +1,6 @@
 # Registry format (schema v1)
 
-Static JSON, no server. Default: `https://raw.githubusercontent.com/adam1442/Notion_Clone/main/registry/index.json` (setting `plugins.registries`, id `official`; build-time override `KEKENIK_REGISTRY_URL`; extra registries: `plugins.extraRegistries`, one URL or local folder per line).
+Static JSON, no server. Default: `https://raw.githubusercontent.com/adam1442/Kekenik-Code/main/registry/index.json` (setting `plugins.registries`, id `official`; build-time override `KEKENIK_REGISTRY_URL`; extra registries: `plugins.extraRegistries`, one URL or local folder per line).
 
 ```jsonc
 { "schema": 1, "generatedAt": "ISO date", "indexes": ["shard2.json"],      // optional shards, resolved relative to this file, ≤ 16

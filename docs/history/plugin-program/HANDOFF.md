@@ -18,8 +18,8 @@ Each agent appends one section. Read `ROADMAP.md` first, then the sections below
 
 ### CI evidence (all on `feature/plugin-platform`)
 * First valid run `51426183074` @ `985a626` — lint ✔ linux ✔ windows ✔ desktop-preview ✔ (cold Rust cache ≈ 7 min). The earlier run `51425998191` @ `a1b18d0` failed in `lint-workflows` because **actionlint caught a real bug** (`include-prerelease`), fixed in `985a626`.
-* `ci-check` run **`51427710232`** @ `272322b`: https://github.com/adam1442/Notion_Clone/actions/runs/51427710232 — **success**, 4 jobs (lint-workflows, linux, windows, desktop-preview).
-* **Build Windows portable (x64)** run **`51427808128`** @ `272322b`: https://github.com/adam1442/Notion_Clone/actions/runs/51427808128 — **success**; artifact `KekenikCode-portable-win10-x64` (6.2 MB zip, exe 11.4 MB).
+* `ci-check` run **`51427710232`** @ `272322b`: https://github.com/adam1442/Kekenik-Code/actions/runs/51427710232 — **success**, 4 jobs (lint-workflows, linux, windows, desktop-preview).
+* **Build Windows portable (x64)** run **`51427808128`** @ `272322b`: https://github.com/adam1442/Kekenik-Code/actions/runs/51427808128 — **success**; artifact `KekenikCode-portable-win10-x64` (6.2 MB zip, exe 11.4 MB).
 * Later commits on the branch are documentation only (`docs/plugins/*`); they do not trigger `ci-check` (path filter).
 
 ### Key decisions
@@ -84,8 +84,8 @@ Manual on Windows 10 (portable artifact): start `KekenikCode.exe` → **Help ▸
 * No `localStorage`; `platform().store` is not used at all (single source of truth = `state.json`).
 
 ### CI evidence (branch `feature/plugin-platform`)
-* `ci-check` run **51435196541** @ `8c56503` — success (lint-workflows, linux incl. 496 vitest tests + 16 WPF suites + production build, windows, desktop-preview): https://github.com/adam1442/Notion_Clone/actions/runs/51435196541
-* **Build Windows portable (x64)** run **51435288496** @ `8c56503` — success: https://github.com/adam1442/Notion_Clone/actions/runs/51435288496
+* `ci-check` run **51435196541** @ `8c56503` — success (lint-workflows, linux incl. 496 vitest tests + 16 WPF suites + production build, windows, desktop-preview): https://github.com/adam1442/Kekenik-Code/actions/runs/51435196541
+* **Build Windows portable (x64)** run **51435288496** @ `8c56503` — success: https://github.com/adam1442/Kekenik-Code/actions/runs/51435288496
 * Bundle (from the linux job log): `dist/index.html` **9,546.07 kB** vs BASELINE 9,424.01 kB → **+122 kB (+1.3 %)** (fflate, validators, host, sandbox, bridge, tests excluded). Because the app ships as ONE inlined HTML file, "lazy chunk" saves *parse/execute time at startup*, not download size — whether Vite really defers evaluation of the inlined dynamic chunk was not measured; Agent 10 should check startup time with the portable build (`mark('bootstrap-done')` in `features/resources/perf`).
 * `W5 perf budgets` passed in CI (the local 2-CPU failure was timing noise).
 
@@ -162,8 +162,8 @@ npm run verify
 * Agent 05: see “Hooks for Agent 05” in `docs/plugins/UI.md` (`registerCatalogSource`, `setPluginUpdates`, `setVerifiedPublishers`, `showPluginsPage`). Install ✔ through `host.install`; the manager already handles `consent`, “Allow code plugins” offer and review for *file* installs only — registry installs need their own review (reuse `showInstallReview` from `features/plugins/dialogs.tsx`).
 
 ### CI evidence (branch `feature/plugin-platform`, commit `44cd732`)
-* `ci-check` run **51442308665** — success (lint-workflows, linux incl. 18 vitest files / 614 tests + 16 WPF suites + production build, windows, desktop-preview): https://github.com/adam1442/Notion_Clone/actions/runs/51442308665
-* **Build Windows portable (x64)** run **51443099808** — success: https://github.com/adam1442/Notion_Clone/actions/runs/51443099808
+* `ci-check` run **51442308665** — success (lint-workflows, linux incl. 18 vitest files / 614 tests + 16 WPF suites + production build, windows, desktop-preview): https://github.com/adam1442/Kekenik-Code/actions/runs/51442308665
+* **Build Windows portable (x64)** run **51443099808** — success: https://github.com/adam1442/Kekenik-Code/actions/runs/51443099808
 * Bundle: `dist/index.html` **9,687.32 kB** vs 9,546.07 kB after Agent 02 → **+141 kB (+1.5 %)** (`marked`, Markdown renderer, Plugin Manager chunk). The local 2 GB build was killed by the OOM-killer after “transforming”, so CI is the build authority. Two earlier intermediate pushes (`ef32c28`, `e95fb6d`) had red `ci-check` runs (the `Markdown.tsx` ↔ `markdown.css` case collision flagged by `check-case-collisions` was one cause); the final commit is green.
 
 
@@ -217,8 +217,8 @@ node scripts/feature-graph.mjs                 # regenerates docs/plugins/featur
 * Never import a converted feature's `register.ts` from app code.
 
 ### CI evidence (branch `feature/plugin-platform`, commit `8857dd1`)
-* `ci-check` run **51447866989** — success (lint-workflows, linux incl. vitest + production build, windows, desktop-preview): https://github.com/adam1442/Notion_Clone/actions/runs/51447866989
-* **Build Windows portable (x64)** run **51447856941** — success: https://github.com/adam1442/Notion_Clone/actions/runs/51447856941
+* `ci-check` run **51447866989** — success (lint-workflows, linux incl. vitest + production build, windows, desktop-preview): https://github.com/adam1442/Kekenik-Code/actions/runs/51447866989
+* **Build Windows portable (x64)** run **51447856941** — success: https://github.com/adam1442/Kekenik-Code/actions/runs/51447856941
 * Earlier red run `51446576369` (@ `5a7064c`) was my own golden test: `build.maxCpuCount` has a machine-dependent default (1 in the sandbox); the collector now normalizes it (`MACHINE_DEPENDENT_DEFAULTS` in `tests/registrySnapshot.ts`). Add other machine-dependent defaults there if a future CI run shows a `settings:<key>` diff.
 * Bundle size delta was not measured locally (2 GB sandbox); compare `npm run size` output in the linux job log with `BASELINE.md` (9,687 kB after Agent 03).
 
@@ -255,7 +255,7 @@ node tools/kplugin/kplugin.mjs init ../demo --template code-hello
 ```
 
 ### Windows 10 manual script (portable build)
-1. Settings ▸ Tools ▸ Plugins ▸ *Additional plugin registries*: add `https://raw.githubusercontent.com/adam1442/Notion_Clone/feature/plugin-platform/registry/index.json` (the default URL exists only after merge). Open Settings ▸ **Plugins ▸ Marketplace**: search **`sample`** (also try the typo `sampel`, and `@category:languages`).
+1. Settings ▸ Tools ▸ Plugins ▸ *Additional plugin registries*: add `https://raw.githubusercontent.com/adam1442/Kekenik-Code/feature/plugin-platform/registry/index.json` (the default URL exists only after merge). Open Settings ▸ **Plugins ▸ Marketplace**: search **`sample`** (also try the typo `sampel`, and `@category:languages`).
 2. Select **Hello Language (sample)** ▸ Install ▸ review dialog (Declarative, unsigned) ▸ Install. Create `x.hello`: status bar shows the language; `say "hi"` is highlighted.
 3. Update: put `registry/samples/update-registry/` on disk (e.g. `D:\reg2`; folder must contain `index.json`), add `D:\reg2` as an additional registry, then Tools ▸ **Check for Plugin Updates** ⇒ “1 plugin update available: … 1.0.0 → 1.0.1” (Updates tab badge). Update. The plugin shows 1.0.1 and the grammar now knows `while`.
 4. Tools ▸ Find Action ▸ **Roll Back a Plugin to its Previous Version…** ⇒ back to 1.0.0. Uninstall via the plugin page.
@@ -269,9 +269,9 @@ node tools/kplugin/kplugin.mjs init ../demo --template code-hello
 * Never import `src/plugins/catalog|install` from app code except through `src/features/plugins/marketplace/binding.ts` (lazy).
 
 ### CI evidence (branch `feature/plugin-platform`, code commit `599b5da`)
-* `ci-check` run **51453063919** — success (lint-workflows, linux incl. 28 vitest files / 844 tests + 16 WPF suites + production build, windows, desktop-preview): https://github.com/adam1442/Notion_Clone/actions/runs/51453063919
-* `registry` workflow run **51453063761** — success (schema + *online* verification of the released sample asset: size, sha256, manifest equality): https://github.com/adam1442/Notion_Clone/actions/runs/51453063761
-* **Build Windows portable (x64)** run **51453131818** — success: https://github.com/adam1442/Notion_Clone/actions/runs/51453131818
+* `ci-check` run **51453063919** — success (lint-workflows, linux incl. 28 vitest files / 844 tests + 16 WPF suites + production build, windows, desktop-preview): https://github.com/adam1442/Kekenik-Code/actions/runs/51453063919
+* `registry` workflow run **51453063761** — success (schema + *online* verification of the released sample asset: size, sha256, manifest equality): https://github.com/adam1442/Kekenik-Code/actions/runs/51453063761
+* **Build Windows portable (x64)** run **51453131818** — success: https://github.com/adam1442/Kekenik-Code/actions/runs/51453131818
 * Bundle: `dist/index.html` **9,785.57 kB** (gzip 2.79 MiB) vs 9,687.32 kB after Agent 03 (BASELINE 9,424.01 kB). The marketplace is lazy (`binding`, search, pipeline, client, snapshot); startup carries only `marketplace/register.ts` + settings/action descriptors. Earlier push `7348d20` was red only because the golden registry snapshot had to learn the new actions/settings (fixed in `599b5da`).
 
 
@@ -314,9 +314,9 @@ mkdir -p tools-cache && curl -fsSL -o tools-cache/glslang.zip https://github.com
 * `stage.ts` has the pure stage/file-association helpers Agent 08 needs (`inferStage`, `looksLikeGlsl`, `isAmbiguousExtension`, `hasGlslExtension`).
 
 ### CI evidence (branch `feature/plugin-platform`)
-* `ci-check` run **51460654881** (@ `a4fe123`, all 4 jobs incl. linux verify:ci + production build + oracle) — success: https://github.com/adam1442/Notion_Clone/actions/runs/51460654881
+* `ci-check` run **51460654881** (@ `a4fe123`, all 4 jobs incl. linux verify:ci + production build + oracle) — success: https://github.com/adam1442/Kekenik-Code/actions/runs/51460654881
 * Earlier red run 51458906568 (@ `533ed24`): only the unrelated flaky Agent-05 timing test above.
-* **Build Windows portable (x64)** run **51460874809** (dispatched on `152e6de`, engine code identical to the final commit) — success: https://github.com/adam1442/Notion_Clone/actions/runs/51460874809
+* **Build Windows portable (x64)** run **51460874809** (dispatched on `152e6de`, engine code identical to the final commit) — success: https://github.com/adam1442/Kekenik-Code/actions/runs/51460874809
 
 ## Agent 07 — GLSL semantics: built-in catalog, type checker, diagnostics, language service
 
@@ -372,9 +372,9 @@ errors; they are not kept in the AST); the purity test recurses into engine sub-
 map `TOKEN_TYPES` onto `semanticLegend.ts`; pre-read includes (synchronous resolver); pass `documentKey` = file path so the stage is
 inferred; settings map directly to `severity`, `InlayOptions` and `FormatOptions`; group program stages yourself for `analyzeProgram`.
 
-**CI evidence (code commit `308c512`):** ci-check [51471019202](https://github.com/adam1442/Notion_Clone/actions/runs/51471019202) ✔
+**CI evidence (code commit `308c512`):** ci-check [51471019202](https://github.com/adam1442/Kekenik-Code/actions/runs/51471019202) ✔
 (lint-workflows, linux incl. glslang oracle + build, windows, desktop-preview) · Build Windows portable (x64)
-[51471028206](https://github.com/adam1442/Notion_Clone/actions/runs/51471028206) ✔. Later commits only change documentation.
+[51471028206](https://github.com/adam1442/Kekenik-Code/actions/runs/51471028206) ✔. Later commits only change documentation.
 
 ## Agent 08 — GLSL plugin, part 3: editor integration
 
@@ -449,8 +449,8 @@ node scripts/contrast-audit.mjs
 * `controller.targetFor(path)` gives the chosen target; `controller.siblings(path)` the program files.
 
 ### CI evidence (code commit `606fd34`)
-ci-check [51477300675](https://github.com/adam1442/Notion_Clone/actions/runs/51477300675) ✔ · Build Windows portable (x64)
-[51477297450](https://github.com/adam1442/Notion_Clone/actions/runs/51477297450) ✔. Later commits only change documentation.
+ci-check [51477300675](https://github.com/adam1442/Kekenik-Code/actions/runs/51477300675) ✔ · Build Windows portable (x64)
+[51477297450](https://github.com/adam1442/Kekenik-Code/actions/runs/51477297450) ✔. Later commits only change documentation.
 
 ## Agent 09 — GLSL plugin, part 4: toolchain, SPIR-V, live preview
 

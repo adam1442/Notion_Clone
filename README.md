@@ -16,8 +16,8 @@
   </p>
 
   <p>
-    <a href="https://github.com/adam1442/Notion_Clone/actions/workflows/build-windows-portable.yml">
-      <img src="https://img.shields.io/github/actions/workflow/status/adam1442/Notion_Clone/build-windows-portable.yml?branch=main&label=Windows%20portable%20build" alt="Windows portable build" />
+    <a href="https://github.com/adam1442/Kekenik-Code/actions/workflows/build-windows-portable.yml">
+      <img src="https://img.shields.io/github/actions/workflow/status/adam1442/Kekenik-Code/build-windows-portable.yml?branch=main&label=Windows%20portable%20build" alt="Windows portable build" />
     </a>
     <img src="https://img.shields.io/badge/platform-Windows%2010%2F11-0078D4" alt="Windows 10 and 11" />
     <img src="https://img.shields.io/badge/desktop-Tauri%202-24C8DB" alt="Tauri 2" />
@@ -134,8 +134,8 @@ The first native Rust build downloads and compiles the required crates. It can t
 Clone the repository and install the locked dependencies:
 
 ```bash
-git clone https://github.com/adam1442/Notion_Clone.git
-cd Notion_Clone
+git clone https://github.com/adam1442/Kekenik-Code.git
+cd Kekenik-Code
 npm ci
 ```
 
@@ -169,7 +169,7 @@ npm run tauri build -- --no-bundle --target x86_64-pc-windows-msvc
 
 For a portable Windows build, the repository also provides a GitHub Actions workflow:
 
-1. Open the [Actions tab](https://github.com/adam1442/Notion_Clone/actions).
+1. Open the [Actions tab](https://github.com/adam1442/Kekenik-Code/actions).
 2. Select **Build Windows portable (x64)**.
 3. Run the workflow on the desired branch.
 4. Download the generated portable artifact from the completed workflow run.
@@ -234,7 +234,7 @@ For larger changes, open an issue first to discuss scope and compatibility.
 
 ## Repository
 
-- **Source:** https://github.com/adam1442/Notion_Clone
+- **Source:** https://github.com/adam1442/Kekenik-Code
 - **Default branch:** `main`
 - **Desktop product name:** Kekenik Code
 

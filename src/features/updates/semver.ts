@@ -39,7 +39,7 @@ export function compareVersions(a: string, b: string): number | null {
 }
 
 /** Where releases are published (the release workflow attaches `latest.json` to every GitHub Release). Used when the setting is blank. */
-export const DEFAULT_MANIFEST_URL = 'https://github.com/adam1442/Notion_Clone/releases/latest/download/latest.json';
+export const DEFAULT_MANIFEST_URL = 'https://github.com/adam1442/Kekenik-Code/releases/latest/download/latest.json';
 
 export const isHttps = (u: string): boolean => /^https:\/\//i.test(u.trim());
 

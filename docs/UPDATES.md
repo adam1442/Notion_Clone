@@ -1,7 +1,7 @@
 # Updates for the portable app (agent 30)
 
 ## Flow
-1. **Manifest** (`updates.manifestUrl`, HTTPS only; default and blank fallback = `https://github.com/adam1442/Notion_Clone/releases/latest/download/latest.json`, see `DEFAULT_MANIFEST_URL` in `semver.ts`). `latest.json`:
+1. **Manifest** (`updates.manifestUrl`, HTTPS only; default and blank fallback = `https://github.com/adam1442/Kekenik-Code/releases/latest/download/latest.json`, see `DEFAULT_MANIFEST_URL` in `semver.ts`). `latest.json`:
    `{ "version": "0.2.0", "notes": "…", "url": "https://…/KekenikCode-portable-win10-x64-0.2.0.zip", "sha256": "<64 hex>", "size": 12345678, "publishedAt": "2026-01-01T00:00:00Z" }`. `url` may be relative to the manifest. `{channel}` in the manifest URL is replaced by `updates.channel` (`stable` | `preview`, shown in About).
 2. **Check** (`Help ▸ Check for Updates…`, or `updates.autoCheck`, default **on**, one shot ~20 s after start, at most every 6 hours, never in Power Save Mode / hidden window) uses `HttpService` (Rust ureq on desktop). semver comparison with `APP_VERSION` (`src/app/version.ts`). Older/equal versions are not offered; a manual check that finds an *older* manifest shows it with a checkbox “Install it anyway” (downgrades are refused otherwise). **Skip this version** is stored in `updates.skippedVersion`.
 3. **Download** → `data/cache/updates/KekenikCode-<version>.zip` through Rust `update_download` (HTTPS only, resumable downloader shared with the language-server installer, progress events `update://progress`, cancel, hard cap = `min(updates.maxDownloadMb, manifest.size)`), then size check and **SHA-256** (`certutil -hashfile`, the only extra program allowed in Restricted Mode). A mismatch deletes the file.

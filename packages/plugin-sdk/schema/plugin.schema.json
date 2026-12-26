@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://github.com/adam1442/Notion_Clone/packages/plugin-sdk/schema/plugin.schema.json",
+  "$id": "https://github.com/adam1442/Kekenik-Code/packages/plugin-sdk/schema/plugin.schema.json",
   "title": "Kekenik Code plugin manifest (plugin.json, schema 1)",
   "type": "object",
   "required": [

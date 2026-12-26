@@ -1,7 +1,7 @@
 # CI tools for agents
 
 All commands need `GITHUB_TOKEN` in the environment (never write it to a file, a commit or a log; the tools never print it).
-Repository: `adam1442/Notion_Clone` (override with `GITHUB_REPOSITORY=owner/name`).
+Repository: `adam1442/Kekenik-Code` (override with `GITHUB_REPOSITORY=owner/name`).
 
 ## `scripts/gh-ci.mjs` (npm alias: `npm run ci -- <subcommand>`)
 

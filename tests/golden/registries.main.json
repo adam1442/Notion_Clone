@@ -13418,7 +13418,7 @@
     {
       "key": "updates.manifestUrl",
       "type": "string",
-      "default": "https://github.com/adam1442/Notion_Clone/releases/latest/download/latest.json",
+      "default": "https://github.com/adam1442/Kekenik-Code/releases/latest/download/latest.json",
       "scope": "app",
       "title": "Update manifest URL (HTTPS)",
       "category": [

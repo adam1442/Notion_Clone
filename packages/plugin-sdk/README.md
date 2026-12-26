@@ -8,7 +8,7 @@ TypeScript definitions (`index.d.ts`) and the `plugin.json` JSON Schema (`schema
 
 ```jsonc
 // tsconfig.json of a code plugin
-{ "compilerOptions": { "types": [], "paths": { "@kekenik/plugin-sdk": ["../Notion_Clone/packages/plugin-sdk/index.d.ts"] } } }
+{ "compilerOptions": { "types": [], "paths": { "@kekenik/plugin-sdk": ["../Kekenik-Code/packages/plugin-sdk/index.d.ts"] } } }
 ```
 
 ```js

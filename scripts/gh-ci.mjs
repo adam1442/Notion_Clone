@@ -11,7 +11,7 @@
 // Needs GITHUB_TOKEN in the environment. The token is only ever sent as an Authorization header and is never printed.
 import { execSync } from 'node:child_process';
 
-const REPO = process.env.GITHUB_REPOSITORY || 'adam1442/Notion_Clone';
+const REPO = process.env.GITHUB_REPOSITORY || 'adam1442/Kekenik-Code';
 const API = `https://api.github.com/repos/${REPO}`;
 const token = process.env.GITHUB_TOKEN;
 

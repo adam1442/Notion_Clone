@@ -11,7 +11,7 @@
 import { join } from '@/platform/path';
 import { MAX_SHARDS, parseRegistryIndex, RegistryError, safeHttpsUrl, type RegistryIndex, type RegistryPlugin } from './registry';
 
-export const DEFAULT_REGISTRY_URL = 'https://raw.githubusercontent.com/adam1442/Notion_Clone/main/registry/index.json';
+export const DEFAULT_REGISTRY_URL = 'https://raw.githubusercontent.com/adam1442/Kekenik-Code/main/registry/index.json';
 export const DEFAULT_REGISTRY_ID = 'official';
 export const CACHE_TTL_MS = 6 * 60 * 60 * 1000;
 export const MAX_INDEX_CHARS = 8 * 1024 * 1024;
