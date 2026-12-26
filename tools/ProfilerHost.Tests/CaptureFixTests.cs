@@ -93,4 +93,24 @@ public class CaptureFixTests
         Assert.Equal(10_000, SnapshotService.AtMs(session with { RecordingStartedUtc = null }, created.AddSeconds(10))); // older sessions
         Assert.Null(SnapshotService.AtMs(null, created));
     }
+
+    [SkippableFact]
+    public async Task A_launched_app_that_never_connects_is_not_reported_as_cancelled()
+    {
+        Skip.If(OperatingSystem.IsWindows(), "uses a shell script as the program that is not .NET");
+        await using var bench = new Bench();
+        var script = Path.Combine(bench.Dir, "not-dotnet");
+        Directory.CreateDirectory(bench.Dir);
+        File.WriteAllText(script, "#!/bin/sh\nexec sleep 30\n");
+        File.SetUnixFileMode(script, UnixFileMode.UserRead | UnixFileMode.UserExecute);
+        var before = Recording.ConnectTimeout;
+        Recording.ConnectTimeout = TimeSpan.FromSeconds(1);
+        try
+        {
+            // The race was between two tasks cancelled by the same timer, so try a few times.
+            for (var i = 0; i < 3; i++)
+                Assert.Equal("E_NOT_DOTNET", (await Assert.ThrowsAsync<ProtocolException>(() => bench.Engine.StartAsync(bench.Launch(script), default))).Code);
+        }
+        finally { Recording.ConnectTimeout = before; }
+    }
 }

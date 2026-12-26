@@ -33,6 +33,8 @@ public sealed record SessionStartParams
 public sealed class Recording
 {
     private static readonly TimeSpan StopTimeout = TimeSpan.FromSeconds(30);
+    /// <summary>How long a launched app has to connect. Test seam.</summary>
+    public static TimeSpan ConnectTimeout { get; set; } = TimeSpan.FromSeconds(30);
     private readonly Func<string, object, Task> _emit;
     private readonly HostLog _log;
     private readonly TaskCompletionSource _stop = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -180,7 +182,7 @@ public sealed class Recording
         var major = PrepareLaunch(p);
         var port = LaunchedTarget.NewPort();
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        timeout.CancelAfter(TimeSpan.FromSeconds(30));
+        timeout.CancelAfter(ConnectTimeout);
         // Listen first, then start the app: the runtime connects to us and (with `suspend`) waits for ResumeRuntime.
         var connecting = DiagnosticsClientConnector.FromDiagnosticPort(port + ",listen", timeout.Token);
         var environment = new Dictionary<string, string>
@@ -190,7 +192,8 @@ public sealed class Recording
         _launched = LaunchedTarget.Start(p, environment, Path.Combine(_dir, "app-output.log"));
         _process = _launched.Process;
         var exited = _process.WaitForExitAsync(timeout.Token);
-        if (await Task.WhenAny(connecting, exited).ConfigureAwait(false) == exited && !connecting.IsCompleted)
+        // A cancelled `exited` also completes: only a real exit counts, a timeout is reported below.
+        if (await Task.WhenAny(connecting, exited).ConfigureAwait(false) == exited && exited.IsCompletedSuccessfully && !connecting.IsCompleted)
         {
             timeout.Cancel();
             await exited.ConfigureAwait(false);
@@ -199,11 +202,11 @@ public sealed class Recording
         try { _connector = await connecting.ConfigureAwait(false); }
         catch (OperationCanceledException) when (!ct.IsCancellationRequested)
         {
-            throw new ProtocolException("E_NOT_DOTNET", "The app did not connect to the profiler within 30 s. Is it a .NET app with diagnostics enabled?");
+            throw new ProtocolException("E_NOT_DOTNET", $"The app did not connect to the profiler within {ConnectTimeout.TotalSeconds:0} s. Is it a .NET app with diagnostics enabled?");
         }
         // The library returns null instead of throwing when the wait is cancelled.
         ct.ThrowIfCancellationRequested();
-        if (_connector is null) throw new ProtocolException("E_NOT_DOTNET", "The app did not connect to the profiler within 30 s. Is it a .NET app with diagnostics enabled?");
+        if (_connector is null) throw new ProtocolException("E_NOT_DOTNET", $"The app did not connect to the profiler within {ConnectTimeout.TotalSeconds:0} s. Is it a .NET app with diagnostics enabled?");
         await StartPipeAsync(_connector.Instance, ProfileFor(major), ct).ConfigureAwait(false);
         if (p.SuspendOnStartup) _connector.Instance.ResumeRuntime();
         _session = _session with { Target = _session.Target with { Pid = _process.Id } };
