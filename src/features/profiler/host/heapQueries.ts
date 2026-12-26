@@ -1,4 +1,4 @@
-import { snapshotModeParams } from '../model/snapshotMode';
+import { snapshotParams } from '../model/snapshotMode';
 import type { ProfilerHostClient, RequestOptions } from './client';
 import type { HeapFilter, HeapRef, SnapshotProgressEvent, SnapshotTakeParams } from './protocol';
 
@@ -17,7 +17,7 @@ export class HeapQueries {
   async take(pid: number, options: TakeSnapshotOptions = {}, o: { signal?: AbortSignal; onProgress?: (p: SnapshotProgressEvent) => void } = {}) {
     const off = o.onProgress ? this.client.on('snapshot.progress', (data) => o.onProgress?.(data as SnapshotProgressEvent)) : null;
     try {
-      const params: SnapshotTakeParams = { collectFirst: true, ...snapshotModeParams(), ...options, ...this.ref, pid };
+      const params: SnapshotTakeParams = { collectFirst: true, ...snapshotParams(), ...options, ...this.ref, pid };
       return (await this.client.request('snapshot.take', params, { signal: o.signal, timeoutMs: SNAPSHOT_TIMEOUT_MS })).snapshot;
     } finally {
       off?.();

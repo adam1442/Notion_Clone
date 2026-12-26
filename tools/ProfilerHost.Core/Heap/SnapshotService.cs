@@ -272,8 +272,7 @@ public sealed class SnapshotService(HeavyWorkGate gate, Func<string, object, Tas
                 AddMarker(sessionDir, info);
                 SessionStore.Write(sessionDir, session with { SnapshotIds = [.. session.SnapshotIds, id] });
             }
-            SessionStore.EnforceQuota(p.SessionsDir, (p.QuotaMB is > 0 and var q ? q : 2048) * Mb,
-                new HashSet<string> { id, session?.SessionId ?? id });
+            ApplyQuota(p, new HashSet<string> { id, session?.SessionId ?? id });
             await emit("snapshot.saved", new SnapshotResult(info)).ConfigureAwait(false);
             return new(info);
         }
@@ -294,6 +293,12 @@ public sealed class SnapshotService(HeavyWorkGate gate, Func<string, object, Tas
         {
             GC.Collect(GC.MaxGeneration, GCCollectionMode.Aggressive, blocking: true, compacting: true);
         }
+    }
+
+    /// <summary>Only with the user's quota: deleting old sessions against a guessed limit would lose data.</summary>
+    public static void ApplyQuota(SnapshotTakeParams p, IReadOnlySet<string> keep)
+    {
+        if (p.QuotaMB is > 0 and var quota) SessionStore.EnforceQuota(p.SessionsDir, quota * Mb, keep);
     }
 
     private static string Clip(string name) => name.Length > 120 ? name[..120] : name;

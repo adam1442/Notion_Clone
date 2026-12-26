@@ -20,6 +20,19 @@ public sealed class HeapFormatTests(Measurements measured) : IDisposable, IClass
     }
 
     [Fact]
+    public void A_snapshot_without_a_quota_deletes_no_old_session()
+    {
+        var old = Directory.CreateDirectory(Path.Combine(_dir, "ws", "old")).FullName;
+        File.WriteAllText(Path.Combine(old, SessionStore.SessionFile), "{}");
+        using (var big = File.Create(Path.Combine(old, SessionStore.TraceFile))) big.SetLength(2100L * 1024 * 1024); // over the former 2048 MB default
+        var take = new SnapshotTakeParams { SessionsDir = _dir, WorkspaceKey = "ws" };
+        SnapshotService.ApplyQuota(take, new HashSet<string>());
+        Assert.True(Directory.Exists(old));
+        SnapshotService.ApplyQuota(take with { QuotaMB = 1024 }, new HashSet<string>());
+        Assert.False(Directory.Exists(old));
+    }
+
+    [Fact]
     public void Writer_and_reader_round_trip_a_small_graph()
     {
         var (path, result) = Build(SyntheticCapture.Small());

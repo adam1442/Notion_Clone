@@ -18,6 +18,7 @@ public sealed record SnapshotTakeParams
     public bool Force { get; init; }
     public int? MaxObjects { get; init; }
     public int? MaxFileMB { get; init; }
+    /// <summary>The user's disk quota. Missing: no old session is deleted.</summary>
     public int? QuotaMB { get; init; }
 }
 

@@ -200,7 +200,7 @@ only narrows the search. Refs below mean `{ sessionsDir, workspaceKey, sessionId
 
 | Type | Params (besides refs) | Result |
 |---|---|---|
-| `snapshot.take` | `pid`, `name?`, `collectFirst?` (true), `mode?` full\|types, `source?` auto\|pss\|dump, `force?`, `maxObjects?`, `maxFileMB?`, `quotaMB?`; `sessionId` attaches it to that session | `{ snapshot: SnapshotInfo }` |
+| `snapshot.take` | `pid`, `name?`, `collectFirst?` (true), `mode?` full\|types, `source?` auto\|pss\|dump, `force?`, `maxObjects?`, `maxFileMB?`, `quotaMB?` (the user's disk quota; missing: no old session is deleted); `sessionId` attaches it to that session | `{ snapshot: SnapshotInfo }` |
 | `snapshot.list` / `delete` / `rename` | — / `snapshotId` / `snapshotId, name` | `{ snapshots }` / `{}` / `{ snapshot }` |
 | `heap.summary` | `snapshotId`, filters | snapshot, generations, root counts, string stats + top duplicates, top types |
 | `heap.types` | `snapshotId`, `sort` bytes\|count\|name, `filter`, `namespacePrefix`, `myCodeOnly`, `userModules`, `minCount`, `includeGarbage`, page | `{ total, rows, totalCount, totalBytes, partial }` |
