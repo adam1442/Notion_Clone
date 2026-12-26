@@ -80,8 +80,11 @@ export const recorder = new Recorder(deps);
 /** Starts the profile flow for a target with the remembered preset/options. Safe to call from actions. */
 export async function profileTarget(target: ProfileTarget, presetId?: PresetId): Promise<void> {
   const ui = useProfilerUi.getState();
-  const preset = presetById(presetId ?? ui.preset);
-  if (presetId) ui.setPreset(presetId);
+  const { rememberedPreset, rememberPreset } = await import('../ide/presetMemory');
+  const remembered = !presetId && target.kind === 'project' ? rememberedPreset(target.projectPath) : undefined;
+  const preset = presetById(presetId ?? remembered ?? ui.preset);
+  if (presetId ?? remembered) ui.setPreset((presetId ?? remembered)!);
+  if (target.kind === 'project') rememberPreset(target.projectPath, preset.id as PresetId);
   useLayout.getState().showToolWindow('profiler');
   const options = { ...optionsFromSettings(), ...pickChanged(ui.options) };
   await recorder.start({ target, preset, options, configuration: ui.configuration });

@@ -2708,6 +2708,30 @@
       }
     },
     {
+      "id": "profiler.toggleExplorerBadges",
+      "title": "Profiler: Toggle Explorer Badges",
+      "category": "Profiler",
+      "aliases": [
+        "perf",
+        "performance",
+        "slow",
+        "leak",
+        "memory",
+        "freeze",
+        "cpu",
+        "gc",
+        "flame",
+        "hot"
+      ],
+      "menu": {
+        "path": [
+          "View"
+        ],
+        "order": 90,
+        "group": "profiler"
+      }
+    },
+    {
       "id": "profiler.toggleOverlay",
       "title": "Profiler: Toggle Editor Overlay",
       "category": "Profiler",
@@ -4605,6 +4629,18 @@
           ]
         },
         {
+          "id": "sep-View-0",
+          "label": ""
+        },
+        {
+          "id": "profiler.toggleExplorerBadges",
+          "label": "Profiler: Toggle Explorer Badges"
+        },
+        {
+          "id": "sep-View-1",
+          "label": ""
+        },
+        {
           "id": "menu:View/Appearance",
           "label": "Appearance",
           "submenu": [
@@ -4615,7 +4651,7 @@
           ]
         },
         {
-          "id": "sep-View-0",
+          "id": "sep-View-2",
           "label": ""
         },
         {
@@ -4627,7 +4663,7 @@
           "label": "Toggle CodeLens"
         },
         {
-          "id": "sep-View-1",
+          "id": "sep-View-3",
           "label": ""
         },
         {

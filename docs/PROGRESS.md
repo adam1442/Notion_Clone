@@ -1239,3 +1239,8 @@ Khronos toolchain (provisioning, glslang validation, SPIR-V tools), Shader Tools
 - ✅ Memory page (snapshots, types, compare, instances, retention paths, retained size, leak assistant), GC page, Events page (exceptions, locks, thread pool, startup, log), UI Freezes page, multi-lane master timeline with brush/zoom/markers.
 - ✅ 65 new unit/jsdom tests (bounded DOM for 50 000 rows, state machine, timeline maths); Windows e2e added for AllocCount + StaticEventLeak. Docs: `docs/profiler/UI_MEMORY_RUNTIME.md`.
 - ⏭ Not seen on a real screen; e2e runs first in CI. Details: `docs/profiler/HANDOFF-09.md`.
+
+## Kekenik Profiler — Agent 11 (Deep IDE integration)
+- ✅ Editor heat bars + hover card + stale note, CodeLens `profiler`, Explorer/tab badges, findings in Problems (never build errors, off the status-bar counters by default), editor actions (Ctrl+Alt+Shift+R), Run banner, status gauge, Source Resolution Service (37 cases), Settings page with clean-up. Docs: `docs/profiler/IDE_INTEGRATION.md`.
+- ✅ 359 profiler/registry tests green in the sandbox incl. decoration-churn, 100-cycle leak and plugin-disable tests; Windows e2e extended (HotA → fixture file/line) and runs first in CI.
+- ⏭ Not seen on a real screen; binding-error timeline markers and line-level heat not done. Details: `docs/profiler/HANDOFF-11.md`.

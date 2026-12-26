@@ -94,6 +94,7 @@ export function registerIdeIntegration(): void {
   act('profiler.findAllocations', 'Profiler: Find Allocations Here', async () => (await import('./actionsImpl')).findAllocations());
   act('profiler.profileMethodProject', 'Profiler: Profile This Method’s Project', async () => (await import('./actionsImpl')).profileActiveProject());
   act('profiler.toggleOverlay', 'Profiler: Toggle Editor Overlay', async () => { setSetting('profiler.editor.overlay', !overlayOn()); });
+  act('profiler.toggleExplorerBadges', 'Profiler: Toggle Explorer Badges', async () => { setSetting('profiler.explorer.badges', getSetting<boolean>('profiler.explorer.badges') === false); }, { menu: { path: ['View'], order: 90, group: 'profiler' } });
   act('profiler.bookmarkFinding', 'Profiler: Add Bookmark From Finding', async () => (await import('./actionsImpl')).bookmarkFindingAtCursor());
   act('profiler.openFinding', 'Profiler: Open Finding in Profiler', async () => { await (await import('./actionsImpl')).openFindingById(undefined); });
   act('profiler.cleanup', 'Profiler: Clean Up Recordings…', async () => { useLayout.getState().showToolWindow('profiler'); (await import('../store/uiStore')).useProfilerUi.getState().setView('sessions'); });

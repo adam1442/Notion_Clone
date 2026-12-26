@@ -366,3 +366,30 @@ snapshot toolbar with A/B, GC status chips with documented thresholds, freeze de
 * ⏭ Not verified: anything visual (no browser), DPR/theme colours, wheel zoom feel, the e2e test against the real host (CI Windows job is the first run), `npm run build` (sandbox RAM), WPF.
 
 **Open problems / ideas**: see HANDOFF-09.md.
+
+## Agent 11 — Deep IDE integration
+
+**Done**
+* Editor "Profiler lens" (heat bars per method, overview ruler + minimap marks, hover What/Why/Fix card, stale note), CodeLens contributor `profiler`, Explorer/tab badges with cached folder aggregation, findings in Problems (source `Profiler`), editor menu + 9 actions, Source Resolution Service, Run banner, status-bar gauge + lens chip, one-time Hot Reload notice, "Record again & compare" offer, remembered preset per project, Settings page with "Clean up recordings". Docs: `docs/profiler/IDE_INTEGRATION.md`.
+* TS mirror of `insights.list` (`host/insightsQueries.ts`) + `'insights.list'` in the request map (Agent 10 only did the C# side; there is still no Insights page / wizard in the UI).
+
+**Decisions and why**
+* A tiny always-loaded half (`overlayRegister.ts`, `overlayStore.ts`, `pathKey.ts`, `RunBanner.tsx`) and a lazy half (controller, model, resolver, feed). The lazy-import test allow-list grew by exactly those files.
+* The overlay is fed by the Profiler's *selected session* (not a separate picker): one source of truth, and Problems / lenses / badges clear together on switch or delete.
+* Method ranges are re-located by name before every draw and dropped when not found: a hidden marker is better than a marker on the wrong line.
+* Findings are Problems *warnings* at most by default, and excluded from the status-bar counters unless opted in (filter in `useProblemCounts`, so the Problems window itself still lists them).
+* Overview of the heat steps and lens texts is in IDE_INTEGRATION.md; numbers are labelled wall-clock sample time / estimate.
+
+**Verified (how)**
+* ✅ `tsc --noEmit` 0 errors; `vitest run src/features/profiler tests/profiler tests/registries.golden.test.ts` 27 files / 359 tests green (Linux sandbox). New: sourceMap 37 cases (Persian names, drive case, `\\?\`, UNC, >260 chars, NFC, generated, SourceLink, suffix/ambiguity, type/LSP/text fallbacks, caching), overlayModel ~50 (heat steps, lens text, locate/end line incl. 20 000-line file window, stale, decoration planning, folder aggregation, problem mapping/dedupe/cap, buildOverlay), controller (decorations created, **no churn** when nothing changed, follow edits, drop vanished method, clear on disable, **100 attach/dispose cycles: 0 listeners, 0 timers, decorations cleared**), plugin-disable leak test (actions, lens contributor, Explorer badge, Problems, overlay data all removed; registry snapshot equals the one before), preset memory, clean-up selection.
+* ✅ Registry golden regenerated deliberately (9 actions, 1 status widget, 1 CodeLens contributor, new settings, editor-menu contributor).
+* ⏭ Windows e2e (`tests/e2e/profilerPanel.e2e.ts`, second test): real host + CpuRatio → `HotA` resolves to the fixture's `Program.cs` line 25 (by type/member and by host path), overlay puts it in heat step 4. Written, typechecked, resolver half sanity-run locally against the real `Program.cs`; the host half runs for the first time in CI.
+* ⏭ `npm run build` in the sandbox is killed by the 2 GB RAM limit (exit 137, after "5199 modules transformed"); CI `linux` runs `verify:ci`.
+* ⏭ Nothing seen on a real screen (no browser): bar widths / colours / hover card / lens width / badges / banner, dark + light, DPI.
+
+**Open problems / ideas**
+* No line-level data → method-level heat only. No per-method allocation numbers in the host.
+* Binding-error timeline markers skipped (see IDE_INTEGRATION.md ▸ Limits).
+* `RunConfig.profilePreset` is declared (additive) but only the localStorage memory is read/written today.
+* The Problems "Ignore" ignores the whole rule (by rule id), not one location.
+* Idea: bookmark button inside the hover card (needs a trusted command link); right now `Profiler: Add Bookmark From Finding` is an action.
