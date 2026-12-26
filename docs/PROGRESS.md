@@ -1229,3 +1229,8 @@ Khronos toolchain (provisioning, glslang validation, SPIR-V tools), Shader Tools
 - ✅ Root paths with plain-language steps, dominator tree and retained sizes, leak candidates across snapshots, 11 Suspected rules. No UI yet.
 - ✅ Known answers on Linux (.NET 8/10): exact retained size of a 10 000-item list; 2 M objects: host peak 339 MB, each query < 0.3 s.
 - ⏭ Not run on a real Windows desktop. Details: `docs/profiler/HANDOFF-06.md`.
+
+## Kekenik Profiler — Agent 08 (CPU views)
+- ✅ CPU page: Hot spots, Call tree, Flame graph (own canvas renderer), Callers & callees, Threads, one-sentence takeaway, Explain drawer, coach marks, Compare two recordings (`cpu.diff`, C# + tests).
+- ✅ Pure logic and jsdom smoke tests (50 000 rows -> only a window mounted); C# xUnit for `cpu.diff` and flame categories. Docs: `docs/profiler/UI_CPU.md`.
+- ⏭ Not seen on a real screen; PNG/SVG download untested in the WebView. Details: `docs/profiler/HANDOFF-08.md`.

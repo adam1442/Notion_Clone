@@ -148,6 +148,7 @@ result: { view; total; offset; rows: object[]; series: Series[]|null; timeKind: 
 | `cpu.calltree` | `CallTreeRow`: children of `parentId` (null = roots), heaviest first | `mode: null`(top-down)\|`'bottomUp'`\|`'hotPath'` (the hottest chain below `parentId`, one row per level, not paged) |
 | `cpu.callers` / `cpu.callees` | `CallTreeRow`; `parentId: null` returns the method itself, expand it for the next level | `filter` = methodId |
 | `cpu.flame` | `FlameRow`, depth first; boxes too narrow are merged ("N small frames") | `limit` 0 = 2 000, ≤ 5 000; the host also keeps the line under 1 MB; `parentId` = zoom root |
+| `cpu.diff` | `DiffRow` (`key`, `method`, `status` both/onlyNow/onlyBefore, self/total % before and now, `deltaSelfPercent`, `deltaTotalPercent`), sorted by \|Δ self %\| | `sessionId` = the open recording ("now"), `compareSessionId` = baseline ("before"); `offset/limit` (≤ 500), `filter` = text in the method key; shares the CPU filters (`range`, `threads`, `samples`, `myCodeOnly`…). `info` = `{ baselineSessionId, baselineTotalMs, baselineTotalSamples, nowTotalMs, nowTotalSamples }`. Methods are joined by `namespace|type|name|module` (ids differ between recordings). Percent values are shares of each recording's own total; delta = now − before in percentage points. Only one cache is in memory at a time (baseline first, then the open one stays loaded). |
 | `cpu.threads` | `ThreadRow` (ignores `threads`) | |
 | `cpu.lines` | `LineRow`: self time of one method by line (`line: null` = unknown) | `filter` = methodId |
 | `timeline.series` | see Runtime views | `range`, `threads`, `points` |
@@ -243,3 +244,8 @@ Codes and hints: `golden/errors.json` (= `Errors.cs` = `ERROR_HINTS`; tests keep
 Line ≤ 1 MB (an oversized request is discarded with `E_TOO_LARGE`, id null; an oversized response is replaced by
 `E_TOO_LARGE` with its id). Page ≤ 500 rows, series ≤ 2 000 points, strings ≤ 2 000 chars. Heap graphs and traces never
 cross the pipe.
+
+
+### Changes by Agent 08
+* New `query` view `cpu.diff` and new optional `QueryParams.compareSessionId` (golden `query.request.json` updated).
+* `FlameRow` gained `category` (`user` / `framework` / `wait` / `gc` / `other`) and `selfMs` (golden `cpu-view.flame.json` updated). `wait` = the frame's own samples are mostly waiting/native; `other` = merged small frames.

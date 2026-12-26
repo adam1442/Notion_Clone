@@ -325,3 +325,25 @@ headline cards, top-3), Sessions page with quota, snapshot button, "Mark moment"
 * Targets: framework-dependent output only (`bin/<cfg>/<tfm>/<Assembly>.dll`); custom `OutputPath` / `ArtifactsPath` are not resolved.
 * Live monitor reads `live.sample` while a recording runs, i.e. a second small EventPipe session in the app (host design: one per host).
 * A Debug build of an attached app is only warned about. A "profile again in Release" button on that warning would be easy.
+
+
+## Agent 08 - CPU views
+
+**Done**
+* Hot spots (paged `VirtualList`, host-side sort/search/filter, takeaway sentence, Running/All with explanation, My code only, thread selector, action strip, context menu), Call tree (`VirtualTree`, lazy children, hot path, bottom-up, collapse framework frames, heat basis, breadcrumbs, `*`), Flame graph (own canvas renderer, culling, zoom stack + animation, search dimming, keyboard, tooltip, PNG/SVG/text export, hatched merged boxes), Callers & callees (history), Threads, Compare (`cpu.diff`), Explain drawer sketches, coach marks, docs `UI_CPU.md`.
+* C#: `cpu.diff` (`CpuDiff`, `CpuViews.Shares`, `CpuService.DiffAsync`), `FlameRow.Category/SelfMs`, `QueryParams.CompareSessionId`; goldens updated.
+
+**Decisions and why**
+* Zoom of the flame graph is a client-side window over one response (cheap, no round trip); the 5 000-box cap is per recording.
+* Hot-spot pages are fetched from `renderRow` through a microtask (the list has no "visible range" callback); `PagedRows` makes each page be asked once.
+* The shared filter is applied to `CpuQueries` during render (idempotent) so children never fetch with a stale filter, and `rev` is the refetch signal.
+* `cpu.diff` keeps only one cache in memory at a time (weak PCs) at the price of reloading.
+* `strings.cpu.ts` is not re-exported from `strings.ts`: the static-import-graph test would (rightly) pull the profiler text into the main bundle.
+
+**Measured / verified**
+* ✅ Linux sandbox: `tsc --noEmit` 0 errors; `vitest run tests/profiler` all green (incl. 29 logic + 15 jsdom + 3 query tests); C# `CpuDiffTests`, `GoldenTests`, `CpuUnitTests`, `CpuAccuracy*` 65 passed / 1 skipped (net10.0, local).
+* ✅ 100 000-box hit-test x 2 000 lookups < 500 ms (asserted); 50 000-row Hot spots mount ~35 rows (asserted).
+* ⏭ Not verified: anything visual, real WebView, PNG/SVG download, `npm run build` in the sandbox (killed by the 2 GB RAM limit; CI runs it), Windows/WPF.
+
+**Open problems / ideas**
+* See HANDOFF-08.md ▸ Known bugs / limits. Idea: golden file for `cpu.diff` rows read by both C# and vitest.

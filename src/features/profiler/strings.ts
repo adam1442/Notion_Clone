@@ -1,7 +1,6 @@
-import { CPU } from './strings.cpu';
 import { UI } from './strings.ui';
 
-export { CPU, UI };
+export { UI };
 /** Every user-visible string of the profiler (English, short, friendly, no unexplained jargon). */
 export const STRINGS = {
   ui: UI,

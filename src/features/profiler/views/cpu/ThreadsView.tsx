@@ -34,12 +34,10 @@ const Row = memo(function Row({ t, picked, onPick }: { t: ThreadRow; picked: boo
   );
 });
 
-function Threads() {
+export function ThreadsPanel() {
   const data = useFetch((q) => q.threads(), []);
   const picked = useCpuStore((s) => s.threads);
   const set = useCpuStore((s) => s.set);
-  const setView = useCpuStore.getState;
-  void setView;
   const rows = useMemo(() => (data.data?.rows ?? []).slice().sort((a, b) => Number(b.isUi) - Number(a.isUi) || b.runningMs - a.runningMs), [data.data]);
   const onPick = useCallback((t: ThreadRow) => set({ threads: [t.threadId] }), [set]);
   const renderRow = useCallback((i: number) => <Row t={rows[i]!} picked={picked?.length === 1 && picked[0] === rows[i]!.threadId} onPick={onPick} />, [rows, picked, onPick]);
@@ -68,5 +66,5 @@ function Threads() {
 
 /** The Threads page: every thread with its kind and running / waiting share; a click filters the CPU views to that thread. */
 export default function ThreadsView() {
-  return <CpuProvider><Threads /></CpuProvider>;
+  return <CpuProvider><ThreadsPanel /></CpuProvider>;
 }
