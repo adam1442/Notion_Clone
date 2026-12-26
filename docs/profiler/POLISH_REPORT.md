@@ -43,3 +43,6 @@ npx vite -c tests/visual/vite.config.ts
 PW=/path/outside/the/repo/node_modules/playwright node tests/visual/shoot.mjs
 ```
 Playwright is deliberately not a dependency of the repo.
+
+## Numbers from CI (run 51953573389)
+Bundle gzip 3 072 963 B (base branch) → 3 087 226 B: **+14 263 B**. Playground: 14/14 tests passed on Windows.

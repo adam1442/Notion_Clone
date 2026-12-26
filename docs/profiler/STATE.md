@@ -408,3 +408,6 @@ Verified: ✅ Windows CI (run 51951412653): Playground builds (net8 and net10) a
 (net8 build). ✅ UI seen in headless Chromium on Linux. ⏭ Nothing seen on a Windows screen.
 Measured: flame layout ≈ 0.1 ms, down-sampling ≈ 0.4 ms. Host memory budgets (§ weak PC) were **not measured** by this agent.
 Open: see HANDOFF-12.
+Final CI: run 51953573389 on 9ecfb47, all four jobs green; 14/14 Playground tests (7 planted, 6 fixed, 1 README check).
+Bundle (`report-size`): base 3 072 963 B gzip → 3 087 226 B (+14 263 B, ≈ +14 KB); raw +54 641 B.
+Re-run existing host tests in that CI (Linux): 2 M-object heap query peak 341 MB; dump of 515 k objects peak 189 MB.

@@ -2,6 +2,8 @@
 
 Branch `agent/profiler-12-polish-onboarding` (from `agent/profiler-11-ide-integration`). Read [POLISH_REPORT.md](POLISH_REPORT.md).
 
+CI: green (run 51953573389, commit 9ecfb47; later commits are docs only). The fixed Playground variants are asserted too.
+
 ## File map
 `src/features/profiler/`: `views/insights/InsightsView.tsx`, `insights/insightsModel.ts` · `onboarding/` (`tourStore.ts`, `Tour.tsx`,
 `tips.ts`, `TipBar.tsx`, `ShortcutsDialog.tsx`) · `learn/` (`learnStore.ts`, `articles.ts`, `LearnDrawer.tsx`) · `playground/`
