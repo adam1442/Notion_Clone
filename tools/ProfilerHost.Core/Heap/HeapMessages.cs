@@ -79,6 +79,15 @@ public sealed record HeapParams
     public string? B { get; init; }
     public string[]? Ids { get; init; }
     public string? Name { get; init; }
+    /// <summary>heap.paths: the object by position in the snapshot (alternative to `address` / `typeId`).</summary>
+    public int? ObjectIndex { get; init; }
+    public int MaxPaths { get; init; }
+    public int MaxDepth { get; init; }
+    /// <summary>heap.dominators: list the objects dominated by this object; absent = the top level.</summary>
+    public int? Parent { get; init; }
+    /// <summary>heap.leakCandidates thresholds (defaults 10 objects, 4096 bytes).</summary>
+    public long? MinGrowthCount { get; init; }
+    public long? MinGrowthBytes { get; init; }
     public int Offset { get; init; }
     public int Limit { get; init; }
     /// <summary>heap.types: bytes (default) | count | name. heap.diff: deltaBytes (default) | deltaCount | name.</summary>

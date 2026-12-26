@@ -1,11 +1,12 @@
 // --churn N: N more short-lived LeakItem (mixed with random-sized arrays), for the sampled allocation estimate.
 // Allocates and KEEPS exactly 10 000 LeakItem, one byte[64] each, and 1 000 distinct strings; then idles (--hold) for snapshots.
 // Heap snapshot options: --grow N (print STEP, wait for a line, then keep N more LeakItem), --garbage N (N unreachable
-// DeadItem, not collected), --bulk N (keep a chain of N small Node objects).
+// DeadItem, not collected), --bulk N (keep a chain of N small Node objects), --steps K (repeat the --grow step K times).
 var churn = Fixture.Number(args, "--churn", 0);
 var grow = Fixture.Number(args, "--grow", 0);
 var garbage = Fixture.Number(args, "--garbage", 0);
 var bulk = Fixture.Number(args, "--bulk", 0);
+var steps = Fixture.Number(args, "--steps", 1);
 return Fixture.Run("AllocCount", args, new { leakItems = 10_000, payloadBytesEach = 64, strings = 1_000, stringLength = 100, retained = true }, () =>
 {
     for (var i = 0; i < 10_000; i++) Keep.Items.Add(new LeakItem(i));
@@ -20,12 +21,12 @@ return Fixture.Run("AllocCount", args, new { leakItems = 10_000, payloadBytesEac
     GC.KeepAlive(sink);
     Keep.PerThread = new ThreadHeld();
     for (var i = 0; i < bulk; i++) Keep.Chain = new Node(Keep.Chain);
-    if (grow > 0)
+    for (var step = 0; grow > 0 && step < steps; step++)
     {
         Console.WriteLine("STEP");
         Console.Out.Flush();
         Console.ReadLine();
-        for (var i = 0; i < grow; i++) Keep.Items.Add(new LeakItem(10_000 + i));
+        for (var i = 0; i < grow; i++) Keep.Items.Add(new LeakItem(10_000 + step * grow + i));
     }
     Keep.MakeGarbage(garbage);
     return new { items = Keep.Items.Count, strings = Keep.Texts.Count };

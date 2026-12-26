@@ -1,3 +1,4 @@
+using ProfilerHost.Core.Heap.Leaks;
 using System.Diagnostics;
 using System.Diagnostics.Tracing;
 using System.Text.Json;
@@ -356,7 +357,7 @@ public sealed class SnapshotService(HeavyWorkGate gate, Func<string, object, Tas
     }
 
     /// <summary>Runs one `heap.*` query. The two last used snapshots stay loaded.</summary>
-    public async Task<object> QueryAsync(string type, HeapParams p, CancellationToken ct)
+    public async Task<object> QueryAsync(string type, HeapParams p, CancellationToken ct, long requestId = 0)
     {
         await _lock.WaitAsync(ct).ConfigureAwait(false);
         try
@@ -365,8 +366,13 @@ public sealed class SnapshotService(HeavyWorkGate gate, Func<string, object, Tas
             {
                 var (dir, _) = SnapshotStore.Find(p.SessionsDir, p.WorkspaceKey, p.SessionId, id ?? "");
                 ct.ThrowIfCancellationRequested();
-                return View(Path.Combine(dir, SnapshotStore.HeapFile));
+                var view = View(Path.Combine(dir, SnapshotStore.HeapFile));
+                view.Cancel = ct;
+                view.Progress = (phase, percent) => _ = emit("heap.progress", new HeapProgressData(requestId, phase, percent));
+                return view;
             }
+            // Graph analysis is heavy: never together with a recording, a capture or a CPU analysis.
+            using var heavy = IsAnalysis(type) ? gate.Enter("heap analysis") : null;
 
             switch (type)
             {
@@ -389,11 +395,66 @@ public sealed class SnapshotService(HeavyWorkGate gate, Func<string, object, Tas
                         return view.TypeTotals(p.IncludeGarbage);
                     }).ToList();
                     return HeapView.Trend(series, partial, p);
+                case "heap.paths": return await Task.Run(() => Load(p.SnapshotId).Paths(p), ct).ConfigureAwait(false);
+                case "heap.dominators": return await Task.Run(() => Load(p.SnapshotId).DominatorRows(p), ct).ConfigureAwait(false);
+                case "heap.retainedByType": return await Task.Run(() => Load(p.SnapshotId).RetainedByType(p), ct).ConfigureAwait(false);
+                case "heap.topRetained": return await Task.Run(() => Load(p.SnapshotId).TopRetained(p), ct).ConfigureAwait(false);
+                case "heap.findings":
+                    return await Task.Run(() =>
+                    {
+                        var older = string.IsNullOrEmpty(p.A) ? null : Load(p.A);
+                        return Load(p.SnapshotId).Findings(older, p);
+                    }, ct).ConfigureAwait(false);
+                case "heap.leakCandidates": return await Task.Run(() => LeakCandidates(p, Load), ct).ConfigureAwait(false);
                 default: throw new ProtocolException("E_UNKNOWN_TYPE", type);
             }
         }
         catch (KHeapException e) { throw new ProtocolException("E_SNAPSHOT_CORRUPT", e.Message); }
         finally { _lock.Release(); }
+    }
+
+    private static bool IsAnalysis(string type) =>
+        type is "heap.paths" or "heap.dominators" or "heap.retainedByType" or "heap.topRetained" or "heap.findings" or "heap.leakCandidates";
+
+    private const int PathsForCandidates = 10;
+
+    /// <summary>Loads the snapshots one after the other (only two stay in memory).</summary>
+    private static HeapLeakResult LeakCandidates(HeapParams p, Func<string?, HeapView> load)
+    {
+        if (p.Ids is not { Length: >= 2 and <= 20 }) throw new ProtocolException("E_BAD_REQUEST", "`ids` takes 2 to 20 snapshots, oldest first.");
+        var minCount = p.MinGrowthCount is >= 0 and var c ? c : LeakDetector.DefaultMinGrowthCount;
+        var minBytes = p.MinGrowthBytes is >= 0 and var b ? b : LeakDetector.DefaultMinGrowthBytes;
+        var partial = false;
+        var series = p.Ids.Select(id =>
+        {
+            var view = load(id);
+            partial |= view.Partial;
+            return new SnapshotTotals(view.TypeTotals(false));
+        }).ToList();
+        var found = LeakDetector.Find(series, minCount, minBytes, p.UserModules);
+        var page = found.Skip(Math.Max(0, p.Offset)).Take(p.Limit <= 0 ? 20 : Math.Min(p.Limit, 100)).ToList();
+
+        var notes = new List<string> { "Candidates are Suspected: growth can also be a cache filling up or work in progress." };
+        if (p.Ids.Length == 2) notes.Add("With only two snapshots, repeat the action and take a third one for a more reliable answer.");
+        if (partial) notes.Add("A snapshot is partial: growth may be over- or understated.");
+
+        var before = load(p.Ids[0]).RetainedByName();
+        var last = load(p.Ids[^1]);
+        var rows = new List<LeakCandidate>();
+        foreach (var g in page)
+        {
+            if (last.TypeIdOf(g.Type, g.Module) is not { } type) continue;
+            last.Dominators();
+            var retained = last.RetainedPerType();
+            var path = rows.Count < PathsForCandidates ? last.TypePaths(type, 1, 32, false).Groups.FirstOrDefault() : null;
+            var why = path is null ? "No retention path was computed for this type."
+                : "Still in memory: " + string.Join(", ", path.FriendlySteps.Take(3).Select((s, i) => i == 0 ? char.ToLowerInvariant(s[0]) + s[1..] : s)) + ".";
+            rows.Add(new LeakCandidate(type, g.Type, g.Module, g.Counts, g.Bytes, g.GrowthCount, g.GrowthBytes,
+                retained is null || before is null ? null : (long)retained[type] - before.GetValueOrDefault((g.Type, g.Module)),
+                g.Confidence, true, g.IsUserType, why, path));
+        }
+        var ranked = rows.OrderByDescending(r => r.IsUserType).ThenByDescending(r => r.RetainedGrowthBytes ?? r.GrowthBytes).ThenBy(r => r.Type, StringComparer.Ordinal).ToList();
+        return new(found.Count, ranked, p.Ids.Length, p.Ids.Length == 2, new(minCount, minBytes), partial, notes);
     }
 
     private HeapView View(string path)

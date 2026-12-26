@@ -10,6 +10,8 @@ public enum KSection : uint
 {
     Strings = 1, Types = 2, Fields = 3, Address = 4, TypeId = 5, Size = 6, FirstEdge = 7, Edges = 8,
     Generation = 9, Flags = 10, Roots = 11, ValueOffset = 12, Values = 13,
+    /// <summary>Optional: per type a string id of its '\n'-joined base type names (WPF rules need them).</summary>
+    BaseTypes = 14,
 }
 
 [Flags]

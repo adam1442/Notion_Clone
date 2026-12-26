@@ -4,7 +4,7 @@ using ProfilerHost.Core.Protocol;
 namespace ProfilerHost.Core.Heap;
 
 /// <summary>Read-only queries over one loaded `.kheap`. Every answer is a page or a Top-N.</summary>
-public sealed class HeapView : IDisposable
+public sealed partial class HeapView : IDisposable
 {
     private const int MaxRows = 500;
     private const int MaxPreview = 200;
@@ -20,6 +20,7 @@ public sealed class HeapView : IDisposable
 
     public HeapView(string path)
     {
+        _path = path;
         _reader = KHeapReader.Open(path);
         try
         {

@@ -4,7 +4,11 @@ namespace ProfilerHost.Core.Heap;
 
 public sealed record HeapFieldDef(string Name, string TypeName, KFieldKind Kind);
 
-public sealed record HeapTypeDef(string Name, string Module, string ElementName, KTypeFlags Flags, IReadOnlyList<HeapFieldDef> Fields);
+public sealed record HeapTypeDef(string Name, string Module, string ElementName, KTypeFlags Flags, IReadOnlyList<HeapFieldDef> Fields)
+{
+    /// <summary>Base class names, nearest first, without System.Object.</summary>
+    public IReadOnlyList<string> Bases { get; init; } = [];
+}
 
 public readonly record struct HeapObject(ulong Address, int TypeId, ulong Size, byte Generation);
 
@@ -14,7 +18,7 @@ public sealed record HeapRoot(ulong Address, KRootKind Kind, int ThreadId, strin
 public sealed class ValueBuffer
 {
     public const int MaxTextChars = 200;
-    public const int MaxFields = 64;
+    public const int MaxFields = 256;
     public const int MaxElements = 16;
 
     public uint Length;

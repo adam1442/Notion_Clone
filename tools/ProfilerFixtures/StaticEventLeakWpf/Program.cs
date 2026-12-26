@@ -2,7 +2,9 @@ using System.Windows;
 using System.Windows.Threading;
 
 // Windows that subscribe to a static event stay reachable after they are closed.
+// --unsubscribe: the control run. Each window removes its handler on Closed, so nothing keeps it.
 const int Windows = 20;
+var unsubscribe = args.Contains("--unsubscribe");
 return Fixture.Run("StaticEventLeakWpf", args, new { leakedWindows = Windows, leakedType = "LeakyWindow", root = "static event Theme.Changed", suspected = true }, () =>
 {
     var alive = 0;
@@ -11,6 +13,7 @@ return Fixture.Run("StaticEventLeakWpf", args, new { leakedWindows = Windows, le
         for (var i = 0; i < Windows; i++)
         {
             var window = new LeakyWindow { ShowActivated = false, Width = 100, Height = 100 };
+            if (unsubscribe) window.Closed += (_, _) => window.Unsubscribe();
             window.Show();
             window.Close();
         }
@@ -33,5 +36,6 @@ internal static class Theme
 internal sealed class LeakyWindow : Window
 {
     public LeakyWindow() => Theme.Changed += OnThemeChanged;
+    public void Unsubscribe() => Theme.Changed -= OnThemeChanged;
     private void OnThemeChanged(object? sender, EventArgs e) => Title = "changed";
 }

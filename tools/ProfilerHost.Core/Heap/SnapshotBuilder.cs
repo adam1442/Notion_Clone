@@ -195,9 +195,11 @@ public static class SnapshotBuilder
         progress?.Invoke("write", 0, n);
         var types = new KType[capture.Types.Count];
         var fields = new List<KField>();
+        var bases = new uint[types.Length];
         for (var t = 0; t < types.Length; t++)
         {
             var def = capture.Types[t];
+            bases[t] = strings.Add(string.Join('\n', def.Bases));
             types[t] = new KType
             {
                 NameId = strings.Add(def.Name), ModuleId = strings.Add(def.Module), ElementNameId = strings.Add(def.ElementName),
@@ -214,6 +216,7 @@ public static class SnapshotBuilder
         writer.Section<byte>(KSection.Flags, CollectionsMarshal.AsSpan(flags));
         writer.Section<KRoot>(KSection.Roots, CollectionsMarshal.AsSpan(roots));
         writer.Section<KType>(KSection.Types, types);
+        writer.Section<uint>(KSection.BaseTypes, bases);
         writer.Section<KField>(KSection.Fields, CollectionsMarshal.AsSpan(fields));
         writer.Section<byte>(KSection.Strings, strings.Serialize());
 

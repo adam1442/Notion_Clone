@@ -185,7 +185,7 @@ internal sealed class ClrMdCapture : IHeapCapture
         }
         id = _types.Count;
         _types.Add(new HeapTypeDef(type.Name ?? "<unknown type>", Path.GetFileNameWithoutExtension(type.Module?.Name ?? ""),
-            type.IsArray ? type.ComponentType?.Name ?? "" : "", flags, fields));
+            type.IsArray ? type.ComponentType?.Name ?? "" : "", flags, fields) { Bases = BaseNames(type) });
         _clrTypes.Add(type);
         _typeIds[key] = id;
         return id;
@@ -202,6 +202,14 @@ internal sealed class ClrMdCapture : IHeapCapture
         ClrElementType.String or ClrElementType.Class or ClrElementType.Object or ClrElementType.Array or ClrElementType.SZArray => KFieldKind.Reference,
         _ => KFieldKind.Other,
     };
+
+    private static List<string> BaseNames(ClrType type)
+    {
+        var names = new List<string>();
+        for (var b = type.BaseType; b is not null && names.Count < 16 && b.Name is not (null or "System.Object"); b = b.BaseType)
+            names.Add(b.Name);
+        return names;
+    }
 
     public void References(in HeapObject obj, List<ulong> into)
     {

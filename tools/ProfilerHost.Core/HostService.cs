@@ -101,8 +101,9 @@ public static class HostService
         server.Register("snapshot.list", (p, _) => Task.FromResult<object>(SnapshotService.List(Read<HeapParams>(p))));
         server.Register("snapshot.delete", async (p, ct) => await heap.DeleteAsync(Read<HeapParams>(p), ct).ConfigureAwait(false));
         server.Register("snapshot.rename", (p, _) => Task.FromResult<object>(SnapshotService.Rename(Read<HeapParams>(p))));
-        foreach (var type in new[] { "heap.summary", "heap.types", "heap.instances", "heap.object", "heap.diff", "heap.trend" })
-            server.Register(type, (p, ct) => heap.QueryAsync(type, Read<HeapParams>(p), ct));
+        foreach (var type in new[] { "heap.summary", "heap.types", "heap.instances", "heap.object", "heap.diff", "heap.trend",
+                     "heap.paths", "heap.dominators", "heap.retainedByType", "heap.topRetained", "heap.findings", "heap.leakCandidates" })
+            server.Register(type, (p, ct) => heap.QueryAsync(type, Read<HeapParams>(p), ct, ProtocolServer.CurrentRequestId));
     }
 
     public static HelloResult Hello(HelloParams p)
