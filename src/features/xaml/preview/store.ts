@@ -36,6 +36,18 @@ export function uidAtPoint(elements: ElementInfo[], x: number, y: number): { uid
   return { uid: hits[0]?.uid ?? null, chain: hits.map((h) => h.uid) };
 }
 
+/** The element `uidAtPoint` would put first, found in one pass without building the chain (hover runs on every frame). */
+export function smallestAt(elements: ElementInfo[], x: number, y: number): string | null {
+  let uid: string | null = null;
+  let area = Infinity;
+  for (const e of elements) {
+    if (x < e.x || x >= e.x + e.w || y < e.y || y >= e.y + e.h) continue;
+    const a = e.w * e.h;
+    if (a < area) { area = a; uid = e.uid; }
+  }
+  return uid;
+}
+
 export const elementLabel = (e: ElementInfo | undefined): string => (e ? (e.name ? `${e.type} #${e.name}` : e.type) : '');
 
 /** Tab cycles through the elements stacked under the click point: next uid after `current` in the chain (wraps). */

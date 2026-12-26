@@ -5,7 +5,8 @@ import { useLayout } from '@/state/layout.store';
 import { copyPreviewImage } from './exportImage';
 import { sessionManager } from './runtime';
 import { getSession, patchSession, sessionKey, useSession } from './sessions';
-import { elementLabel, nextInChain, uidAtPoint } from './store';
+import { frameThrottle } from './frameThrottle';
+import { elementLabel, nextInChain, smallestAt, uidAtPoint } from './store';
 import { clamp, fitZoom, MARGIN, MAX_ZOOM, MIN_ZOOM, stageSizes, stepZoom } from './viewMath';
 
 const MAX_BOUNDS = 1500;
@@ -95,6 +96,17 @@ export const PreviewCanvas = memo(function PreviewCanvas({ path }: { path: strin
     return { px, py, dx: (px - L.x) / L.k, dy: (py - L.y) / L.k };
   };
 
+  const track = useRef<(p: { px: number; py: number; dx: number; dy: number }) => void>(() => undefined);
+  track.current = (p) => {
+    if (showRulers) setCross({ x: p.px, y: p.py, dx: p.dx, dy: p.dy });
+    if (showHover || showBounds) {
+      const uid = smallestAt(elements, p.dx, p.dy);
+      if (uid !== getSession(key)?.hoverUid) patchSession(key, { hoverUid: uid });
+    }
+  };
+  const hoverFrame = useMemo(() => frameThrottle((p: { px: number; py: number; dx: number; dy: number }) => track.current(p)), []);
+  useEffect(() => () => hoverFrame.cancel(), [hoverFrame]);
+
   const onDown = (e: RPointerEvent): void => {
     if (e.button !== 0) return;
     box.current?.focus({ preventScroll: true });
@@ -114,11 +126,7 @@ export const PreviewCanvas = memo(function PreviewCanvas({ path }: { path: strin
     if (!image) return;
     const p = toDip(e);
     lastPoint.current = { dx: p.dx, dy: p.dy };
-    if (showRulers) setCross({ x: p.px, y: p.py, dx: p.dx, dy: p.dy });
-    if (showHover || showBounds) {
-      const uid = uidAtPoint(elements, p.dx, p.dy).uid;
-      if (uid !== getSession(key)?.hoverUid) patchSession(key, { hoverUid: uid });
-    }
+    hoverFrame(p);
   };
   const onUp = (e: RPointerEvent): void => {
     const d = drag.current;
@@ -172,7 +180,7 @@ export const PreviewCanvas = memo(function PreviewCanvas({ path }: { path: strin
   const onContext = (e: React.MouseEvent): void => {
     if (!image) return;
     const p = toDip(e);
-    const uid = uidAtPoint(elements, p.dx, p.dy).uid ?? selectedUid;
+    const uid = smallestAt(elements, p.dx, p.dy) ?? selectedUid;
     const span = uid ? sessionManager.liveIndex(path)?.spans.get(uid) : undefined;
     const items: MenuItem[] = [
       { id: 'goto', label: 'Go to XAML', disabled: !span, run: () => uid && void sessionManager.reveal(path, uid, 'element') },
@@ -202,7 +210,7 @@ export const PreviewCanvas = memo(function PreviewCanvas({ path }: { path: strin
     <div
       ref={box} className="xp-stage" data-pan={panning ? 1 : undefined} role="img" aria-label="XAML preview" tabIndex={0}
       onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onDoubleClick={onDouble} onKeyDown={onKey} onContextMenu={onContext}
-      onPointerLeave={() => { if (!drag.current) { patchSession(key, { hoverUid: null }); setCross(null); } }}
+      onPointerLeave={() => { hoverFrame.cancel(); if (!drag.current) { patchSession(key, { hoverUid: null }); setCross(null); } }}
     >
       {image && (
         <div className={`xp-img-wrap xp-bg-${background}`} data-dim={status === 'offline' || status === 'error' ? 1 : undefined} style={{ transform: `translate(${x}px, ${y}px)`, width: w, height: h }}>
