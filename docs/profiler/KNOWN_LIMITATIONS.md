@@ -4,6 +4,8 @@
 * Sampling, not instrumentation: there are no call counts, and very short methods can be missed or look bigger or smaller.
 * Times are **wall-clock sample time** (running *or* waiting threads), not CPU time. The waiting/native split is a rule table.
 * The JIT inlines methods; an inlined method's time appears in its caller. Results are per method, not per line.
+* A running thread is sampled where the runtime can stop it (safepoint bias). Part of a tight loop's time can show as the
+  calling method's own time instead of the method it calls; on .NET 11 this was up to 40 % in one CI test run.
 * Allocation numbers are **sampled estimates** (exact per-object tracking is not used).
 * UI freezes are inferred from samples (WPF's own ETW events are not available through EventPipe). Resolution = sample spacing.
 * Leak and UI findings are heuristics: **Suspected**. Thresholds were chosen by judgement, not tuned on large real apps.

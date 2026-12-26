@@ -46,6 +46,12 @@ public sealed class CpuCacheBuilder
         return id;
     }
 
+    public bool IsGcPoll(int method) => IsGcPollHelper(_methods[method].FullName);
+
+    public static bool IsGcPollHelper(string fullName) =>
+        fullName.StartsWith("System.Threading.Thread.PollGC", StringComparison.Ordinal) ||
+        fullName.StartsWith("System.Threading.Thread.<PollGC>", StringComparison.Ordinal);
+
     /// <param name="leafFirst">Method ids from <see cref="Method"/>, the running method first.</param>
     public StackRef Stack(IReadOnlyList<int> leafFirst)
     {

@@ -83,12 +83,17 @@ public static class TraceReader
                 if (stacks.TryGetValue(index, out var stack)) return stack;
                 frames.Clear();
                 var il = -1;
+                var polled = false;
                 for (var s = e.CallStack(); s != null; s = s.Caller)
                 {
                     var address = s.CodeAddress;
                     if (!methods.TryGetValue(address.CodeAddressIndex, out var id))
                         methods[address.CodeAddressIndex] = id = builder.Method(Raw(address));
-                    if (frames.Count == 0) il = IlOffset(address.Address);
+                    // The runtime's GC-poll helper (managed since .NET 11) is where a thread stops to be sampled, not work
+                    // of its own: the time belongs to the method that polled.
+                    if (frames.Count == 0 && builder.IsGcPoll(id)) { polled = true; continue; }
+                    // After a skipped helper the address is a return address: step back into the calling instruction.
+                    if (frames.Count == 0) il = IlOffset(address.Address - (polled ? 1UL : 0));
                     frames.Add(id);
                 }
                 return stacks[index] = (builder.Stack(frames), il);

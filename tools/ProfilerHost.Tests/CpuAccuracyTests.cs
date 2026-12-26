@@ -115,13 +115,26 @@ public sealed class CpuAccuracyTests(ITestOutputHelper output, Measurements meas
         Assert.True(runningTotal < 0.1 * total);
     }
 
+    [Theory]
+    [InlineData("System.Threading.Thread.<PollGC>g__PollGCWorker|71_0()", true)]
+    [InlineData("System.Threading.Thread.PollGC()", true)]
+    [InlineData("System.Threading.Thread.Sleep(int32)", false)]
+    [InlineData("MyApp.Thread.PollGC()", false)]
+    public void Only_the_runtime_GC_poll_helper_is_folded_into_its_caller(string name, bool helper) =>
+        Assert.Equal(helper, ProfilerHost.Core.Analysis.Cpu.CpuCacheBuilder.IsGcPollHelper(name));
+
     [Fact]
     public async Task Recursion_inclusive_time_never_exceeds_the_total()
     {
         var session = await Record("Recursion", "net10.0", "--seconds", "4");
         var result = await Query(session, "cpu.hotspots");
         var down = result.Rows.Cast<HotSpotRow>().Single(r => r.Method.Name == "Recurse.Down");
-        Assert.InRange(down.PercentOfTotal, 80, 100);
+        // A thread is sometimes stopped at the GC poll of the loop that calls Down, not inside Down (safepoint bias, visible
+        // on .NET 11, where it once took 40 % on a CI runner). That time is the loop's own self time, never a helper's row.
+        Assert.DoesNotContain(result.Rows.Cast<HotSpotRow>(), r => r.Method.Name.StartsWith("Thread.PollGC", StringComparison.Ordinal));
+        var loop = result.Rows.Cast<HotSpotRow>().Where(r => r.Method.Name == "Program.Main (lambda)").Sum(r => r.PercentSelf);
+        Assert.InRange(down.PercentOfTotal, 50, 100);
+        Assert.InRange(down.PercentOfTotal + loop, 80, 100.1);
         Assert.True(result.Summary.TruncatedStacks > 0, "200 frames are deeper than the sampler records");
 
         // The same number from the tree: the outermost Down node of every branch, starting at the roots.
