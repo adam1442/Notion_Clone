@@ -234,7 +234,10 @@ public sealed class CpuAccuracyTests(ITestOutputHelper output, Measurements meas
         measured.Add($"WPF UI thread: {ui.Samples} samples, {ui.WaitSamples} waiting, {ui.NativeSamples} native; OnClickBlocking {click.InclusiveMs:F0} ms; top: {top}");
         Assert.InRange(click.InclusiveMs, 600, 1100); // Thread.Sleep(800)
         Assert.True(click.WaitSamples >= 0.9 * click.InclusiveSamples, top);
-        Assert.True(ui.WaitSamples >= 0.4 * ui.Samples, "the idle message pump must count as waiting: " + top);
+        // Check the pump itself. The thread's overall waiting share depends on how much native start-up work WPF did on
+        // this machine (a CI runner measured 37 %), so it says nothing about the classification.
+        var pump = rows.Single(r => r.Method.Name.EndsWith(".GetMessageW", StringComparison.Ordinal));
+        Assert.True(pump.ExclusiveSamples >= 0.1 * ui.Samples && pump.WaitSamples >= 0.9 * pump.ExclusiveSamples, "the idle message pump must count as waiting: " + top);
         Assert.EndsWith("ProfilerFixtures/UiFreeze/Program.cs", click.Method.File);
         Assert.Matches("^[A-Z]:/", click.Method.File);
     }
