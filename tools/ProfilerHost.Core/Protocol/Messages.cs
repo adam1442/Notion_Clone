@@ -17,13 +17,14 @@ public static class ProtocolInfo
         "cancel", "env.check", "listProcesses", "host.log",
         "session.start", "session.stop", "session.list", "session.open", "session.delete", "live.subscribe", "live.unsubscribe",
         "analyze.start", "query", "symbols.resolve",
+        "snapshot.take", "snapshot.list", "snapshot.delete", "snapshot.rename",
+        "heap.summary", "heap.types", "heap.instances", "heap.object", "heap.diff", "heap.trend",
     ];
 
     /// <summary>Message types that PROTOCOL.md defines but this host version does not implement yet.</summary>
     public static readonly string[] Planned =
     [
         "analyze.cancel",
-        "snapshot.take", "snapshot.list", "snapshot.delete",
     ];
 }
 
@@ -49,7 +50,7 @@ public sealed record ClientInfo(string Name, string Version);
 public sealed record HelloParams(int ProtocolMin, int ProtocolMax, ClientInfo Client);
 public sealed record HelloResult(string HostVersion, int ProtocolVersion, string RuntimeVersion, string Arch, string Os, int Pid, string[] Capabilities);
 
-public sealed record EnvCheckParams(string? DataDir);
+public sealed record EnvCheckParams(string? DataDir, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? Pid = null);
 public sealed record RamInfo(long TotalBytes, long AvailableBytes, bool Estimate);
 public sealed record DiskInfo(string Path, long FreeBytes, long TotalBytes);
 public sealed record RuntimeInfo(string Name, string Version, string Path);

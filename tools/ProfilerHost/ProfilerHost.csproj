@@ -32,6 +32,11 @@
       <_Unused Include="$(OutDir)amd64\*.*;$(OutDir)x86\*.*;$(OutDir)arm64\*.*" />
       <_Unused Include="$(PublishDir)amd64\*.*;$(PublishDir)x86\*.*;$(PublishDir)arm64\*.*" />
     </ItemGroup>
+    <!-- ClrMD's symbol-server sign-in stack: unused, because the host never contacts a symbol server. -->
+    <ItemGroup>
+      <_Unused Include="$(OutDir)Azure.Identity.dll;$(OutDir)Microsoft.Identity*.dll" />
+      <_Unused Include="$(PublishDir)Azure.Identity.dll;$(PublishDir)Microsoft.Identity*.dll" />
+    </ItemGroup>
     <Delete Files="@(_Unused)" />
   </Target>
 

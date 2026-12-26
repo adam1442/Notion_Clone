@@ -20,7 +20,7 @@
       "session.open",
       "session.delete",
       "live.subscribe",
-      "live.unsubscribe", "analyze.start", "query", "symbols.resolve"
+      "live.unsubscribe", "analyze.start", "query", "symbols.resolve", "snapshot.take", "snapshot.list", "snapshot.delete", "snapshot.rename", "heap.summary", "heap.types", "heap.instances", "heap.object", "heap.diff", "heap.trend"
     ]
   },
   "error": null

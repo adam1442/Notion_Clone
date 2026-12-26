@@ -184,6 +184,11 @@ public static partial class SessionStore
             // Only folders this store created are ever deleted.
             .Where(d => File.Exists(Path.Combine(d, SessionFile)))
             .Select(d => (Dir: d, Id: Path.GetFileName(d), Bytes: Size(d), Created: TryRead(d)?.CreatedUtc ?? ""))
+            // Quick snapshots share the quota (snapshots of a session count as part of the session).
+            .Concat(Directory.EnumerateDirectories(sessionsDir)
+                .Select(w => Path.Combine(w, Heap.SnapshotStore.Folder)).Where(Directory.Exists).SelectMany(Directory.EnumerateDirectories)
+                .Select(d => (Dir: d, Id: Path.GetFileName(d), Bytes: Size(d), Created: Heap.SnapshotStore.TryRead(d)?.TakenUtc ?? ""))
+                .Where(s => s.Created.Length > 0))
             .OrderBy(s => s.Created, StringComparer.Ordinal)
             .ToList();
         var total = sessions.Sum(s => s.Bytes);

@@ -19,7 +19,7 @@ public static class ErrorCatalog
         ["E_HOST_MISSING"] = "The profiler component is not installed. Set its path in Settings ▸ Tools ▸ Profiler.",
         ["E_HOST_EXITED"] = "The profiler stopped unexpectedly. Start it again.",
         ["E_TARGET_NOT_FOUND"] = "The app is not running any more. Start it and pick it again.",
-        ["E_TARGET_EXITED"] = "Your app closed during the recording. The data recorded before that is kept.",
+        ["E_TARGET_EXITED"] = "Your app closed while the profiler was reading it. Data recorded before that is kept.",
         ["E_NOT_DOTNET"] = "Only .NET apps can be profiled.",
         ["E_ACCESS_DENIED"] = "The app runs as another user or as administrator. Run it the same way as Kekenik Code.",
         ["E_ARCH_MISMATCH"] = "The app and the profiler use different CPU types (x86, x64, Arm64). Build the app for the same type.",
@@ -29,6 +29,9 @@ public static class ErrorCatalog
         ["E_LIMIT_REACHED"] = "A safety limit stopped the recording. The data recorded up to that point is kept.",
         ["E_SESSION_NOT_FOUND"] = "This session was deleted. Pick another one or record again.",
         ["E_SESSION_CORRUPT"] = "This session file is damaged. Record again.",
+        ["E_SNAPSHOT_FAILED"] = "The memory snapshot could not be taken. Try again; see the profiler log for details.",
+        ["E_SNAPSHOT_NOT_FOUND"] = "This snapshot was deleted. Take a new one.",
+        ["E_SNAPSHOT_CORRUPT"] = "This snapshot file is damaged. Take a new one.",
         ["E_PARTIAL"] = "Only part of the data could be read, so some numbers are incomplete.",
     };
 
