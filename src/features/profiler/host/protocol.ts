@@ -226,6 +226,12 @@ export interface Requests {
   'heap.object': { params: HeapParams; result: HeapObjectResult };
   'heap.diff': { params: HeapParams; result: HeapDiffResult };
   'heap.trend': { params: HeapParams; result: HeapTrendResult };
+  'heap.paths': { params: LeakParams; result: HeapPathsResult };
+  'heap.dominators': { params: LeakParams; result: HeapDominatorResult };
+  'heap.retainedByType': { params: LeakParams; result: HeapRetainedTypesResult };
+  'heap.topRetained': { params: LeakParams; result: HeapDominatorResult };
+  'heap.leakCandidates': { params: LeakParams; result: HeapLeakResult };
+  'heap.findings': { params: LeakParams; result: HeapFindingsResult };
 }
 export type RequestType = keyof Requests;
 
@@ -345,4 +351,57 @@ export const ERROR_HINTS: Record<string, string> = {
   E_SNAPSHOT_NOT_FOUND: 'This snapshot was deleted. Take a new one.',
   E_SNAPSHOT_CORRUPT: 'This snapshot file is damaged. Take a new one.',
   E_PARTIAL: 'Only part of the data could be read, so some numbers are incomplete.',
+};
+
+// ---- Retention paths and leak analysis (docs/profiler/RETENTION.md; C#: Heap/AnalysisMessages.cs) ----
+export type LeakParams = HeapParams & {
+  objectIndex?: number; maxPaths?: number; maxDepth?: number; parent?: number; minGrowthCount?: number; minGrowthBytes?: number;
+};
+export type Confidence = 'low' | 'medium' | 'high';
+export type RootKind = 'static' | 'threadStatic' | 'stack' | 'strongHandle' | 'pinnedHandle' | 'finalizer' | 'other';
+/** `field` / `index` say how the previous hop refers to this object; `repeat` collapses a chain of the same link. */
+export interface PathHop {
+  objectIndex: number; address: string; typeId: number; type: string; field: string | null; index: number | null;
+  shallowBytes: number; retainedBytes: number | null; repeat: number;
+}
+export interface PathGroup {
+  signature: string; count: number; rootKind: RootKind; root: string; mayBeConservative: boolean; truncated: boolean;
+  hops: PathHop[]; friendlySteps: string[];
+}
+export interface HeapPathsResult { typeId: number; type: string; instances: number; sampled: number; unreached: number; groups: PathGroup[]; partial: boolean; notes: string[] }
+export interface HeapDominatorRow {
+  kind: 'object' | 'type'; objectIndex: number | null; address: string | null; typeId: number; type: string; count: number;
+  shallowBytes: number; retainedBytes: number; percent: number; hasChildren: boolean; label: string;
+}
+export interface HeapDominatorResult { total: number; rows: HeapDominatorRow[]; reachableBytes: number; partial: boolean; partialReason: string | null }
+export interface HeapRetainedTypeRow { typeId: number; type: string; module: string; count: number; bytes: number; retainedBytes: number | null; percent: number | null; isUserType: boolean }
+export interface HeapRetainedTypesResult { total: number; rows: HeapRetainedTypeRow[]; reachableBytes: number; partial: boolean; partialReason: string | null }
+export interface LeakCandidate {
+  typeId: number; type: string; module: string; counts: number[]; bytes: number[]; growthCount: number; growthBytes: number;
+  retainedGrowthBytes: number | null; confidence: Confidence; suspected: boolean; isUserType: boolean; why: string; topPath: PathGroup | null;
+}
+export interface HeapLeakResult {
+  total: number; rows: LeakCandidate[]; snapshots: number; onlyTwoSnapshots: boolean;
+  thresholds: { minGrowthCount: number; minGrowthBytes: number }; partial: boolean; notes: string[];
+}
+export interface FindingEvidence { type: string; count: number; bytes: number; retainedBytes: number | null; path: string[]; detail: string | null }
+export interface HeapFinding {
+  ruleId: string; title: string; severity: 'info' | 'warning' | 'high'; confidence: Confidence; suspected: boolean; evidence: FindingEvidence[];
+  whatHappened: string; whyItMatters: string; howToFix: string; codeExample: string; sourceHint: string | null; falsePositives: string;
+}
+export interface HeapFindingsResult { findings: HeapFinding[]; partial: boolean; notes: string[] }
+export interface HeapProgressEvent { requestId: number; phase: 'dominators' | 'rules'; percent: number }
+
+export const LEAK_KEYS = {
+  paths: ['typeId', 'type', 'instances', 'sampled', 'unreached', 'groups', 'partial', 'notes'],
+  group: ['signature', 'count', 'rootKind', 'root', 'mayBeConservative', 'truncated', 'hops', 'friendlySteps'],
+  hop: ['objectIndex', 'address', 'typeId', 'type', 'field', 'index', 'shallowBytes', 'retainedBytes', 'repeat'],
+  dominators: ['total', 'rows', 'reachableBytes', 'partial', 'partialReason'],
+  dominatorRow: ['kind', 'objectIndex', 'address', 'typeId', 'type', 'count', 'shallowBytes', 'retainedBytes', 'percent', 'hasChildren', 'label'],
+  retainedRow: ['typeId', 'type', 'module', 'count', 'bytes', 'retainedBytes', 'percent', 'isUserType'],
+  leak: ['total', 'rows', 'snapshots', 'onlyTwoSnapshots', 'thresholds', 'partial', 'notes'],
+  candidate: ['typeId', 'type', 'module', 'counts', 'bytes', 'growthCount', 'growthBytes', 'retainedGrowthBytes', 'confidence', 'suspected', 'isUserType', 'why', 'topPath'],
+  findings: ['findings', 'partial', 'notes'],
+  finding: ['ruleId', 'title', 'severity', 'confidence', 'suspected', 'evidence', 'whatHappened', 'whyItMatters', 'howToFix', 'codeExample', 'sourceHint', 'falsePositives'],
+  evidence: ['type', 'count', 'bytes', 'retainedBytes', 'path', 'detail'],
 };

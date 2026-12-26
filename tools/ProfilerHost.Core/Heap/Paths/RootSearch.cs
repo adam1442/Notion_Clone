@@ -2,7 +2,10 @@ namespace ProfilerHost.Core.Heap.Paths;
 
 /// <summary>
 /// Breadth-first search from all roots at once: the parent chain of every object is a shortest path from a root.
-/// Works on the CSR columns only (two int arrays, 8 bytes per object). No recursion.
+/// Works on the CSR columns only (three int arrays with the queue, 12 bytes per object). No recursion.
+///
+/// Chains can be millions of objects long. A path longer than <see cref="Head"/> + <see cref="Tail"/> is returned as
+/// its first and last part, so that looking at hundreds of instances stays cheap.
 ///
 /// Lasting roots (statics, handles) are searched first. Stack and finalizer roots are temporary, so they only explain
 /// objects that nothing lasting holds.
@@ -11,6 +14,12 @@ public sealed class RootSearch
 {
     public const int IsRoot = -1;
     public const int Unreached = -2;
+    public const int Head = 8192;
+    public const int Tail = 256;
+
+    private readonly int[] _depth;
+    /// <summary>For objects deeper than <see cref="Head"/>: their ancestor at depth Head - 1.</summary>
+    private readonly int[] _anchor;
 
     /// <summary>Per object: the previous object on the path, <see cref="IsRoot"/> or <see cref="Unreached"/>.</summary>
     public readonly int[] Parent;
@@ -21,6 +30,8 @@ public sealed class RootSearch
     {
         Parent = new int[n];
         Array.Fill(Parent, Unreached);
+        _depth = new int[n];
+        _anchor = new int[n];
     }
 
     /// <summary>0 is the most useful explanation; tiers above 0 are searched only for what is still unreached.</summary>
@@ -66,6 +77,8 @@ public sealed class RootSearch
                     var to = (int)edges[(int)e];
                     if (parent[to] != Unreached) continue;
                     parent[to] = from;
+                    var depth = search._depth[to] = search._depth[from] + 1;
+                    if (depth >= Head) search._anchor[to] = depth == Head ? from : search._anchor[from];
                     queue[tail++] = to;
                 }
             }
@@ -73,12 +86,24 @@ public sealed class RootSearch
         return search;
     }
 
-    /// <summary>Root first, `target` last. Empty when no root reaches the target.</summary>
+    /// <summary>Number of hops from the root to the object.</summary>
+    public int DepthOf(int target) => _depth[target];
+
+    /// <summary>
+    /// Root first, `target` last. Empty when no root reaches the target. For very deep objects the middle is left out
+    /// (then `Count` is less than `DepthOf(target) + 1`).
+    /// </summary>
     public List<int> PathTo(int target)
     {
         var path = new List<int>();
         if (Parent[target] == Unreached) return path;
-        for (var o = target; o != IsRoot; o = Parent[o]) path.Add(o);
+        var o = target;
+        if (_depth[target] >= Head + Tail)
+        {
+            for (var k = 0; k < Tail; k++, o = Parent[o]) path.Add(o);
+            o = _anchor[target];
+        }
+        for (; o != IsRoot; o = Parent[o]) path.Add(o);
         path.Reverse();
         return path;
     }

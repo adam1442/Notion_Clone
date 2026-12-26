@@ -1220,3 +1220,8 @@ Khronos toolchain (provisioning, glslang validation, SPIR-V tools), Shader Tools
 - ✅ Snapshots of a running .NET app (PSS on Windows, dump elsewhere), `.kheap` graph format, type table, instances, fields, type-level diff and growth trend. No UI yet.
 - ✅ Known answers on Linux and Windows CI (exactly 10 000 objects, diff +1 000; 181/181 on Windows incl. a WPF leak). Linux CI is flaky in older CPU tests.
 - 🟡 2 M objects: host peak 190 MB (Linux). ⏭ Not run on a real Windows desktop. Details: `docs/profiler/HANDOFF-05.md`.
+
+## Kekenik Profiler — Agent 06 (retention paths and leak analysis)
+- ✅ Root paths with plain-language steps, dominator tree and retained sizes, leak candidates across snapshots, 11 Suspected rules. No UI yet.
+- ✅ Known answers on Linux (.NET 8/10): exact retained size of a 10 000-item list; 2 M objects: host peak 339 MB, each query < 0.3 s.
+- ⏭ Not run on a real Windows desktop. Details: `docs/profiler/HANDOFF-06.md`.

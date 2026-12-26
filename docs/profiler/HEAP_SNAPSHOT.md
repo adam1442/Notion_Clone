@@ -113,7 +113,8 @@ plain arrays. No compression (the directory `flags` field is reserved for it).
 | 10 | Flags | u8 × N: 1 garbage, 2 finalizable, 4 size clamped |
 | 11 | Roots | 16 B × R: `u32 objectIndex; u8 kind; u8 0; u16 0; u32 managedThreadId; u32 descriptionId` |
 | 12 | ValueOffset | u32 × N into Values, `0xFFFFFFFF` = none; absent without previews |
-| 13 | Values | records `u32 length; u16 bytes; payload`. String: `u64 hash` + UTF-8 preview, `length` = chars. Object: one u64 per field (first 64). Array: up to 16 elements, `length` = element count. A reference slot holds the target index, `u64::MAX` = null, `u32::MAX` = not in the snapshot |
+| 13 | Values | records `u32 length; u16 bytes; payload`. String: `u64 hash` + UTF-8 preview, `length` = chars. Object: one u64 per field (first 256; 64 before Agent 06). Array: up to 16 elements, `length` = element count. A reference slot holds the target index, `u64::MAX` = null, `u32::MAX` = not in the snapshot |
+| 14 | BaseTypes | optional (Agent 06): u32 × T string ids of the `\n`-joined base class names, nearest first. Absent in older files; the version stays 1 |
 
 Per object: 22 bytes + 4 per preview offset (26) + 4 per edge, plus previews.
 
@@ -150,3 +151,6 @@ Peaks are the host process only; `createdump` runs inside the target and is not 
 ✅ CI Windows job (run 51908210847): the same known answers with `pss` and `dump`; a real WPF leak (20 `LeakyWindow`,
 root `Theme.Changed`). Pause on that runner: `pss` 1.8–5.9 ms, `dump` 0.9–4.8 s; `pss` host peak 99 MB at 511 k objects.
 ⏭ Not tested at all: a real Windows desktop, x86 targets, .NET 6/9/11, Server GC, single-file apps.
+
+**Sidecar `heap.kdom`** (dominator cache, counts in the quota, rebuilt when stale): `"KDOM"`, u32 version 1, i32 N,
+u32 header CRC of the `.kheap`, u32 payload CRC, then i32 idom[N] (-1 super-root, -2 unreachable) and u64 retained[N].

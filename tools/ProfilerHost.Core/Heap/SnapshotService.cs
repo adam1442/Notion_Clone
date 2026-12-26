@@ -410,7 +410,12 @@ public sealed class SnapshotService(HeavyWorkGate gate, Func<string, object, Tas
             }
         }
         catch (KHeapException e) { throw new ProtocolException("E_SNAPSHOT_CORRUPT", e.Message); }
-        finally { _lock.Release(); }
+        finally
+        {
+            // Give the temporary graph arrays back to the system between analyses.
+            if (IsAnalysis(type)) GC.Collect(GC.MaxGeneration, GCCollectionMode.Aggressive, blocking: true, compacting: true);
+            _lock.Release();
+        }
     }
 
     private static bool IsAnalysis(string type) =>
@@ -419,7 +424,7 @@ public sealed class SnapshotService(HeavyWorkGate gate, Func<string, object, Tas
     private const int PathsForCandidates = 10;
 
     /// <summary>Loads the snapshots one after the other (only two stay in memory).</summary>
-    private static HeapLeakResult LeakCandidates(HeapParams p, Func<string?, HeapView> load)
+    public static HeapLeakResult LeakCandidates(HeapParams p, Func<string?, HeapView> load)
     {
         if (p.Ids is not { Length: >= 2 and <= 20 }) throw new ProtocolException("E_BAD_REQUEST", "`ids` takes 2 to 20 snapshots, oldest first.");
         var minCount = p.MinGrowthCount is >= 0 and var c ? c : LeakDetector.DefaultMinGrowthCount;

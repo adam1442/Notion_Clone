@@ -119,7 +119,7 @@ public sealed partial class HeapView
             var via = k == 0 ? (null, null) : Via(path[k - 1], o);
             hops.Add((o, via.Field, via.Index, 1));
         }
-        var truncated = false;
+        var truncated = path.Count <= Search.DepthOf(path[^1]);
         if (hops.Count > maxDepth)
         {
             var head = maxDepth / 2;

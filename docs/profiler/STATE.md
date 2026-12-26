@@ -250,3 +250,23 @@ More in `HEAP_SNAPSHOT.md` §7.
 * Value previews: nested structs show as `{struct}`; decimals/DateTime/Guid are therefore not readable yet.
 * Idle host memory (Agent 04's problem) not re-measured or addressed.
 * A dump left by a killed host is only removed at the next snapshot (folders older than 15 min).
+
+## Agent 06 — retention paths and leak analysis (`agent/profiler-06-leak-analysis`)
+**Done:** `heap.paths`, `heap.dominators`, `heap.retainedByType`, `heap.topRetained`, `heap.leakCandidates`,
+`heap.findings` (11 rules); `host/leakQueries.ts`, `insights/retentionFormat.ts`; `RETENTION.md`. No UI.
+
+**Decisions**
+* Lengauer–Tarjan, not Cooper–Harvey–Kennedy: CHK can go quadratic on circular linked lists.
+* Forward BFS from all roots (no predecessor index): 12 bytes per object, one pass explains every object.
+* Lasting roots are searched before stack and finalizer roots, so a local variable does not hide a static cause.
+* Base class names are a new optional `.kheap` section (14); no format version bump. Value records keep 256 fields
+  (`Window._disposed` is far down the list).
+* Over budget = `partial` result, not an error code.
+* Rules live in C# including their English text (like the error catalog); UI chrome strings are in `strings.ts`.
+
+**Verified (Linux sandbox, .NET 8 and 10 runtimes):** hand graphs, random graphs vs brute force, synthetic rule cases,
+live fixtures (static event path text, exact retained size of a 10 000-item list, +1 000/step candidates), goldens,
+vitest, tsc. Numbers: `RETENTION.md` ▸ Measured.
+**Unverified:** anything on a real Windows desktop; rules on a real WPF application (only fixtures and fake heaps).
+**Open:** `wpf.*` heuristics have thresholds chosen by judgement, not tuned on real apps; base names of generic types
+are matched by string; no `objectIndex` in `heap.instances` rows (use `address`).

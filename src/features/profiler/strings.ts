@@ -17,6 +17,18 @@ export const STRINGS = {
     unsupported: 'Not supported',
     failed: 'Problem',
   },
+  retention: {
+    suspected: (confidence: 'low' | 'medium' | 'high') => `Suspected · ${confidence} confidence`,
+    heldThisWay: (n: string, one: boolean) => `${n} ${one ? 'object is' : 'objects are'} held this way`,
+    wouldFree: (size: string) => `If this object were released, about ${size} would be freed`,
+    keeps: (size: string) => `Keeps ${size} alive`,
+    ownSize: (size: string) => `${size} of its own`,
+    conservative: 'This starts at a local variable. The runtime may keep it longer than your code does.',
+    truncated: 'Part of this long chain is not shown.',
+    repeated: (n: string) => `repeated ${n} times`,
+    growth: (counts: string, size: string) => `${counts} objects (+${size})`,
+    twoSnapshots: 'Based on two snapshots. A third one makes this more reliable.',
+  },
   heap: {
     collectFirst: 'Collect garbage first',
     collectFirstHint: 'Shows only objects your app is really keeping. Your app pauses for a moment.',

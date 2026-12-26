@@ -147,3 +147,42 @@ public sealed class LeakAnalysisTests(Measurements measured) : IDisposable, ICla
         Assert.Equal("Held by the static event `Theme.Changed`", handler.Evidence[0].Path[0]);
     }
 }
+
+/// <summary>The shipped host on a 2-million-object heap (one very long linked list): memory and time budget.</summary>
+public sealed class LeakAnalysisBudgetTests(Measurements measured) : IClassFixture<Measurements>
+{
+    [Fact]
+    public async Task Analysis_of_two_million_objects_stays_within_the_memory_budget()
+    {
+        var dir = Directory.CreateTempSubdirectory("kk-leak-big-").FullName;
+        try
+        {
+            await using var fixture = await RunningFixture.StartAsync("AllocCount", "net10.0", "--bulk", "2000000", "--hold", "180");
+            await fixture.WaitForLineAsync("DONE ");
+            var ids = new List<string>();
+            await using (var taker = HostProcess.Start())
+                for (var i = 0; i < 2; i++)
+                    ids.Add((await taker.RequestAsync("snapshot.take", new { pid = fixture.Process.Id, sessionsDir = dir, workspaceKey = "ws", force = true }))
+                        .GetProperty("snapshot").GetProperty("snapshotId").GetString()!);
+
+            // A fresh host, so the peak is the analysis alone.
+            await using var host = HostProcess.Start();
+            object About(string id) => new { sessionsDir = dir, workspaceKey = "ws", snapshotId = id, ids };
+            var times = new List<string>();
+            var objects = 0L;
+            foreach (var type in new[] { "heap.summary", "heap.retainedByType", "heap.findings", "heap.leakCandidates" })
+            {
+                var clock = System.Diagnostics.Stopwatch.StartNew();
+                var result = await host.RequestAsync(type, About(ids[1]));
+                times.Add($"{type} {clock.ElapsedMilliseconds} ms");
+                if (type == "heap.summary") objects = result.GetProperty("snapshot").GetProperty("objectCount").GetInt64();
+                if (type == "heap.retainedByType") Assert.False(result.GetProperty("partial").GetBoolean());
+            }
+            var peak = host.PeakWorkingSet >> 20;
+            measured.Add($"{objects} objects: {string.Join(", ", times)}; host peak working set {peak} MB");
+            Assert.True(objects >= 2_000_000);
+            Assert.True(peak is 0 or <= 450, $"host peak {peak} MB");
+        }
+        finally { Directory.Delete(dir, recursive: true); }
+    }
+}

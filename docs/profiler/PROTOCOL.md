@@ -208,6 +208,22 @@ Events: `snapshot.progress { requestId, phase, percent, objects }`, `snapshot.sa
 `env.check { pid }` adds the snapshot pre-flight warnings. New errors: `E_SNAPSHOT_FAILED`, `E_SNAPSHOT_NOT_FOUND`,
 `E_SNAPSHOT_CORRUPT`; also `E_LOW_MEMORY`, `E_LOW_DISK`, `E_TARGET_EXITED`, `E_ARCH_MISMATCH`, `E_BUSY`.
 
+### Retention paths and leak analysis  [built, Agent 06]
+All take the `HeapRef` of the heap queries. Semantics: `RETENTION.md`. TypeScript: `host/leakQueries.ts`.
+
+| Type | Params | Result |
+|---|---|---|
+| `heap.paths` | `snapshotId` + one of `typeId`, `objectIndex`, `address`; `maxPaths?` (3, ≤ 20), `maxDepth?` (64, 4–256) | `{ typeId, type, instances, sampled (≤ 500), unreached, groups: PathGroup[], partial, notes }`. For a type, groups are equal chains with their count in the sample |
+| `heap.dominators` | `snapshotId`, `parent?` (object index) or `address?`, `typeId?` (open a type group), page | `{ total, rows: {kind object\|type, objectIndex, …, retainedBytes, percent, hasChildren, label}[], reachableBytes, partial, partialReason }` |
+| `heap.retainedByType` | `snapshotId`, filters, page | per type `count, bytes, retainedBytes?, percent?` sorted by retained |
+| `heap.topRetained` | `snapshotId`, `myCodeOnly?`, page | same shape as `heap.dominators` |
+| `heap.leakCandidates` | `ids` (2–20, oldest first), `minGrowthCount?` (10), `minGrowthBytes?` (4096), page (20, ≤ 100) | `{ total, rows: LeakCandidate[], snapshots, onlyTwoSnapshots, thresholds, partial, notes }`; `topPath` for the first 10 rows |
+| `heap.findings` | `snapshotId`, `a?` (older baseline), `userModules?` | `{ findings: HeapFinding[] (≤ 50), partial, notes }`; every finding has `suspected: true` |
+
+Event: `heap.progress { requestId, phase: dominators\|rules, percent }`. These queries take the heavy-work gate
+(`E_BUSY` during a recording, snapshot or CPU analysis) and can be cancelled. There is no `E_PARTIAL` error: a result
+that had to be cut says `partial` + `partialReason`. A type-only snapshot answers `E_BAD_REQUEST`.
+
 ## Errors
 Codes and hints: `golden/errors.json` (= `Errors.cs` = `ERROR_HINTS`; tests keep them equal).
 

@@ -1,0 +1,1 @@
+{"total":1,"rows":[{"kind":"object","objectIndex":90,"address":"0x11680","typeId":2,"type":"System.EventHandler","count":1,"shallowBytes":64,"retainedBytes":11136,"percent":100,"hasChildren":true,"label":"If this object were released, about 10.9 KB would be freed"}],"reachableBytes":11136,"partial":false,"partialReason":null}
