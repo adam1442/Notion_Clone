@@ -1,0 +1,21 @@
+{
+  "comment": "Baselines for the profiler's Perf tests. CI fails when a value is more than 25 % above `baseline`. `spec` is the product budget (SPEC.md). Baselines include head-room for shared CI runners; change them only deliberately.",
+  "tolerance": 0.25,
+  "metrics": {
+    "host.idle.mb":           { "baseline": 60,   "unit": "MB", "spec": 60,   "what": "Host working set, idle after hello" },
+    "capture30s.peak.mb":     { "baseline": 150,  "unit": "MB", "spec": 250,  "what": "Host peak during a 30 s full recording" },
+    "analyze.peak.mb":        { "baseline": 240,  "unit": "MB", "spec": 400,  "what": "Analysis peak, ~1.3 M samples" },
+    "analyze.ms":             { "baseline": 8000, "unit": "ms", "what": "Analysis time, ~1.3 M samples" },
+    "query.hotspots.cold.ms": { "baseline": 250,  "unit": "ms", "what": "First Hot spots page" },
+    "query.hotspots.warm.ms": { "baseline": 40,   "unit": "ms", "what": "Cached Hot spots page" },
+    "kheap2m.build.mb":       { "baseline": 300,  "unit": "MB", "spec": 450,  "what": "Building a 2 M-object snapshot (growth)" },
+    "kheap2m.build.ms":       { "baseline": 8000, "unit": "ms", "what": "Building a 2 M-object snapshot" },
+    "kheap2m.query.mb":       { "baseline": 130,  "unit": "MB", "spec": 450,  "what": "Host peak: summary, types, diff at 2 M objects" },
+    "retention2m.host.mb":    { "baseline": 360,  "unit": "MB", "spec": 450,  "what": "Host peak: retention and dominators at 2 M objects" },
+    "paths1m.ms":             { "baseline": 500,  "unit": "ms", "what": "Retention paths, 1 M objects" },
+    "dominators1m.ms":        { "baseline": 1000, "unit": "ms", "what": "Dominator tree, 1 M objects" },
+    "overhead.cpu.percent":    { "unit": "%", "what": "Slow-down of a CPU-bound app, cpu preset (report only)" },
+    "overhead.memory.percent": { "unit": "%", "what": "Slow-down of a CPU-bound app, memory preset (report only)" },
+    "overhead.full.percent":   { "unit": "%", "what": "Slow-down of a CPU-bound app, full preset (report only)" }
+  }
+}

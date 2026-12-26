@@ -181,6 +181,7 @@ public sealed class HeapFormatTests(Measurements measured) : IDisposable, IClass
     }
 
     /// <summary>Budget: heap analysis of 2 M objects ≤ 450 MB (SPEC.md).</summary>
+    [Trait("Category", "Perf")]
     [Fact]
     public async Task Two_million_objects_stay_within_the_memory_budget()
     {
@@ -226,6 +227,9 @@ public sealed class HeapFormatTests(Measurements measured) : IDisposable, IClass
         var hostPeak = host.PeakWorkingSet;
         measured.Add($"2M objects, {result.Edges} edges: file {result.FileBytes >> 20} MB, build {buildMs} ms, "
             + $"build peak +{(peak - before) >> 20} MB (test process), query host peak {hostPeak >> 20} MB");
+        Perf.Record("kheap2m.build.mb", (peak - before) / 1048576.0);
+        Perf.Record("kheap2m.build.ms", buildMs);
+        Perf.Record("kheap2m.query.mb", hostPeak / 1048576.0);
         Assert.True(peak - before < 450L << 20, $"build used {(peak - before) >> 20} MB");
         Assert.True(hostPeak < 450L << 20, $"host used {hostPeak >> 20} MB");
     }

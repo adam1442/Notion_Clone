@@ -23,6 +23,20 @@ public sealed class ProtocolServer(Stream input, Stream output, HostLog log)
     private readonly SemaphoreSlim _writeLock = new(1, 1);
 
     private readonly List<Func<Task>> _shutdown = [];
+    private long _lastActivity = Environment.TickCount64;
+    private Func<bool> _busy = () => false;
+
+    /// <summary>Extra "still working" signal for the idle watchdog (a live subscription, a recording between requests).</summary>
+    public void BusyWhen(Func<bool> busy) => _busy = busy;
+
+    /// <summary>How long nothing has happened: zero while a request runs or <see cref="BusyWhen"/> says so.</summary>
+    public TimeSpan IdleFor()
+    {
+        if (!_running.IsEmpty || _busy()) Touch();
+        return TimeSpan.FromMilliseconds(Environment.TickCount64 - Interlocked.Read(ref _lastActivity));
+    }
+
+    private void Touch() => Interlocked.Exchange(ref _lastActivity, Environment.TickCount64);
 
     /// <summary>Runs after the last request ended, before <see cref="RunAsync"/> returns.</summary>
     public void OnShutdown(Func<Task> hook) => _shutdown.Add(hook);
@@ -37,7 +51,12 @@ public sealed class ProtocolServer(Stream input, Stream output, HostLog log)
         var reader = new LineReader(input);
         while (!ct.IsCancellationRequested)
         {
-            var (status, line) = await reader.ReadAsync(ct).ConfigureAwait(false);
+            // A console stdin read cannot always be cancelled (Windows), so the stop signal is raced against it.
+            LineStatus status;
+            byte[] line;
+            try { (status, line) = await reader.ReadAsync(ct).WaitAsync(ct).ConfigureAwait(false); }
+            catch (OperationCanceledException) { break; }
+            Touch();
             if (status == LineStatus.EndOfStream) break;
             if (status == LineStatus.TooLong)
             {

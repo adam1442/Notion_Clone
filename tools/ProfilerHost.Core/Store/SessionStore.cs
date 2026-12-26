@@ -168,6 +168,29 @@ public static partial class SessionStore
         Directory.Delete(dir, recursive: true);
     }
 
+    /// <summary>
+    /// Removes what a killed host left behind: half-written files and the large `.etlx` conversion. `minAge` protects a
+    /// second IDE window that is writing right now. Only call while holding the heavy-work gate.
+    /// </summary>
+    public static int RemoveTempFiles(string sessionsDir, TimeSpan minAge)
+    {
+        if (!Directory.Exists(sessionsDir)) return 0;
+        var removed = 0;
+        var options = new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true, MaxRecursionDepth = 6 };
+        foreach (var file in Directory.EnumerateFiles(sessionsDir, "*", options).ToList())
+        {
+            if (!(file.EndsWith(".tmp", StringComparison.Ordinal) || file.EndsWith(".etlx", StringComparison.Ordinal) || file.EndsWith(".etlx.new", StringComparison.Ordinal))) continue;
+            try
+            {
+                if (DateTime.UtcNow - File.GetLastWriteTimeUtc(file) < minAge) continue;
+                File.Delete(file);
+                removed++;
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { /* in use: next time */ }
+        }
+        return removed;
+    }
+
     private static long Size(string dir)
     {
         try { return new DirectoryInfo(dir).EnumerateFiles("*", SearchOption.AllDirectories).Sum(f => f.Length); }

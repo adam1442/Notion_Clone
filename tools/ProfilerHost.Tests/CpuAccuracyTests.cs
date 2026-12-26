@@ -226,6 +226,7 @@ public sealed class CpuAccuracyTests(ITestOutputHelper output, Measurements meas
     }
 
     /// <summary>About 30 s and more than a million samples: the budgets of the brief.</summary>
+    [Trait("Category", "Perf")]
     [Fact]
     public async Task Budgets_for_a_30_second_trace()
     {
@@ -257,6 +258,10 @@ public sealed class CpuAccuracyTests(ITestOutputHelper output, Measurements meas
 
         measured.Add($"trace {session.FileBytes >> 10} KB, {data.Meta.SampleCount} samples, cache {new FileInfo(data.Path).Length >> 10} KB, "
             + $"analyze {buildMs} ms, peak {data.Meta.PeakWorkingSetBytes >> 20} MB, hotspots cold {coldMs:F0} ms warm {warmMs:F1} ms, page {bytes} bytes, lost {data.Meta.LostEvents}");
+        Perf.Record("analyze.peak.mb", data.Meta.PeakWorkingSetBytes / 1048576.0);
+        Perf.Record("analyze.ms", buildMs);
+        Perf.Record("query.hotspots.cold.ms", coldMs);
+        Perf.Record("query.hotspots.warm.ms", warmMs);
         Assert.True(buildMs < 15_000, $"analysis took {buildMs} ms");
         Assert.True(data.Meta.PeakWorkingSetBytes < 400L << 20, $"peak {data.Meta.PeakWorkingSetBytes >> 20} MB");
         Assert.True(coldMs < 500, $"first page {coldMs} ms");

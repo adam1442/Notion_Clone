@@ -33,6 +33,25 @@ public sealed record LiveSubscribeParams(int Pid, int IntervalMs);
 public sealed record LiveSubscribeResult(string SubscriptionId);
 public sealed record LiveUnsubscribeParams(string SubscriptionId);
 
+/// <summary>
+/// Held open while recording. The file lives in the temp folder; the operating system releases it when a host dies,
+/// so a crash never leaves the profiler locked.
+/// </summary>
+public static class RecordingLock
+{
+    public static string PathFor(string user) =>
+        Path.Combine(Path.GetTempPath(), $"kekenik-profiler-{string.Concat(user.Where(char.IsLetterOrDigit))}.recording.lock");
+
+    public static IDisposable Acquire()
+    {
+        try { return new FileStream(PathFor(Environment.UserName), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None, 1); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            throw new ProtocolException("E_BUSY", "Another Kekenik Code window is already recording.");
+        }
+    }
+}
+
 /// <summary>Owns the one active recording and the one live subscription of this host.</summary>
 public sealed class CaptureEngine(Func<string, object, Task> emit, HostLog log, HeavyWorkGate? gate = null) : IAsyncDisposable
 {
@@ -46,6 +65,9 @@ public sealed class CaptureEngine(Func<string, object, Task> emit, HostLog log, 
     public async Task<Recording> StartAsync(SessionStartParams p, CancellationToken ct)
     {
         var slot = _gate.Enter("recording");
+        // One recording per user, also across IDE windows (each window has its own host).
+        try { slot = new Both(RecordingLock.Acquire(), slot); }
+        catch { slot.Dispose(); throw; }
         Recording recording;
         try
         {
@@ -68,6 +90,18 @@ public sealed class CaptureEngine(Func<string, object, Task> emit, HostLog log, 
             if (_ended != recording.SessionId) _active = recording; // it may already be over
         }
         return recording;
+    }
+
+    /// <summary>True while something runs that no request is waiting for (idle watchdog).</summary>
+    public bool Busy => _active is not null || _live is not null;
+
+    private sealed class Both(IDisposable first, IDisposable second) : IDisposable
+    {
+        public void Dispose()
+        {
+            first.Dispose();
+            second.Dispose();
+        }
     }
 
     /// <summary>Also answers for a recording that already ended by itself (duration, app exit).</summary>

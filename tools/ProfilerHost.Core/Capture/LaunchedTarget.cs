@@ -30,7 +30,7 @@ public sealed class LaunchedTarget
     /// <summary>A named pipe on Windows, a short socket path elsewhere (Unix socket paths are limited to ~100 bytes).</summary>
     public static string NewPort()
     {
-        var name = $"kkprof-{Environment.ProcessId}-{Guid.NewGuid().ToString("n")[..8]}";
+        var name = $"kkprof-{Environment.ProcessId}-{Guid.NewGuid().ToString("n")[..16]}"; // unguessable, one per recording
         if (OperatingSystem.IsWindows()) return name;
         var temp = Path.GetTempPath();
         return Path.Combine(temp.Length > 60 ? "/tmp" : temp, name);

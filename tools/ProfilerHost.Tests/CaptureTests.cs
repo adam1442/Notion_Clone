@@ -239,6 +239,7 @@ public class CaptureTests(ITestOutputHelper output)
     }
 
     /// <summary>SPEC budget: host ≤ 250 MB while recording for 30 s. Uses the real host process.</summary>
+    [Trait("Category", "Perf")]
     [Fact]
     public async Task Host_peak_working_set_for_a_30_second_recording_is_within_budget()
     {
@@ -258,6 +259,7 @@ public class CaptureTests(ITestOutputHelper output)
             appPid = session.Target.Pid;
             output.WriteLine($"host peak working set: {session.HostPeakWorkingSetBytes / 1048576.0:F1} MB, trace {session.FileBytes / 1048576.0:F1} MB, {session.DurationMs} ms, lost {session.LostEvents}");
             Assert.InRange(session.DurationMs, 29_000, 40_000);
+            Perf.Record("capture30s.peak.mb", session.HostPeakWorkingSetBytes!.Value / 1048576.0);
             Assert.InRange(session.HostPeakWorkingSetBytes!.Value, 1, 250L * 1024 * 1024);
         }
         finally

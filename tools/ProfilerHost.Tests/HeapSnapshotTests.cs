@@ -32,6 +32,15 @@ internal sealed class HostProcess : IAsyncDisposable
         return new HostProcess(process);
     }
 
+    public long WorkingSet
+    {
+        get
+        {
+            _process.Refresh();
+            return _process.WorkingSet64;
+        }
+    }
+
     public long PeakWorkingSet
     {
         get

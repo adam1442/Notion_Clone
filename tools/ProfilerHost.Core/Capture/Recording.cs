@@ -72,6 +72,9 @@ public sealed class Recording
         if (p.Mode is not ("attach" or "launch")) throw new ProtocolException("E_BAD_REQUEST", "`mode` must be attach or launch.");
         var root = SessionStore.WorkspaceDir(p.SessionsDir, p.WorkspaceKey);
 
+        // Janitor: only here (start of a recording, under the heavy-work gate), never during an analysis.
+        SessionStore.RemoveTempFiles(p.SessionsDir, TimeSpan.FromMinutes(15));
+        Heap.SnapshotStore.RemoveLeftovers(p.SessionsDir, p.WorkspaceKey, TimeSpan.FromMinutes(15));
         var (warnings, fileCapBytes) = CheckResources(p.SessionsDir, settings);
         const long Mb = 1024 * 1024;
         SessionStore.EnforceQuota(p.SessionsDir, settings.QuotaMB * Mb - Math.Min(fileCapBytes, Math.Min(256, settings.QuotaMB / 2) * Mb));
@@ -280,6 +283,8 @@ public sealed class Recording
                 {
                     aborted = true;
                     _log.Warn("The event stream ended early: " + e.Message);
+                    if (e is IOException io && IsDiskFull(io))
+                        reason = ErrorCatalog.Create("E_LOW_DISK", "The disk became full during the recording. Only the first part was saved.");
                 }
             }
 
@@ -297,9 +302,17 @@ public sealed class Recording
         }
     }
 
+    /// <summary>Test seam (disk-full).</summary>
+    public static Func<string, Stream> OpenTrace { get; set; } =
+        path => new FileStream(path, FileMode.Create, FileAccess.Write, FileShare.Read, 1 << 16, useAsync: true);
+
+    /// <summary>ERROR_DISK_FULL / ERROR_HANDLE_DISK_FULL on Windows, ENOSPC (28) elsewhere.</summary>
+    public static bool IsDiskFull(IOException e) =>
+        (e.HResult & 0xFFFF) is 112 or 39 || (!OperatingSystem.IsWindows() && e.HResult == 28);
+
     private async Task CopyAsync(Stream source, long capBytes, CancellationToken ct)
     {
-        await using var file = new FileStream(TracePath, FileMode.Create, FileAccess.Write, FileShare.Read, 1 << 16, useAsync: true);
+        await using var file = OpenTrace(TracePath);
         var buffer = new byte[1 << 16];
         // Ask for the stop early enough to leave room for the rundown; give up only far beyond the cap.
         var soft = capBytes - capBytes / 10;

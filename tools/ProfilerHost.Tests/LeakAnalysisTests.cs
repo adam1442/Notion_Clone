@@ -151,6 +151,7 @@ public sealed class LeakAnalysisTests(Measurements measured) : IDisposable, ICla
 /// <summary>The shipped host on a 2-million-object heap (one very long linked list): memory and time budget.</summary>
 public sealed class LeakAnalysisBudgetTests(Measurements measured) : IClassFixture<Measurements>
 {
+    [Trait("Category", "Perf")]
     [Fact]
     public async Task Analysis_of_two_million_objects_stays_within_the_memory_budget()
     {
@@ -180,6 +181,7 @@ public sealed class LeakAnalysisBudgetTests(Measurements measured) : IClassFixtu
             }
             var peak = host.PeakWorkingSet >> 20;
             measured.Add($"{objects} objects: {string.Join(", ", times)}; host peak working set {peak} MB");
+            Perf.Record("retention2m.host.mb", peak);
             Assert.True(objects >= 2_000_000);
             Assert.True(peak is 0 or <= 450, $"host peak {peak} MB");
         }

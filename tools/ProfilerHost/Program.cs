@@ -22,7 +22,14 @@ switch (command)
         var log = new HostLog(Console.Error);
         Console.SetOut(Console.Error); // a stray Console.Write must not corrupt the protocol
         log.Info($"ProfilerHost {ProtocolInfo.HostVersion} serving, pid {Environment.ProcessId}");
-        await HostService.Create(stdin, stdout, log).RunAsync();
+        var server = HostService.Create(stdin, stdout, log);
+        using (var stop = new CancellationTokenSource())
+        {
+            var watchdog = Lifetime.WatchAsync(Lifetime.ParentPid(), Lifetime.IdleLimit(), server.IdleFor, stop, log);
+            await server.RunAsync(stop.Token);
+            await stop.CancelAsync();
+            await watchdog;
+        }
         return 0;
     }
 

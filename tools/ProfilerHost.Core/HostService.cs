@@ -25,7 +25,9 @@ public static class HostService
         server.Register("host.log", (p, _) => Task.FromResult<object>(log.Read(p is null ? 100 : Read<HostLogParams>(p).Limit ?? 100)));
         // One gate: recording, analysis and (later) snapshots never run at the same time.
         var gate = new HeavyWorkGate();
-        RegisterCapture(server, new CaptureEngine(server.EmitAsync, log, gate));
+        var engine = new CaptureEngine(server.EmitAsync, log, gate);
+        server.BusyWhen(() => engine.Busy);
+        RegisterCapture(server, engine);
         var cpuService = new CpuService(gate, server.EmitAsync, log);
         var heapService = new SnapshotService(gate, server.EmitAsync, log);
         RegisterAnalysis(server, cpuService);

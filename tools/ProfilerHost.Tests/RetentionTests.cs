@@ -238,6 +238,7 @@ public sealed class RetentionTests(ITestOutputHelper output) : IDisposable
         Assert.NotEmpty(view.Paths(new HeapParams { TypeId = view.TypeIdOf("App.Subscriber", "App") }).Groups);
     }
 
+    [Trait("Category", "Perf")]
     [Fact]
     public void One_million_objects_are_searched_within_the_budget()
     {
@@ -259,6 +260,8 @@ public sealed class RetentionTests(ITestOutputHelper output) : IDisposable
         var tree = view.Dominators()!;
         var domMs = clock.ElapsedMilliseconds;
         output.WriteLine($"1M objects / ~3M refs: paths {pathMs} ms, dominators {domMs} ms, allocated {(GC.GetTotalAllocatedBytes(true) - allocated) >> 20} MB, peak working set {Process.GetCurrentProcess().PeakWorkingSet64 >> 20} MB");
+        Perf.Record("paths1m.ms", pathMs);
+        Perf.Record("dominators1m.ms", domMs);
         Assert.Equal((ulong)n * 24, tree.Retained[0]);
         Assert.NotEmpty(paths.Groups);
         Assert.True(pathMs < 4000, $"paths took {pathMs} ms"); // target < 2 s; slack for shared CI machines
