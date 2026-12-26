@@ -1,12 +1,11 @@
 /*
  * Kekenik Profiler styles. Every class is prefixed `kp-`; colours come from `--prof-*` (Okabe–Ito based, colour-blind safe;
  * colour is never the only signal) and from the IDE tokens (docs/UI_GUIDE.md). No blur, no animation on live charts.
- * Contrast of the --prof-* colours as TEXT is not audited yet (they are mostly used for fills, borders and icons that carry a
- * label); see docs/profiler/UI_SHELL.md ▸ Known limits.
+ * Contrast is audited by scripts/contrast-audit.mjs (status roles 4.5:1, series roles 3:1; tests/profiler/guide.test.ts).
  */
 .kp-root {
   --prof-cpu: #56b4e9; --prof-gc: #e69f00; --prof-alloc: #2fbf9b; --prof-exc: #e8743b; --prof-lock: #d98cbd; --prof-idle: #8d949e;
-  --prof-ok: #3fcfab; --prof-warn: #ecc200; --prof-bad: #f47c71;
+  --prof-ok: #3fcfab; --prof-warn: #ecc200; --prof-bad: #f8877c;
   container-type: inline-size; container-name: kp;
   display: flex; flex-direction: column; height: 100%; min-height: 0; overflow: hidden;
   color: var(--text); font-size: var(--fs-ui); font-variant-numeric: tabular-nums; background: var(--bg-raised);

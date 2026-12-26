@@ -57,3 +57,16 @@ export function registerProfilerActions(): void {
   });
   registerAction({ id: 'profiler.markMoment', title: 'Mark Moment', category: 'Run', menu: { path: MENU, order: 22, group: 'control' }, run: async () => { const s = await import('../session/service'); s.markMoment(); } });
 }
+
+/** Learning and first-run entries (Tools ▸ Profiler and Help). */
+export function registerGuideActions(): void {
+  registerAction({ id: 'profiler.playground', title: 'Create Profiler Playground…', category: 'Run', aliases: ['profiler sample', 'demo app'], menu: { path: MENU, order: 30, group: 'learn' }, run: async () => { const m = await import('../playground/create'); await m.createPlaygroundInteractive(); } });
+  registerAction({
+    id: 'profiler.tour', title: 'Profiler Tour', category: 'Help', aliases: ['profiler guide', 'onboarding'], menu: { path: ['Help'], order: 60, group: 'profiler' },
+    run: async () => { useLayout.getState().showToolWindow('profiler'); (await import('../onboarding/tour')).useTour.getState().start(); },
+  });
+  registerAction({
+    id: 'profiler.learn', title: 'Learn Profiling', category: 'Help', aliases: ['profiler help', 'flame graph', 'memory leak help'], menu: { path: MENU, order: 31, group: 'learn' },
+    run: async () => { useLayout.getState().showToolWindow('profiler'); (await import('../learn/learnStore')).useLearn.getState().show(); },
+  });
+}

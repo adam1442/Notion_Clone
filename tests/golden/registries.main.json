@@ -2484,6 +2484,24 @@
       ]
     },
     {
+      "id": "profiler.learn",
+      "title": "Learn Profiling",
+      "category": "Help",
+      "aliases": [
+        "profiler help",
+        "flame graph",
+        "memory leak help"
+      ],
+      "menu": {
+        "path": [
+          "Tools",
+          "Profiler"
+        ],
+        "order": 31,
+        "group": "learn"
+      }
+    },
+    {
       "id": "profiler.markMoment",
       "title": "Mark Moment",
       "category": "Run",
@@ -2545,6 +2563,23 @@
         "flame",
         "hot"
       ]
+    },
+    {
+      "id": "profiler.playground",
+      "title": "Create Profiler Playground…",
+      "category": "Run",
+      "aliases": [
+        "profiler sample",
+        "demo app"
+      ],
+      "menu": {
+        "path": [
+          "Tools",
+          "Profiler"
+        ],
+        "order": 30,
+        "group": "learn"
+      }
     },
     {
       "id": "profiler.profileCpu",
@@ -2747,6 +2782,22 @@
         "flame",
         "hot"
       ]
+    },
+    {
+      "id": "profiler.tour",
+      "title": "Profiler Tour",
+      "category": "Help",
+      "aliases": [
+        "profiler guide",
+        "onboarding"
+      ],
+      "menu": {
+        "path": [
+          "Help"
+        ],
+        "order": 60,
+        "group": "profiler"
+      }
     },
     {
       "id": "project.addExisting",
@@ -5249,6 +5300,18 @@
             {
               "id": "profiler.markMoment",
               "label": "Mark Moment"
+            },
+            {
+              "id": "sep-Tools/Profiler-2",
+              "label": ""
+            },
+            {
+              "id": "profiler.playground",
+              "label": "Create Profiler Playground…"
+            },
+            {
+              "id": "profiler.learn",
+              "label": "Learn Profiling"
             }
           ]
         },
@@ -5376,6 +5439,14 @@
         },
         {
           "id": "sep-Help-0",
+          "label": ""
+        },
+        {
+          "id": "profiler.tour",
+          "label": "Profiler Tour"
+        },
+        {
+          "id": "sep-Help-1",
           "label": ""
         },
         {

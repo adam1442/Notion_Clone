@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, type KeyboardEvent } from 'react';
+import { lazy, Suspense, useEffect, useState, type KeyboardEvent } from 'react';
 import { Button } from '@/ui/Button';
 import { useSetting } from '@/features/settings/api';
 import { useTrust } from '@/features/trust/trustCore';
@@ -17,11 +17,17 @@ import { UI } from '../strings.ui';
 import { InlineAlert, KpIcon, Segmented, Skeleton, type KpIconName } from '../ui/kit/kit';
 import { Illustration } from '../ui/kit/illustrations';
 import { ensureOverlayFeed } from '../ide/overlayFeed';
+import { useLearn } from '../learn/learnStore';
+import { ShortcutsDialog } from '../onboarding/ShortcutsDialog';
+import { Tour } from '../onboarding/Tour';
+import { useTour } from '../onboarding/tour';
+import { GUIDE } from '../strings.guide';
 import { runFix, useHostLog } from './fixActions';
 import MasterTimeline from './MasterTimeline';
 import { TargetPicker, useTargets } from './TargetPicker';
 import { useMode } from './useMode';
 import './profiler.css';
+import './polish.css';
 
 const OverviewView = lazy(() => import('./OverviewView'));
 const LiveView = lazy(() => import('./LiveView'));
@@ -34,6 +40,8 @@ const MemoryView = lazy(() => import('./memory/MemoryView'));
 const GcView = lazy(() => import('./gc/GcView'));
 const EventsView = lazy(() => import('./events/EventsView'));
 const FreezesView = lazy(() => import('./freezes/FreezesView'));
+const InsightsView = lazy(() => import('./insights/InsightsView'));
+const LearnDrawer = lazy(() => import('../learn/LearnDrawer'));
 
 const RAIL_ICON: Record<ViewId, KpIconName> = { overview: 'overview', live: 'live', cpu: 'cpu', memory: 'memory', gc: 'gc', events: 'events', threads: 'threads', freezes: 'freezes', insights: 'insights', sessions: 'sessions' };
 
@@ -129,6 +137,9 @@ export default function ProfilerPanel() {
   const explainOpen = useProfilerUi((s) => s.explainOpen);
   const toggleExplain = useProfilerUi((s) => s.toggleExplain);
   const hasSession = useSessions((s) => s.selected !== null);
+  const learnOpen = useLearn((s) => s.open);
+  const tourStep = useTour((s) => s.step);
+  const [shortcuts, setShortcuts] = useState(false);
   const mode = useMode();
   const rail = railFor(mode);
   const current: ViewId = rail.some((r) => r.id === view) ? view : 'overview';
@@ -136,6 +147,7 @@ export default function ProfilerPanel() {
   useEffect(() => { profilerHost.setVisible(true); return () => profilerHost.setVisible(false); }, []);
   useEffect(() => { loadPrefs(root); }, [root]);
   useEffect(() => { ensureOverlayFeed(); }, []);
+  useEffect(() => { useTour.getState().startIfFirstRun(); }, []);
   // Untrusted workspaces never start the host; otherwise it starts now (on demand) and idle-stops when this window is hidden.
   useEffect(() => {
     if (!trusted || enabled === false) return;
@@ -149,6 +161,7 @@ export default function ProfilerPanel() {
     const el = e.target as HTMLElement;
     if (e.key === 'Escape') { useTimeRange.getState().clear(); return; }
     if (el.closest('input,textarea,select,[contenteditable]') || e.ctrlKey || e.altKey || e.metaKey) return;
+    if (e.key === '?') { e.preventDefault(); setShortcuts(true); return; }
     const hit = rail.find((r) => r.key === e.key);
     if (hit) { setView(hit.id); return; }
     if (e.key === 'r' || e.key === 'R') {
@@ -157,23 +170,35 @@ export default function ProfilerPanel() {
     }
   };
 
+  /** The page list is one tab stop; ↑/↓/Home/End move inside it. */
+  const onRailKey = (e: KeyboardEvent<HTMLElement>): void => {
+    const i = rail.findIndex((r) => r.id === current);
+    const next = e.key === 'ArrowDown' ? (i + 1) % rail.length : e.key === 'ArrowUp' ? (i + rail.length - 1) % rail.length : e.key === 'Home' ? 0 : e.key === 'End' ? rail.length - 1 : -1;
+    if (next < 0) return;
+    e.preventDefault();
+    setView(rail[next].id);
+    e.currentTarget.querySelectorAll<HTMLButtonElement>('button')[next]?.focus();
+  };
+
   const busy = !canStart(recState) && recState !== 'ready';
   const showRecording = busy && current !== 'sessions';
 
   return (
-    <div className="kp-root" aria-busy={checking} onKeyDown={onKey}>
+    <div className="kp-root" aria-busy={checking} onKeyDown={onKey} data-tour={tourStep === null ? undefined : GUIDE.tour.steps[tourStep].id}>
       <header className="kp-head">
         <TargetPicker disabled={busy} />
         {trusted && !problem && <RecordButton />}
         <span className="kp-head-grow" role="status" aria-live="polite">{checking ? <span className="kp-muted">{STRINGS.checking}</span> : null}</span>
         <Segmented label={UI.header.mode} size="sm" value={mode} onChange={setMode} options={[{ value: 'simple', label: UI.header.simple }, { value: 'advanced', label: UI.header.advanced }]} />
+        <Button size="sm" variant="ghost" onClick={() => (learnOpen ? useLearn.getState().close() : useLearn.getState().show())} aria-pressed={learnOpen}>{GUIDE.learn.open}</Button>
+        <Button size="sm" variant="ghost" onClick={() => setShortcuts(true)} aria-label={GUIDE.shortcuts.open} data-tooltip={GUIDE.shortcuts.open}>?</Button>
         <Button size="sm" variant="ghost" onClick={toggleExplain} aria-pressed={explainOpen} aria-label={explainOpen ? UI.header.hideExplain : UI.header.explain} data-tooltip={explainOpen ? UI.header.hideExplain : UI.header.explain}><KpIcon name="panel" size={14} /></Button>
       </header>
       <Failure />
       <div className="kp-body" data-explain={explainOpen ? 'on' : 'off'}>
-        <nav className="kp-rail" aria-label={STRINGS.title}>
+        <nav className="kp-rail" aria-label={STRINGS.title} onKeyDown={onRailKey}>
           {rail.map((r) => (
-            <button key={r.id} type="button" className="kp-rail-btn" aria-current={r.id === current ? 'page' : undefined} onClick={() => setView(r.id)} title={`${UI.rail[r.id]} (${r.key})`}>
+            <button key={r.id} type="button" className="kp-rail-btn" data-view={r.id} tabIndex={r.id === current ? 0 : -1} aria-current={r.id === current ? 'page' : undefined} onClick={() => setView(r.id)} title={`${UI.rail[r.id]} (${r.key})`}>
               <KpIcon name={RAIL_ICON[r.id]} size={15} /><span className="kp-rail-label">{UI.rail[r.id]}</span>
             </button>
           ))}
@@ -197,6 +222,7 @@ export default function ProfilerPanel() {
                   : current === 'gc' ? <GcView />
                   : current === 'events' ? <EventsView />
                   : current === 'freezes' ? <FreezesView />
+                  : current === 'insights' ? <InsightsView />
                   : <PlaceholderView id={current} />}
               </Suspense>
             </>
@@ -204,6 +230,9 @@ export default function ProfilerPanel() {
         </main>
         {explainOpen && <ExplainDrawer />}
       </div>
+      {learnOpen && <Suspense fallback={null}><LearnDrawer /></Suspense>}
+      <Tour />
+      <ShortcutsDialog open={shortcuts} onClose={() => setShortcuts(false)} />
     </div>
   );
 }

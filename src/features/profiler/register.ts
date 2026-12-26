@@ -5,7 +5,7 @@ import { registerSettings, registerSettingsPage } from '@/features/settings/regi
 import { statusBarWidgets } from '@/shell/statusBarWidgets';
 import { toolWindows } from '@/shell/toolWindows';
 import { useLayout } from '@/state/layout.store';
-import { registerProfilerActions } from './ide/actions';
+import { registerGuideActions, registerProfilerActions } from './ide/actions';
 import { registerIdeIntegration } from './ide/overlayRegister';
 import { ProfilerLensChip, ProfilerStatusWidget } from './ide/StatusWidget';
 import { PROFILER_DEFINITIONS } from './settings';
@@ -21,6 +21,7 @@ export function register(): void {
   toolWindows.register({ id: 'profiler', category: 'Tools', defaultVisible: false, description: 'Find why your .NET app is slow or uses too much memory.', title: STRINGS.title, icon: 'history', anchor: 'bottom', stripeGroup: 'bottom', defaultSize: 360, component: () => import('./views/ProfilerPanel') });
   registerAction({ id: 'profiler.open', title: STRINGS.title, category: 'View', icon: 'history', keys: { rider: ['Ctrl+Alt+Shift+O'], vs: ['Ctrl+Alt+Shift+O'], vscode: ['Ctrl+Alt+Shift+O'] }, aliases: ['profile', 'slow app', 'memory leak', 'freeze', 'trace', 'diagnostics'], menu: { path: ['Tools', 'Profiler'], order: 1, group: 'window' }, run: () => useLayout.getState().showToolWindow('profiler') });
   registerProfilerActions();
+  registerGuideActions();
   registerIdeIntegration();
   statusBarWidgets.register({ id: 'profiler', title: 'Profiler', align: 'left', priority: 40, component: ProfilerStatusWidget });
   statusBarWidgets.register({ id: 'profiler-lens', title: 'Profiler lens', align: 'left', priority: 41, component: ProfilerLensChip });

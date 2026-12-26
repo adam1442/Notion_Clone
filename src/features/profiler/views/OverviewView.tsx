@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { executeAction } from '@/actions/registry';
 import { Button } from '@/ui/Button';
 import { profilerHost } from '../host/client';
 import type { Series, Session } from '../host/protocol';
@@ -14,6 +15,8 @@ import { useSessions } from '../store/sessionsStore';
 import { useTimeline } from '../store/timelineStore';
 import { useProfilerUi, type ViewId } from '../store/uiStore';
 import { UI } from '../strings.ui';
+import { GUIDE } from '../strings.guide';
+import { TipBar } from '../onboarding/TipBar';
 import { ArraySource, formatClock, formatMB } from '../ui/kit/chartMath';
 import { Sparkline } from '../ui/kit/charts';
 import { Badge, Delayed, ExplainPopover, InlineAlert, KpIcon, MetricCard, ScoreRing, SectionCard, Segmented, Skeleton, StatusDot } from '../ui/kit/kit';
@@ -39,20 +42,36 @@ function StartScreen() {
   const { target } = useTargets();
   const busy = recState === 'preparing' || recState === 'recording' || recState === 'stopping' || recState === 'analyzing';
   const set = useProfilerUi((s) => s.setOptions);
-  const shown = mode === 'advanced' ? PRESETS : PRESETS.filter((p) => p.simple);
+  const [goal, setGoal] = useState<string | null>(null);
   return (
     <div className="kp-center">
       <div>
         <h2 className="kp-title">{UI.start.title}</h2>
         <p className="kp-sub">{UI.start.sub}</p>
       </div>
-      <div className="kp-presets" role="radiogroup" aria-label={UI.header.preset}>
-        {shown.map((p) => (
-          <button key={p.id} type="button" role="radio" aria-checked={p.id === preset} className="kp-preset" onClick={() => ui().setPreset(p.id as PresetId)}>
-            <b>{UI.presets[p.id].label}</b><span>{UI.presets[p.id].hint}</span>
+      {mode === 'advanced' ? (
+        <div className="kp-presets" role="radiogroup" aria-label={UI.header.preset}>
+          {PRESETS.map((p) => (
+            <button key={p.id} type="button" role="radio" aria-checked={p.id === preset} className="kp-preset" onClick={() => ui().setPreset(p.id as PresetId)}>
+              <b>{UI.presets[p.id].label}</b><span>{UI.presets[p.id].hint}</span>
+            </button>
+          ))}
+        </div>
+      ) : (
+        <div className="kp-presets" role="radiogroup" aria-label={UI.start.title}>
+          <button type="button" role="radio" aria-checked={goal === null && preset === 'find'} className="kp-preset" onClick={() => { setGoal(null); ui().setPreset('find'); }}>
+            <KpIcon name="insights" size={18} /><b>{UI.presets.find.label}</b><span>{UI.presets.find.hint}</span>
           </button>
-        ))}
-      </div>
+          {GUIDE.goals.map((g) => (
+            <button key={g.id} type="button" role="radio" aria-checked={goal === g.id && preset === g.preset} className="kp-preset" onClick={() => { setGoal(g.id); ui().setPreset(g.preset); if (g.id === 'freezes') set({ includeFreezes: true }); }}>
+              <KpIcon name={g.icon} size={18} /><b>{g.label}</b><span>{g.hint}</span>
+            </button>
+          ))}
+        </div>
+      )}
+      {configuration === 'Debug' && (
+        <InlineAlert tone="warn" title={GUIDE.release.title} actions={<Button size="sm" onClick={() => ui().setConfiguration('Release')}>{GUIDE.release.use}</Button>}>{GUIDE.release.text}</InlineAlert>
+      )}
       {mode === 'advanced' && (
         <SectionCard title="Recording options">
           <div className="kp-form">
@@ -74,7 +93,9 @@ function StartScreen() {
       <div className="kp-row">
         <Button variant="primary" size="lg" disabled={!target || busy} onClick={() => target && void profileTarget(target)}><span className="kp-rec-dot" aria-hidden="true" /> {UI.start.start}</Button>
         {!target && <span className="kp-muted">{UI.start.noTarget}</span>}
+        <Button variant="ghost" onClick={() => void executeAction('profiler.playground')}>{GUIDE.welcome.playground}</Button>
       </div>
+      <TipBar />
       <SectionCard title={UI.start.recent}>
         {list.length === 0 ? <p className="kp-muted" style={{ margin: 0 }}>{UI.start.noRecent}</p> : (
           <ul className="kp-list">
@@ -88,6 +109,17 @@ function StartScreen() {
         )}
       </SectionCard>
     </div>
+  );
+}
+
+/** A Debug recording: one click rebuilds the project in Release (the recorder builds before it launches) and records again. */
+function DebugBanner() {
+  const { target } = useTargets();
+  const project = target?.kind === 'project' ? target : null;
+  return (
+    <InlineAlert tone="warn" title={UI.recording.debugBuild} actions={project && <Button size="sm" onClick={() => { useProfilerUi.getState().setConfiguration('Release'); void profileTarget(project); }}>{GUIDE.release.again}</Button>}>
+      {project ? GUIDE.release.text : GUIDE.release.noProject}
+    </InlineAlert>
   );
 }
 
@@ -139,7 +171,7 @@ function SessionOverview({ session }: { session: Session }) {
   return (
     <div className="kp-scroll">
       {header}
-      {session.target.configuration === 'debug' && <InlineAlert tone="warn" title={UI.recording.debugBuild} />}
+      {session.target.configuration === 'debug' && <DebugBanner />}
       {data.failed.length > 0 && <InlineAlert tone="info">{UI.overview.partialData}</InlineAlert>}
       <SectionCard>
         <div className="kp-hero">
@@ -170,7 +202,7 @@ function SessionOverview({ session }: { session: Session }) {
         ))}
       </div>
 
-      <SectionCard title={UI.overview.topThree}>
+      <SectionCard title={UI.overview.topThree} actions={<Button size="sm" variant="primary" data-open-insights onClick={() => setView('insights')}>{GUIDE.insights.title}</Button>}>
         {model.look.length === 0 ? (
           <InlineAlert tone="ok">{UI.overview.nothingToLook}</InlineAlert>
         ) : (

@@ -21,9 +21,9 @@ pattern.
 | `--prof-idle` | idle / waiting | #7d848f | #6b7280 | hollow / dotted |
 | `--prof-ok` | healthy | #2fbf9b | #00755a | circle ✓ |
 | `--prof-warn` | worth a look | #e6b800 | #8a6300 | rounded square ! |
-| `--prof-bad` | problem | #f0665a | #c02b1d | diamond ✕ |
+| `--prof-bad` | problem | #f8877c | #c02b1d | diamond ✕ |
 
-Text contrast must be ≥ 4.5:1 (run the calculation when adding text on a fill; not yet audited for these values).
+Text contrast must be ≥ 4.5:1, graphics ≥ 3:1: `node scripts/contrast-audit.mjs` (the values in `views/profiler.css` are authoritative).
 
 ## Typography and numbers
 UI font sizes from tokens. All numbers `tabular-nums`, right-aligned in tables. Always a unit. ms below 1 s, `s` with

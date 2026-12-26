@@ -156,9 +156,31 @@ export function ScoreRing({ score, label, size = 96 }: { score: number | null; l
         <circle className="kp-ring-track" cx="50" cy="50" r={r} fill="none" strokeWidth="8" />
         <circle className="kp-ring-bar" cx="50" cy="50" r={r} fill="none" strokeWidth="8" strokeLinecap="round" strokeDasharray={`${c * frac} ${c}`} transform="rotate(-90 50 50)" />
       </svg>
-      <span className="kp-ring-num">{score === null ? '–' : score}</span>
+      <span className="kp-ring-num">{score === null ? '–' : <CountUp value={score} />}</span>
     </div>
   );
+}
+
+// ---------- CountUp ----------
+export const motionAllowed = (): boolean =>
+  typeof window !== 'undefined' && typeof window.matchMedia === 'function' && !window.matchMedia('(prefers-reduced-motion: reduce)').matches && !['reduced', 'none'].includes(document.documentElement.dataset.animations ?? '');
+
+/** Counts from 0 to `value` in 400 ms; shows the final value at once when motion is reduced. */
+export function CountUp({ value, ms = 400 }: { value: number; ms?: number }) {
+  const [shown, setShown] = useState(() => (motionAllowed() ? 0 : value));
+  useEffect(() => {
+    if (!motionAllowed()) { setShown(value); return; }
+    let frame = 0;
+    const start = performance.now();
+    const tick = (now: number): void => {
+      const k = Math.min(1, Math.max(0, (now - start) / ms));
+      setShown(Math.round(value * k));
+      if (k < 1) frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [value, ms]);
+  return <>{shown}</>;
 }
 
 // ---------- ExplainPopover ----------
