@@ -177,7 +177,7 @@ internal sealed class Renderer : IDisposable
     {
         string? win = ThemeModes.ReadRaw(text, "Window");
         string? app = ThemeModes.ReadRaw(text, "Application");
-        if (app == null && !string.IsNullOrWhiteSpace(req.AppXamlPath))
+        if (app == null && !string.IsNullOrWhiteSpace(req.AppXamlPath) && !new PathResolver(Path.GetDirectoryName(req.XamlPath), req.ProjectDir).IsBlocked(req.AppXamlPath))
         {
             try { if (File.Exists(req.AppXamlPath)) app = ThemeModes.ReadRaw(File.ReadAllText(req.AppXamlPath).TrimStart('\uFEFF'), "Application"); }
             catch { /* unreadable App.xaml: no theme */ }

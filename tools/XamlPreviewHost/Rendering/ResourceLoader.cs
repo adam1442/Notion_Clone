@@ -107,7 +107,7 @@ internal sealed class ResourceLoader
         {
             string? app = req.AppXamlPath;
             if (string.IsNullOrWhiteSpace(app) && paths.ProjectDir != null) app = Path.Combine(paths.ProjectDir, "App.xaml");
-            if (!string.IsNullOrWhiteSpace(app) && File.Exists(app) && !SamePath(app, skipPath)) AddFile(app, 0, true);
+            if (!string.IsNullOrWhiteSpace(app) && !paths.IsBlocked(app) && File.Exists(app) && !SamePath(app, skipPath)) AddFile(app, 0, true);
 
             if (req.ResourceDictionaries == null) return;
             int n = 0;
@@ -137,6 +137,11 @@ internal sealed class ResourceLoader
 
         private void AddFile(string path, int depth, bool isApp)
         {
+            if (paths.IsBlocked(path))
+            {
+                warnings.Add("Resource '" + path + "' skipped: network access is disabled.");
+                return;
+            }
             string full;
             try { full = Path.GetFullPath(path); }
             catch

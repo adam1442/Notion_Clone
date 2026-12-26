@@ -228,6 +228,24 @@ describe('preview host with a real build', () => {
     }
   });
 
+  it('drops references to another machine before WPF can open them', async () => {
+    settings.load = false;
+    const base = await request(`${appDir}/MainWindow.xaml`);
+    settings.load = true;
+    const xaml = [
+      '<StackPanel xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation">',
+      '  <StackPanel.Resources><ResourceDictionary><ResourceDictionary.MergedDictionaries><ResourceDictionary Source="//kk-unc.invalid/s/D.xaml"/></ResourceDictionary.MergedDictionaries></ResourceDictionary></StackPanel.Resources>',
+      '  <Image Source="\\\\kk-unc.invalid\\s\\a.png"/>',
+      '  <Image><Image.Source>file://kk-unc.invalid/s/b.png</Image.Source></Image>',
+      '  <TextBlock FontFamily="file://kk-unc.invalid/s/#X" Text="// still here"/>',
+      '</StackPanel>',
+    ].join('\n');
+    const r = await render({ ...base, xamlText: xaml });
+    expect(r.error).toBeFalsy();
+    expect(r.ok).toBe(true);
+    expect((r.warnings ?? []).filter((w) => /network access is disabled/.test(w)).length).toBeGreaterThanOrEqual(4);
+  });
+
   it('stops at cycles and refuses files outside the project', async () => {
     const tmp = slash(mkdtempSync(path.join(os.tmpdir(), 'kk-cycle-')));
     try {

@@ -123,6 +123,15 @@ internal sealed partial class XamlPreprocessor
             res.RootUri = uri;
         }
 
+        // <Image.Source>\\server\a.png</Image.Source>, <BitmapImage>…, <Setter.Value>…
+        if (n.Parent != null && n.EndTagStart >= 0 && n.Children.Count == 0 && local.Substring(local.LastIndexOf('.') + 1) is "Source" or "UriSource" or "ImageSource" or "Icon" or "Cursor" or "FontFamily" or "Value" or "BitmapImage" or "BitmapFrame" or "Uri"
+            && paths.IsBlocked(XmlText.Decode(src.Substring(n.TagEnd, n.EndTagStart - n.TagEnd))))
+        {
+            Warn("<" + n.Name + "> removed: network access is disabled.");
+            Remove(n);
+            return;
+        }
+
         int dot = local.IndexOf('.');
         if (dot >= 0)
         {

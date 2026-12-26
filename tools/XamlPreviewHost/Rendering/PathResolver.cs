@@ -39,8 +39,16 @@ internal sealed class PathResolver
         ".xaml", ".png", ".jpg", ".jpeg", ".bmp", ".gif", ".ico", ".tif", ".tiff", ".wdp", ".jxr", ".cur",
     };
 
-    public PathResolver(string? xamlDir, string? projectDir)
+    private readonly Func<string, bool, bool> probe;
+    /// <summary>Shares the previewed document / project live on: the only UNC locations that may be touched.</summary>
+    private readonly HashSet<string> ownShares = new();
+
+    /// <param name="probe">File/directory existence check (tests observe which paths are touched).</param>
+    public PathResolver(string? xamlDir, string? projectDir, Func<string, bool, bool>? probe = null)
     {
+        this.probe = probe ?? ((path, directory) => directory ? Directory.Exists(path) : File.Exists(path));
+        foreach (var d in new[] { xamlDir, projectDir })
+            if (UncPath.ShareOf(d) is { } share) ownShares.Add(share);
         XamlDir = Normalize(xamlDir);
         ProjectDir = Normalize(projectDir);
     }
@@ -69,10 +77,14 @@ internal sealed class PathResolver
 
     public static string ToFileUri(string path) => new Uri(path).AbsoluteUri;
 
+    /// <summary>True when using <paramref name="value"/> (a path, file URI or markup extension) would reach another machine.</summary>
+    public bool IsBlocked(string value) => UncPath.FindIn(value).Any(u => UncPath.ShareOf(u) is not { } share || !ownShares.Contains(share));
+
     public ResolveResult Resolve(string value, bool directory = false)
     {
         string v = value.Trim();
         if (v.Length == 0) return new ResolveResult(ResolveKind.NotFound, null, null);
+        if (IsBlocked(v)) return new ResolveResult(ResolveKind.Network, null, null); // before ANY file access
 
         string? asm = null;
         bool projectRelative = false;
@@ -129,7 +141,7 @@ internal sealed class PathResolver
         if (ci >= 0)
         {
             asm = rest.Substring(0, ci);
-            rest = rest.Substring(ci + ";component/".Length);
+            rest = rest.Substring(ci + ";component/".Length).TrimStart('/', '\\'); // never rooted: it would replace the base folder
             projectRelative = true;
             // a project file with the same relative path must never stand in for a framework resource
             if (FrameworkAssemblies.Contains(asm)) return new ResolveResult(ResolveKind.ExternalAssembly, null, asm);
@@ -158,9 +170,10 @@ internal sealed class PathResolver
         catch { return p; }
     }
 
-    private static bool Exists(string path, bool directory)
+    private bool Exists(string path, bool directory)
     {
-        try { return directory ? Directory.Exists(path) : File.Exists(path); }
+        if (IsBlocked(path)) return false; // e.g. a combined "…;component///server/share"
+        try { return probe(path, directory); }
         catch { return false; }
     }
 }

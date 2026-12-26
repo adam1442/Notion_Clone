@@ -85,6 +85,7 @@ smallest element rectangle containing the point (transparent panel areas are inv
 
 * One STA dispatcher renders **one request at a time**. A newer `render` cancels queued (not started) older `render`s; a newer `hitTest` cancels queued `hitTest`s.
   A running render is not interrupted but checks for a newer queued render between phases and then answers `cancelled`.
+* References to another machine (`\\server\share`, `//server`, `file://server`) are dropped with a warning before any file access (attributes, property element text, dictionaries, fonts, source types). Only the share the previewed project itself lives on is allowed. `pack://application:,,,` is unaffected.
 * stdin/stdout carry frames only. After opening the raw streams the host points `Console.Out` at stderr (first 64 K characters) and `Console.In` at an empty reader, so loaded project code cannot corrupt the protocol.
 * Watchdog: each render has `timeoutMs`. On expiry the response `{error.kind:"timeout", restart:true}` is sent; if the dispatcher is still stuck 1.5 s later the process exits (code 4).
 * Memory guard: the working set after the first render is the baseline. The response carries `restart:true` when the working set exceeds `max(restartWorkingSetMb, baseline + 200 MB)`, or after `restartAfterRenders` renders if it also grew by 50 MB or more. The editor should restart the host

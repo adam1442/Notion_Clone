@@ -49,6 +49,12 @@ internal sealed partial class XamlPreprocessor
                 else if (al == "Name") kept.Add("Name");
                 continue;
             }
+            if (ap == "xml" && al == "base" && paths.IsBlocked(XmlText.Decode(a.Value)))
+            {
+                RemoveAttr(a);
+                Warn("xml:base on a network share was removed: network access is disabled.");
+                continue;
+            }
             if (auri == TypeResolver.McNs || ap == "xml") continue;
             if (ap.Length > 0 && (auri == null || !tr.IsKnownNamespace(auri)))
             {
@@ -117,6 +123,7 @@ internal sealed partial class XamlPreprocessor
     private void HandleDesign(XNode n, XAttr a, string al, bool isRoot, NsScope scope)
     {
         string v = XmlText.Decode(a.Value);
+        if (paths.IsBlocked(v)) return; // never promoted
         if (isRoot)
         {
             if (al == "DesignWidth" && TryDouble(v, out var dw)) res.DesignWidth = dw;
@@ -148,6 +155,14 @@ internal sealed partial class XamlPreprocessor
         if (!a.HasValue) return;
         string v = XmlText.Decode(a.Value);
         string nv = v;
+
+        // WPF's converters would open these themselves (SMB), whatever the resolver says.
+        if (paths.IsBlocked(v) && (al is "Source" or "UriSource" or "ImageSource" or "Icon" or "Cursor" or "Value" || v.TrimStart().StartsWith('{') || PathResolver.LooksLikeResource(v)) && !al.EndsWith("FontFamily", StringComparison.Ordinal) && !IsFontFamilySetterValue(n, al))
+        {
+            RemoveAttr(a);
+            Warn("'" + v + "' skipped: network access is disabled.");
+            return;
+        }
 
         if (o.ForceDynamic.Count > 0 && v.Contains("StaticResource", StringComparison.Ordinal))
             nv = StaticRes.Replace(nv, m => o.ForceDynamic.Contains(m.Groups[1].Value) ? "{DynamicResource " + m.Groups[1].Value + "}" : m.Value);

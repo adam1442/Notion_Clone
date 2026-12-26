@@ -27,6 +27,13 @@ internal static class FontFamilyRewriter
         for (int i = 0; i < parts.Length; i++)
         {
             string p = parts[i].Trim();
+            if (paths.IsBlocked(p))
+            {
+                Warn("FontFamily '" + p + "' skipped: network access is disabled.");
+                parts[i] = "Segoe UI"; // WPF would otherwise open the share itself
+                changed = true;
+                continue;
+            }
             int h = p.IndexOf('#');
             if (h < 0)
             {
