@@ -6,7 +6,7 @@ const SNAPSHOT_TIMEOUT_MS = 10 * 60_000;
 /** The first query of a snapshot reads its columns from disk. */
 const QUERY_TIMEOUT_MS = 2 * 60_000;
 
-export type TakeSnapshotOptions = Omit<SnapshotTakeParams, keyof HeapRef | 'pid'>;
+export type TakeSnapshotOptions = Omit<SnapshotTakeParams, keyof HeapRef | 'pid'> & { /** Attach the snapshot to a recording (while it is running). */ sessionId?: string | null };
 
 /** Typed `snapshot.*` / `heap.*` wrappers for one workspace (optionally one session). */
 export class HeapQueries {

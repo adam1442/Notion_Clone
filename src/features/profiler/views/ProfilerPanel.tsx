@@ -29,6 +29,10 @@ const RecordingView = lazy(() => import('./RecordingView'));
 const PlaceholderView = lazy(() => import('./PlaceholderView'));
 const CpuView = lazy(() => import('./cpu/CpuView'));
 const ThreadsView = lazy(() => import('./cpu/ThreadsView'));
+const MemoryView = lazy(() => import('./memory/MemoryView'));
+const GcView = lazy(() => import('./gc/GcView'));
+const EventsView = lazy(() => import('./events/EventsView'));
+const FreezesView = lazy(() => import('./freezes/FreezesView'));
 
 const RAIL_ICON: Record<ViewId, KpIconName> = { overview: 'overview', live: 'live', cpu: 'cpu', memory: 'memory', gc: 'gc', events: 'events', threads: 'threads', freezes: 'freezes', insights: 'insights', sessions: 'sessions' };
 
@@ -187,6 +191,10 @@ export default function ProfilerPanel() {
                   : current === 'sessions' ? <SessionsView />
                   : current === 'cpu' ? <CpuView />
                   : current === 'threads' ? <ThreadsView />
+                  : current === 'memory' ? <MemoryView />
+                  : current === 'gc' ? <GcView />
+                  : current === 'events' ? <EventsView />
+                  : current === 'freezes' ? <FreezesView />
                   : <PlaceholderView id={current} />}
               </Suspense>
             </>

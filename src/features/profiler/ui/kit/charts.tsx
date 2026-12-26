@@ -20,7 +20,7 @@ export interface ChartMark { t: number; label: string }
 const MAX_POINTS = 4096;
 
 /** Size of an element in CSS pixels plus the device pixel ratio; re-measured on resize and on zoom (DPR change). */
-function useCanvasBox(ref: RefObject<HTMLElement | null>, fixedHeight?: number): { w: number; h: number; dpr: number } {
+export function useCanvasBox(ref: RefObject<HTMLElement | null>, fixedHeight?: number): { w: number; h: number; dpr: number } {
   const [box, setBox] = useState({ w: 0, h: fixedHeight ?? 0, dpr: typeof window === 'undefined' ? 1 : window.devicePixelRatio || 1 });
   useLayoutEffect(() => {
     const el = ref.current;
@@ -47,10 +47,10 @@ function useCanvasBox(ref: RefObject<HTMLElement | null>, fixedHeight?: number):
   return box;
 }
 
-const colorOf = (el: Element, name: string): string => getComputedStyle(el).getPropertyValue(name).trim() || '#888';
+export const colorOf = (el: Element, name: string): string => getComputedStyle(el).getPropertyValue(name).trim() || '#888';
 
 /** Prepares the 2-D context for CSS-pixel drawing; the backing store is `css * dpr`, so lines are crisp at 100/125/150 %. */
-function prepare(canvas: HTMLCanvasElement, w: number, h: number, dpr: number): CanvasRenderingContext2D | null {
+export function prepare(canvas: HTMLCanvasElement, w: number, h: number, dpr: number): CanvasRenderingContext2D | null {
   const bw = Math.max(1, Math.round(w * dpr));
   const bh = Math.max(1, Math.round(h * dpr));
   if (canvas.width !== bw) canvas.width = bw;
@@ -117,6 +117,8 @@ export interface TimeChartProps {
   /** What the chart shows, for screen readers. */
   summary: string;
   formatTime?(t: number): string;
+  /** Overrides the hover read-out lines (e.g. a stacked chart shows the layer values, not the sums). */
+  readout?(index: number): string[];
 }
 
 const PAD = { l: 44, r: 8, t: 8, b: 20 };
@@ -126,7 +128,7 @@ const PAD = { l: 44, r: 8, t: 8, b: 20 };
  * brush selection (drag; `Esc` clears; arrows move; `+`/`-` zoom), DPR-aware, redraws only when its inputs change
  * (no animation loop, so it respects reduced motion by construction).
  */
-export function TimeChart({ source, series, version, height = 140, domain, yMax, brush = null, onBrush, marks, summary, formatTime = (t) => formatClock(t) }: TimeChartProps) {
+export function TimeChart({ source, series, version, height = 140, domain, yMax, brush = null, onBrush, marks, summary, formatTime = (t) => formatClock(t), readout }: TimeChartProps) {
   const wrap = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const bufs = useRef<{ t: Float64Array; v: Float64Array }[]>([]);
@@ -209,7 +211,7 @@ export function TimeChart({ source, series, version, height = 140, domain, yMax,
       if (idx >= 0) {
         const hx = Math.round(x(source.timeAt(idx))) + 0.5;
         ctx.strokeStyle = text; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(hx, PAD.t); ctx.lineTo(hx, PAD.t + plotH); ctx.stroke();
-        const lines = [formatTime(source.timeAt(idx)), ...series.map((s) => `${s.label}: ${formatByUnit(source.valueAt(s.index, idx), s.unit)}`)];
+        const lines = [formatTime(source.timeAt(idx)), ...(readout ? readout(idx) : series.map((s) => `${s.label}: ${formatByUnit(source.valueAt(s.index, idx), s.unit)}`))];
         ctx.font = '11px system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
         const tw = Math.max(...lines.map((l) => ctx.measureText(l).width)) + 12;
         const th = lines.length * 15 + 6;
@@ -219,7 +221,7 @@ export function TimeChart({ source, series, version, height = 140, domain, yMax,
         lines.forEach((l, i) => ctx.fillText(l, bx + 6, PAD.t + 2 + 10 + i * 15));
       }
     }
-  }, [source, series, version, w, h, dpr, dom.from, dom.to, yMax, brush, marks, dragView, hover, plotW, plotH, formatTime]);
+  }, [source, series, version, w, h, dpr, dom.from, dom.to, yMax, brush, marks, dragView, hover, plotW, plotH, formatTime, readout]);
 
   const xOf = (e: RPointerEvent): number => e.clientX - (canvas.current?.getBoundingClientRect().left ?? 0);
 
