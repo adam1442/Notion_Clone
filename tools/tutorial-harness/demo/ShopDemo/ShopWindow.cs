@@ -115,6 +115,40 @@ class ShopWindow(Dispatcher ui)
         }
     }
 
+    // Button "Sync stock": workers hold a lock, the UI thread waits for it
+    readonly object _stockLock = new();
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public void SyncStock()
+    {
+        for (var i = 0; i < 3; i++)
+            new Thread(UpdateStockInBackground) { IsBackground = true, Name = "Stock " + i }.Start();
+        Thread.Sleep(20);
+        ReadStock();                               // UI thread needs the same lock
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    void UpdateStockInBackground()
+    {
+        lock (_stockLock) Thread.Sleep(150);        // slow work inside the lock
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    int ReadStock()
+    {
+        lock (_stockLock) return _orders.Count;
+    }
+
+    // Button "Load thumbnails": blocks many thread-pool threads
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public void LoadThumbnails()
+    {
+        for (var i = 0; i < 40; i++) Task.Run(DownloadThumbnailBlocking);
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    static void DownloadThumbnailBlocking() => Task.Delay(700).Wait();
+
     // Button "Refresh"
     [MethodImpl(MethodImplOptions.NoInlining)]
     public async void RefreshFromServer()
