@@ -1215,3 +1215,8 @@ Khronos toolchain (provisioning, glslang validation, SPIR-V tools), Shader Tools
 - ✅ Host queries for GC, allocations (estimates), exceptions, locks, threads/pool starvation, startup, counters, UI freezes (Suspected) and the master timeline; TypeScript wrappers. No UI yet.
 - ✅ Known-answer tests on Linux and on the Windows CI runner (real WPF freeze 805 ms for an 800 ms sleep; healthy variant: none).
 - 🟡 Idle host ~100 MB (budget 60). ⏭ Not run on a real Windows desktop. Details: `docs/profiler/HANDOFF-04.md`.
+
+## Kekenik Profiler — Agent 05 (heap snapshots)
+- ✅ Snapshots of a running .NET app (PSS on Windows, dump elsewhere), `.kheap` graph format, type table, instances, fields, type-level diff and growth trend. No UI yet.
+- ✅ Known answers on Linux and Windows CI (exactly 10 000 objects, diff +1 000; 179/179 on Windows).
+- 🟡 2 M objects: host peak 190 MB (Linux). ⏭ Not run on a real Windows desktop. Details: `docs/profiler/HANDOFF-05.md`.

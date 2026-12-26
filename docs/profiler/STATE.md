@@ -206,3 +206,38 @@ Accuracy: `LeakItem` allocation estimate −3.7…+5.6 %; GC pause sum vs `GC.Ge
 * Freeze detection re-reads all samples on each `ui.freezes` / `timeline.markers` call (≤ 16 ms here; cache it if
   multi-million-sample traces need it).
 * The `memory` profile has no sample profiler, so threads and freezes are empty: the UI must say why.
+
+## Agent 05 — heap snapshots
+
+### Done
+* `ProfilerHost.Core/Heap`: `IHeapSource` with `pss` (Windows) and `dump` sources, ClrMD 4.2 isolated in
+  `ClrMdSource.cs`, `.kheap` v1 (CSR graph, roots, previews, checksums), reachability/garbage, types/instances/object
+  queries, type diff and growth trend, `snapshot.*`, `heap.*`, pre-flight, quota, progress, cancel.
+* TypeScript: protocol types, `HeapQueries`, diff headlines, heap goldens. No UI.
+* Tests: known answers on `AllocCount` (.NET 8 and 10), both leak fixtures, format, partial mode, budgets.
+
+### Decisions and why
+Evidence in `HEAP_SNAPSHOT.md` §1. PSS on Windows (pause 1.9–5.9 ms vs 1.3–1.6 s for a dump on the CI runner), dump on
+Linux; no garbage claims for PSS after a forced collection (live registers, ClrMD #1535); `GCHeapCollect` keyword to
+collect first; ClrMD 4.2.751201 (MIT) because 4.0 has no static/thread-static root kinds; its new dependency
+`Azure.Core` stays (JIT needs it), Azure.Identity/MSAL are removed from the host output; no symbol servers.
+
+### Measured
+CI run 51907330621, Windows: `pss` 511 268 objects 3.7 s, pause 5.9 ms, host peak 99 MB; synthetic 2 M objects query
+host peak 78 MB. Sandbox Linux: real 2 000 513 objects (`dump`) 4.9 s, pause 216 ms, host peak 190 MB (budget 450).
+More in `HEAP_SNAPSHOT.md` §7.
+
+### Verified / unverified
+* ✅ CI run 51907330621 (commit `3153e27`): Windows 179/179 (PSS and dump), Linux, lint and desktop preview green.
+* ✅ Sandbox: published host takes a snapshot; `tsc --noEmit`, profiler vitest, registry golden, repo checks.
+* ⏭ Unverified: a real Windows desktop; 4 GB RAM PC; x86 and Arm64 targets; .NET 6, 9, 11; Server GC; single-file
+  apps (expected to fail: no DAC beside them); targets running elevated; non-ASCII data paths with `createdump`.
+
+### Open problems and ideas
+* `CpuAccuracyTests.Attach_resolves_methods_compiled_before_and_during_the_recording` failed once on Linux CI
+  (run 51906082692, an unresolved method in the top 10) and passed on the next run with no related change: flaky.
+* No snapshot *during* a recording (heavy-work gate). If the UI needs "snapshot now" while recording, that rule has to
+  be relaxed deliberately, because the forced GC and the pause would appear in the trace.
+* Value previews: nested structs show as `{struct}`; decimals/DateTime/Guid are therefore not readable yet.
+* Idle host memory (Agent 04's problem) not re-measured or addressed.
+* A dump left by a killed host is only removed at the next snapshot (folders older than 15 min).
