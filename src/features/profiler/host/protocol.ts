@@ -11,7 +11,7 @@ export interface ErrorInfo { code: string; message: string; hint: string }
 export interface HelloParams { protocolMin: number; protocolMax: number; client: { name: string; version: string } }
 export interface HelloResult { hostVersion: string; protocolVersion: number; runtimeVersion: string; arch: string; os: 'windows' | 'linux' | 'macos'; pid: number; capabilities: string[] }
 
-export interface EnvCheckParams { dataDir: string | null }
+export interface EnvCheckParams { dataDir: string | null; /** adds the heap-snapshot pre-flight warnings for this process */ pid?: number }
 export interface RamInfo { totalBytes: number; availableBytes: number; estimate: boolean }
 export interface DiskInfo { path: string; freeBytes: number; totalBytes: number }
 export interface RuntimeInfo { name: string; version: string; path: string }
@@ -136,6 +136,68 @@ export interface AnalyzeProgressEvent { requestId: number; phase: 'converting' |
 export interface SymbolsParams { sessionId: string; sessionsDir: string; workspaceKey: string; methodIds: number[]; outputDirs: string[] | null; userModules: string[] | null }
 export interface SymbolsResult { methods: Method[] }
 
+// ---- Heap snapshots (docs/profiler/HEAP_SNAPSHOT.md; C#: Heap/HeapMessages.cs) ----
+
+export interface SnapshotTakeParams {
+  pid: number; sessionsDir: string; workspaceKey: string; sessionId?: string | null; name?: string | null;
+  /** Force a garbage collection in the app first (default true): only live objects, but the app pauses for it. */
+  collectFirst?: boolean;
+  mode?: 'full' | 'types'; source?: 'auto' | 'pss' | 'dump';
+  /** Continue although the pre-flight check reports low memory or disk space. */
+  force?: boolean;
+  maxObjects?: number; maxFileMB?: number; quotaMB?: number;
+}
+export interface SnapshotInfo {
+  schema: number; snapshotId: string; sessionId: string | null; name: string; takenUtc: string; atMs: number | null; pid: number;
+  processName: string; runtimeVersion: string; arch: string | null; configuration: string; source: string; mode: 'full' | 'types';
+  collectFirst: boolean; collected: boolean; collectMs: number | null; pauseMs: number; objectCount: number; edgeCount: number;
+  typeCount: number; rootCount: number; totalBytes: number; reachableBytes: number | null; garbageObjects: number | null;
+  garbageBytes: number | null;
+  /** gen0, gen1, gen2, LOH, POH, frozen, unknown */
+  bytesByGeneration: number[];
+  partial: boolean; partialReason: string | null; unreadableObjects: number; valuesTruncated: boolean; stackRootsReliable: boolean;
+  fileBytes: number; hostVersion: string; formatVersion: number;
+}
+export interface SnapshotResult { snapshot: SnapshotInfo }
+export interface SnapshotListResult { snapshots: SnapshotInfo[] }
+export interface SnapshotProgressEvent { requestId: number; phase: 'collect' | 'capture' | 'objects' | 'references' | 'roots' | 'reachability' | 'write'; percent: number; objects: number }
+
+/** Where snapshots are looked up; without `sessionId` quick snapshots and every session are searched. */
+export interface HeapRef { sessionsDir: string; workspaceKey: string; sessionId?: string | null }
+export interface HeapFilter {
+  offset?: number; limit?: number; sort?: 'bytes' | 'count' | 'name' | 'deltaBytes' | 'deltaCount' | null; filter?: string | null;
+  namespacePrefix?: string | null; myCodeOnly?: boolean; userModules?: string[] | null; minCount?: number; includeGarbage?: boolean;
+}
+export type HeapParams = HeapRef & HeapFilter & {
+  snapshotId?: string; a?: string; b?: string; ids?: string[]; name?: string; typeId?: number; address?: string;
+};
+
+export interface HeapTypeRow {
+  typeId: number; type: string; module: string; count: number; bytes: number; percent: number; generations: number[];
+  isArray: boolean; isValueType: boolean; isUserType: boolean;
+}
+export interface HeapTypesResult { total: number; rows: HeapTypeRow[]; totalCount: number; totalBytes: number; partial: boolean }
+export interface GenerationRow { generation: number; count: number; bytes: number }
+export interface RootCountRow { kind: string; count: number }
+export interface DuplicateStringRow { text: string; length: number; count: number; wastedBytes: number }
+export interface StringStats { count: number; bytes: number; truncated: boolean; duplicates: DuplicateStringRow[] }
+export interface HeapSummaryResult { snapshot: SnapshotInfo; generations: GenerationRow[]; roots: RootCountRow[]; strings: StringStats; topTypes: HeapTypeRow[] }
+export interface HeapInstanceRow { address: string; size: number; generation: number; garbage: boolean; preview: string | null }
+export interface HeapInstancesResult { total: number; rows: HeapInstanceRow[] }
+export interface HeapFieldRow { name: string; type: string; value: string; address: string | null }
+export interface HeapRootRow { kind: string; description: string; threadId: number }
+export interface HeapObjectResult {
+  address: string; typeId: number; type: string; size: number; generation: number; garbage: boolean; finalizable: boolean;
+  length: number | null; text: string | null; fields: HeapFieldRow[]; fieldsTruncated: boolean; referenceCount: number; roots: HeapRootRow[];
+}
+export interface HeapDiffRow {
+  type: string; module: string; countA: number; countB: number; deltaCount: number; bytesA: number; bytesB: number; deltaBytes: number;
+  isUserType: boolean;
+}
+export interface HeapDiffResult { total: number; rows: HeapDiffRow[]; countA: number; countB: number; bytesA: number; bytesB: number; partial: boolean }
+export interface HeapTrendRow { type: string; module: string; counts: number[]; bytes: number[]; isUserType: boolean }
+export interface HeapTrendResult { total: number; rows: HeapTrendRow[]; partial: boolean }
+
 /** Request types this client can send today, with their parameter and result shapes. */
 export interface Requests {
   hello: { params: HelloParams; result: HelloResult };
@@ -154,12 +216,31 @@ export interface Requests {
   'analyze.start': { params: SessionRefParams; result: AnalyzeResult };
   query: { params: QueryParams; result: QueryResult };
   'symbols.resolve': { params: SymbolsParams; result: SymbolsResult };
+  'snapshot.take': { params: SnapshotTakeParams; result: SnapshotResult };
+  'snapshot.list': { params: HeapRef; result: SnapshotListResult };
+  'snapshot.delete': { params: HeapParams; result: EmptyResult };
+  'snapshot.rename': { params: HeapParams; result: SnapshotResult };
+  'heap.summary': { params: HeapParams; result: HeapSummaryResult };
+  'heap.types': { params: HeapParams; result: HeapTypesResult };
+  'heap.instances': { params: HeapParams; result: HeapInstancesResult };
+  'heap.object': { params: HeapParams; result: HeapObjectResult };
+  'heap.diff': { params: HeapParams; result: HeapDiffResult };
+  'heap.trend': { params: HeapParams; result: HeapTrendResult };
 }
 export type RequestType = keyof Requests;
 
 /** Exact property names per shape: `satisfies` keeps them equal to the interfaces, the golden test equal to the JSON. */
 const keys = <T>() => <K extends Record<keyof T, 1>>(k: K): string[] => Object.keys(k);
 export const PROTOCOL_KEYS = {
+  snapshotInfo: keys<SnapshotInfo>()({ schema: 1, snapshotId: 1, sessionId: 1, name: 1, takenUtc: 1, atMs: 1, pid: 1, processName: 1, runtimeVersion: 1, arch: 1, configuration: 1, source: 1, mode: 1, collectFirst: 1, collected: 1, collectMs: 1, pauseMs: 1, objectCount: 1, edgeCount: 1, typeCount: 1, rootCount: 1, totalBytes: 1, reachableBytes: 1, garbageObjects: 1, garbageBytes: 1, bytesByGeneration: 1, partial: 1, partialReason: 1, unreadableObjects: 1, valuesTruncated: 1, stackRootsReliable: 1, fileBytes: 1, hostVersion: 1, formatVersion: 1 }),
+  heapSummary: keys<HeapSummaryResult>()({ snapshot: 1, generations: 1, roots: 1, strings: 1, topTypes: 1 }),
+  heapTypes: keys<HeapTypesResult>()({ total: 1, rows: 1, totalCount: 1, totalBytes: 1, partial: 1 }),
+  heapTypeRow: keys<HeapTypeRow>()({ typeId: 1, type: 1, module: 1, count: 1, bytes: 1, percent: 1, generations: 1, isArray: 1, isValueType: 1, isUserType: 1 }),
+  heapInstanceRow: keys<HeapInstanceRow>()({ address: 1, size: 1, generation: 1, garbage: 1, preview: 1 }),
+  heapObject: keys<HeapObjectResult>()({ address: 1, typeId: 1, type: 1, size: 1, generation: 1, garbage: 1, finalizable: 1, length: 1, text: 1, fields: 1, fieldsTruncated: 1, referenceCount: 1, roots: 1 }),
+  heapDiff: keys<HeapDiffResult>()({ total: 1, rows: 1, countA: 1, countB: 1, bytesA: 1, bytesB: 1, partial: 1 }),
+  heapDiffRow: keys<HeapDiffRow>()({ type: 1, module: 1, countA: 1, countB: 1, deltaCount: 1, bytesA: 1, bytesB: 1, deltaBytes: 1, isUserType: 1 }),
+  heapTrendRow: keys<HeapTrendRow>()({ type: 1, module: 1, counts: 1, bytes: 1, isUserType: 1 }),
   helloParams: keys<HelloParams>()({ protocolMin: 1, protocolMax: 1, client: 1 }),
   helloResult: keys<HelloResult>()({ hostVersion: 1, protocolVersion: 1, runtimeVersion: 1, arch: 1, os: 1, pid: 1, capabilities: 1 }),
   envCheckResult: keys<EnvCheckResult>()({ ram: 1, disk: 1, runtimes: 1, dotnetFound: 1, hostArch: 1, warnings: 1 }),
@@ -250,7 +331,7 @@ export const ERROR_HINTS: Record<string, string> = {
   E_HOST_MISSING: 'The profiler component is not installed. Set its path in Settings ▸ Tools ▸ Profiler.',
   E_HOST_EXITED: 'The profiler stopped unexpectedly. Start it again.',
   E_TARGET_NOT_FOUND: 'The app is not running any more. Start it and pick it again.',
-  E_TARGET_EXITED: 'Your app closed during the recording. The data recorded before that is kept.',
+  E_TARGET_EXITED: 'Your app closed while the profiler was reading it. Data recorded before that is kept.',
   E_NOT_DOTNET: 'Only .NET apps can be profiled.',
   E_ACCESS_DENIED: 'The app runs as another user or as administrator. Run it the same way as Kekenik Code.',
   E_ARCH_MISMATCH: 'The app and the profiler use different CPU types (x86, x64, Arm64). Build the app for the same type.',
@@ -260,5 +341,8 @@ export const ERROR_HINTS: Record<string, string> = {
   E_LIMIT_REACHED: 'A safety limit stopped the recording. The data recorded up to that point is kept.',
   E_SESSION_NOT_FOUND: 'This session was deleted. Pick another one or record again.',
   E_SESSION_CORRUPT: 'This session file is damaged. Record again.',
+  E_SNAPSHOT_FAILED: 'The memory snapshot could not be taken. Try again; see the profiler log for details.',
+  E_SNAPSHOT_NOT_FOUND: 'This snapshot was deleted. Take a new one.',
+  E_SNAPSHOT_CORRUPT: 'This snapshot file is damaged. Take a new one.',
   E_PARTIAL: 'Only part of the data could be read, so some numbers are incomplete.',
 };

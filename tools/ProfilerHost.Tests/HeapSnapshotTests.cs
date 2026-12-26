@@ -4,6 +4,7 @@ using ProfilerHost.Core;
 using ProfilerHost.Core.Capture;
 using ProfilerHost.Core.Heap;
 using ProfilerHost.Core.Protocol;
+using ProfilerHost.Core.Store;
 using Xunit;
 using Xunit.Abstractions;
 
@@ -196,6 +197,32 @@ public sealed class HeapSnapshotTests(ITestOutputHelper output) : IDisposable
             + $"file {snapshot.GetProperty("fileBytes").GetInt64() >> 10} KB, host peak {peak >> 20} MB");
         Assert.True(snapshot.GetProperty("objectCount").GetInt64() > 500_000);
         Assert.True(peak < 450L << 20, $"host peak {peak >> 20} MB");
+    }
+
+    private sealed class Fake : IHeapSource
+    {
+        public string Kind => "dump";
+        public Task<IHeapCapture> CaptureAsync(int pid, string workDir, CancellationToken ct) => Task.FromResult<IHeapCapture>(SyntheticCapture.Small());
+    }
+
+    [Fact]
+    public async Task A_snapshot_of_a_session_is_linked_from_it()
+    {
+        await using var fixture = await RunningFixture.StartAsync("AllocCount", "net10.0", "--hold", "60");
+        var sessionDir = SessionStore.SessionDir(_dir, "ws", "s1");
+        Directory.CreateDirectory(sessionDir);
+        SessionStore.Write(sessionDir, new SessionInfo { SessionId = "s1", State = "saved", CreatedUtc = DateTime.UtcNow.AddSeconds(-5).ToString("O") });
+        using var service = Service(_ => new Fake());
+
+        var snapshot = (await service.TakeAsync(Take(fixture.Process.Id, "dump", false) with { SessionId = "s1", Name = "  Before  " }, 1, default)).Snapshot;
+
+        Assert.Equal(("s1", "Before"), (snapshot.SessionId, snapshot.Name));
+        Assert.InRange(snapshot.AtMs!.Value, 5_000, 60_000);
+        Assert.Equal([snapshot.SnapshotId], SessionStore.Open(_dir, "ws", "s1").SnapshotIds);
+        Assert.Contains("\"snapshot\"", File.ReadAllText(Path.Combine(sessionDir, "markers.json")));
+        Assert.Equal("After", SnapshotService.Rename(About(snapshot.SnapshotId) with { Name = "After" }).Snapshot.Name);
+        await service.DeleteAsync(About(snapshot.SnapshotId), default);
+        Assert.Empty(SessionStore.Open(_dir, "ws", "s1").SnapshotIds);
     }
 
     private sealed class Broken(Func<CancellationToken, Task> act) : IHeapSource

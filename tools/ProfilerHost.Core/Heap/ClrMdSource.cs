@@ -33,7 +33,7 @@ public sealed class DumpHeapSource : IHeapSource
         try
         {
             var clock = Stopwatch.StartNew();
-            await new DiagnosticsClient(pid).WriteDumpAsync(DumpType.WithHeap, path, logDumpGeneration: false, ct).ConfigureAwait(false);
+            await new DiagnosticsClient(pid).WriteDumpAsync(DumpType.WithHeap, path.Replace("%", "%%"), logDumpGeneration: false, ct).ConfigureAwait(false); // createdump expands %
             var pause = clock.Elapsed.TotalMilliseconds;
             return ClrMdCapture.Open(DataTarget.LoadDump(path, ClrMdCapture.Options()), pause, consistentStacks: true, path);
         }

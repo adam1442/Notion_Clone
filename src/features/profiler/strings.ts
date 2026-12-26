@@ -17,6 +17,16 @@ export const STRINGS = {
     unsupported: 'Not supported',
     failed: 'Problem',
   },
+  heap: {
+    collectFirst: 'Collect garbage first',
+    collectFirstHint: 'Shows only objects your app is really keeping. Your app pauses for a moment.',
+    grew: (type: string, count: string, bytes: string) => `\`${type}\` grew by ${count} (${bytes})`,
+    shrank: (type: string, count: string, bytes: string) => `\`${type}\` shrank by ${count} (${bytes})`,
+    resized: (type: string, bytes: string) => `\`${type}\` has the same number of objects, using ${bytes}`,
+    appeared: (type: string, count: string, bytes: string) => `\`${type}\` is new: ${count} (${bytes})`,
+    objects: (n: string, one: boolean) => `${n} ${one ? 'object' : 'objects'}`,
+    partial: 'Only part of the memory was read, so these numbers are incomplete.',
+  },
   host: {
     disabled: 'The profiler is turned off.',
     untrusted: 'This folder is in Restricted Mode, so the profiler will not start.',

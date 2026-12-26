@@ -246,7 +246,12 @@ public sealed class SnapshotService(HeavyWorkGate gate, Func<string, object, Tas
                 FormatVersion = (int)KHeapFormat.Version,
             };
             SnapshotStore.Write(dir, info);
-            if (session is not null) AddMarker(SessionStore.SessionDir(p.SessionsDir, p.WorkspaceKey, session.SessionId), info);
+            if (session is not null)
+            {
+                var sessionDir = SessionStore.SessionDir(p.SessionsDir, p.WorkspaceKey, session.SessionId);
+                AddMarker(sessionDir, info);
+                SessionStore.Write(sessionDir, session with { SnapshotIds = [.. session.SnapshotIds, id] });
+            }
             SessionStore.EnforceQuota(p.SessionsDir, (p.QuotaMB is > 0 and var q ? q : 2048) * Mb,
                 new HashSet<string> { id, session?.SessionId ?? id });
             await emit("snapshot.saved", new SnapshotResult(info)).ConfigureAwait(false);
@@ -308,9 +313,15 @@ public sealed class SnapshotService(HeavyWorkGate gate, Func<string, object, Tas
         await _lock.WaitAsync(ct).ConfigureAwait(false);
         try
         {
-            var (dir, _) = SnapshotStore.Find(p.SessionsDir, p.WorkspaceKey, p.SessionId, p.SnapshotId);
+            var (dir, info) = SnapshotStore.Find(p.SessionsDir, p.WorkspaceKey, p.SessionId, p.SnapshotId);
             Forget(Path.Combine(dir, SnapshotStore.HeapFile));
             Directory.Delete(dir, recursive: true);
+            if (info.SessionId is { } owner)
+            {
+                var session = SessionStore.Open(p.SessionsDir, p.WorkspaceKey, owner);
+                SessionStore.Write(SessionStore.SessionDir(p.SessionsDir, p.WorkspaceKey, owner),
+                    session with { SnapshotIds = [.. session.SnapshotIds.Where(s => s != info.SnapshotId)] });
+            }
             return new();
         }
         finally { _lock.Release(); }
