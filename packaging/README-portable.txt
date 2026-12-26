@@ -24,6 +24,10 @@ read-only drive) Kekenik Code automatically falls back to  %APPDATA%\KekenikCode
 "not portable" in its system information. Moving the whole folder to another PC moves your
 settings with it.
 
+PROFILER
+--------
+Tools > Profiler uses the component in  tools\profiler-host  and needs the .NET 8 runtime or newer.
+
 REQUIREMENTS: MICROSOFT EDGE WEBVIEW2
 -------------------------------------
 The user interface is rendered by the Microsoft Edge WebView2 Runtime. It is already installed on

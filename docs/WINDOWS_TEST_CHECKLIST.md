@@ -556,7 +556,7 @@ Full numbered script with expected results and "what to send": `docs/wpf-roadmap
 - [ ] Rename `tools\\profiler-host`: the window says **Not installed** and nothing else breaks.
 - [ ] Restricted Mode: the window says the folder is not trusted; no `ProfilerHost` process appears.
 - [ ] Close the window and wait `profiler.idleStopMinutes`: `ProfilerHost` disappears from Task Manager.
-- [ ] Without a .NET 10+ runtime: a readable message, no modal “.NET required” dialog.
+- [ ] Without a .NET 8+ runtime: a readable message, no modal “.NET required” dialog.
 - [ ] Task Manager: idle working set of `ProfilerHost` ≤ 60 MB.
 - [ ] Dark and light theme: the window is readable.
 - [ ] Performance Monitor still picks the app process of a `dotnet run` session.

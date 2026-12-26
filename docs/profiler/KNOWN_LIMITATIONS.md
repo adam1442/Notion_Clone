@@ -28,4 +28,7 @@
 * Idle host memory after an analysis stays around 80–100 MB until the idle stop (budget 60 MB is met only before the first
   analysis).
 * Findings of earlier IDE runs do not know which assemblies are yours; "Ignore" hides a whole rule.
+* "Mark moment" bookmarks appear on the live chart and during recording, but are not saved with the session.
+* In the Memory page, "go to code" for a type or field is a text search in `.cs` files (the first declaration wins).
+* UI responsiveness (no task over 50 ms) has not been measured in a real WebView.
 * English only.
