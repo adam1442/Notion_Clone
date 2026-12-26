@@ -450,3 +450,10 @@ The original Agent 13 task text was **not available** to the finishing session. 
 **Done**: review and fixes in [FINAL_REVIEW.md](FINAL_REVIEW.md); one health score; wall-clock wording; version 0.2.0;
 release notes. **Verified**: ✅ sandbox `tsc` 0 errors, profiler vitest 388 green, host tests 327 passed / 21 skipped;
 ✅ budgets on Linux CI (run 51970236893). ⏭ Nothing used by hand on Windows/WPF; UI long tasks not measured.
+
+### Release 0.2.0 (agent 14)
+* `main` merge `81f3ea6`, CI green (run 51972911148, six jobs). Release run 51974517476: success.
+* ✅ https://github.com/adam1442/Notion_Clone/releases/tag/v0.2.0 — ZIP 10 126 978 bytes, SHA-256
+  `19c4892aec83561ea450ce28f4e399fcbbc99c1086338d3849fcade6db48485c` (downloaded, matches `latest.json`), URLs answer 200,
+  `tools/profiler-host/ProfilerHost.version` = 0.2.0.
+* ⏭ The released app has not been started on a Windows desktop by anyone.
