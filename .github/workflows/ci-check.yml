@@ -124,7 +124,7 @@ jobs:
             profiler-budgets.md
 
   # The same known-answer fixtures on each runtime the profiler claims to support. Event payloads differ between runtimes;
-  # .NET 11 is a preview, so its leg may fail, but the failures are listed in the job summary.
+  # The .NET 11 leg may fail (newest runtime), but the failures are listed in the job summary.
   runtimes:
     name: fixture accuracy (.NET ${{ matrix.dotnet }})
     needs: lint-workflows
@@ -138,8 +138,9 @@ jobs:
           - dotnet: '10.0.x'
             quality: 'ga'
             preview: false
+          # Newest runtime; fixtures are rolled forward onto it. Allowed to fail, but listed in the summary.
           - dotnet: '11.0.x'
-            quality: 'preview'
+            quality: 'ga'
             preview: true
     steps:
       - uses: actions/checkout@v4

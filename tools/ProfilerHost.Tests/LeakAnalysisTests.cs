@@ -61,7 +61,8 @@ public sealed class LeakAnalysisTests(Measurements measured) : IDisposable, ICla
         Assert.Equal("static", group.RootKind);
         Assert.Equal("Publisher.Changed", group.Root);
         Assert.Equal(["Held by the static event `Publisher.Changed`", "which calls a method on `Subscriber`"], group.FriendlySteps);
-        Assert.Equal(["_invocationList", "_target"], group.Hops.Select(h => h.Field).OfType<string>());
+        // .NET 11 renamed MulticastDelegate._invocationList to _helperObject.
+        Assert.Equal(["_invocationList", "_target"], group.Hops.Select(h => h.Field == "_helperObject" ? "_invocationList" : h.Field).OfType<string>());
 
         var findings = await Timed<HeapFindingsResult>(service, "heap.findings", About(id));
         var finding = Assert.Single(findings.Findings, f => f.RuleId == "wpf.event-handler");

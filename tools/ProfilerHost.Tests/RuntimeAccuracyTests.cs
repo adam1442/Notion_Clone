@@ -159,9 +159,8 @@ public sealed class RuntimeAccuracyTests(Measurements measured) : IAsyncLifetime
         measured.Add($"{tfm}: LeakItem estimate {item.EstimatedBytes} B vs {truth} B ({error:F1} %, {item.Samples} samples, {info.Source}, lost {result.LostEvents})");
         Assert.InRange(error, -20, 20);
         Assert.StartsWith("Program.", item.TopMethod!.Name);
-        // The .NET 11 CI leg rolls every fixture forward, so a net8.0 build then runs on a modern runtime.
-        var modern = tfm == "net10.0" || Environment.GetEnvironmentVariable("DOTNET_ROLL_FORWARD") == "LatestMajor";
-        Assert.Equal(modern ? "allocationSampled" : "allocationTick", info.Source);
+        // Launch mode picks the events from the runtime the app asks for, also when it rolls forward to a newer one.
+        Assert.Equal(tfm == "net10.0" ? "allocationSampled" : "allocationTick", info.Source);
         var sites = (await Query(session, "alloc.callsites")).Rows.Cast<AllocSiteRow>().ToArray();
         Assert.NotEmpty(sites[0].Stack);
     }

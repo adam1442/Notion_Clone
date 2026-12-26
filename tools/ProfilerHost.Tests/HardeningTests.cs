@@ -136,6 +136,38 @@ public sealed class HardeningTests(ITestOutputHelper output) : IDisposable
         finally { Recording.OpenTrace = normal; }
     }
 
+    [Fact]
+    public async Task Damaged_analysis_caches_are_rebuilt_from_the_trace()
+    {
+        await using var bench = new Bench();
+        SessionInfo session;
+        await using (var target = await RunningFixture.StartAsync("CpuRatio", args: ["--gate", "--seconds", "2"]))
+        {
+            var recording = await bench.Engine.StartAsync(new SessionStartParams
+            {
+                Pid = target.Process.Id, SessionsDir = bench.Dir, WorkspaceKey = "ws",
+                Settings = RecordingSettings.Default with { DurationSeconds = 0 },
+            }, default);
+            await target.GoAsync();
+            session = await recording.Completion.WaitAsync(TimeSpan.FromSeconds(90));
+        }
+        var query = new { sessionId = session.SessionId, sessionsDir = bench.Dir, workspaceKey = "ws", view = "cpu.hotspots", offset = 0, limit = 10 };
+        async Task<long> Total()
+        {
+            await using var host = HostProcess.Start();
+            return (await host.RequestAsync("query", query)).GetProperty("total").GetInt64();
+        }
+        var total = await Total();
+        var cache = Directory.EnumerateFiles(SessionStore.SessionDir(bench.Dir, "ws", session.SessionId), "*", SearchOption.AllDirectories)
+            .Where(f => Path.GetFileName(Path.GetDirectoryName(f)) == "cache").ToArray();
+        Assert.NotEmpty(cache);
+        foreach (var damage in new Func<byte[], byte[]>[] { b => b[..(b.Length / 2)], b => b.Select((x, i) => i < 64 ? (byte)0xFF : x).ToArray(), _ => [] })
+        {
+            foreach (var f in cache) File.WriteAllBytes(f, damage(File.ReadAllBytes(f)));
+            Assert.Equal(total, await Total());
+        }
+    }
+
     /// <summary>Fuzz-ish: random, huge and deeply nested input must give error replies, never a crash or a hang.</summary>
     [Fact]
     public async Task Garbage_on_stdin_never_breaks_the_host()

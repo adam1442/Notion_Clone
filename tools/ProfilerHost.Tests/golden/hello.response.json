@@ -3,7 +3,7 @@
   "id": 1,
   "ok": true,
   "result": {
-    "hostVersion": "0.1.0",
+    "hostVersion": "0.2.0",
     "protocolVersion": 1,
     "runtimeVersion": "10.0.1",
     "arch": "x64",

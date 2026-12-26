@@ -45,7 +45,7 @@ public static partial class FriendlySteps
 
     private static string Name(HopFacts hop) => "`" + TypeKinds.Short(hop.Type) + "`";
 
-    private static bool IsDelegatePlumbing(HopFacts hop) => TypeKinds.IsDelegate(hop.Type, hop.Bases) || hop.Field is "_invocationList";
+    private static bool IsDelegatePlumbing(HopFacts hop) => TypeKinds.IsDelegate(hop.Type, hop.Bases) || hop.Field is "_invocationList" or "_helperObject"; // .NET 11 name
 
     private static bool IsArray(HopFacts hop) => hop.Type.EndsWith(']');
 

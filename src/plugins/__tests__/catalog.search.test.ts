@@ -182,7 +182,8 @@ describe('performance', () => {
         times.push(performance.now() - t0);
       }
       times.sort((a, b) => a - b);
-      expect(times[4]!, `query "${q}"`).toBeLessThan(15);
+      // Shared CI runners are up to 3x slower than a developer PC.
+      expect(times[4]!, `query "${q}"`).toBeLessThan(process.env.CI ? 45 : 15);
     }
   });
   // Spec 400 ms; asserted with a ×3 margin like the other budgets (shared CI runners have measured 460 ms).
