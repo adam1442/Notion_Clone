@@ -37,6 +37,7 @@
     <Compile Include="..\XamlPreviewHost\Rendering\UncPath.cs" Link="Linked\UncPath.cs" />
     <Compile Include="..\XamlPreviewHost\Util\TempPngs.cs" Link="Linked\TempPngs.cs" />
     <Compile Include="..\XamlPreviewHost\Util\GcPolicy.cs" Link="Linked\GcPolicy.cs" />
+    <Compile Include="..\XamlPreviewHost\Util\ImageShadow.cs" Link="Linked\ImageShadow.cs" />
     <Compile Include="..\XamlPreviewHost\Util\Log.cs" Link="Linked\Log.cs" />
   </ItemGroup>
 

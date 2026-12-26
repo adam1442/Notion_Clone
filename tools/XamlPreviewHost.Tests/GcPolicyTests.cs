@@ -1,4 +1,3 @@
-using XamlPreviewHost.Rendering;
 using XamlPreviewHost.Util;
 using Xunit;
 
@@ -10,31 +9,45 @@ public class GcPolicyTests
     public void CollectsOnlyEveryNthReleaseWithoutGrowth()
     {
         var p = new GcPolicy();
-        for (int i = 1; i < GcPolicy.EveryReleases; i++) Assert.Equal(GcPolicy.Collect.None, p.OnRelease(false, 200));
-        Assert.Equal(GcPolicy.Collect.Background, p.OnRelease(false, 200));
-        Assert.Equal(GcPolicy.Collect.None, p.OnRelease(false, 200));
+        for (int i = 1; i < GcPolicy.EveryReleases; i++) Assert.False(p.OnRelease(200));
+        Assert.True(p.OnRelease(200));
+        Assert.False(p.OnRelease(200));
     }
 
     [Fact]
-    public void GrowthTriggersABackgroundCollectOnce()
+    public void GrowthTriggersACollectOnce()
     {
         var p = new GcPolicy();
-        Assert.Equal(GcPolicy.Collect.None, p.OnRelease(false, 200));
-        Assert.Equal(GcPolicy.Collect.Background, p.OnRelease(false, 200 + GcPolicy.GrowthMb));
-        Assert.Equal(GcPolicy.Collect.None, p.OnRelease(false, 200 + GcPolicy.GrowthMb));
+        Assert.False(p.OnRelease(200));
+        Assert.True(p.OnRelease(200 + GcPolicy.GrowthMb));
+        Assert.False(p.OnRelease(200 + GcPolicy.GrowthMb));
     }
 
     [Fact]
-    public void ImageFilesAreFinalizedAtOnce() => Assert.Equal(GcPolicy.Collect.Blocking, new GcPolicy().OnRelease(true, 0));
-
-    [Theory]
-    [InlineData("/p/logo.PNG", true)]
-    [InlineData("/p/Theme.xaml", false)]
-    public void ImageReferencesAreNoticed(string path, bool image)
+    public void PicturesAreLoadedFromACopyThatFollowsTheFile()
     {
-        PathResolver.ImageFileUsed = false;
-        PathResolver.ToFileUri(path);
-        Assert.Equal(image, PathResolver.ImageFileUsed);
+        var dir = Directory.CreateTempSubdirectory("kk-shadow-").FullName;
+        try
+        {
+            var file = Path.Combine(dir, "logo.PNG");
+            File.WriteAllBytes(file, new byte[] { 1 });
+            var first = ImageShadow.Get(file);
+            Assert.NotEqual(file, first);
+            Assert.Equal(new byte[] { 1 }, File.ReadAllBytes(first));
+            Assert.Equal(first, ImageShadow.Get(file));
+            File.WriteAllBytes(file, new byte[] { 2, 3 });
+            var second = ImageShadow.Get(file);
+            Assert.NotEqual(first, second);
+            Assert.Equal(new byte[] { 2, 3 }, File.ReadAllBytes(second));
+        }
+        finally { Directory.Delete(dir, true); }
+    }
+
+    [Fact]
+    public void OtherFilesAreNotCopied()
+    {
+        var path = Path.Combine(Path.GetTempPath(), "Theme.xaml");
+        Assert.Equal(path, ImageShadow.Get(path));
     }
 
     [Fact]
