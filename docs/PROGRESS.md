@@ -1249,3 +1249,7 @@ Khronos toolchain (provisioning, glslang validation, SPIR-V tools), Shader Tools
 - Insights page, first-run tour, tips, Learn drawer, shortcut list, Release helper, Welcome card.
 - Profiler Playground sample (WPF); Windows CI asserts the expected finding for each scenario.
 - Contrast audit covers `--prof-*`; details in `docs/profiler/POLISH_REPORT.md` and `HANDOFF-12.md`.
+
+## Profiler, agent 14 (final review, 0.2.0)
+- One health score (Overview = Insights engine), wording and ignore-rule fixes, flaky WPF assertion replaced, version 0.2.0, release notes.
+- Review table: `docs/profiler/FINAL_REVIEW.md`. ⏭ Nothing has been used by hand on a Windows desktop.

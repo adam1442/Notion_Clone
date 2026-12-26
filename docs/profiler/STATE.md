@@ -445,3 +445,8 @@ The original Agent 13 task text was **not available** to the finishing session. 
 ### Open
 * HANDOFF-12 TODO 1–5 (Windows run through the IDE, screenshot review, Overview score vs `insights.list` health, copy pass /
   `strings.fa.ts`, `codeNav.ts` → `resolveSource`, timeline bookmarks) were not done.
+
+## Agent 14 — Final review (branch `agent/profiler-14-final`)
+**Done**: review and fixes in [FINAL_REVIEW.md](FINAL_REVIEW.md); one health score; wall-clock wording; version 0.2.0;
+release notes. **Verified**: ✅ sandbox `tsc` 0 errors, profiler vitest 388 green, host tests 327 passed / 21 skipped;
+✅ budgets on Linux CI (run 51970236893). ⏭ Nothing used by hand on Windows/WPF; UI long tasks not measured.

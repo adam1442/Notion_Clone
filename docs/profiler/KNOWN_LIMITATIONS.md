@@ -31,4 +31,6 @@
 * "Mark moment" bookmarks appear on the live chart and during recording, but are not saved with the session.
 * In the Memory page, "go to code" for a type or field is a text search in `.cs` files (the first declaration wins).
 * UI responsiveness (no task over 50 ms) has not been measured in a real WebView.
+* The app is built as one inlined HTML file, so the profiler's interface code is loaded with the app, not only when its
+  window opens. No profiler process runs and no profiler work is done until you use it.
 * English only.
