@@ -13,6 +13,8 @@ export const HELLO_TIMEOUT_MS = 40_000;
 /** The first render of a host process (JIT, WPF themes, fonts) is very slow on weak PCs. */
 export const COLD_RENDER_TIMEOUT_MS = 60_000;
 const MAX_RETRIES = 3;
+/** How long a new, render-less host waits for a first render to show up before it counts as idle. */
+export const FONT_IDLE_GRACE_MS = 3_000;
 const STDERR_KEEP = 4096;
 
 export type StartFailure = 'missing' | 'runtime' | 'start' | 'protocol' | 'disabled' | 'exited' | 'timeout';
@@ -62,6 +64,7 @@ export class PreviewHostClient {
   private stopping = false;
   /** This process has answered a render (later renders get the normal timeout). */
   private warm = false;
+  private renderSlotWaiters: (() => void)[] = [];
   private visible = false;
   private idleTimer: ReturnType<typeof setTimeout> | null = null;
   private retryTimer: ReturnType<typeof setTimeout> | null = null;
@@ -183,6 +186,7 @@ export class PreviewHostClient {
     this.t = null;
     const wasReady = this.hello !== null;
     this.hello = null;
+    this.releaseRenderSlot();
     patchHost({ pid: undefined });
     const err = reason ? new PreviewError('exited', `Preview host protocol error: ${reason}`) : wasReady || this.stopping ? new PreviewError('exited', 'The preview host exited.') : classify(code, this.stderr);
     this.failPending(err);
@@ -277,7 +281,29 @@ export class PreviewHostClient {
       }
     } finally {
       this.pumping = false;
+      this.releaseRenderSlot();
     }
+  }
+
+  private releaseRenderSlot(): void {
+    for (const r of this.renderSlotWaiters.splice(0)) r();
+  }
+
+  /**
+   * The host has ONE STA thread and the client's render timer runs while a request is queued, so nothing optional may go before the
+   * first render of a process. Resolves once that render answered, or when the host stayed idle for a grace period.
+   */
+  private async afterFirstRender(t: HostTransport): Promise<void> {
+    if (this.warm) return;
+    await new Promise<void>((resolve) => {
+      const done = (): void => {
+        clearTimeout(timer);
+        resolve();
+      };
+      const timer = setTimeout(done, FONT_IDLE_GRACE_MS);
+      this.renderSlotWaiters.push(done);
+    });
+    while (!this.warm && this.t === t && (this.pumping || this.waiting.size > 0)) await new Promise<void>((r) => this.renderSlotWaiters.push(r));
   }
 
   private async renderNow(req: RenderRequest): Promise<RenderResult> {
@@ -288,7 +314,10 @@ export class PreviewHostClient {
       const { sessionId, priority, ...v1 } = { ...req, options: { ...req.options, timeoutMs } };
       // The host runs its own watchdog with `timeoutMs`; the extra 5 s lets its answer arrive first.
       const r = await this.request<RenderResult>({ type: 'render', ...(this.v2 ? { ...v1, sessionId, priority } : v1) }, timeoutMs + 5_000);
-      if (!r.cancelled) this.warm = true;
+      if (!r.cancelled) {
+        this.warm = true;
+        this.releaseRenderSlot();
+      }
       this.consecutiveFailures = 0;
       patchHost({ renders: usePreviewHost.getState().renders + 1, lastMs: r.elapsedMs, retries: 0 });
       if (r.restart) {
@@ -342,9 +371,12 @@ export class PreviewHostClient {
 
   /** Installed fonts as the host sees them; null when no v2 host is running (never starts one). */
   async listFonts(o: { projectDir?: string; refresh?: boolean } = {}): Promise<ListFontsResult | null> {
-    if (!this.t || !this.hello || !this.hasCapability('listFonts')) return null;
+    const t = this.t;
+    if (!t || !this.hello || !this.hasCapability('listFonts')) return null;
+    await this.afterFirstRender(t);
+    if (this.t !== t) return null;
     try {
-      const r = await this.request<ListFontsResult>({ type: 'listFonts', ...o }, 30_000);
+      const r = await this.request<ListFontsResult>({ type: 'listFonts', ...o, priority: 'background' }, 30_000);
       return r.ok ? r : null;
     } catch {
       return null;
@@ -389,6 +421,7 @@ export class PreviewHostClient {
     this.stopping = true;
     this.t = null;
     this.hello = null;
+    this.releaseRenderSlot();
     this.failPending(new PreviewError('exited', `The preview host was stopped (${reason}).`));
     if (t) await t.kill();
     patchHost({ state: 'stopped', pid: undefined });
