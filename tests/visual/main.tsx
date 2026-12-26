@@ -35,7 +35,7 @@ const healthy = { ...golden, findings: (golden as { findings: { severity: string
 
 localStorage.clear();
 if (screen !== 'tour') localStorage.setItem(TOUR_KEY, 'seen');
-profilerHost.envCheck = async () => (env as { result: never }).result;
+profilerHost.envCheck = async () => (env as unknown as { result: never }).result;
 profilerHost.request = (async (type: string) =>
   type === 'insights.list' ? (screen === 'healthy' ? healthy : golden) : type === 'session.list' ? { total: 0, sessions: [] } : type === 'snapshot.list' ? { snapshots: [] } : Promise.reject(Object.assign(new Error('no fixture'), { code: 'E_NO_FIXTURE' }))) as never;
 useTrust.setState({ trusted: true });

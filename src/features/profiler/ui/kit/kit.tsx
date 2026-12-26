@@ -154,7 +154,7 @@ export function ScoreRing({ score, label, size = 96 }: { score: number | null; l
     <div className="kp-ring" data-tone={tone} style={{ width: size, height: size }} role="img" aria-label={score === null ? label : `Health ${score} out of 100. ${label}`}>
       <svg viewBox="0 0 100 100" width={size} height={size} aria-hidden="true">
         <circle className="kp-ring-track" cx="50" cy="50" r={r} fill="none" strokeWidth="8" />
-        <circle className="kp-ring-bar" cx="50" cy="50" r={r} fill="none" strokeWidth="8" strokeLinecap="round" strokeDasharray={`${c * frac} ${c}`} transform="rotate(-90 50 50)" />
+        {frac > 0 && <circle className="kp-ring-bar" cx="50" cy="50" r={r} fill="none" strokeWidth="8" strokeLinecap="round" strokeDasharray={`${c * frac} ${c}`} transform="rotate(-90 50 50)" />}
       </svg>
       <span className="kp-ring-num">{score === null ? '–' : <CountUp value={score} />}</span>
     </div>
