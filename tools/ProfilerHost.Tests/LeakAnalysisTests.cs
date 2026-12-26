@@ -128,7 +128,7 @@ public sealed class LeakAnalysisTests(Measurements measured) : IDisposable, ICla
     public async Task Closed_windows_are_reported_only_when_something_keeps_them(bool unsubscribe)
     {
         Skip.IfNot(OperatingSystem.IsWindows(), "WPF runs on Windows only");
-        await using var fixture = await RunningFixture.StartAsync("StaticEventLeakWpf", "net8.0-windows", unsubscribe ? ["--hold", "120", "--unsubscribe"] : ["--hold", "120"]);
+        await using var fixture = await RunningFixture.StartAsync("StaticEventLeakWpf", "net10.0-windows", unsubscribe ? ["--hold", "120", "--unsubscribe"] : ["--hold", "120"]);
         await fixture.WaitForLineAsync("DONE ");
         using var service = Service();
         var id = await Take(service, fixture);
